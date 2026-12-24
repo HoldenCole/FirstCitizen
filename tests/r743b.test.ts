@@ -89,6 +89,8 @@ describe('what you are known for', () => {
   it('is what you do more than others, war after war, and is forgotten', () => {
     const c = newConquest('gaul', 0, 'even', 3); c.turn = 20; c.did = [{ siege: 8, field: 2 }, {}]; expect(ofWar(c).storm).toBe(1); let h: Habits | undefined; h = remember(h, c); expect(knownFor({ ...c, habits: h }), 'one war is no habit').toBeUndefined(); h = remember(h, c); expect(knownFor({ ...c, habits: h })).toBe('storm');
     c.did = [{ siege: 1, field: 5 }, {}]; for (let k = 0; k < 3; k++) h = remember(h, c); expect(knownFor({ ...c, habits: h })).toBeUndefined();
+    // one war so and the next war so: he is known for nothing, whatever he is good at
+    let v: Habits | undefined; for (let k = 0; k < 10; k++) { c.did = [k % 2 ? { siege: 8, field: 1 } : { raid: 9, field: 1 }, {}]; v = remember(v, c); expect(knownFor({ ...c, habits: v }), `war ${k}`).toBeUndefined(); }
     for (const k of Object.keys(HEARD) as Habit[]) for (const [id, side] of SIDES) { const x = openWar(id, other(side), 'hard', 77, { n: 5, of: { [k]: 1 } }); expect(x.bent![side]!.heard).toBe(k); expect(x.armies.every((a) => a.units.length <= 8)).toBe(true); }
   });
 });
