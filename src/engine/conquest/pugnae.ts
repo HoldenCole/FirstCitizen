@@ -473,7 +473,7 @@ export const DID: Record<string, [Temper, string, number?]> = {
   carrhae0: ['cunning', 'shoot'], carrhae1: ['stubborn', 'wait'], alesia0: ['bold', 'false'], alesia1: ['bold', 'fast'], pharsalus0: ['careful', 'horse'], pharsalus1: ['cunning', 'hidden', 3], actium0: ['stubborn', 'knot'], actium1: ['careful', 'round'],
   teutoburg0: ['cunning', 'flight'], teutoburg1: ['careful', 'wait'], cremona0: ['stubborn', 'through', 2], cremona1: ['bold', 'through', 2], immae0: ['bold', 'horse'], immae1: ['cunning', 'flight', 2], milvius0: ['stubborn', 'wait'], milvius1: ['bold', 'horse'],
 };
-const WITS: Record<Level, Wits> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1, lie: 0.16 } };
+const WITS: Record<Level, Wits> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1.6, lie: 0.3 } };
 const MARKS: Record<string, Record<string, number>> = {
   zama1: { herd: 3 }, cynoscephalae0: { raw2: 2, raw3: 3 }, cynoscephalae1: { raw1: 1, raw2: 1 }, carrhae0: { camels: 1 }, carrhae1: { arrows: 4, camels: 2 }, pharsalus1: { cohorts: 2 }, cremona0: { engine: 1 }, cremona1: { engine: 1 },
   teutoburg1: { hid0: 1, hid1: 1, hid2: 1, hid3: 1, hid4: 1 }, lilybaeum0: { gale: 0, next: 0 }, lilybaeum1: { gale: 0, next: 1 }, syracusae0: { aim: 1, feast: 6 }, syracusae1: { feast: 5 }, alesia0: { town: -1, men: 100, horse: 1 }, alesia1: { men: 100, riders: -1, last: -1 }, actium0: { queen: 1 },

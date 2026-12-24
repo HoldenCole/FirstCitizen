@@ -16,13 +16,15 @@ const OWN: Record<string, Temper> = { Hanno: 'stubborn', Archelaus: 'careful', A
 export const temperOf = (a: Army | undefined): Temper | undefined => (a ? OWN[a.chief.name] ?? TEMPER[MANNERS[a.chief.name]?.[0] ?? (a.chief.gift ? BY_GIFT[a.chief.gift] : 'bold')] : undefined);
 export const chiefOf = (c: Conquest, f: Fight): Army | undefined => c.armies.find((a) => a.id === f.foe) ?? (f.kind === 'field' ? undefined : armiesOf(c, other(c.me)).find((a) => a.at === f.at));
 /** how well he reads you, and how often he shows you what is not so */
-export const READS: Record<Level, { w: number; lie: number }> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1, lie: 0.2 } };
+export const READS: Record<Level, { w: number; lie: number }> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1.6, lie: 0.3 } };
 /** What the staff know of him when they weigh him: his name. */
 export const plainWits = (c: Conquest, f: Fight): Wits => { const t = temperOf(chiefOf(c, f)); return { ...(t ? { t } : {}), ...READS.even }; };
 /** The man himself, when the odds have been weighed: he is as good a reader as the level makes him, and he has heard of you. */
 export function wake(c: Conquest, f: Fight, x: Acies | Obsidio | Navalia, kind: 'field' | 'siege' | 'sea'): void {
   const m: Mind | undefined = x.mind; if (!m) return; const r = READS[c.level], ways = c.level === 'easy' || (f.foe === undefined && kind === 'field') ? undefined : c.ways?.[kind];
   m.w = r.w; m.lie = Math.max(0, m.lie - READS.even.lie + r.lie); if (ways) m.ways = ways;
+  // on Hard the men behind a wall, or before it, are better too: there is less to read in a siege than on a field
+  if (kind === 'siege' && c.level === 'hard') { const o = x as Obsidio; o[o.side === 'out' ? 'in' : 'out'].q *= 1.12; }
 }
 /** He has fought you, and will tell it. */
 export function told(c: Conquest, f: Fight): void { const x = f.a ?? (f.x as Obsidio | Navalia | undefined); if (x?.mind && x.turn > 1 && f.kind !== undefined) c.ways = taught(c.ways, f.a ? 'field' : f.kind, x); }

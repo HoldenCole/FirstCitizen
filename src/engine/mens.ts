@@ -17,7 +17,7 @@ export const TEMPERS: readonly Temper[] = ['bold', 'careful', 'cunning', 'stubbo
  *  battles of a war or of a life, the last ones counting most. */
 export interface Ways { n: number; k: Record<string, number> }
 export interface Mind {
-  t: Temper; /** how well he reads you, 0 to 1 */ w: number; /** how often a sign of his is meant to be seen */ lie: number;
+  t: Temper; /** how well he reads you: 0.6 is a fair general, over 1 he makes more of it than there is a right to */ w: number; /** how often a sign of his is meant to be seen */ lie: number;
   plan: string; /** where the plan falls */ at: number; /** the turn on which it began, and how it stood then */ on: number; from: number;
   /** what he has tried and given up */ was: string[];
   /** what he has heard of you, and what he has seen of you today */ ways?: Ways; saw: Record<string, number>; same?: { key: string; n: number };
@@ -178,7 +178,7 @@ function heard(a: Acies, m: Mind, x: Scheme): [number, number?, string?] {
 }
 const place = (s: Dice, a: Acies, m: Mind, x: Scheme): number => {
   const n = a.mine.length, c = mid(a), thin = (l: number[]): number => { const w = Object.fromEntries(l.map((i) => [i, a.mine[i].up ? 1 + 3 * Math.max(0, 1 - a.mine[i].q * a.mine[i].nerve / 70) : 2])); return Number(pick(s, w)); };
-  const hint = heard(a, m, x)[1]; if (hint !== undefined && rand(s as GameState) < 0.3 + 0.5 * m.w) return hint;
+  const hint = heard(a, m, x)[1]; if (hint !== undefined && rand(s as GameState) < 0.3 + 0.5 * Math.min(1, m.w)) return hint;
   return x === 'heavy' ? thin(n > 3 ? [0, 4] : [0, 2]) : x === 'through' || x === 'hidden' ? thin(n > 3 ? [1, 2, 3] : [0, 1, 2]) : x === 'flight' ? (n > 3 ? 1 : 0) + Math.floor(rand(s as GameState) * 3) : c;
 };
 const DESIGNED: Record<string, Scheme> = { envelop: 'envelop', oblique: 'heavy', wedge: 'through', feign: 'flight', ditch: 'ditch', rush: 'rush', harass: 'shoot' };

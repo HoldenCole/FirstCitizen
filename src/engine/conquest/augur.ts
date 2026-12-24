@@ -102,6 +102,12 @@ export function playPlain(kind: Kind, x: Any, s: GameState, /** he is only think
 /** Dice for one try: from the battle itself and the number of the try, so that no two battles share a run of luck. */
 const hash = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h | 0; };
 const diceOf = (h: number, k: number): GameState => { let x = Math.imul(h ^ Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return { rng: (x ^ (x >>> 16)) | 0 } as unknown as GameState; };
+/** The staff's man is rough: a fair general, who looks at the signs and answers them, does so much better from the first turn on
+ *  (in log odds, measured: tests/r743.test.ts). The odds that are said are the fair general's, before the battle and in it, and by them it is settled too. */
+export const FAIR: Record<Kind, number> = { field: 1.8, siege: 1.25, sea: 1.8 };
+/** On Easy the staff are more modest, so that a man who is still learning wins about as often as they say. */
+const MODEST = 0.35;
+const lift = (p: number, by: number): number => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)), e = q / (1 - q) * Math.exp(by); return e / (1 + e); };
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
 /** Of so many ends that this battle can come to, how many are his. */
@@ -110,11 +116,12 @@ export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 64 : 96): numb
   const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + text, h = hash(text); let won = 0;
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true)) won++;
-  said = { key, p: (won + 0.5) / (n + 1) }; return said.p;
+  said = { key, p: lift((won + 0.5) / (n + 1), FAIR[kind] * (x.mind && x.mind.w < 0.4 ? MODEST : 1) * (x.of - x.turn + 1) / x.of) }; return said.p;
 }
 /** Makes the enemy as good as the odds say: `set` puts his worth into the battle, and the staff try it. After every try he is made
  *  a little better or a little worse, by less and less, and what counts is where that settles: no try is wasted. */
-export function weighFoe<T extends Any>(kind: Kind, p: number, make: (q: number) => T): T {
+export function weighFoe<T extends Any>(kind: Kind, say: number, make: (q: number) => T, easy = false): T {
+  const p = Math.min(0.97, Math.max(0.03, lift(say, -FAIR[kind] * (easy ? MODEST : 1))));
   const lo = Math.log(0.3), hi = Math.log(3.6), n = kind === 'sea' ? 260 : 380, h = hash(JSON.stringify(make(1))), gain = (kind === 'siege' ? 2.6 : 1.4) / (9.5 * p * (1 - p)); let at = 0, sum = 0, m = 0;
   for (let k = 0; k < n; k++) { at = Math.max(lo, Math.min(hi, at + (gain / (k + 4)) * ((playPlain(kind, make(Math.exp(at)), diceOf(h, k)) ? 1 : 0) - p))); if (k >= n * 0.5) { sum += at; m++; } }
   return make(Math.exp(sum / m));

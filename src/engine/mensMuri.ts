@@ -39,7 +39,7 @@ export function answers(o: Obsidio, m: Mind, x: Move): number {
   return Math.exp(0.3 * (m.w + (m.ways ? m.w * m.ways.n / (m.ways.n + 3) : 0)) * v);
 }
 export function leaning(o: Obsidio, t: Temper, m?: Mind): Bag<Plan> {
-  const out: Bag<Plan> = {}, k = m?.ways?.k, sure = m?.ways ? m.w * m.ways.n / (m.ways.n + 1.5) : 0;
+  const out: Bag<Plan> = {}, k = m?.ways?.k, sure = m?.ways ? Math.min(1, m.w) * m.ways.n / (m.ways.n + 1.5) : 0;
   for (const [x, v] of Object.entries(LIKES[o.way]) as [Plan, number][]) {
     let w = v * (o.way in FIXED ? 1 : suits(t, x));
     if (x === 'mine' && o.site !== 'plain') w = 0; if (x === 'starve' && o.food > o.of - o.turn) w *= 0.4; if (x === 'dig' && o.site !== 'plain') w = 0;

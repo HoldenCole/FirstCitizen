@@ -19,7 +19,7 @@ MODULES.siege = {
     const host = c.armies.find((a) => a.id === (f.attack ? f.mine : f.foe)), out = Math.round(clamp(46 + 10 * (host?.units ?? []).reduce((n, u) => n + power(u), 0), 56, 126)), town = Math.round(clamp(24 + 14 * garr, 38, 116));
     const o = Siege.newObsidio(s, { p: 0.5, men: f.attack ? out : town, foeMen: f.attack ? town : out, side: f.attack ? 'out' : 'in', way: (f.attack ? HOLDS : COMES)[look], site: p.port ? 'harbour' : p.ground === 'hills' ? 'rock' : 'plain', food: 3 + garr, of: 8, eye: true, voice: 11, ...((f.attack ? f.used : f.hisUsed).includes('gate') ? { bribed: true } : {}), ...(f.used.includes('ambush') ? { surprise: true } : {}), mind: plainWits(c, f) });
     o.from = { out, in: town };
-    return weighFoe('siege', f.p, (k) => { const x = JSON.parse(JSON.stringify(o)) as Siege.Obsidio; if (f.attack) { x.in.q = clamp(k, 0.5, 2.4); for (const y of x.posts) { y.men = Math.round(y.men * clamp(k, 0.7, 1.5) ** 0.3); if (k > 2.4) y.wall = Math.round(y.wall * (1 + (k - 2.4) * 0.12)); } } else x.out.q = k; return x; });
+    return weighFoe('siege', f.p, (k) => { const x = JSON.parse(JSON.stringify(o)) as Siege.Obsidio; if (f.attack) { x.in.q = clamp(k, 0.5, 2.4); for (const y of x.posts) { y.men = Math.round(y.men * clamp(k, 0.7, 1.5) ** 0.3); if (k > 2.4) y.wall = Math.round(y.wall * (1 + (k - 2.4) * 0.12)); } } else x.out.q = k; return x; }, c.level === 'easy');
   },
   over: (x) => (x as Siege.Obsidio).over,
   at: (x) => { const o = x as Siege.Obsidio; return { tide: foretold('siege', o), turn: o.turn, of: o.of }; },
@@ -31,7 +31,7 @@ MODULES.sea = {
     const crow = TWISTS[c.war]?.crow, look = foeOf(c, f).look, heavy = Math.min(3, Math.max(1, Math.round(c.ships[c.me] / 2))), his = Math.min(3, Math.max(1, Math.round(c.ships[c.me === 0 ? 1 : 0] / 2))), line = (n: number): Sea.Kind[] => (['light', 'heavy', 'heavy', 'heavy', 'light'] as Sea.Kind[]).map((k, i) => (k === 'heavy' && Math.abs(i - 2) >= n ? 'light' : k));
     const n = Sea.newNavalia(s, { p: 0.5, way: look === 'romans' ? 'romans' : look === 'punic' || look === 'pikes' ? 'rowers' : 'raiders', mine: line(heavy), foe: line(his), hull: 92, shallows: true, eye: true, ...(crow === c.me ? { crow: true } : crow !== undefined ? { foeCrow: true } : {}), ...(f.used.includes('fresh') ? { reserve: true } : {}), mind: plainWits(c, f) });
     // the raven is worth much on the deck: it is weighed with the crews, so that the day is as likely as the map says
-    return weighFoe('sea', f.p, (k) => { const x = JSON.parse(JSON.stringify(n)) as Sea.Navalia; for (const y of x.foe) y.q *= k; return x; });
+    return weighFoe('sea', f.p, (k) => { const x = JSON.parse(JSON.stringify(n)) as Sea.Navalia; for (const y of x.foe) y.q *= k; return x; }, c.level === 'easy');
   },
   over: (x) => (x as Sea.Navalia).over,
   at: (x) => { const n = x as Sea.Navalia; return { tide: foretold('sea', n), turn: n.turn, of: n.of }; },

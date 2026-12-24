@@ -24,7 +24,7 @@ export function answers(n: Navalia, m: Mind, x: Signal): number {
   return Math.exp(0.3 * (m.w + (m.ways ? m.w * m.ways.n / (m.ways.n + 3) : 0)) * v);
 }
 export function leaning(n: Navalia, t: Temper, m?: Mind): Bag<Plan> {
-  const out: Bag<Plan> = {}, sure = m?.ways ? m.w * m.ways.n / (m.ways.n + 1.5) : 0, all = (c: string) => [0, 1, 2, 3, 4].reduce((q, i) => q + (m?.ways?.k[`${c}${i}`] ?? 0), 0);
+  const out: Bag<Plan> = {}, sure = m?.ways ? Math.min(1, m.w) * m.ways.n / (m.ways.n + 1.5) : 0, all = (c: string) => [0, 1, 2, 3, 4].reduce((q, i) => q + (m?.ways?.k[`${c}${i}`] ?? 0), 0);
   for (const [x, v] of Object.entries(LIKES[n.way]) as [Plan, number][]) { let w = v * suits(t, x); if (x === 'burn' && n.foePots < 1) w = 0; if (x === 'knot' && !n.foeReserve) w *= 0.5; if (sure) { if (x === 'draw') w *= 1 + sure * all('a') * 1.4; if (x === 'ram') w *= 1 + sure * (all('s') + all('o')); if (x === 'round') w *= 1 + sure * all('b') * 0.8; if (x === 'oars') w *= 1 + sure * all('b') * 0.8; } if (m?.was.includes(x)) w *= 0.25; out[x] = w; }
   return capped(out);
 }
