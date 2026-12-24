@@ -387,6 +387,7 @@ import { institorMonthly } from './institor';
 import { mercatorMonthly } from './mercator';
 import { lisBegin, lisMonthly, lisYields } from './lis';
 import { primordiaBegin, primordiaMonthly } from './primordia';
+import { vitaMonthly } from './conquest/vita';
 
 export interface MonthReport {
   income: number;
@@ -623,6 +624,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, December 75 BC)
   regesComitesMonthly(s); // an allied king's counsel before a great war's chapter: the chapter waits on it (R466)
   histWarsMonthly(s);
+  vitaMonthly(s); // after the wars have moved or ended: the war he fights on the map (conquest/vita.ts, R742)
   captivitasMonthly(s); // after histWarsMonthly: the rout of a lost chapter, and a captive's half-years and release (R467)
   cannensesMonthly(s); // after the rout: the men who lived through Cannae, held in Sicily by the Senate's decree (R469)
   legatiMonthly(s); // after histWarsMonthly, so the war's state is known: the embassies that sue for peace, 203–188 BC (R448)

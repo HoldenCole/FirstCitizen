@@ -8,4 +8,7 @@ import { AURELIAN } from './aurelian';
 export * from './shape';
 
 export const WARS: readonly War[] = [HANNIBAL, GAUL, PHARSALUS, MITHRIDATES, AURELIAN];
-export const warOf = (id: WarId): War => WARS.find((w) => w.id === id)!;
+/** The map of a war in a life (R742, engine/conquest/vita.ts): made from the game's own places and kept in the life's save, lent here while it is open. */
+const LENT = new Map<string, War>();
+export const lendWar = (w: War): void => { LENT.set(w.id, w); };
+export const warOf = (id: WarId): War => WARS.find((w) => w.id === id) ?? LENT.get(id)!;

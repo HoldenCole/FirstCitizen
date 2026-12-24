@@ -52,6 +52,7 @@ import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, routeNote, ventureOdds, ventureReturn } from './commerce';
 import { onTrip } from './mercatorState';
+import { ON_MAP } from '../data/conquest/theatres';
 
 export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion' | 'boyhood';
 
@@ -873,6 +874,7 @@ export function priesthoodChance(s: GameState): number {
 export function actionShown(s: GameState, a: ActionDef): boolean {
   if (boyPrinceps(s)) { if (!PUER_ACTIONS.has(a.id)) return false; } // the boy on the throne has days of his own (puerAugustus.ts)
   else if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
+  if (s.vita && ON_MAP.has(a.id)) return false; // his war is on the map (engine/conquest/vita.ts, R742)
   if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
   if (!stillDone(s, a.id)) return false; // the city is shut in, or taken: a few things only (engine/malaTempora.ts, R709)
   return !a.visible || a.visible(s);

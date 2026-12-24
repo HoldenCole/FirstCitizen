@@ -898,6 +898,8 @@ export interface GameState {
   /** what you hold against whom (engine/indicia.ts), and the plot you have begun (engine/machinae.ts, R729) */
   indicia?: import('./indicia').Indicia;
   machinae?: import('./machinae').Machinae;
+  /** the war he commands, while he fights it on the map of Conquest (engine/conquest/vita.ts, R742): optional, and no bot ever has it */
+  vita?: import('./conquest/vita').Vita;
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
   circus?: import('./quadrigae').Stable;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */
