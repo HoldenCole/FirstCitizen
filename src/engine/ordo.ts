@@ -177,8 +177,11 @@ function struck(s: GameState, o: Ordo, d: Deed): void {
 }
 const EDGE: Record<Side, string> = { left: 'left', right: 'right' };
 
+/** Conquest: he has struck since the line last moved, and whoever goes back now has spent the time of one order on it (rank.ts, R746). */
+export const midTurn = (o: Ordo): boolean => !!o.war && o.turn > o.war.told;
 /** One turn of it. */
 export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
+  if (o.over) return o; // it is over: nothing more is struck, and he does not fall twice (R746)
   o.says = []; o.blows = []; o.last = d; o.hurtMen ??= []; o.fell ??= 0; // a fight begun before there were such counts
   if (d === 'back') { o.over = 'out'; o.left0 = true; o.says.push('You go back through the ranks, and a fresh man takes your place'); atEnd(o); return o; }
   const i = foeAt(d);

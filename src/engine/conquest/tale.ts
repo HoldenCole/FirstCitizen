@@ -2,7 +2,7 @@
 // it, and what was done in it, on either side, where it told most. After the battle one line says which turn cost most, or which won
 // it, and what was done there. In the battle, when a turn has cost much, its line begins with the cause. Nothing is guessed: the
 // words come from the orders of both sides and from the blows of that turn (tests/r744b.test.ts).
-import { laneName, takeTurn as fieldTurn, type Acies, type Act, type FoeAct, type Order } from '../acies';
+import { has, laneName, takeTurn as fieldTurn, type Acies, type Act, type FoeAct, type Order } from '../acies';
 import { laneName as seaName, takeTurn as seaTurn, type Navalia, type ShipAct, type Signal } from '../navalia';
 import { BREACH, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
 import { fieldLied, seaLied, wallLied } from '../signa';
@@ -33,6 +33,8 @@ const WELL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
   stand: { charge: 'stood, and broke their charge', press: 'stood, and wore them out', any: 'stood, and had the better' },
 };
 const LINE: readonly string[] = ['hold', 'press', 'give', 'wheel'];
+/** "The Gauls in the middle held, and were pushed": some bodies are called by a people (R746) */
+const agree = (who: string, did: string): string => `${who} ${has(who) === 'have' ? did.replace(/\bwas\b/, 'were').replace(/\bits\b/, 'their') : did}`;
 function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood: { mine: boolean[]; foe: boolean[] }): { well: Saying[]; ill: Saying[]; ran?: string } {
   const x = a.last!, well: Saying[] = [], ill: Saying[] = [], n = a.mine.length, wheel = orders.filter((o) => o.act === 'wheel');
   for (let i = 0; i < n; i++) {
@@ -40,7 +42,7 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
     if (!stood.foe[to]) continue; const down = stood.mine[i] && !a.mine[i].up, broke = stood.foe[to] && !a.foe[to].up;
     const gave = x.foe[to] / (wheel.some((w) => w.to === to) && to !== i ? 1 : 1 + wheel.filter((w) => w.to === i).length), took = x.mine[i], net = gave - took + (broke ? 25 : 0) - (down ? 25 : 0);
     const k = o ? 1.25 : 1; // what he ordered himself tells him more
-    if (net > 0) well.push([`${who} ${broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any}`, net * k]); else ill.push([`${who} ${ILL[my][his] ?? ILL[my].any}`, -net * k]);
+    if (net > 0) well.push([agree(who, (broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any)!), net * k]); else ill.push([agree(who, (ILL[my][his] ?? ILL[my].any)!), -net * k]);
   }
   const loose = orders.find((o) => o.act === 'loose'), send = orders.find((o) => o.act === 'reserve'); if (loose) { const ran = x.says.some((t) => t.startsWith('The elephants turn')); (ran ? ill : well).push([ran ? 'the elephants ran through your own men' : 'your elephants went in', 20]); }
   if (send && !stood.mine[send.lane]) well.push(['the reserve filled the hole', 18]);

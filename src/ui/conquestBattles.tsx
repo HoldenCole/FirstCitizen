@@ -98,7 +98,7 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
   useEffect(() => { if (!g) { const el = top.current?.querySelector<HTMLElement>('.sel'); el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true }); } }, [g]);
   useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);
   const begin = (which: BattleId, side: Who, how: Level) => { const q = newGreat(which, side, how, luck()); keep(q); play('battle'); setId(which); setMe(side); setG(q); };
-  if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(true); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
+  if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(false); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
   const take = (y: Battle) => { setShown(false); setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
   return (
     <div class="cq cq-choose pb" style={colours(x, me)} ref={top} data-open={open ? 'yes' : undefined}>
