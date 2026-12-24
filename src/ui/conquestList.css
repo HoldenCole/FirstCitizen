@@ -1,0 +1,23 @@
+/* ——— Conquest: the ten wars to choose from (ui/conquestList.tsx), and the page around them where it must fit a phone ——— */
+.cq-wars button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 0 10px; width: 100%; min-height: 42px; padding: 7px 16px 7px 21px; border: 0; border-left: 3px solid transparent; border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.cq-wars b { font: 400 1.12rem/1.2 var(--head); } .cq-wars span { grid-column: 3; color: var(--ink-2); font-size: 1rem; white-space: nowrap; font-variant-numeric: lining-nums; } .cq-wars i { grid-column: 2; grid-row: 1; display: flex; gap: 3px; align-self: center; }
+.cq-wars button:hover b, .cq-wars .sel b { color: var(--rubric); } .cq-wars .sel { border-left-color: var(--rubric); background: color-mix(in srgb, var(--rubric) 7%, transparent); } .cq-wars button:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
+.cq-age h2 { margin: 14px 0 2px; padding: 0 16px 3px 24px; border-bottom: 1px solid var(--rule); text-align: left; font: italic 400 1rem/1.3 var(--body); color: var(--ink-2); }
+.cq-wars .cq-old { min-height: 56px; border-bottom: 1px solid var(--rule); } .cq-wars .cq-old span { grid-column: 1; grid-row: 2; }
+.cq-wars .cq-now { display: none; }
+.cq-sprig { width: 21px; height: 21px; fill: var(--sp); stroke: var(--sp); stroke-width: 1; } .cq-sprig path + path { stroke: none; } html[data-theme="dark"] .cq-sprig { fill: var(--sp-dark); stroke: var(--sp-dark); }
+.cq-own { flex: none; margin: 0; padding: 9px 24px 8px; border-top: 1px solid var(--rule); font: 400 1.14rem/1.3 var(--head); text-align: center; } .cq-own + .cq-sides { border-top: 0; }
+@media (max-height: 740px) and (min-width: 721px) { .cq-wars button { min-height: 38px; padding-block: 5px; } .cq-age h2 { margin-top: 9px; } }
+@media (max-width: 720px) {
+  .cq-choose .cq-top { padding-bottom: 5px; } .cq-choose .cq-say { font-size: .95rem; }
+  .cq-pick { grid-template-rows: auto minmax(0, 1fr); overflow: hidden; } .cq-wars:not(.open) .cq-age { display: none; } .cq-wars.open { grid-row: 1 / -1; overflow-y: auto; } .cq-pick:has(.cq-wars.open) .cq-tell { display: none; }
+  .cq-wars button { min-height: 44px; padding: 6px 12px 6px 9px; } .cq-wars .cq-old { min-height: 44px; } .cq-wars .cq-old span { grid-column: 3; grid-row: 1; } .cq-age h2 { padding-inline: 12px; }
+  .cq-wars .cq-now { display: grid; border-bottom: 1px solid var(--rule); } .cq-now b { color: var(--rubric); } .cq-wars .cq-now span { grid-column: 2; } .cq-now u { grid-column: 3; color: var(--rubric); font-size: 1rem; text-underline-offset: 3px; }
+  .cq-choose .cq-tell { overflow-y: auto; } .cq-choose .cq-map { flex: 1 1 130px; height: auto; min-height: 130px; } .cq-own { padding: 6px 12px 5px; font-size: 1rem; }
+  .cq-choose .cq-sides { grid-template-columns: 1fr 1fr; } .cq-choose .cq-side { grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; gap: 2px; padding: 6px 10px 8px 12px; line-height: 1.24; } .cq-side + .cq-choose .cq-side { border-left: 1px solid var(--rule); } .cq-choose .cq-side .cq-fig { height: 66px; } .cq-choose .cq-side b { font-size: 1.15rem; } .cq-choose .cq-side > span > span { font-size: .95rem; } .cq-choose .cq-side em { font-size: .9rem; }
+  .cq-choose .cq-begin { flex: none; padding: 7px 12px 12px; gap: 8px; } .cq-choose .cq-levels button { min-height: 44px; } .cq-choose .cq-levels b { font-size: 1.02rem; }
+}
+/* how the war stands by its own rule, over the map */
+.cq-stands { position: absolute; left: 24px; top: 10px; margin: 0; font: italic 400 1.12rem/1.2 var(--body); color: var(--ink); text-shadow: 0 0 3px var(--cq-paper), 0 0 5px var(--cq-paper), 0 0 9px var(--cq-paper); pointer-events: none; } @media (max-width: 720px) { .cq-stands { left: 0; right: 0; top: 0; padding: 4px 12px 5px; background: color-mix(in srgb, var(--paper-hi) 88%, transparent); font-size: 1rem; text-shadow: none; } }
+/* by night a leader's name must be read on the country of his own colour */
+html[data-theme="dark"] .cq :is(.cq-who, .cq-name b) { color: color-mix(in srgb, var(--cq-mine) 58%, #fff4dc); } html[data-theme="dark"] .cq .cq-who.his { color: color-mix(in srgb, var(--cq-his) 58%, #fff4dc); }

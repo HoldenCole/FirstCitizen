@@ -6,7 +6,7 @@ import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
 import type { FoeLook } from '../stage';
 import type { Kind } from '../../data/conquest';
-import { armyAt, dice, has, other, placeOf, sideOf, war, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
+import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
 /** what a band is worth in the line, and what it costs */
 export const WORTH: Record<Kind, number> = { foot: 1, guard: 1.35, horse: 1, light: 0.45, beasts: 0.5 };
@@ -51,7 +51,7 @@ export const garrisonMen = (n: number): Unit[] => Array.from({ length: n }, () =
 export function setField(c: Conquest, f: Fight): Acies {
   const s = dice(c), p = placeOf(c, f.at), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), st = foeOf(c, f), garrMe = me ? 0 : c.towns[f.at].garr;
   const m = force(me, garrMe, f.kind), h = force(him, f.garr ?? 0, f.kind), wall = f.kind === 'siege' ? Math.exp((f.attack ? 1 : -1) * wallsOf(c, f.at, f.attack ? me : him, (f.attack ? f.used : f.hisUsed).includes('gate'))) : 1;
-  const winter = ['Winter'].includes(['Spring', 'Summer', 'Autumn', 'Winter'][(war(c).season + c.turn - 1) % 4]);
+  const winter = wintry(c);
   const setup: Setup = { p: 0.5, style: st.style, ground: p.ground, ...(LANDS[f.kind] ? { lands: LANDS[f.kind] } : {}), eye: true, voice: me ? (me.chief.general ? 13 : 9) + (has(me, 'voice') ? 5 : 0) : 7, ...(winter || (p.dry && f.kind === 'field') ? { hard: true } : {}), ...(h.tusks ? { beasts: true } : {}) };
   const a = newAcies(s, setup), norm = Math.sqrt(m.mid * h.mid);
   const full = (x: Army | undefined, k: (u: Unit) => boolean): number => { const l = x?.units.filter(k) ?? []; return l.length ? l.reduce((n, u) => n + u.men, 0) / l.length : 78; };
@@ -72,6 +72,7 @@ export function setField(c: Conquest, f: Fight): Acies {
 /** The names of the men beside him, of his own people. */
 const RANK: Record<string, string[]> = {
   romans: ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Bassus', 'Marcus', 'Quintus', 'Sextus'], punic: ['Gisco', 'Bostar', 'Adherbal', 'Hamilco', 'Mutto', 'Carthalo'], tribes: ['Cotus', 'Litaviccus', 'Brennus', 'Senorix', 'Tasgetius', 'Drappes'],
+  slaves: ['Syrus', 'Geta', 'Davus', 'Thrax', 'Dama', 'Phrygius'], dacians: ['Scorilo', 'Natopor', 'Dada', 'Mucapor', 'Bricco'],
   pikes: ['Nikias', 'Dromon', 'Pharnakes', 'Kleon', 'Asander', 'Tibios'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Bonne', 'Moqimu'],
 };
 /** Once in a battle he may go down into the line himself: the same fight that a soldier has, and the part of the line where he stands takes its end from him. */

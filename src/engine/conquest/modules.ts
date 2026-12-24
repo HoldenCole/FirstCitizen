@@ -8,6 +8,7 @@ import { foretold, playPlain, weighFoe } from './augur';
 import { foeOf, power } from './proelium';
 import { clamp } from '../rng';
 import { MODULES } from './seam';
+import { TWISTS } from './twists';
 
 const share = (l: { mine: number; foe: number }) => ({ mine: { mid: 1 - l.mine, wing: (1 - l.mine) * 0.5 }, foe: { mid: 1 - l.foe, wing: (1 - l.foe) * 0.5 } });
 MODULES.siege = {
@@ -26,8 +27,9 @@ MODULES.siege = {
 };
 MODULES.sea = {
   begin(s, c: Conquest, f: Fight) {
-    const look = foeOf(c, f).look, heavy = Math.min(3, Math.max(1, Math.round(c.ships[c.me] / 2))), his = Math.min(3, Math.max(1, Math.round(c.ships[c.me === 0 ? 1 : 0] / 2))), line = (n: number): Sea.Kind[] => (['light', 'heavy', 'heavy', 'heavy', 'light'] as Sea.Kind[]).map((k, i) => (k === 'heavy' && Math.abs(i - 2) >= n ? 'light' : k));
-    const n = Sea.newNavalia(s, { p: 0.5, way: look === 'romans' ? 'romans' : look === 'punic' || look === 'pikes' ? 'rowers' : 'raiders', mine: line(heavy), foe: line(his), hull: 92, shallows: true, eye: true, ...(f.used.includes('fresh') ? { reserve: true } : {}) });
+    const crow = TWISTS[c.war]?.crow, look = foeOf(c, f).look, heavy = Math.min(3, Math.max(1, Math.round(c.ships[c.me] / 2))), his = Math.min(3, Math.max(1, Math.round(c.ships[c.me === 0 ? 1 : 0] / 2))), line = (n: number): Sea.Kind[] => (['light', 'heavy', 'heavy', 'heavy', 'light'] as Sea.Kind[]).map((k, i) => (k === 'heavy' && Math.abs(i - 2) >= n ? 'light' : k));
+    const n = Sea.newNavalia(s, { p: 0.5, way: look === 'romans' ? 'romans' : look === 'punic' || look === 'pikes' ? 'rowers' : 'raiders', mine: line(heavy), foe: line(his), hull: 92, shallows: true, eye: true, ...(crow === c.me ? { crow: true } : crow !== undefined ? { foeCrow: true } : {}), ...(f.used.includes('fresh') ? { reserve: true } : {}) });
+    // the raven is worth much on the deck: it is weighed with the crews, so that the day is as likely as the map says
     return weighFoe('sea', f.p, (k) => { const x = JSON.parse(JSON.stringify(n)) as Sea.Navalia; for (const y of x.foe) y.q *= k; return x; });
   },
   over: (x) => (x as Sea.Navalia).over,
