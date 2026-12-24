@@ -29,7 +29,8 @@ export const farShift = (tide: number): number => frontAt(0.5 + tide * 0.32);
 
 const lean = (x: number, y: number, a: number, body: string): string => (a ? `<g transform="rotate(${a} ${n(x)} ${n(y)})">${body}</g>` : body);
 /** The six men, as they stand now. */
-export function rankFront(v: StageView, o: Ordo, key: string): string {
+/** `open`: whom each will strike is drawn, for him who has asked to be told; else only between whom they look (R743). */
+export function rankFront(v: StageView, o: Ordo, key: string, open = false): string {
   const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk), chief = o.lead !== undefined, foot = them.filter((x) => x.arm !== 'pike');
   const cast = foot.length ? foot : them;
   let out = '';
@@ -67,9 +68,12 @@ export function rankFront(v: StageView, o: Ordo, key: string): string {
   out += '</g>';
   // far to near, so that each stands before the one behind him
   out += foe(0) + mate('left') + foe(1) + me() + foe(2) + mate('right');
+  // between whom they look, those who have their arms up
+  if (!open && !o.over) o.foes.forEach((f, i) => { if (f.look !== 'raise' || f.hp <= 0) return; const a = spot(o, i), x0 = a.x - 12 * a.k, y0 = a.y - 116 * a.k;
+    for (const k of f.eye ?? []) { const b = spot(o, k), x1 = b.x + 6 * b.k, y1 = b.y - 118 * b.k, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 16, way = `M ${n(x0)} ${n(y0)} Q ${n(mx)} ${n(my)} ${n(x1)} ${n(y1)}`; out += line(way, 6, 0.8, 'marble') + `<path d="${way}" fill="none" stroke="var(--ts-ink)" stroke-width="3.4" stroke-dasharray="1 10" stroke-linecap="round"/>` + `<circle cx="${n(x1)}" cy="${n(y1)}" r="6" fill="var(--ts-marble)" stroke="var(--ts-ink)" stroke-width="2.4"/>`; } });
   // whom they have their arms up for
   o.foes.forEach((f, i) => {
-    if (f.look !== 'raise' || !f.at || f.hp <= 0 || o.over) return;
+    if (!open || f.look !== 'raise' || !f.at || f.hp <= 0 || o.over) return;
     const a = spot(o, i), b = spot(o, f.at), x0 = a.x - 26 * a.k, y0 = a.y - 100 * a.k, x1 = b.x + 24 * b.k, y1 = b.y - 78 * b.k, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 26, dx = x1 - mx, dy = y1 - my, q = Math.hypot(dx, dy) || 1, u = dx / q, w = dy / q;
     const shaft = `M ${n(x0)} ${n(y0)} Q ${n(mx)} ${n(my)} ${n(x1 - u * 12)} ${n(y1 - w * 12)}`, head = `M ${n(x1)} ${n(y1)} L ${n(x1 - u * 20 - w * 11)} ${n(y1 - w * 20 + u * 11)} L ${n(x1 - u * 20 + w * 11)} ${n(y1 - w * 20 - u * 11)} Z`;
     out += line(shaft, 9, 0.9, 'marble') + line(shaft, 5, 1, 'red') + fill(head, 'red', ' stroke="var(--ts-marble)" stroke-width="2"');

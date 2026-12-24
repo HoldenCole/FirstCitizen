@@ -170,7 +170,7 @@ function where(o: Ordo, d: Deed): [number, number] {
     default: return [600, 598];
   }
 }
-export function Rank({ o, v, send, done, stay, day }: { o: Ordo; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
+export function Rank({ o, v, send, done, stay, day, open = told() }: { o: Ordo; /** whom they will strike is shown (settings, and the first battle of the first war) */ open?: boolean; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
   const [, turn] = useState(0), tall = useTall(); // on a narrow screen what can be done stands under the picture
   const back = useMemo(() => (v ? rankBack(v, 'rk') : ''), [o]);
   const list = o.over ? [] : deeds(o);
@@ -185,11 +185,11 @@ export function Rank({ o, v, send, done, stay, day }: { o: Ordo; v?: StageView; 
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [o]);
   if (!v) return null;
-  const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={o.turn + (o.over ? 9 : 0)} dangerouslySetInnerHTML={{ __html: rankFront(v, o, 'rk') }} /></>;
+  const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={o.turn + (o.over ? 9 : 0)} dangerouslySetInnerHTML={{ __html: rankFront(v, o, 'rk', open) }} /></>;
   const button = (d: Deed, k: number) => {
-    const p = chanceOf(o, d), h = hurtOf(o, d), x = deathOf(o, d), foe = d.startsWith('foe'), i = Number(d[3]), open = foe && o.foes[i].look === 'open';
+    const p = chanceOf(o, d), h = hurtOf(o, d, open), x = deathOf(o, d, open), foe = d.startsWith('foe'), i = Number(d[3]), bare = foe && o.foes[i].look === 'open';
     const f = foe ? o.foes[i] : undefined, step = givesStep(o, d);
-    const name = f ? `Strike ${f.rival ? RIVAL[f.rival][0] : f.kind && f.kind !== 'plain' ? KIND[f.kind] : tall ? ['the far one', 'the one before you', 'the near one'][i] : ''}${open ? f.lure === 1 ? ': a trick' : f.lure ? ': open, or a trick' : ': he is open' : ''}` : DEED[d](o);
+    const name = f ? `Strike ${f.rival ? RIVAL[f.rival][0] : f.kind && f.kind !== 'plain' ? KIND[f.kind] : tall ? ['the far one', 'the one before you', 'the near one'][i] : ''}${bare ? f.lure === 1 ? ': a trick' : f.lure ? ': open, or a trick' : ': he is open' : ''}` : DEED[d](o);
     return (
       <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-tip={f?.rival ? RIVAL[f.rival][1] : f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
         <span class="v"><kbd class="key">{k + 1}</kbd>{name}{p < 1 && <b> {pct(p)}</b>}</span>
@@ -203,7 +203,7 @@ export function Rank({ o, v, send, done, stay, day }: { o: Ordo; v?: StageView; 
         {!tall && list.map((d, k) => button(d, k))}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : 'The red marks show whom they are about to strike.'}{o.press && !o.over ? <b> They lean on the rank.</b> : null}</p>
+        <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : open ? 'The red marks show whom they are about to strike.' : 'The dots show between whom they look.'}{o.press && !o.over ? <b> They lean on the rank.</b> : null}</p>
         {tall && !o.over && <div class="fg-verbs" role="group" aria-label="What you can do">{list.map((d, k) => button(d, k))}</div>}
         <div class="fg-me">
           {o.aim && !o.war && <span>Wanted today <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
