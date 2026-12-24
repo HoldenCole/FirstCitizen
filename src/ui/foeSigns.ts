@@ -63,7 +63,8 @@ export function sawWall(o: Obsidio, i: number): string {
 }
 const BEFORE: Record<OutAct | InAct | 'none', string> = { none: 'do nothing', ram: 'bring up a ram', tower: 'build a tower', mine: 'dig a mine', shoot: 'shoot', guard: 'stand guard', storm: 'bring ladders', ring: 'dig their ring', herald: 'send a herald', sally: 'come out', fire: 'throw fire', counter: 'dig to your mine', mend: 'mend the wall', man: 'send men here', ration: 'cut their bread', treat: 'ask for time', scout: 'look', own: 'do nothing' };
 /** ...at a place of the wall */
-export const meansWall = (o: Obsidio, i: number): string => sayMeans(seenWall(o, i), wallMeans(o, i), BEFORE);
+/** Nobody hammers for show: without a mine of yours it is their wall, before a breach or behind it. A mine that is not there is not named. */
+export const meansWall = (o: Obsidio, i: number): string => o.side === 'out' && o.mind?.sign[i] === 'hammers' && !o.over && o.posts[i].work?.kind !== 'mine' ? 'Hammering: they mend the wall, or build a new one behind it.' : sayMeans(seenWall(o, i), wallMeans(o, i), BEFORE);
 /** A sign at one place of the wall: `y` is the top of it, `foot` the ground before it, `camp` where the army lies. */
 export function signsWall(o: Obsidio, at: { x: (i: number) => number; half: number; top: number; foot: number; camp: number; up: 1 | -1; flame: (x: number, y: number, k: number) => string }): string {
   const m = o.mind; if (!m || o.over) return ''; let s = '';

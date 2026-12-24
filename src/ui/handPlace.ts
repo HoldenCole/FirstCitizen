@@ -6,7 +6,7 @@ export type Way = 'right' | 'left' | 'up' | 'down';
 export interface Laid { /** where the finger points, and which way */ tip: { x: number; y: number }; way: Way; /** how large the hand is drawn; 0: there is no room for it */ size: number; say: { x: number; y: number; w: number }; /** what is covered in spite of all, in square pixels */ over: number }
 
 export const LONG = 56, BROAD = 34, SWAY = 5;
-const STRICT = '.fg-verbs .fg-verb, .fg-tag, .fg-line, .fg-whom, .fg-notes, .fg-me, .fg-go > *, .fg-head > *, .fg-deed, .fg-key, .cq-verbs > *, .cq-odds, .cq-hint, .ws-who, .cq-at, .cq-at span, .cq-line, .cq-staff .linkish, .cq-top > *, .cq-about h2, .cq-roster, .cq-end > *, .cq-buy, .cq-band, .cq-levy h2, .cq-shut, .modal-close, .cq-opinion', WEAK = '.fg-at, .cq-fig, .fg-who', LINES = '.fg-line, .fg-whom, .cq-line, .cq-hint, .fg-me, .cq-odds, .fg-notes';
+const STRICT = '.fg-verbs .fg-verb, .fg-tag, .fg-line, .fg-whom, .fg-notes, .fg-me, .fg-go > *, .fg-head > *, .fg-deed, .fg-key, .cq-verbs > *, .cq-odds, .cq-hint, .ws-who, .cq-at, .cq-at span, .cq-line, .cq-staff .linkish, .cq-top > *, .cq-about h2, .cq-asked h2, .cq-who, .cq-roster, .cq-end > *, .cq-buy, .cq-band, .cq-levy h2, .cq-shop h2, .cq-shop h3, .cq-shut, .modal-close, .cq-opinion', WEAK = '.fg-at, .cq-fig, .fg-who', LINES = '.cq-asked h2, .fg-line, .fg-whom, .cq-line, .cq-hint, .fg-me, .cq-odds, .fg-notes';
 const rectOf = (b: DOMRect): Box => ({ x: b.left, y: b.top, w: b.width, h: b.height });
 export const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /** Only what can be seen of it: a row that is scrolled away, or a town off the map, hides nothing. */

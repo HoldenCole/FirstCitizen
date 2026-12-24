@@ -36,7 +36,8 @@ import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { fieldSlots, inPlace } from './orderSlots';
 import { withMe } from './stageMe';
-import { lastOf, steady } from './steady';
+import { lastOf, steady, useNews } from './steady';
+import { WAVERS } from '../engine/conquest/firstDay';
 import { plays, type BattleKind } from './playing';
 
 /** A battle that is over, until it is read. */
@@ -72,7 +73,7 @@ const WAY: Record<Style, string> = {
   pikes: 'Long spears: strong ahead, slow to turn.', hillmen: 'Light men, who know every stone here.', romans: 'Men who have learned the same trade as yours.', slaves: 'Men with nowhere to run to.',
 };
 const SHORT5 = ['Horse', 'Left', 'Middle', 'Right', 'Horse'], SHORT3 = ['Left', 'Middle', 'Right'];
-const myWord = (a: Acies, i: number): string => { const b = a.mine[i]; return !b.up ? 'broken' : b.nerve < 32 ? 'wavering' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tiring' : ''; };
+const myWord = (a: Acies, i: number): string => { const b = a.mine[i]; return !b.up ? 'broken' : b.nerve < WAVERS ? 'wavering' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tiring' : ''; };
 const verbOf = (a: Acies, o: Order): string => o.act === 'hold' ? 'Hold' : o.act === 'press' ? 'Press' : o.act === 'give' ? 'Give ground' : o.act === 'wheel' ? (o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : o.act === 'volley' ? 'Shoot' : o.act === 'loose' ? 'Loose the elephants' : o.act === 'scout' ? 'Send riders to look' : 'Ride there yourself';
 /** how it stands, when nothing has broken */
 const standing = (a: Acies, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(a); return t > 0.6 ? 'You have the better of it.' : t > 0.53 ? 'You are a little ahead.' : t >= 0.47 ? 'It is even.' : t >= 0.4 ? 'They are a little ahead.' : 'They have the better of it.'; };
@@ -124,7 +125,8 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   /** a click on one of theirs asks what he is about: it chooses the place before him, and never gives an order (R744) */
   const at = (i: number) => { if (i !== pick) play('click'); setPick(i); };
   const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} own={own} open={open} />;
-  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) : seenField(a, i)), how = (i: number) => (open ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
+  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) || (few && a.foe[i].up && !a.over ? 'waiting' : '') : seenField(a, i)), how = (i: number) => (open ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
+  const stands = useNews(a.turn, standing(a, odds), odds !== undefined && !a.over && !first && said === undefined && !says.length);
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
     <div class="fg-play" ref={box}>
@@ -136,7 +138,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         {a.prize && <span class={`fg-tag fg-prize ${a.prize.k === 'camp' ? 'above' : ''}`} data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over ? own?.end ?? (says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.') : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(a, odds))}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}</p>
+        <p class="fg-line" aria-live="polite">{a.over ? own?.end ?? (says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.') : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}
           {!a.over && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}

@@ -228,6 +228,10 @@ describe('what is said and what is drawn agree', () => {
   it('the staff never send men into those whose sign says that they are coming', () => {
     let n = 0; fields(300, (a) => { const x = fieldStaff(a); if (x.o?.act !== 'press') return; n++; const m = fieldMeans(a, x.o.lane), on = m.reduce((k, [y, v]) => k + (['press', 'charge', 'flank'].includes(y) ? v : 0), 0); expect(on, meansField(a, x.o.lane)).toBeLessThan(0.5); }); expect(n).toBeGreaterThan(20);
   });
+  it('nor up a wall that the sign says is manned; and what cannot be is not named', () => {
+    let storms = 0, hammers = 0; for (let k = 0; k < 40; k++) { const c = fight('scipio', 0, k * 31 + 7, { at: k % 2 ? 'castulo' : 'carthago_nova', kind: 'siege', p: 0.8 }, 'easy'), o = c.fight!.x as Obsidio; while (!o.over) { const l = carefulMoves(o); for (const m of l) if (m.act === 'storm') { storms++; expect(wallMeans(o, m.at).find(([x]) => x === 'man')?.[1] ?? 0, meansWall(o, m.at)).toBeLessThan(0.5); } o.posts.forEach((p, i) => { if (p.work?.kind === 'mine') return; if (o.mind!.sign[i] === 'hammers') hammers++; expect(meansWall(o, i)).not.toMatch(/your mine/); }); wallTurn(dice(c), o, l); } }
+    expect(storms).toBeGreaterThan(20); expect(hammers).toBeGreaterThan(3);
+  });
   it('while he fights in the rank his officers give an order in all but a few turns, and say so once', () => {
     let turns = 0, given = 0; for (let k = 0; k < 40; k++) { const c = fight(['scipio', 'gaul', 'hannibal'][k % 3], 0, k * 19 + 3, { at: ['edeta', 'gergovia', 'placentia'][k % 3], kind: 'field' }), f = c.fight!, o = join(c, f, 2); if (!o) continue; let told = 0; for (let t = 0; t < 40 && f.o && !f.o.over && !f.a!.over; t++) { const was = copy(f.a!); deed(dice(c), f.o, 'shield'); f.o.hurt = 0; if (amid(c, f)) { turns++; const l = f.a!; if ([0, 1, 3, 4].some((i) => l.mine[i].tired !== was.mine[i].tired || l.reserve !== was.reserve || l.volleys !== was.volleys)) given++; told += f.o!.says.filter((x) => /Your officers/.test(x)).length; } } expect(told).toBeLessThanOrEqual(1); }
     expect(turns).toBeGreaterThan(30); expect(given / turns).toBeGreaterThan(0.85);

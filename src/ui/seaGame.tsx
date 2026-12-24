@@ -10,6 +10,7 @@ import { useHeard, type WarCue } from './warSound';
 import { seaBefore, seaPlan, SeaPicture, type Coast, type SeaBefore } from './warSea';
 import { whole } from '../engine/conquest/read';
 import { byOdds, meansSea, sawSea, seenSea, temperLine, told, whyLine } from './foeSigns';
+import { useNews } from './steady';
 import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { inPlace, seaSlots } from './orderSlots';
@@ -63,7 +64,8 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), seaY(p, n, i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${((n.locked[i] ? 74 : tagH) / p.H) * 100}%` });
   const art = <SeaPicture p={p} n={n} given={given} show={show} beat={beat} coast={coast} own={own} open={open} />;
   const says = b?.says ?? [], q = (x: Squad) => (x.up ? <><b>{Math.round(x.hull)}</b> hulls, <b>{Math.round(x.men)}</b> men, <b class={x.oars < 35 ? 'bad' : ''}>{Math.round(x.oars)}</b> oars</> : <b>gone</b>);
-  const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : `${temperLine(n.mind, him)} ${own?.line ?? (n.crow ? 'Your ships carry the spiked bridge.' : n.foeCrow ? 'Their ships carry a spiked bridge.' : WAY[n.way])}`.trim()) : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n, odds));
+  const stands = useNews(n.turn, standing(n, odds), odds !== undefined && !n.over && !!beat && said === undefined && !says.length);
+  const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : `${temperLine(n.mind, him)} ${own?.line ?? (n.crow ? 'Your ships carry the spiked bridge.' : n.foeCrow ? 'Their ships carry a spiked bridge.' : WAY[n.way])}`.trim()) : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands);
   return (
     <div class="fg-play fg-sea" ref={box}>
       <Board w={p.W} h={p.H} core={[p.core[0], tall ? 130 : 62, p.core[2], tall ? 740 : 712]} art={art} label="The sea">

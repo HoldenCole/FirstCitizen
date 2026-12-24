@@ -37,19 +37,21 @@ const HAND = `<svg viewBox="-2 0 68 42" aria-hidden="true"><path d="M0 7L15 5.50
 /** a finger has no pointer to rest, and a controller no question mark */
 const asSaid = (t: string): string => `${t.replace('Point at the number, or press ?', store.pad ? 'Press Y and point at the number' : matchMedia('(hover: none)').matches ? 'Hold a finger on the number' : 'Point at the number, or press ?')}.`.replace('?.', '?');
 /** the line in a box no broader than its words */
-function tight(say: HTMLElement): { w: number; h: number } { say.style.width = ''; const r = document.createRange(); r.selectNodeContents(say.firstChild!); const w = Math.min(say.offsetWidth, Math.ceil(Math.max(r.getBoundingClientRect().width, 96)) + 26); say.style.width = `${w}px`; return { w, h: say.offsetHeight }; }
+function tight(say: HTMLElement): { w: number; h: number } { say.style.width = ''; const r = document.createRange(); r.selectNodeContents(say.firstChild!); const w = Math.min(Math.ceil(say.getBoundingClientRect().width), Math.ceil(Math.max(r.getBoundingClientRect().width, 96)) + 26); say.style.width = `${w}px`; return { w, h: say.offsetHeight }; }
 /** where there is no room for a hand, a line is drawn round the thing itself */
 function ring(t?: Element): void { document.querySelectorAll('[data-shown]').forEach((e) => { if (e !== t) e.removeAttribute('data-shown'); }); t?.setAttribute('data-shown', ''); }
 /** Lays the first lesson that is not learnt on the screen. `turn`: which turn of what it is, for only one new thing is shown in
  *  each, unless `many`. */
 export function Teach({ lessons: all, turn, many, room = many }: { lessons: Lesson[]; turn: string; many?: boolean; /** the war that teaches: a margin is kept free for the hand */ room?: boolean }) {
   const lessons = all.filter((x) => !x.ifThere || find(x.road[0].at));
-  const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
+  const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean; /** it was on the screen */ seen?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
   const on = store.prefs.showHow, over = (id: LessonId) => { if (!at.stays) learn(id); at.done++; at.id = undefined; };
   // a turn has gone by: what was looked at is known, and what was passed over twice is not wanted
-  if (at.turn !== turn) { if (at.id && !at.stays) { const l = at.missed.get(at.id) ?? 0, last = at.pressed.size > 0 || l >= (many ? 2 : 0); if (last) learn(at.id); else at.missed.set(at.id, l + 1); } at.id = undefined; at.turn = turn; at.done = 0; }
+  if (at.turn !== turn) { if (at.id && !at.stays && at.seen) { const l = at.missed.get(at.id) ?? 0, last = at.pressed.size > 0 || l >= (many ? 2 : 0); if (last) learn(at.id); else at.missed.set(at.id, l + 1); } at.id = undefined; at.turn = turn; at.done = 0; }
   let now: Lesson | undefined = on ? lessons.find((x) => x.id === at.id && !learnt().has(x.id)) : undefined;
-  if (on && !now) { if (at.id && !lessons.some((x) => x.id === at.id)) over(at.id); at.id = undefined; if (many || !at.done) now = lessonNow(lessons, learnt()); if (now) { at.id = now.id; at.stays = !!now.stays; at.step = 0; at.pressed = new Set(); at.since = Date.now(); } }
+  // what is pointed at is not on this page (a question is asked, a town is chosen): it waits, and what is there comes first (R744)
+  const there = (l: Lesson): boolean => l.road.some((s) => !!find(s.at)), here = lessons.filter(there); if (now && !at.stays && !at.pressed.size && !there(now) && lessonNow(here, learnt())) { at.id = undefined; now = undefined; }
+  if (on && !now) { if (at.id && !lessons.some((x) => x.id === at.id)) over(at.id); at.id = undefined; if (many || !at.done) now = lessonNow(here, learnt()) ?? lessonNow(lessons, learnt()); if (now) { at.id = now.id; at.seen = false; at.stays = !!now.stays; at.step = 0; at.pressed = new Set(); at.since = Date.now(); } }
   /** A step is behind him when its button is down, or was pressed where it does not stay down. A body is behind him as soon as its
    *  order is given: the next body is chosen after it, and that lets the first one go. */
   const past = (road: Step[], i: number): boolean => {
@@ -75,13 +77,14 @@ export function Teach({ lessons: all, turn, many, room = many }: { lessons: Less
   }, []);
   // it stays with its thing: the map slides, the men move, a window opens
   useEffect(() => {
-    if (!now) return; let was = '', brought = '', seen = '', tries = 0;
+    if (!now) return; let was = '', brought = '', seen = '', tries = 0, lost = 0;
     /** something has come to stand under it, or it under something */
     const lies = (l: readonly Box[]): boolean => { const b = say0.getBoundingClientRect(), q = { x: b.left, y: b.top, w: b.width, h: b.height }; return l.some((x) => shared(x, q) > 4); };
     const put = () => {
       const l = live.current, el = box.current; if (!l || !el) return;
-      const s = l.road[stepOf(l)], t = find(s.at), r = t?.getBoundingClientRect(), hide = () => { el.style.visibility = 'hidden'; was = seen = ''; ring(); };
-      // a row further down a page is brought to him, once
+      const s = l.road[stepOf(l)], t = find(s.at), r = t?.getBoundingClientRect(); lost = t ? 0 : lost + 1; if (lost === 6) tick(0); const hide = () => { el.style.visibility = 'hidden'; was = seen = ''; ring(); };
+      // a row further down a page is brought to him, once each time that he comes to the page
+      if (!t?.matches('.cq-buy')) brought = '';
       if (t && r && t.matches('.cq-buy') && brought !== s.line && (r.top < 90 || r.bottom > innerHeight - 150)) { brought = s.line; t.scrollIntoView({ block: 'center' }); return; }
       if (!t || !r || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight || document.querySelector('.cq-ask') || (l.late && Date.now() - at.since < 6000)) { hide(); return; }
       const what = standing([...document.querySelectorAll('.modal')].pop() ?? document, t), key = [s.line, innerWidth, innerHeight, r.left, r.top, ...what.strict.flatMap((b) => [b.x, b.y, b.w, b.h])].map((x) => (typeof x === 'number' ? Math.round(x) : x)).join();
@@ -89,7 +92,7 @@ export function Teach({ lessons: all, turn, many, room = many }: { lessons: Less
       const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = asSaid(s.line); }
       const sizes = [336, 250, 200, 158].filter((w) => w < innerWidth - 16).map((w) => { say.style.maxWidth = `${w}px`; return { ...tight(say), m: w }; }).filter((x, k, q) => !k || x.w < q[k - 1].w - 8);
       const o = lay({ x: r.left, y: r.top, w: r.width, h: r.height }, sizes, what, { w: innerWidth, h: innerHeight });
-      say.style.maxWidth = `${sizes.find((x) => x.w === o.say.w)?.m ?? 336}px`; tight(say); el.dataset.to = o.way; el.style.setProperty('--s', String(o.size)); el.style.visibility = 'visible'; el.style.transform = `translate(${Math.round(o.tip.x)}px, ${Math.round(o.tip.y)}px)`;
+      say.style.maxWidth = `${sizes.find((x) => x.w === o.say.w)?.m ?? 336}px`; tight(say); el.dataset.to = o.way; el.style.setProperty('--s', String(o.size)); el.style.visibility = 'visible'; at.seen = true; el.style.transform = `translate(${Math.round(o.tip.x)}px, ${Math.round(o.tip.y)}px)`;
       say.style.transform = `translate(${Math.round(o.say.x) - Math.round(o.tip.x)}px, ${Math.round(o.say.y) - Math.round(o.tip.y)}px)`; ring(o.size ? undefined : t);
     };
     const say0 = box.current!.querySelector<HTMLElement>('p')!; put(); const t = setInterval(put, 90); addEventListener('resize', put); return () => { clearInterval(t); removeEventListener('resize', put); ring(); };

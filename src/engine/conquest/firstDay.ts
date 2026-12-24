@@ -9,7 +9,7 @@ export const firstDay = (c: Conquest): boolean => isFirst(c) && c.tally.won + c.
 /** what has a place among the orders on that day, though it may be empty (ui/orderSlots.ts) */
 export const FEW: readonly string[] = ['hold', 'press', 'give', 'reserve', 'wheel<', 'wheel>'];
 /** Their hearts at which the reserve is wanted: lesson.ts 'reserve' says it at the same. */
-export const WAVERS = 40;
+export const WAVERS = 32;
 /** The orders of that day for one body. */
 export const fewOrders = (a: Acies, i: number): Order[] => ordersFor(a, i).filter((o) => o.act === 'hold' || o.act === 'press' || o.act === 'give' || (o.act === 'wheel' ? a.mine[i].up && !a.foe[i].up && a.foe[o.to!]?.up : o.act === 'reserve' && (!a.mine[i].up || a.mine[i].nerve < WAVERS)));
 /** The best of them, for the hand that teaches: as acies.ts wiseOrders, among these only. */

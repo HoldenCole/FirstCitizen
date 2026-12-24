@@ -13,6 +13,7 @@ import { useHeard, type WarCue } from './warSound';
 import { layOf, siegeBefore, SiegePicture, type SiegeBefore } from './warSiege';
 import { whole } from '../engine/conquest/read';
 import { byOdds, meansWall, sawWall, seenWall, temperLine, told, whyLine } from './foeSigns';
+import { useNews } from './steady';
 import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { abide, abideSays, canAbide } from '../engine/conquest/abide';
@@ -50,10 +51,12 @@ function costOf(o: Obsidio, m: Move): string {
 }
 /** how it stands, when nothing has happened that is worth a line */
 const standing = (o: Obsidio, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(o); return t > 0.66 ? 'You have the better of it.' : t > 0.55 ? 'It goes your way, slowly.' : t >= 0.45 ? 'It could go either way.' : t >= 0.34 ? 'They are a little ahead.' : 'They have the better of it.'; };
+/** By which way they came: in Conquest a gate is a gate, and a breach a breach (R744). */
+const wayIn = (o: Obsidio): string => { const i = o.from ? o.posts.findIndex((p) => p.men <= 0 && p.wall <= BREACH) : -1; return i < 0 ? 'over the wall' : i === 1 ? 'in, through the gate' : 'in, over the fallen stones'; };
 export const endLine = (o: Obsidio): string => {
   const won = o.over === 'won', out = o.side === 'out';
   switch (o.how) {
-    case 'stormed': return won ? 'Your men are over the wall.' : 'They are over the wall.';
+    case 'stormed': return `${won ? 'Your men' : 'They'} are ${wayIn(o)}.`;
     case 'terms': return 'The gate is opened to your herald.';
     case 'yielded': return won ? 'They have no heart left, and open the gate.' : 'Your men have no heart left, and open the gate.';
     case 'broke': return won ? 'They burn their camp and go.' : 'Your army has had enough, and marches away.';
@@ -89,7 +92,8 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;
   const orderName = (m: Move) => `${own?.verb?.(m.act, m.at) ?? VERB[m.act]}${m.at >= 0 ? `, ${nameOf(o, m.at)}` : ''}`;
-  const says = b?.says ?? [], /** a work of yours that is gone is told before anything else (R744) */ burnt = out ? says.filter((x) => / is burnt$|and flooded$/.test(x)) : [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : waited?.on === o.turn ? waited.t : burnt.length ? `${[...burnt, ...says.filter((x) => !burnt.includes(x))].slice(0, 2).join('. ')}.` : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o, odds));
+  const stands = useNews(o.turn, standing(o, odds), odds !== undefined && !o.over && !!beat && said === undefined && !b?.says.length && waited?.on !== o.turn);
+  const says = b?.says ?? [], /** a work of yours that is gone is told before anything else (R744) */ burnt = out ? says.filter((x) => / is burnt$|and flooded$/.test(x)) : [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : waited?.on === o.turn ? waited.t : burnt.length ? `${[...burnt, ...says.filter((x) => !burnt.includes(x))].slice(0, 2).join('. ')}.` : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands);
   return (
     <div class="fg-play fg-siege" ref={box}>
       <Board w={p.W} h={p.H} core={L.core} art={art} label="The town">
@@ -103,7 +107,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{all && !o.over ? <small> They are {all}.</small> : null}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
-          <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : turns(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{turns(o.of - o.turn + 1)}</b></span>{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
+          <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : turns(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{turns(o.of - o.turn + 1)}</b></span>{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}
           {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} />}
           {!o.over && <Orders slots={slots} can={can} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}

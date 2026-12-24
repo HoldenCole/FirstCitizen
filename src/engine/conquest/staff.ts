@@ -5,7 +5,7 @@ import { rand } from '../rng';
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
-import { fieldMeans } from '../signa';
+import { fieldMeans, wallMeans } from '../signa';
 import { asSeen, short } from './read';
 import { fewOrders, firstDay } from './firstDay';
 import { canGo, canLevy, canStorm, missing, oddsAt } from './rules';
@@ -34,10 +34,12 @@ export function fieldStaff(a: Field.Acies, off = false, may: (a: Field.Acies, la
   const shoot = ours.find((x) => x.f.up && can(x.i, 'volley')); if (shoot && a.turn <= 3) return { o: can(shoot.i, 'volley'), say: 'The lines are even. We would shoot first' };
   return { say: 'The lines are even. We would keep them so, and watch' };
 }
+/** ...and at a wall: that they send men to it. Nobody is sent up the ladders there. */
+const manned = (o: Siege.Obsidio, i: number): boolean => o.side === 'out' && wallMeans(o, i).some(([x, v]) => x === 'man' && v >= 0.5);
 /** Before a wall, without knowing what they will do: the two orders that are best, taken over all that they may do now. */
 export function carefulMoves(o: Siege.Obsidio): Siege.Move[] {
   const at = [0, 1, 2], may: Siege.Move[][] = [[], ...at.flatMap((i): Siege.Move[][] => o.side === 'out' ? (o.posts[i].work ? [[{ act: 'sally', at: i }], [{ act: 'fire', at: i }]] : []) : o.posts[i].work || o.posts[i].wall <= Siege.BREACH ? [[{ act: 'storm', at: i }]] : [])];
-  const all = at.flatMap((i) => Siege.movesFor(o, i)).filter((m, i, l) => m.act !== 'scout' && l.findIndex((q) => q.act === m.act && q.at === m.at) === i); let best: Siege.Move[] = [], top = -Infinity;
+  const all = at.flatMap((i) => Siege.movesFor(o, i)).filter((m, i, l) => m.act !== 'scout' && !(m.act === 'storm' && manned(o, m.at)) && l.findIndex((q) => q.act === m.act && q.at === m.at) === i); let best: Siege.Move[] = [], top = -Infinity;
   const views = may.map((plan) => ({ ...asSeen(o), plan }));
   all.forEach((m, i) => { for (const q of all.slice(i + 1)) { const two = Siege.giveMove([m], q); if (two.length !== 2) continue; const v = views.reduce((n, x) => n + Siege.worth(x, two), 0); if (v > top + 1e-9) { top = v; best = two; } } });
   return best;
