@@ -11,12 +11,12 @@ import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, priceOf, s
 import { isFirst } from './first';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
-export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise'
+export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line, a deed in the front rank, or a part of the screen. */
 export type Target = { place: string } | { verb: string } | { lane: number } | { deed: number } | { at: string };
 export interface Step { at: Target; line: string }
-export interface Lesson { id: LessonId; road: Step[]; /** only to be seen: it is over with the next press, whatever that is */ look?: true }
+export interface Lesson { id: LessonId; road: Step[]; /** only to be seen: it is over with the next press, whatever that is */ look?: true; /** it comes back every turn: the counsel in the battles of the first war */ stays?: true; /** it waits until he hesitates */ late?: true }
 
 const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const pct = (p: number): string => `${Math.round(p * 100)}%`, short = (t: string): string => t.split(' ').pop()!, turns = (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'}`;
@@ -35,6 +35,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   // what is bought is shown from the map on: the door to the levy, the row, and the way back
   const shop = (): void => {
     if (!a || !canLevy(c, a)) return; const door: Step = { at: { verb: 'Levy and buy' }, line: '' }, back = (line: string): Step => ({ at: { at: SHUT }, line });
+    const thin = missing(a); if (thin >= 100 && silver >= priceOf(c, { what: 'fill' }, a)) put('fill', [{ ...door, line: `The battle has cost you ${bandsOf(Math.round(thin / 100))} of men` }, { at: { verb: 'Fill the ranks' }, line: 'Old bands made whole: they know their work' }, back('They are whole again. Back to the map')]);
     const aide = a.aide ? undefined : (['foot', 'horse', 'walls'] as const).flatMap((g) => offered(c, c.me).filter((x) => x.gift === g))[0];
     if (aide && silver >= priceOf(c, { what: 'aide', name: aide.name })) put('aide', [{ ...door, line: `${silver} silver. An officer makes the whole army better` }, { at: { verb: aide.name }, line: aide.gift === 'walls' ? `${aide.name}: with him, walls count for little` : `${aide.name} makes all your ${aide.gift} better` }, back('He rides with your general. Back to the map')]);
     const walls = near(c, a.at).some((x) => c.towns[x.to].owner !== c.me && placeOf(c, x.to).rank !== 'open') || c.towns[a.at].owner !== c.me;
@@ -56,7 +57,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   const t = c.towns[a.at], before = t.owner !== c.me && t.garr > 0, ways = canGo(c, a), way = (w: string) => ways.find((x) => x.way === w && eats(c, a, x.to));
   // the first time that an army is beaten before walls: the day is won, and the town is not
   const news = c.news.filter((x) => x.at === a.at).pop(); if (before && a.camped && news?.kind === 'battle' && news.good) put('hold', [{ at: { place: a.at }, line: `You beat the army, not the town: ${t.garr} ${t.garr === 1 ? 'band holds' : 'bands hold'} the walls` }], true);
-  if (before) { if (canStorm(c, a)) put('storm', [{ at: { verb: 'Storm the walls' }, line: `Storm at ${pct(oddsAt(c, a, a.at) ?? 0)}, or wait ${turns(t.garr)}: hunger opens the gate` }]); else if (a.camped) put('ladders', [{ at: { at: ENDS }, line: 'Ladders take a turn, and inside they are eating. End it' }]); return out; }
+  if (before) { if (canStorm(c, a)) put('storm', [{ at: { verb: 'Storm the walls' }, line: `Storm at ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}, or wait ${turns(t.garr)}: hunger opens the gate` }]); else if (a.camped) put('ladders', [{ at: { at: ENDS }, line: 'Ladders take a turn, and inside they are eating. End it' }]); return out; }
   const move = way('move'), take = way('take'), meet = ways.find((x) => x.way === 'field' && c.armies.some((y) => y.side === he && y.at === x.to)), sit = way('sit'), folk = near(c, a.at).find((x) => c.towns[x.to].owner === 2 && !c.armies.some((y) => y.at === x.to));
   if (canLevy(c, a) && silver >= COST.foot && (a.units.length < CAP || missing(a) >= 45)) put('levy', [{ at: { verb: 'Levy and buy' }, line: `${silver} silver, and men to be had here: open the levy` }]);
   shop();
@@ -78,13 +79,13 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
 export function eveLessons(c: Conquest): Lesson[] {
   const f = c.fight; if (!f || f.a || f.x) return [];
   const s = c.strat[c.me], can = s && s !== 'night' && !f.used.length && (s === 'fresh' || s === 'omen' || (s === 'ambush' && f.kind === 'field') || (s === 'gate' && f.kind === 'siege' && f.attack));
-  return [{ id: 'why', look: true, road: [{ at: { at: ODDS }, line: `Why ${pct(f.p)}? Point at the number, or press ?` }] }, ...(can ? [{ id: 'use' as const, road: [{ at: { at: '.cq-eve .cq-verbs .fg-verb:nth-child(3)' }, line: 'Your trick is ready. Use it, and the chance rises' }] }] : [])];
+  return [{ id: 'why', look: true, road: [{ at: { at: ODDS }, line: `Why ${pct(f.p)}? Point at the number, or press ?` }] }, ...(can ? [{ id: 'use' as const, road: [{ at: { at: '.cq-eve .cq-verbs .fg-verb:nth-child(3)' }, line: 'Your trick is ready. Use it, and the chance rises' }] }] : []), ...(f.kind === 'siege' ? [{ id: 'settle' as const, look: true as const, road: [{ at: { verb: 'Settle it' }, line: `Or let the staff do it: one throw, at ${pct(f.p)}` }] }] : [])];
 }
 
 const VERBS: Partial<Record<Field.Order['act'], string>> = { hold: 'Hold', press: 'Press', give: 'Give ground', volley: 'Shoot', loose: 'Loose the elephants', ride: 'Ride there yourself' };
 export const verbOfOrder = (a: Field.Acies, o: Field.Order): string => o.act === 'wheel' ? (o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : VERBS[o.act] ?? 'Hold';
 /** On the field: what they are about to do, and what answers it. */
-export function fieldLessons(a: Field.Acies, down = false): Lesson[] {
+export function fieldLessons(a: Field.Acies, down = false, counsel?: 'now' | 'late'): Lesson[] {
   if (a.over || a.fate === 'lost') return [];
   const out: Lesson[] = [], n = a.mine.length, L = (i: number) => Field.laneName(a, i).replace(/^your /, 'the '), go: Step = { at: { at: TRUMPET }, line: 'Your orders are given. Sound the trumpet' };
   const see = (act: Field.FoeAct, foot = false) => a.plan.findIndex((p, i) => p.act === act && a.foe[i].up && a.mine[i].up && Field.seesPlan(a, i) && !(foot && a.mine[i].horse));
@@ -98,6 +99,7 @@ export function fieldLessons(a: Field.Acies, down = false): Lesson[] {
   // the first turn of the first battle: the best order there is, at a body that has to be chosen first (the middle is, from the start)
   const mid = Math.floor(n / 2), good = Field.wiseOrders(a), w = good.find((o) => o.lane !== mid) ?? a.mine.flatMap((_b, i) => (i === mid ? [] : Field.ordersFor(a, i))).map((o) => ({ o, v: Field.worth(a, [o]) })).sort((x, y) => y.v - x.v)[0]?.o ?? good[0]; if (w && a.turn <= 2) { const x = Field.foresee(a, [], w); out.unshift({ id: 'orders', road: [{ at: { lane: w.lane }, line: `The arrows are their next moves. Choose ${L(w.lane)}` }, { at: { verb: verbOfOrder(a, w) }, line: w.act === 'reserve' || w.act === 'ride' ? 'That is the best order now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }, { at: { at: TRUMPET }, line: a.lead >= 0 || n === 3 ? 'One order a turn. Sound the trumpet' : 'Two orders a turn. Give another, or sound the trumpet' }] }); }
   if (down && a.turn >= 3) out.push({ id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'Once a battle you may fight in the rank yourself' }] });
+  if (counsel && good[0]) { const o = good[0], x = Field.foresee(a, [], o); out.push({ id: 'counsel', stays: true, ...(counsel === 'late' ? { late: true as const } : {}), road: [{ at: { lane: o.lane }, line: `Now ${L(o.lane)}` }, { at: { verb: verbOfOrder(a, o) }, line: o.act === 'reserve' || o.act === 'ride' ? 'This does most for you now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }, go] }); }
   return out;
 }
 /** In the front rank. */
@@ -113,10 +115,18 @@ export function rankLessons(o: Ordo): Lesson[] {
   return out;
 }
 const WORKS: Record<string, string> = { ram: 'Bring up a ram', tower: 'Build a tower', mine: 'Dig a mine', shoot: 'Shoot at the wall', guard: 'Stand guard', storm: 'Storm it', ring: 'Dig the ring', herald: 'Offer terms', sally: 'Sally out', fire: 'Throw fire', counter: 'Dig to the mine', mend: 'Mend the wall', man: 'Send men here', ration: 'Cut the bread', treat: 'Ask for a truce' };
+const NOWHERE: readonly Siege.Move['act'][] = ['ring', 'herald', 'ration', 'treat'];
+/** why a siege wants this now */
+function reasonOf(o: Siege.Obsidio, m: Siege.Move): string {
+  const P = Siege.postName(m.at);
+  return ({ ram: 'A ram is quick, and burns easily', tower: 'A tower is slow, and carries men over', mine: 'A mine is slowest, and brings the wall down', shoot: 'Engines keep their fire off your works', guard: 'Stand guard, or they burn what you have built', storm: o.posts[m.at]?.wall <= Siege.BREACH ? 'It is open. Go in: they build behind it' : 'Go in now', ring: `Dig the ring: their corn lasts ${turns(Siege.cornFor(o, o.ring + 1))}, not ${Siege.cornFor(o)}`, herald: `They may give it up: ${pct(Siege.yieldOdds(o))}`, sally: `Go out, and break what they build at ${P}`, fire: 'Wood burns: throw fire on it', counter: 'Dig to their mine, and spoil it', mend: 'Build the wall up again', man: 'Send men here from the other two', ration: 'Cut the bread early, and it lasts', treat: `They may give you time: ${pct(Siege.treatOdds(o))}` } as Record<Siege.Move['act'], string>)[m.act];
+}
 /** Before the walls, and behind them. */
-export function siegeLessons(o: Siege.Obsidio): Lesson[] {
+export function siegeLessons(o: Siege.Obsidio, counsel = false): Lesson[] {
   if (o.over || o.fate === 'lost') return [];
   const out: Lesson[] = [], P = Siege.postName, go: Step = { at: { at: TRUMPET }, line: 'Two orders a turn. Then give the word' };
+  // a wall is not opened by half of a plan: in the first war both orders are shown, turn by turn, each with its reason
+  if (counsel) return [{ id: 'counsel', stays: true, road: [...Siege.wiseMoves(o).flatMap((m) => [...(NOWHERE.includes(m.act) ? [] : [{ at: { lane: m.at }, line: `Now ${P(m.at)}` }]), { at: { verb: WORKS[m.act] }, line: reasonOf(o, m) }]), { ...go, line: 'Give the word' }] }];
   const put = (id: LessonId, at: number, act: Siege.Move['act'], what: string, how: string) => { if (Siege.movesFor(o, Math.max(0, at)).some((m) => m.act === act)) out.push({ id, road: [...(at < 0 ? [] : [{ at: { lane: at }, line: what }]), { at: { verb: WORKS[act] }, line: how }, go] }); };
   if (o.side === 'out') {
     const open = o.posts.findIndex((p) => p.wall <= Siege.BREACH); if (open >= 0) put('breach', open, 'storm', `${P(open).replace(/^t/, 'T')} is open. Choose it`, 'Go in now: they build behind it');

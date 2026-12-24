@@ -81,7 +81,7 @@ export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; com
         {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} /> : f.a && <Field key="field" a={f.a} look={look} send={(o) => { weighField(f, f.a!, o); takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} down={canGoDown(c, f) ? (lane) => { if (goDown(c, f, lane)) { play('battle'); redraw(); } } : undefined} />)}
         {step === 'rank' && f.o && <Rank key="rank" o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); redraw(); }} done={() => { comeUp(c, f); redraw(); }} />}
       </div>
-      <Teach key={step} lessons={step === 'eve' ? eveLessons(c) : f.o ? rankLessons(f.o) : f.a ? fieldLessons(f.a, canGoDown(c, f)) : f.kind === 'sea' ? seaLessons(f.x as Navalia) : siegeLessons(f.x as Obsidio)} turn={`${f.at} ${step} ${turn?.turn ?? 0}`} many={isFirst(c) && step !== 'field'} />
+      <Teach key={step} lessons={step === 'eve' ? eveLessons(c) : f.o ? rankLessons(f.o) : f.a ? fieldLessons(f.a, canGoDown(c, f), isFirst(c) ? c.tally.won < 3 ? 'now' : 'late' : undefined) : f.kind === 'sea' ? seaLessons(f.x as Navalia) : siegeLessons(f.x as Obsidio, isFirst(c))} turn={`${f.at} ${step} ${turn?.turn ?? 0}`} many={isFirst(c) && step !== 'field'} />
       <Ask c={c} f={f} />
     </div>
   );

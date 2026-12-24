@@ -19,3 +19,4 @@ html[data-asking] :is(.cq-war, .cq-fight, .cq-levy) :is(button, .cq-count, .cq-d
 .fg-head .cq-sign { font-size: .95rem; }
 .fg-head .cq-sign { margin-left: auto; } .fg-turns ~ .cq-sign { margin-left: 0; }
 .cq-seat { width: 19px; height: 19px; margin: -4px 3px -3px 0; vertical-align: baseline; overflow: visible; }
+@media (max-width: 720px) { .cq-sign { font-size: 0 !important; min-width: 32px; } .cq-sign::after { content: '?'; font: 400 1.3rem/1 var(--head); } }
