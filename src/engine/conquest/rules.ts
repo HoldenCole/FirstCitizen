@@ -5,7 +5,7 @@ import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
 import type { Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
-import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
+import { bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
 import { aidEdge, drawUp, lineEdge, remember } from './line';
 import { told, wake as wakeFoe } from './wits';
 import type { Obsidio } from '../obsidio';
@@ -138,7 +138,9 @@ export function wayTo(c: Conquest, a: Army, to: string): Way | undefined {
 }
 /** The side with more ships holds the sea, and lets nobody land who has fewer; between two ports of your own you slip through, and while his ships are out burning a coast nobody watches his. */
 export const watched = (c: Conquest, side: Who, to: string): boolean => c.towns[to].owner !== side && (TWISTS[c.war]?.watched?.(c, side) ?? c.ships[side] < c.ships[other(side)]) && !c.sailed?.[other(side)];
-export const seaChance = (c: Conquest, side: Who): number => clamp(0.5 + (c.ships[side] - c.ships[other(side)]) * 0.11 + (TWISTS[c.war]?.sea?.(c, side) ?? 0), 0.08, 0.92);
+export const seaChance = (c: Conquest, side: Who): number => clamp(0.5 + (c.ships[side] - c.ships[other(side)]) * 0.11 + (TWISTS[c.war]?.sea?.(c, side) ?? 0) + seaSharp(c, side), 0.08, 0.92);
+/** the same on the water as on land: on Hard his captains are the better (proelium.ts SHARP) */
+export function seaSharp(c: Conquest, side: Who): number { return c.level !== 'hard' ? 0 : side === c.me ? -SHARP.sea : SHARP.sea; }
 export const canGo = (c: Conquest, a: Army): { to: string; way: Way }[] => (a.steps <= 0 ? [] : near(c, a.at).map((n) => ({ to: n.to, way: wayTo(c, a, n.to)! })).filter((x) => x.way));
 
 /** The chance of an army against whatever stands at a place, for the staff and for the map. */
@@ -264,7 +266,7 @@ export function openFight(c: Conquest): void {
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
-  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level === 'easy'); wakeFoe(c, f, f.a, 'field'); f.t0 = foretold('field', f.a); }
+  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level); wakeFoe(c, f, f.a, 'field'); f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); if (f.used.length > n(true)) c.strat[c.me] = undefined; if (f.hisUsed.length > n(false)) c.strat[other(c.me)] = undefined; }

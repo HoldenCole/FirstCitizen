@@ -8,8 +8,8 @@ import { arrange, drawFor, drawUp, edgeOf, menOf, moveBand, REAR, shapeLine, SHA
 import { unpack } from '../src/engine/conquest/save';
 import type { GameState } from '../src/engine/types';
 import { giveMove, left, takeTurn as siegeTurn, type Obsidio } from '../src/engine/obsidio';
-import { foretold, plainMoves, plainOrders, plainSignals, playPlain } from '../src/engine/conquest/augur';
-import { soundOrders } from '../src/engine/consulta';
+import { foretold, plainMoves, plainOrders, plainSignals } from '../src/engine/conquest/augur';
+import { soundMoves, soundOrders } from '../src/engine/consulta';
 import { takeTurn as seaTurn, type Navalia } from '../src/engine/navalia';
 import '../src/engine/conquest/modules';
 import { MODULES } from '../src/engine/conquest/seam';
@@ -28,8 +28,8 @@ function siegeOf(k: number, n: number, garr: number, attack = true): Conquest & 
 describe('what the staff say (R736)', () => {
   it('a siege by hand is worth what was said, and the garrison is the men who are there', () => {
     const rows: [number, number, number, number][] = [];
-    for (const [n, garr] of [[8, 1], [8, 4], [5, 3], [6, 5]]) { let said = 0, won = 0, men = 0; const N = 24; for (let k = 0; k < N; k++) { const c = siegeOf(k, n, garr), o = c.fight.x as Obsidio; said += c.fight.p; men += o.posts.reduce((x, p) => x + p.men, 0); playPlain('siege', o, dice(c)); if (o.over === 'won') won++; } rows.push([garr, said / N, won / N, men / N]); }
-    for (const [garr, said, won] of rows) expect([garr, Math.abs(said - won) < 0.27 || won > said, said.toFixed(2), won.toFixed(2)]).toEqual([garr, true, said.toFixed(2), won.toFixed(2)]);
+    for (const [n, garr] of [[8, 1], [8, 4], [5, 3], [6, 5]]) { let said = 0, won = 0, men = 0; const N = 48; for (let k = 0; k < N; k++) { const c = siegeOf(k, n, garr), o = c.fight.x as Obsidio; said += c.fight.p; men += o.posts.reduce((x, p) => x + p.men, 0); while (!o.over) siegeTurn(dice(c), o, soundMoves(o)); /* what is said is a fair general's chance, not the rough man's (R743) */ if (o.over === 'won') won++; } rows.push([garr, said / N, won / N, men / N]); }
+    for (const [garr, said, won] of rows) expect([garr, Math.abs(said - won) < 0.2, said.toFixed(2), won.toFixed(2)]).toEqual([garr, true, said.toFixed(2), won.toFixed(2)]);
     expect(rows[0][2]).toBeGreaterThan(0.9); expect(rows[0][3]).toBeLessThan(rows[1][3] * 0.6); // one band is not drawn as a full wall
     const c = siegeOf(3, 8, 1), o = c.fight.x as Obsidio; expect(left(o).foe).toBeGreaterThan(0.85); expect(left(o).mine).toBe(1);
   }, 60000);
