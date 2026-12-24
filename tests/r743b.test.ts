@@ -33,7 +33,7 @@ describe('his strategy', () => {
     let changed = 0, gap = 0; for (let k = 1; k <= 60; k++) { const c = openWar('hannibal', 0, 'even', k); c.turn = 6; c.bent = { 1: { plan: 'rich', since: 1, had: held(c, 1).length + 1 } }; rethink(c, 1); if (c.bent[1]!.plan !== 'rich') { changed++; expect(c.bent[1]!.past).toEqual([['rich', 6]]); } }
     for (let k = 1; k <= 60; k++) { const c = openWar('hannibal', 0, 'even', k); c.turn = 6; c.bent = { 1: { plan: 'folk', since: 5, had: 0 } }; for (const a of armiesOf(c, 0)) a.at = 'gades'; armiesOf(c, 1)[0].at = 'capua'; c.towns.roma.garr = 2; rethink(c, 1); if (c.bent[1]!.plan === 'seat') gap++; }
     expect(changed).toBeGreaterThan(15); expect(changed).toBeLessThan(45); expect(gap).toBeGreaterThan(15);
-    const c = openWar('hannibal', 0, 'even', 3); c.bent = { 1: { plan: 'seat', since: 9, had: 5, past: [['men', 9]] } }; expect(meant(c)).toBe('Hannibal wanted your army, then Roma.');
+    const c = openWar('hannibal', 0, 'even', 3); c.bent = { 1: { plan: 'seat', since: 9, had: 5, past: [['men', 9]] } }; expect(meant(c)).toBe('Hannibal wanted your army, then Rome.');
     for (const [id, side] of SIDES) { const x = openWar(id, other(side), 'even', 3); x.bent![side] = { plan: 'seat', since: 9, had: 5, past: [['men', 3], ['folk', 6], ['behind', 9]] }; expect(words(meant(x)!), meant(x)).toBeLessThanOrEqual(12); }
   });
   it('comes from what you are as well: a capital left alone, weak armies, and what you are known for', () => {
