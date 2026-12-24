@@ -44,6 +44,8 @@ export interface Vita {
   chiefs: Record<string, string>; led: Record<string, string>;
   /** what the enemy cannot gather in a turn, being one people and not a kingdom of Conquest's */
   thin: number;
+  /** what the war has brought him so far, as the ordinary battles counted it: standing, plunder, and those who fell under him */
+  glory: number; loot: number; fallen: string[];
   /** silver sent from his own chest */
   sent: number; sentAt?: number;
 }
@@ -96,9 +98,9 @@ const FOES: Record<FoeLook, Partial<Record<Kind, string>>> = {
   pikes: { foot: 'The phalanx', guard: 'The king\'s guard', horse: 'Their horse', light: 'Archers' }, punic: { foot: 'Spanish foot', guard: 'African foot', horse: 'Numidian horse', light: 'Slingers' },
   romans: { foot: 'Their cohorts', guard: 'Their old cohorts', horse: 'Their horse', light: 'Slingers' }, hillmen: { foot: 'Swordsmen', guard: 'The chiefs\' own men', horse: 'Their horse', light: 'Slingers' }, slaves: { foot: 'Slaves in arms', guard: 'Gladiators and herdsmen', horse: 'Horse', light: 'Slingers' },
 };
-const HIS_CHIEFS: Chief[] = [{ name: 'An old chief', gift: 'store' }, { name: 'A young chief', gift: 'march' }, { name: 'A chief of horse', gift: 'horse' }, { name: 'A chief of the hills', gift: 'foot' }];
-/** Their men have no officers' commissions: an army in regular pay has. */
-const HIS_OFFICERS: Chief[] = [{ name: 'Their second in command', gift: 'store' }, { name: 'Their commander of horse', gift: 'horse' }, { name: 'Their master of camp', gift: 'foot' }];
+/** Nobody wrote their names down for a war of this size: they are called what a Roman officer would have called them. */
+const HIS_CHIEFS: Chief[] = [{ name: 'The old chief', gift: 'store' }, { name: 'The young chief', gift: 'march' }, { name: 'The chief of horse', gift: 'horse' }, { name: 'The hill chief', gift: 'foot' }];
+const HIS_OFFICERS: Chief[] = [{ name: 'The second in command', gift: 'store' }, { name: 'The master of horse', gift: 'horse' }, { name: 'The camp master', gift: 'foot' }];
 const slug = (t: string): string => t.toLowerCase().replace(/[^a-z]/g, '');
 /** What the best of him brings to an army. */
 function giftOf(p: Person): Gift {
@@ -148,8 +150,8 @@ export function openWar(s: GameState): Vita | undefined {
   const parts = base ?? smallMap(t!), roman = base?.sides[0];
   const us: Side = { name: 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: shortName(me), gift: giftOf(me) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };
   const regular = ['romans', 'pikes', 'punic', 'mailed'].includes(look);
-  const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: { name: regular ? 'Their commander' : 'Their war leader', gift: 'voice' }, chiefs: regular ? HIS_OFFICERS : HIS_CHIEFS, armies: [], units: FOES[look], say: '' };
-  const map: WarMap = { id: `vita:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, sides: [us, them] };
+  const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: { name: regular ? 'The commander' : 'The war leader', gift: 'voice' }, chiefs: regular ? HIS_OFFICERS : HIS_CHIEFS, armies: [], units: FOES[look], say: '' };
+  const map: WarMap = { id: `vita:${s.seed}:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, sides: [us, them] };
   for (const [q, p] of Object.entries(map.places)) if (NOW[p.name] && s.year >= NOW[p.name][0]) map.places[q] = { ...p, name: NOW[p.name][1] };
   if (!base) map.places[Object.keys(map.places).find((q) => map.places[q].of === 0 && map.places[q].rank !== 'seat') ?? seat(0, map)].feeds = 0;
   lendWar(map);
@@ -165,7 +167,7 @@ export function openWar(s: GameState): Vita | undefined {
   share(host, m).forEach((l, i) => put(1, front[i], i ? them.chiefs[i - 1] : them.general, l.slice(0, CAP), i ? undefined : true));
   if (!base) for (const q of Object.keys(c.towns)) { const r = placeOf(c, q); c.towns[q].garr = r.rank === 'open' ? (r.of === 2 ? 2 : 0) : r.rank === 'walls' ? 2 : 2 + w.severity; }
   tilt(c, w.progress);
-  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), sent: 0 };
+  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0 };
   lead(v); s.vita = v; s.sflags[`vita_${w.id}`] = 'out';
   if (cmd.campaign) cmd.campaign.winterYear = undefined; else cmd.campaign = { supply: 70, advance: 0 };
   foretell(c);
@@ -208,12 +210,12 @@ export function settleUp(s: GameState): string[] {
   // levies that go into the ranks of a legion that has lost bands carry its name from then on
   for (const l of v.legions) { const have = armiesOf(c, 0).flatMap((a) => a.units).filter((u) => u.name === l.tag).length; let miss = l.bands - have; for (const a of armiesOf(c, 0)) for (const u of a.units) if (miss > 0 && !u.name && (l.tag === 'Allied horse' ? u.k === 'horse' : u.k === 'foot')) { u.name = l.tag; miss--; } }
   // his battles: a victory is one only where the war has never been before, a defeat always is
-  const at = progressOf(v), order = roster.map((l) => ({ l, men: l.strength }));
+  const d0 = me.dignitas, m0 = s.player.money, at = progressOf(v), order = roster.map((l) => ({ l, men: l.strength }));
   if (at > v.high) v.high = at;
   const due = Math.min(c.tally.won, Math.floor((v.high - v.start) / STEP));
   while (v.paid < due) { v.paid++; out.push(fightBattle(s, 'steady', 0, { won: true, share: SHARE }).text); }
   while (v.lost < c.tally.lost && cmd.war) { v.lost++; out.push(fightBattle(s, 'steady', 0, { won: false }).text); if (!s.world.wars.includes(w)) break; }
-  v.won = c.tally.won;
+  v.won = c.tally.won; v.glory += me.dignitas - d0; v.loot += s.player.money - m0;
   // what the ordinary battle did to the war and to the men is not what the map did: the map has the word
   w.progress = at; if (order.some(({ l }) => !cmd.roster!.includes(l))) { cmd.roster = order.map((x) => x.l); syncLegions(cmd); }
   for (const l of v.legions) { const r = cmd.roster!.find((x) => x.id === l.id); if (r) r.strength = Math.round(clamp(l.was - Math.max(0, Math.min(l.was, 100) - menOf(v, l)) * TOLL, 18, 100)); }
@@ -225,7 +227,7 @@ export function settleUp(s: GameState): string[] {
   const dead = !!g && g.chief.health <= 0;
   v.health = Math.round(me.health); if (g && !dead) g.chief.health = v.health;
   // an officer who led an army and leads none, while the army is there: he fell at the head of it
-  for (const a of armiesOf(c, 0)) { const was = v.led[a.id], id = was !== undefined && was !== a.chief.name ? v.chiefs[was] : undefined, p = id ? s.people[id] : undefined; if (was === shortName(me) && a.chief.name !== was && !g) { finishGeneral(s, w); return out; } if (p?.alive && !armiesOf(c, 0).some((x) => x.chief.name === was || x.aide?.name === was)) killPerson(s, p, `fell in battle against ${w.name}`); }
+  for (const a of armiesOf(c, 0)) { const was = v.led[a.id], id = was !== undefined && was !== a.chief.name ? v.chiefs[was] : undefined, p = id ? s.people[id] : undefined; if (was === shortName(me) && a.chief.name !== was && !g) { finishGeneral(s, w); return out; } if (p?.alive && !armiesOf(c, 0).some((x) => x.chief.name === was || x.aide?.name === was)) { v.fallen.push(was!); killPerson(s, p, `fell in battle against ${w.name}`); } }
   if (dead) { finishGeneral(s, w); return out; }
   lead(v);
   return out;

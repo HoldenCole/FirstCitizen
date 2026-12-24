@@ -16,6 +16,8 @@ export function PlayTable() {
     <div class="pw-row pw-all"><b>All battles</b><Pick of="All battles, in a life" now={groupWay(p, 'battles')} set={(v) => set(chooseAll(p, 'battles', v))} /><Pick of="All battles, in Conquest" now={groupWay(p, 'war')} set={(v) => set(chooseAll(p, 'war', v))} /></div>
     {BATTLES.map(([k, t]) => <div class="pw-row" key={k}><span>{t}</span><Pick of={`${t}, in a life`} now={wayIn(p, k)} set={(v) => set(choose(p, k, v))} />
       {inWar(k) ? <Pick of={`${t}, in Conquest`} now={wayInWar(p, k)} set={(v) => set(chooseWar(p, k, v))} /> : <i>when you go down into it</i>}</div>)}
+    <div class="pw-row pw-wars"><span>Wars you command</span><span class="pw-two" role="group" aria-label="Wars you command">
+      {([['months', 'Month by month'], ['ask', 'Ask me'], ['map', 'On the map']] as const).map(([v, t]) => <button key={v} class={(p.wars ?? 'months') === v ? 'on' : ''} aria-pressed={(p.wars ?? 'months') === v} onClick={() => set({ wars: v })}>{t}</button>)}</span></div>
     <div class="pw-row pw-all"><b>All of the city</b><Pick of="All of the city" now={groupWay(p, 'city')} set={(v) => set(chooseAll(p, 'city', v))} /></div>
     {CITY.map(([k, t]) => <div class="pw-row" key={k}><span>{t}</span><Pick of={t} now={wayIn(p, k)} set={(v) => set(choose(p, k, v))} /></div>)}
   </div>;
