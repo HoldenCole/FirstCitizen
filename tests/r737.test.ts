@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WARS } from '../src/data/conquest';
 import { BATTLES } from '../src/data/conquest/battles';
-import { giveOrder, ordersFor, takeTurn, wiseOrders, type Body, type Order } from '../src/engine/acies';
+import { giveOrder, ordersFor, takeTurn, wiseOrders, type Body, type Land, type Order } from '../src/engine/acies';
 import type { Pugna } from '../src/engine/pugna';
 import { fieldTurn, newGreat, overOf, seaTurn } from '../src/engine/conquest/pugnae';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
@@ -21,8 +21,10 @@ import { wordsOf } from '../src/ui/conquestBattlesArt';
 import { givesWord } from '../src/ui/fieldGame';
 import { FADE_IN, type Rig } from '../src/ui/sound';
 import { endKind, endPlate } from '../src/ui/warEnd';
-import { bodyOf, called, ranked } from '../src/ui/warField';
+import { bodyOf, called, ranked, stood } from '../src/ui/warField';
+import { dustBank, fieldLand } from '../src/ui/warLand';
 import { surname } from '../src/ui/conquestKit';
+import { signRoom } from '../src/ui/conquestSigns';
 import { crowded, layMap, type Box, type MapTown } from '../src/ui/warMap';
 import { block, shown } from '../src/ui/warMen';
 import { before, meeting, moves, SHOW_MS, touch } from '../src/ui/warPlay';
@@ -48,10 +50,12 @@ describe('R737: the map can be read', () => {
   const muddled = (c: Conquest, phone: boolean): string[] => {
     const hit = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), out: string[] = [];
     const w = WARS.find((x) => x.id === c.war)!, s = sheetOf(w), k = phone ? 8.6 / s.u : Math.max(8.6 / s.u, Math.min(1366 / s.core[2], 572 / s.core[3])), size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, 1.12 / k)), fig = size * 0.37 * k, say = (a: (typeof c.armies)[number]) => (surname(a.chief.name).length + 2) * 7.6;
-    const t: MapTown[] = Object.entries(w.places).map(([q, p]) => ({ k: q, x: (s.at[q][0] - s.box[0]) * k, y: (s.at[q][1] - s.box[1]) * k, nw: p.name.length * (phone ? 7.5 : 8.4) + 4 + (c.armies.some((a) => a.at === q && a.side !== c.me) ? 34 : 0), half: size * k * 25, ...(p.tag ? { tag: p.tag } : {}) }));
+    const t: MapTown[] = Object.entries(w.places).map(([q, p]) => ({ k: q, x: (s.at[q][0] - s.box[0]) * k, y: (s.at[q][1] - s.box[1]) * k, nw: p.name.length * (phone ? 7.5 : 8.4) + 4 + (c.armies.some((a) => a.at === q && a.side !== c.me) ? 34 : 0), half: size * k * 25, ...signRoom(p, (s.at[q][0] - s.box[0]) * k, (s.at[q][1] - s.box[1]) * k, size * k), ...(p.tag ? { tag: p.tag } : {}) }));
     const l = layMap(t, c.armies.map((a) => ({ id: a.id, at: a.at, w: Math.max(say(a), 210 * fig), thin: Math.max(say(a), 112 * fig), h: 112 * fig + 17 })), { x: s.core[0] * k, y: s.core[1] * k, w: s.core[2] * k, h: s.core[3] * k });
     const words = [...Object.entries(l.names).map(([q, b]) => ({ q, b })), ...c.armies.map((a) => { const b = l.armies[a.id], z = say(a); return { q: '', b: { x: b.x + (b.w - z) / 2, y: b.y + b.h - 16, w: z, h: 15 } }; })];
-    words.forEach((A, i) => { for (const B of words.slice(i + 1)) if (hit(A.b, B.b) > 0) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} and ${B.q}`); if (A.q) for (const z of t) if (z.k !== A.q && hit(A.b, { x: z.x - z.half * 0.7, y: z.y - z.half * 1.1, w: z.half * 1.4, h: z.half }) > 60) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} on the town ${z.k}`); });
+    words.forEach((A, i) => { for (const B of words.slice(i + 1)) if (hit(A.b, B.b) > 0) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} and ${B.q}`); if (A.q) for (const z of t) if (z.k !== A.q && hit(A.b, { x: z.x - z.half * 0.7, y: z.y - z.half * 1.1, w: z.half * 1.4, h: z.half }) > 60) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} on the town ${z.k}`); for (const z of t) if (z.sign && hit(A.b, z.sign) > 40) out.push(`${c.war} ${c.turn} ${phone}: ${A.q || 'a leader'} on the sign of ${z.k}`); });
+    // on a page the whole war is in sight, and so must every word be
+    if (!phone) for (const A of words) if (A.b.x < s.core[0] * k - 1 || A.b.y < s.core[1] * k - 1 || A.b.y + A.b.h > (s.core[1] + s.core[3]) * k + 1) out.push(`${c.war} ${c.turn}: ${A.q || 'a leader'} off the map`);
     return out;
   };
   it('no word lies on another word or on another town as a war begins, whichever, from either side, on a page or on a phone', () => { for (const w of WARS) for (const me of [0, 1] as const) for (const phone of [false, true]) expect(muddled(newConquest(w.id, me, 'even', 7), phone)).toEqual([]); });
@@ -165,6 +169,23 @@ describe('R737: what a war sounds like', () => {
   };
   it('each sound ends in its time, for every people', () => { expect(FADE_IN).toBeGreaterThan(0); for (const look of ['romans', 'punic', 'tribes', 'pikes', 'mailed'] as FoeLook[]) for (const k of WAR_CUES) { const f = fake(); sing(f.rig, k, 0, look); expect(f.last(), `${k} ${look}`).toBeGreaterThan(0.2); expect(f.last(), `${k} ${look}`).toBeLessThanOrEqual(CUE_LIMIT[k] + 0.12); } });
   it('no two peoples share a theme', () => { expect(new Set((['romans', 'punic', 'tribes', 'pikes', 'mailed'] as FoeLook[]).map(themeOf)).size).toBe(5); });
+});
+
+describe('R737 on the grounds of R736', () => {
+  const scene = { clime: 'south' as const, ground: 'plain' as const, year: -216 };
+  const water = (s: string): [number, number][] => { const d = /<path d="([^"]*)" fill="var\(--fg-water\)"/.exec(s)?.[1] ?? ''; return [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]); };
+  it('a river comes from somewhere: over the edge of the sheet, or down from the horizon, and a bridge has water under it', () => {
+    for (const tall of [false, true]) { const p = planOf(5, tall), of = (l: Land[]) => water(clean(fieldLand(p, l, scene).back)), top = (w: [number, number][]) => Math.min(...w.map((q) => q[1])), far = p.fy - p.bh;
+      const all = of(['ford', 'ford', 'bridge', 'ford', 'ford']); expect(Math.min(...all.map((q) => q[0]))).toBeLessThan(0); expect(Math.max(...all.map((q) => q[0]))).toBeGreaterThan(p.W); expect(top(all)).toBeGreaterThan(p.fy);
+      const end = of(['open', 'open', 'open', 'open', 'ford']); expect(Math.max(...end.map((q) => q[0]))).toBeGreaterThan(p.W); expect(top(end)).toBeLessThan(far); expect(Math.min(...end.map((q) => q[0]))).toBeGreaterThan(p.cx(2));
+      const mid = of(['open', 'open', 'ford', 'open', 'open']); expect(top(mid)).toBeLessThan(far); expect(mid.filter((q) => q[1] > p.fy + p.bh * 0.5 + 30).every((q) => q[0] > p.cx(1) && q[0] < p.cx(3))).toBe(true);
+      expect(water(fieldLand(p, ['open', 'rise', 'open', 'crag', 'open'], scene).back)).toHaveLength(0); }
+  });
+  it('the dust that hides an army is the same whatever stands in it', () => { for (const tall of [false, true]) { const p = planOf(5, tall); expect(clean(dustBank(p))).toBe(dustBank(p)); expect(count(dustBank(p), 'their-flag')).toBe(7); } });
+  it('the bands are drawn where they were put, the best of them named first, and those behind the line are not in it', () => {
+    const u = (k: string, vet: number, name: string) => ({ k, vet, name }), s = stood([u('foot', 0, 'new'), u('foot', 2, 'old'), u('horse', 0, 'horse'), u('light', 0, 'slings'), u('foot', 0, 'last')], [2, 2, 4, 1, 5]);
+    expect(s.lanes).toEqual([0, 0, 2, 0, 1]); expect(s.reserve).toBe(1); expect(s.light).toBe(1); expect(s.who[2].map((x) => x.name)).toEqual(['old', 'new']);
+  });
 });
 
 describe('R737: still for whoever wants it still', () => {

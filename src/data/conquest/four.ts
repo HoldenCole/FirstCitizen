@@ -5,7 +5,7 @@ import { c, type War } from './shape';
 export const FOUR: War = {
   id: 'four', name: 'The four emperors', year: 69, season: 1, of: 16, pace: 16, frame: [3, 40.2, 30.4, 52], age: 'cohort', weaker: 0, third: 'Dalmatia, southern Gaul and the Batavians',
   sides: [
-    { name: 'Vespasian', people: 'Vespasian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 7, ships: 2, general: c('Antonius Primus', 'march'),
+    { name: 'Vespasian', people: 'Vespasian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 12, ships: 2, general: c('Antonius Primus', 'march'),
       chiefs: [c('Licinius Mucianus', 'store'), c('Arrius Varus', 'horse'), c('Cornelius Fuscus', 'voice'), c('Vipstanus Messalla', 'foot'), c('Dillius Aponianus', 'walls'), c('Aponius Saturninus', 'foot')],
       armies: [{ at: 'poetovio', chief: 'Antonius Primus', units: [['foot', 4], ['horse', 2]] }, { at: 'byzantium', chief: 'Licinius Mucianus', units: [['guard', 1], ['foot', 3], ['light', 1]] }, { at: 'novae', chief: 'Aponius Saturninus', units: [['foot', 3]] }],
       units: { foot: 'Legionaries', guard: 'The Third Gallica', horse: 'Danube horse', light: 'Archers' }, say: 'The Danube marches first. Mucianus and the East come after.' },

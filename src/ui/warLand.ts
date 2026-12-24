@@ -57,16 +57,29 @@ export function countryside(W: number, H: number, hz: number, s: Scene, seed: nu
   return o + path(fine, 'fold', 1) + path(tufts, s.winter ? 'fold' : 'shade', 1.3) + ink(stones, 'rock', 1);
 }
 
+/** A river before the bodies from `a` to `b`: -1 and the number of bodies are the edges of the sheet, any other end winds away to the horizon. */
+function river(p: Plan, a: number, b: number, of: number, hz: number, r: () => number): string {
+  const y = (p.fy + p.my) / 2 + 4, ways: [number, number][] = [], wide = p.W < 1400 ? 24 : 27; let at = 0;
+  const bend = (q: [number, number][]) => { for (let k = at ? 1 : 0; k <= 14; k++) { const t = k / 14, u = 1 - t; ways.push([0, 1].map((v) => u ** 3 * q[0][v] + 3 * u * u * t * q[1][v] + 3 * u * t * t * q[2][v] + t ** 3 * q[3][v]) as [number, number]); } at = 1; };
+  const arm = (i: number, s: number): [number, number][][] => { const g = p.cx(i, true), foot = p.cx(i), low = p.fy + p.bh * 0.5 + 12; return [[[g + s * 56, hz + 2], [g + s * 120, hz + 26], [g + s * 6, p.fy - p.bh], [g, p.fy - 10]], [[g, p.fy - 10], [g - s * 4, low + 20], [foot + s * 2, y + 2], [foot - s * 62, y]]]; };
+  const left = a < 0 ? -30 : p.cx(a - 0.5) + 62, right = b >= of ? p.W + 30 : p.cx(b + 0.5) - 62, w = right - left;
+  if (a >= 0) arm(a - 0.5, -1).forEach(bend);
+  if (w > 40) bend([[left, y], [left + w * 0.3, y - 26], [left + w * 0.7, y + 26], [right, y]]);
+  if (b < of) arm(b + 0.5, 1).reverse().forEach((q) => bend([...q].reverse()));
+  const half = (v: number) => 1.6 + (wide - 1.6) * Math.min(1, Math.max(0, (v - hz) / (y - 20 - hz))) ** 1.25, one: string[] = [], two: string[] = [];
+  ways.forEach(([x, v], i) => { const [ax, ay] = ways[Math.max(0, i - 1)], [bx, by] = ways[Math.min(ways.length - 1, i + 1)], d = Math.hypot(bx - ax, by - ay) || 1, h = half(v), nx = -(by - ay) / d, ny = (bx - ax) / d; one.push(`${n(x - nx * h)} ${n(v - ny * h)}`); two.push(`${n(x + nx * h)} ${n(v + ny * h)}`); });
+  const top = `M${one.join('L')}`, low = `M${two.join('L')}`, all = `${top}L${[...two].reverse().join('L')}Z`, some = () => ways[Math.floor(r() * ways.length)], many = ways.length * 0.9 + w / 40;
+  let rip = '', bed = '', reeds = '';
+  for (let k = 0; k < many; k++) { const [x, v] = k % 3 && w > 40 ? [left + r() * w, y] : some(), h = half(v), q = h / wide, m = v + (r() - 0.5) * h; if (q < 0.4) continue; if (k % 7) rip += `M${n(x - 18 * q)} ${n(m)}q${n(9 * q)} ${n(-4 * q)} ${n(18 * q)} 0t${n(18 * q)} 0`; else bed += `M${n(x)} ${n(m)}q3 -6 9 -5q8 0 7 5z`; }
+  for (let k = 0; k < many * 0.8; k++) { const i = Math.floor(r() * ways.length), [x, v] = (k % 2 ? one : two)[i].split(' ').map(Number), q = half(ways[i][1]) / wide; if (q > 0.3) reeds += `M${n(x)} ${n(v)}l${n(-3 * q)} ${n(-15 * q)}M${n(x + 3 * q)} ${n(v)}l${n(q)} ${n(-19 * q)}M${n(x + 6 * q)} ${n(v)}l${n(4 * q)} ${n(-14 * q)}`; }
+  return `<g transform="translate(0 7)">${area(all, 'shade', 0.8)}</g>` + area(all, 'water') + path(top, 'line', 2) + path(low, 'line', 1.6) + `<g class="wl-stream">${path(rip, 'glint', 1.5)}</g>` + ink(bed, 'rock', 1) + path(reeds, 'tree', 1.8);
+}
 /** The field with all that the rules know of it, and what stands before the men (`front`). */
 export function fieldLand(p: Plan, land: readonly Land[], s: Scene): { back: string; front: string } {
   const r = series(land.join('').length * 31 + s.year * 7 + 11), pitch = p.cx(1) - p.cx(0), hz = p.W < 1400 ? HORIZON.tall : HORIZON.wide, kinds = treesOf(s); let o = countryside(p.W, p.H, hz, s, land.join('').length * 31 + s.year * 7 + 11), front = '';
-  if (land.includes('ford')) {
-    const y = (p.fy + p.my) / 2 + 6, all = land.every((l) => l === 'ford' || l === 'wood'), x0 = all ? -20 : p.cx(land.indexOf('ford')) - pitch * 2.2, x1 = all ? p.W + 20 : p.cx(land.lastIndexOf('ford')) + pitch * 0.5, w = x1 - x0;
-    const top = `M${n(x0)} ${n(y - 26)}C${n(x0 + w * 0.3)} ${n(y - 50)} ${n(x0 + w * 0.6)} ${n(y - 4)} ${n(x1)} ${n(y - 28)}`, low = `C${n(x0 + w * 0.6)} ${n(y + 48)} ${n(x0 + w * 0.3)} ${n(y + 2)} ${n(x0)} ${n(y + 30)}`;
-    o += `<g transform="translate(0 7)">${area(`${top}L${n(x1)} ${n(y + 24)}${low}Z`, 'shade', 0.8)}</g>` + area(`${top}L${n(x1)} ${n(y + 24)}${low}Z`, 'water') + path(top, 'line', 2) + path(`M${n(x1)} ${n(y + 24)}${low}`, 'line', 1.6) + `<g transform="translate(0 5)">${path(top, 'swell', 5)}</g>`;
-    let rip = '', bed = ''; for (let k = 0; k < w / 26; k++) { const t = r(), x = x0 + t * w, m = y + Math.sin(t * Math.PI * 2 - 0.6) * -13 + (r() - 0.5) * 34; if (k % 6) rip += `M${n(x)} ${n(m)}q9 -4 18 0t18 0`; else bed += `M${n(x)} ${n(m)}q3 -6 9 -5q8 0 7 5z`; } o += `<g class="wl-stream">${path(rip, 'glint', 1.5)}</g>` + ink(bed, 'rock', 1);
-    let reeds = ''; for (let k = 0; k < w / 34; k++) { const t = r(), x = x0 + t * w, m = y + (k % 2 ? 30 : -24) + Math.sin(t * Math.PI * 2 - 0.6) * -13; reeds += `M${n(x)} ${n(m)}l-3 -15M${n(x + 3)} ${n(m)}l1 -19M${n(x + 6)} ${n(m)}l4 -14`; } o += path(reeds, 'tree', 1.8);
-  }
+  // the water: a stretch that reaches the end of the line runs on over the edge, any other comes down between two bodies from far off
+  const wet = land.map((l) => l === 'ford' || l === 'bridge'), whole = wet.includes(true) && land.every((l, i) => wet[i] || l === 'wood'), last = land.length - 1;
+  if (whole) o += river(p, -1, last + 1, last + 1, hz, r); else for (let a = 0; a <= last; a++) if (wet[a]) { let b = a; while (wet[b + 1]) b++; o += river(p, a ? a : -1, b < last ? b : last + 1, last + 1, hz, r); a = b; }
   const trees: [number, number, number, TreeKind][] = [];
   land.forEach((l, i) => {
     const x = p.cx(i), w = p.bw;
@@ -90,6 +103,23 @@ export function fieldLand(p: Plan, land: readonly Land[], s: Scene): { back: str
   let blades = ''; for (const [a, b] of [[p.core[0] - 90, p.core[0] + 130], [p.core[0] + p.core[2] - 130, p.core[0] + p.core[2] + 90]]) for (let k = 0; k < 26; k++) { const x = a + r() * (b - a), y = p.core[1] + p.core[3] + 6 + r() * 12, h = 20 + r() * 30; blades += `M${n(x)} ${n(y)}q${n((r() - 0.5) * 10)} ${n(-h * 0.6)} ${n((r() - 0.5) * 22)} ${n(-h)}`; }
   front += path(blades, s.winter ? 'fold' : 'tree', 2.6);
   return { back: o, front };
+}
+/** An army that is hidden in its own dust: a bank of it along his whole line, and evenly above it spears and standards, so that nobody can count by them. */
+export function dustBank(p: Plan): string {
+  const r = series(77), x0 = p.cx(0, true) - p.bw * 0.6, x1 = p.cx(4, true) + p.bw * 0.6, k = p.W < 1400 ? 0.8 : 1; let spears = '', o = '';
+  for (let x = x0 + 16; x < x1 - 12; x += (8 + r() * 6) * k) spears += `M${n(x)} ${n(p.fy)}l${n((r() - 0.5) * 5)} ${n(-(58 + r() * 15) * k)}`;
+  o += path(spears, 'line', 1.7); for (let i = 0; i < 7; i++) { const x = x0 + ((i + 0.5) / 7) * (x1 - x0), y = p.fy - 82 * k; o += path(`M${n(x)} ${n(p.fy)}V${n(y)}`, 'line', 2.2) + ink(`M${n(x)} ${n(y)}h${n(19 * k)}v${n(17 * k)}h${n(-19 * k)}Z`, 'their-flag', 1.3); }
+  for (let row = 0; row < 3; row++) {
+    const y = p.fy - (26 - row * 25) * k, a = x0 - 14 + r() * 30, b = x1 + 14 - r() * 30; let top = `M${n(a)} ${n(y + 22 * k)}`, foot = '', curl = '', x = a;
+    while (x < b - 12) {
+      const w = Math.min(b - x, (22 + r() ** 1.6 * 62) * k), up = (r() - 0.6) * 15 * k, h = w * (0.42 + r() * 0.24), end = y + (r() - 0.5) * 12 * k;
+      top += `C${n(x - 4 * k)} ${n(y - h + up)} ${n(x + w + 4 * k)} ${n(y - h + up)} ${n(x + w)} ${n(end)}`; foot = `Q${n(x + w * 0.5)} ${n(y + (24 + r() * 17) * k)} ${n(x)} ${n(y + (15 + r() * 7) * k)}${foot}`;
+      if (w > 38 * k && r() > 0.3) curl += `M${n(x + w * 0.3)} ${n(y + 2 * k + up * 0.5)}q${n(w * 0.05)} ${n(-w * 0.24)} ${n(w * 0.28)} ${n(-w * 0.2)}t${n(w * 0.12)} ${n(w * 0.15)}`; x += w;
+    }
+    o += `<path d="${top}L${n(x)} ${n(y + 18 * k)}${foot}Z" fill="var(--fg-dust)"${row === 2 ? ' opacity=".94"' : ''}/>` + path(top, 'shade', 1.5) + path(curl, 'shade', 1.3);
+  }
+  let wisps = ''; for (let i = 0; i < 16; i++) { const x = x0 + r() * (x1 - x0), y = p.fy + (48 + r() * 20) * k, w = (24 + r() * 46) * k; wisps += `M${n(x)} ${n(y)}q${n(w * 0.3)} ${n(-7 * k)} ${n(w * 0.6)} ${n(-1 * k)}t${n(w * 0.4)} ${n(-1 * k)}`; } o += path(wisps, 'dust', 4 * k);
+  return o;
 }
 /** Snow that falls over the whole sheet, in two depths: each a sheet drawn twice, one above the other (ui/war.css .wl-snow). */
 export function snowfall(W: number, H: number): string {

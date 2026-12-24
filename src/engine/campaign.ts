@@ -125,7 +125,7 @@ export function campaignMonthly(s: GameState, cmd: Command): void {
     c.supply = clamp(c.supply + 10, 0, 100);
   }
   const camp = cmd.campaign;
-  if (camp && cmd.war) {
+  if (camp && cmd.war && !s.vita) { // bread is the map's own business while he fights there (engine/conquest/vita.ts, R742)
     const inQuarters = inWinterQuarters(s, cmd);
     if (!inQuarters) camp.supply = clamp(camp.supply - (2 + roster.length * 0.8) - (isWinter(s) ? 4 : 0), 0, 100);
     if (camp.supply <= 0) {
@@ -134,7 +134,7 @@ export function campaignMonthly(s: GameState, cmd: Command): void {
     }
   }
   // the ranks refill slowly from recruits
-  for (const l of roster) if (l.strength < 100) l.strength = clamp(l.strength + 1.5, 0, 100);
+  if (!s.vita) for (const l of roster) if (l.strength < 100) l.strength = clamp(l.strength + 1.5, 0, 100);
   const quiet = (s.flags.mutinyQuiet ?? -1) > s.stats.monthsPlayed; // ringleaders punished: the men keep their heads down for a while
   if (!quiet && cmd.legions && cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
     s.pending.push({ eventId: 'mutiny', ctx: {} });

@@ -3,7 +3,7 @@
 // Conquest can do the same with a battle of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { foresee, FRESH, giveSignal, gripOf, laneName, same, signalsFor, signalsLeft, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
-import { Board, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
+import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { seaY } from './seaArt';
 import { moves, useShow } from './warPlay';
 import { useHeard, type WarCue } from './warSound';
@@ -35,7 +35,7 @@ const standing = (n: Navalia): string => { const t = tide(n); return t > 0.6 ? '
 export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over === 'won' ? 'It grows dark, and they row for home.' : 'It grows dark, and the water is theirs.') : n.over === 'won' ? 'What is left of them turns and rows.' : 'What is left of yours turns and rows.';
 
 /** One battle at sea. `turn` carries the signals out (engine/navalia.ts takeTurn) and saves; `done` is what comes after it. */
-export function Sea({ n, turn, done, coast, own }: { n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
+export function Sea({ n, turn, done, down, coast, own }: { /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
   const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
@@ -45,7 +45,7 @@ export function Sea({ n, turn, done, coast, own }: { n: Navalia; turn: (signals:
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      if (typing(e) || e.repeat || covered()) return;
       const c = act.current;
       if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(4, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (givesWord(e, c.pick)) { e.preventDefault(); c.sound(); }
     };
@@ -73,11 +73,12 @@ export function Sea({ n, turn, done, coast, own }: { n: Navalia; turn: (signals:
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
           {own?.note && !n.over && <Notes own={own} />}
           {!n.over && can.map((o, k) => { const on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(n, o)}</span><span class="n">{own?.cost?.(o.act, o.lane) ?? costOf(n, given, o)}</span></button>; })}
+          {!n.over && down?.(pick) && <button class="fg-verb" onClick={down(pick)}><span class="v">Over the side yourself</span><span class="n">fight there, <i>and be hurt</i></span></button>}
           {!n.over && !can.length && <span class="muted">Nobody is left there, and there is no second line.</span>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? 'See what it cost' : 'Make the signals'}</button>
-          {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : 'No signals left'}</span>}
+          {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
         </div>
       </div>
     </div>

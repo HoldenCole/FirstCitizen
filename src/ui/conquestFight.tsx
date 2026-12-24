@@ -3,11 +3,12 @@
 // own where there are any (R732): FIGHTS says which.
 import type { ComponentType } from 'preact';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { takeTurn } from '../engine/acies';
+import { cap, laneName, takeTurn } from '../engine/acies';
 import { doDeed } from '../engine/ordo';
-import { canGoDown, comeUp, foeOf, garrisonMen, goDown, usable } from '../engine/conquest/proelium';
+import { foeOf, garrisonMen, usable } from '../engine/conquest/proelium';
+import { amid, canJoin, canStay, join, leaveRank, quitRank, stay } from '../engine/conquest/rank';
 import { MODULES } from '../engine/conquest/seam';
-import { canYield, chanceNow, closeFight, openFight, playStrat, refuge, settleFight, yieldGround, type Result } from '../engine/conquest/rules';
+import { canCut, canYield, chanceNow, closeFight, CUT, cutBack, openFight, playStrat, refuge, settleFight, yieldGround, type Result } from '../engine/conquest/rules';
 import { dice, other, placeOf, sideOf, war, wintry, type Conquest, type Fight as FightState, type Unit } from '../engine/conquest/state';
 import type { StageView } from '../engine/stage';
 import type { Pugna } from '../engine/pugna';
@@ -15,19 +16,23 @@ import { Facts } from './factList';
 import type { Fact } from './facts';
 import { chiefArt, manArt } from './conquestArt';
 import { colours, GIFTS, ON, pct, surname, TRICKS, Verb } from './conquestKit';
+import { Evening } from './conquestEvening';
+import { clueOf, Lineup } from './conquestLineup';
 import { Field, Rank } from './fieldGame';
+import { sally } from '../engine/conquest/orders';
+import { honourFacts } from './conquestDeeds';
 import { moveFocus, typing } from './keys';
-import { ranked, type Ranked } from './warField';
+import { ranked, stood, type Ranked } from './warField';
 import { chiefFace, Muster, rgbOf, type Host } from './warScene';
 import { remember } from './warStory';
 import { farTown, wallKind } from './warWalls';
 import { bandName, VET } from './conquestKit';
 import { play } from './sound';
 import { cue } from './warSound';
-import { playsWar } from './playing';
+import { plays, playsWar } from './playing';
 
 /** The windows of the battles that are not fields (engine/conquest/seam.ts MODULES): each draws `f.x`, and calls `done` at its end. */
-export const FIGHTS: Partial<Record<'siege' | 'sea', ComponentType<{ c: Conquest; f: FightState; commit: () => void; done: () => void }>>> = {};
+export const FIGHTS: Partial<Record<'siege' | 'sea', ComponentType<{ c: Conquest; f: FightState; commit: () => void; done: () => void; /** he goes there himself, where he can (engine/conquest/rank.ts) */ down?: (at: number) => void }>>> = {};
 
 export const lookOf = (c: Conquest, f: FightState): Pugna['look'] => { const p = placeOf(c, f.at), dry = !!p.dry; return { ground: f.kind === 'siege' ? 'walls' : f.kind === 'sea' && f.x ? 'sea' : p.ground, foe: foeOf(c, f).look, us: sideOf(c, c.me).look, year: war(c).year, ...(wintry(c) && !dry ? { winter: true } : {}), ...(dry ? { dry: true } : {}) }; };
 /** The scene behind the front rank. */
@@ -38,57 +43,63 @@ function viewOf(c: Conquest, f: FightState): StageView {
 const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const titleOf = (c: Conquest, f: FightState): string => `${f.kind === 'siege' ? 'The walls of' : f.kind === 'sea' ? 'The sea off' : ''} ${placeOf(c, f.at).name}`.trim();
 
-export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
-  const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f]), look = useMemo(() => lookOf(c, f), [f]), w = war(c);
-  const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0), hisName: f.kind === 'sea' && f.attack ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men of ${p.name}`), myName: f.kind === 'sea' && !f.attack ? 'Your ships' : me?.chief.name ?? `The men of ${p.name}` }; }, [f]);
+export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a life, whose own column of the settings it goes by (R742) */ life?: boolean; /** the war's own menu, over the battle */ menu?: () => void; c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result>(), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f]), look = useMemo(() => lookOf(c, f), [f]), w = war(c);
+  const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men of ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men of ${p.name}` }; }, [f]);
   const redraw = () => { commit(); tick(0); };
   const armies = useMemo(() => hosts(c, f, names), [names]), turnNow = useRef(c.turn).current;
   /** the day goes into the story of the war (ui/warStory.ts) */
   const tell = (r: Result) => remember(c, f, r, turnNow, names.me?.name, names.him?.name, [names.mineUnits.length, names.hisUnits.length]);
-  const bands = useMemo((): [Ranked, Ranked] | undefined => (f.a ? [ranked(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.a.mine.length, f.a.reserve, f.kind === 'field'), ranked(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.a.foe.length, f.a.foeReserve, f.kind === 'field')] : undefined), [f.a?.mine.length, names]);
+  const bands = useMemo((): [Ranked, Ranked] | undefined => (f.a && f.line && f.his ? [stood(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.line.at), stood(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.his.at)] : f.a ? [ranked(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.a.mine.length, f.a.reserve, f.kind === 'field'), ranked(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.a.foe.length, f.a.foeReserve, f.kind === 'field')] : undefined), [f.a, names]);
   const horizon = useMemo(() => { const p = placeOf(c, f.at), dx = f.at.length % 2 ? 330 : -360; return { far: `<g transform="translate(${1100 + dx} 130)">${farTown(wallKind({ name: p.name, look: p.look ?? (p.of < 2 ? sideOf(c, p.of as 0 | 1).look : 'romans') }), p.name, 0.42, w.year)}</g>` }; }, [f]);
   const scene = (e?: Result) => ({ look: { ground: look.ground === 'walls' ? 'plain' : look.ground, foe: look.foe, age: w.age, year: w.year, winter: !!look.winter, ...(look.dry ? { dry: true } : {}) } as never, us: { ...armies[0], ...(e ? { left: e.men } : {}) }, them: { ...armies[1], ...(e ? { left: e.his } : {}) }, town: placeOf(c, f.at).name, ...(f.kind === 'sea' ? { sea: { ships: [c.ships[c.me], c.ships[other(c.me)]] as [number, number], lost: [e && !e.won ? e.sunk ?? 0 : 0, e?.won ? e.sunk ?? 0 : 0] as [number, number] } } : {}), ...(f.kind === 'siege' ? { wall: f.attack ? 'them' as const : 'us' as const } : {}), ...(e ? { end: e.won ? 'won' as const : 'lost' as const } : {}) });
   const faces = (e?: Result): [ReturnType<typeof chiefFace> | undefined, ReturnType<typeof chiefFace> | undefined] => [names.me && chiefFace(names.me.name, sideOf(c, c.me).look, w.year, rgbOf(sideOf(c, c.me).colour), e ? (e.won ? 1 : -1) : undefined), names.him && chiefFace(names.him.name, sideOf(c, other(c.me)).look, w.year, rgbOf(sideOf(c, other(c.me)).colour), e ? (e.won ? -1 : 1) : undefined)];
   const eve = useMemo(() => scene(), [f]), shut = useMemo(() => (end ? scene(end) : undefined), [end]), eveFaces = useMemo(() => faces(), [f]), endFaces = useMemo(() => (end ? faces(end) : undefined), [end]);
   useEffect(() => { cue('theme', f.attack || f.foe === undefined ? sideOf(c, c.me).look : foeOf(c, f).look); }, []);
-  const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : 'eve';
+  const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : lining && f.line ? 'line' : 'eve';
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
-  const settle = () => { const r = settleFight(c); if (r) { tell(r); setEnd(r); play(r.won ? 'victory' : 'defeat'); } commit(); };
+  const settle = () => { const p = f.a || f.x ? chanceNow(c) : undefined; quitRank(c, f); const r = settleFight(c, p); if (r) { tell(r); setEnd(r); play(r.won ? 'victory' : 'defeat'); } commit(); };
   const finish = () => { const r = closeFight(c); if (r) { tell(r); setEnd(r); } commit(); };
+  const begin = () => { if (f.line && !f.a) { setLining(true); play('click'); } else { openFight(c); redraw(); } };
   const leave = () => close();
+  // whoever settles his fights in the front rank, in a life, is not sent down there
+  const down = life && !plays('ranks') ? undefined : (at: number) => { if (join(c, f, at)) { play('battle'); redraw(); } };
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.defaultPrevented || typing(e) || e.repeat || document.querySelector('.modal')) return; if (step === 'eve' && /^[1-9]$/.test(e.key)) { const b = top.current?.querySelectorAll<HTMLButtonElement>('.cq-verbs button')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } } else if ((step === 'eve' || step === 'end') && e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (step === 'end' && e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); leave(); } };
+    const key = (e: KeyboardEvent) => { if (e.defaultPrevented || typing(e) || e.repeat || document.querySelector('.modal')) return; if (e.key === 'Escape' && menu) { e.preventDefault(); menu(); } else if ((step === 'eve' || step === 'line') && /^[1-9]$/.test(e.key)) { const b = top.current?.querySelectorAll<HTMLButtonElement>('.cq-verbs button')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } } else if ((step === 'eve' || step === 'line' || step === 'end') && e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (step === 'end' && /^[1-9]$/.test(e.key)) { const b = top.current?.querySelectorAll<HTMLButtonElement>('.cq-evening button')[Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); } } else if (step === 'end' && e.key === 'Enter' && !top.current?.querySelector('.cq-evening') && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); leave(); } };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [step]);
   // whoever settles this kind of fight in Conquest is offered that first (ui/playing.ts); the field stays open to him
-  const quick = !playsWar(f.kind), X = f.x && f.kind !== 'field' ? FIGHTS[f.kind] : undefined;
+  const quick = life ? !plays(f.kind) : !playsWar(f.kind), X = f.x && f.kind !== 'field' ? FIGHTS[f.kind] : undefined;
   if (end) {
-    const p = placeOf(c, end.at), facts: Fact[] = [{ label: 'Your men still in the line', value: pct(end.men), cls: end.men > 0.75 ? 'up' : 'down' }, ...(f.kind === 'sea' ? [{ label: end.won ? 'His ships lost' : 'Your ships lost', value: String(end.sunk ?? 0), cls: end.won ? 'up' as const : 'down' as const }] : [{ label: 'His', value: pct(end.his), cls: end.his < 0.6 ? 'up' as const : 'down' as const }]), ...(end.bands ? [{ label: 'Bands lost', value: String(end.bands), cls: 'down' as const }] : []), ...(end.hisBands ? [{ label: 'Bands destroyed', value: String(end.hisBands), cls: 'up' as const }] : []), ...(end.silver ? [{ label: 'Silver', value: `+${end.silver}`, cls: 'up' as const }] : []), ...(end.taken ? [{ label: end.won ? `${p.name} is yours` : `${p.name} is lost`, value: '', cls: end.won ? 'up' as const : 'down' as const }] : []), ...(!end.taken && end.won && f.attack && placeOf(c, end.at).rank !== 'open' && c.towns[end.at].owner !== c.me && c.towns[end.at].garr > 0 ? [{ label: `The walls of ${p.name} still hold`, value: bandsOf(c.towns[end.at].garr) }] : []), ...(end.destroyed ? [{ label: end.destroyed === 'his' ? 'His army is no more' : 'Your army is no more', value: '', cls: end.destroyed === 'his' ? 'up' as const : 'down' as const }] : []), ...(end.fell ? [{ label: `${end.fell} fell in the line`, value: '', cls: 'down' as const }] : [])];
-    return <div class="cq cq-fight" style={colours(w, c.me)} ref={top}><div class={`fg fg-over fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''}`} data-end={end.won ? 'won' : 'lost'}>{shut && <Muster m={shut} faces={endFaces} />}<h2>{end.won ? 'Victory' : 'Defeat'}</h2><p class="fg-title">{titleOf(c, f)}</p><div class="fg-facts"><Facts facts={facts} /></div><button class="btn primary" data-first onClick={leave}>Back to the map</button></div></div>;
+    const p = placeOf(c, end.at), facts: Fact[] = [...(f.fleet ? [] : [{ label: 'Your men still in the line', value: pct(end.men), cls: end.men > 0.75 ? 'up' as const : 'down' as const }]), ...(f.kind === 'sea' ? [{ label: end.won ? 'His ships lost' : 'Your ships lost', value: String(end.sunk ?? 0), cls: end.won ? 'up' as const : 'down' as const }] : [{ label: 'His', value: pct(end.his), cls: end.his < 0.6 ? 'up' as const : 'down' as const }]), ...(end.bands ? [{ label: 'Bands lost', value: String(end.bands), cls: 'down' as const }] : []), ...(end.hisBands ? [{ label: 'Bands destroyed', value: String(end.hisBands), cls: 'up' as const }] : []), ...(end.silver ? [{ label: 'Silver', value: `+${end.silver}`, cls: 'up' as const }] : []), ...(end.taken ? [{ label: end.won ? `${p.name} is yours` : `${p.name} is lost`, value: '', cls: end.won ? 'up' as const : 'down' as const }] : []), ...(!f.fleet && !end.taken && end.won && f.attack && placeOf(c, end.at).rank !== 'open' && c.towns[end.at].owner !== c.me && c.towns[end.at].garr > 0 ? [{ label: `The walls of ${p.name} still hold`, value: bandsOf(c.towns[end.at].garr) }] : []), ...(end.destroyed ? [{ label: end.destroyed === 'his' ? 'His army is no more' : 'Your army is no more', value: '', cls: end.destroyed === 'his' ? 'up' as const : 'down' as const }] : []), ...honourFacts(end), ...(end.fell ? [{ label: `${end.fell} fell in the line`, value: '', cls: 'down' as const }] : [])];
+    return <div class="cq cq-fight" style={colours(w, c.me)} ref={top}><div class={`fg fg-over fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''}`} data-end={end.won ? 'won' : 'lost'} data-evening={evening}>{shut && <Muster m={shut} faces={endFaces} />}<h2>{end.won ? 'Victory' : 'Defeat'}</h2><p class="fg-title">{titleOf(c, f)}</p><div class="fg-facts"><Facts facts={facts} /></div><Evening c={c} r={end} commit={redraw} done={(x, bad) => setEve(bad ? 'bad' : x)} next={<button class="btn primary" data-first onClick={leave}>Back to the map</button>} /></div></div>;
   }
   const mod = f.x && f.kind !== 'field' ? MODULES[f.kind] : undefined, turn: { turn: number; of: number; over?: unknown } | undefined = f.o ?? f.a ?? (mod && { ...mod.at(f.x), over: mod.over(f.x) }), trick = c.strat[c.me], can = usable(trick, f.kind, f.attack), me = c.armies.find((a) => a.id === f.mine), yieldTo = canYield(c) && me ? refuge(c, me, f.from) : undefined;
   return (
     <div class="cq cq-fight" style={colours(w, c.me)} ref={top}>
-      <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''}`}>
+      <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''} ${f.night && (step === 'line' || step === 'field') ? 'pb-night' : ''}`}>
         <div class="fg-head"><h2>{titleOf(c, f)}</h2><span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>
           {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
-          {step === 'field' && !turn?.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceNow(c))}</button>}
+          {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceNow(c))}</button>}
+          {menu && <button class="linkish fg-menu" data-back onClick={menu}>Menu</button>}
         </div>
         {step === 'eve' && <div class="cq-eve ws-eve">
           <Muster m={eve} faces={eveFaces} />
           <div class="ws-foot"><Muster2 c={c} side={c.me} name={names.myName} units={names.mineUnits} cls="mine" /><div class="ws-mid">
           <p class="cq-odds"><b>{pct(f.p)}</b> <span>your chance, as the staff see it</span></p>
-          <p class="cq-hint">{[f.kind === 'sea' ? `${c.ships[c.me]} ${c.ships[c.me] === 1 ? 'ship' : 'ships'} against ${c.ships[other(c.me)]}. The beaten side loses two` : `${bandsOf(names.mineUnits.length)} against ${names.hisUnits.length}, ${f.kind === 'field' ? `${ON[placeOf(c, f.at).ground]}${wintry(c) && !placeOf(c, f.at).dry ? ', in winter' : ''}` : f.kind === 'siege' ? f.attack ? 'and they have the wall' : 'and you have the wall' : ''}`, names.meAide && `${names.meAide.name} is with you: ${GIFTS[names.meAide.gift]}`, names.himAide && `He has ${names.himAide.name}: ${GIFTS[names.himAide.gift]}`, f.hisUsed.length ? `He has ${TRICKS[f.hisUsed[0]][0].toLowerCase()}: ${TRICKS[f.hisUsed[0]][1]}` : '', f.kind === 'sea' ? f.attack ? 'Win, and your army lands' : 'Win, and he cannot land' : ''].filter(Boolean).map((x) => `${String(x).replace(/\.$/, '')}.`).join(' ')}</p>
+          <p class="cq-hint">{[f.kind === 'sea' ? `${c.ships[c.me]} ${c.ships[c.me] === 1 ? 'ship' : 'ships'} against ${c.ships[other(c.me)]}. The beaten side loses two` : `${bandsOf(names.mineUnits.length)} against ${names.hisUnits.length}, ${f.kind === 'field' ? `${ON[placeOf(c, f.at).ground]}${wintry(c) && !placeOf(c, f.at).dry ? ', in winter' : ''}` : f.kind === 'siege' ? f.attack ? 'and they have the wall' : 'and you have the wall' : ''}`, names.meAide && `${names.meAide.name} is with you: ${GIFTS[names.meAide.gift]}`, names.himAide && `He has ${names.himAide.name}: ${GIFTS[names.himAide.gift]}`, f.lair && f.attack ? 'He was lying in wait: your men begin tired and shaken' : f.hisUsed.length ? `He has ${TRICKS[f.hisUsed[0]][0].toLowerCase()}: ${TRICKS[f.hisUsed[0]][1]}` : '', f.fleet ? f.attack ? 'Win, and its harbour burns' : 'Win, and your harbour is safe' : f.kind === 'sea' ? f.attack ? 'Win, and your army lands' : 'Win, and he cannot land' : f.lair ? f.attack ? '' : 'You were lying in wait: they begin tired and shaken' : sally(c, f.attack ? c.me : other(c.me), f.at) && f.foe !== undefined && f.mine >= 0 && f.kind === 'field' ? f.attack ? 'The garrison comes out to help you' : 'The garrison comes out to help him' : ''].filter(Boolean).map((x) => `${String(x).replace(/\.$/, '')}.`).join(' ')}</p>
           <div class="cq-verbs">
-            <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : 'one to three minutes'} onClick={() => { if (quick) settle(); else { openFight(c); redraw(); } }} />
-            <Verb name={quick ? 'Fight it yourself' : 'Settle it'} say={quick ? 'one to three minutes' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else { openFight(c); redraw(); } }} />
+            <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : f.line ? 'draw up your men, then one to three minutes' : 'one to three minutes'} onClick={() => { if (quick) settle(); else begin(); }} />
+            <Verb name={quick ? 'Fight it yourself' : 'Settle it'} say={quick ? 'one to three minutes' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else begin(); }} />
             {trick && trick !== 'night' && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={TRICKS[trick][1]} why={can ? undefined : 'Not in a fight like this'} onClick={() => { playStrat(c); play('click'); redraw(); }} />}
+            {canCut(c) && <Verb name="Cut your way back" say={`${pct(CUT)} of your men are lost`} onClick={() => { cutBack(c); commit(); close(); }} />}
             {yieldTo && <Verb name={`Fall back to ${placeOf(c, yieldTo).name}`} say="nobody is lost but the ground" onClick={() => { yieldGround(c); commit(); close(); }} />}
           </div>
           </div><Muster2 c={c} side={other(c.me)} name={names.hisName} units={names.hisUnits} cls="his" /></div>
         </div>}
-        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} /> : f.a && <Field key="field" a={f.a} look={look} far={horizon} bands={bands} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} down={canGoDown(c, f) ? (lane) => { if (goDown(c, f, lane)) { play('battle'); redraw(); } } : undefined} />)}
-        {step === 'rank' && f.o && <Rank key="rank" o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); redraw(); }} done={() => { comeUp(c, f); redraw(); }} />}
+        {step === 'line' && <Lineup c={c} f={f} look={look} far={horizon} commit={redraw} fight={() => { openFight(c); play('battle'); redraw(); }} settle={settle} back={() => setLining(false)} />}
+        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={f.a} look={look} far={horizon} bands={bands} way={f.his && clueOf(c, f, f.his)} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} downs={2 - (f.downs ?? 0)} down={[0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
+        {step === 'rank' && f.o && <Rank key={`rank${f.o.war?.told === 1 && f.o.turn === 1 ? 'n' : ''}`} o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); amid(c, f); redraw(); }} done={() => { leaveRank(c, f); redraw(); }} stay={canStay(c, f) ? () => { stay(c, f); play('battle'); redraw(); } : undefined} day={f.a && f.lane !== undefined ? [cap(laneName(f.a, f.lane)), f.a.mine[f.lane].nerve, f.a.foe[f.lane].nerve] : undefined} />}
       </div>
     </div>
   );

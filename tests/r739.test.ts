@@ -5,7 +5,7 @@ import { WARS } from '../src/data/conquest';
 import { hisStep, handOver, spendWell, act } from '../src/engine/conquest/foe';
 import { held, armiesOf, placeOf, type Conquest, type Who } from '../src/engine/conquest/state';
 import { TWISTS } from '../src/engine/conquest/twists';
-import { masters, newConquest, oneMore, seatOf, settleFight, take, toWin } from '../src/engine/conquest/rules';
+import { FIRM, masters, newConquest, nextTurn, oneMore, seatOf, settleFight, take, toWin } from '../src/engine/conquest/rules';
 
 /** plays a war with the same head on both sides, and looks at every battle that he fights without you */
 function watch(id: (typeof WARS)[number]['id'], me: Who, seed: number): { thirds: number; mine: number; c: Conquest } {
@@ -35,7 +35,11 @@ describe('Conquest: whose battle it was', () => {
       expect(oneMore(c, me)).toBe(held(c, me).length >= toWin(c) - 1 ? seat : undefined);
       for (const k of Object.keys(c.towns)) { if (held(c, me).length >= toWin(c) - 1) break; if (c.towns[k].owner !== me && k !== seat) c.towns[k].owner = me; }
       expect(oneMore(c, me)).toBe(seat); expect(masters(c, me)).toBe(false);
-      take(c, me, seat); expect([c.phase, c.won], `${w.name}: ${placeOf(c, seat).name}`).toEqual(['over', me]);
+      // no war is over before turn 7 (R735): until then the place must also be held
+      const early = JSON.parse(JSON.stringify(c)) as Conquest; early.turn = FIRM - 1; take(early, me, seat);
+      expect(early.phase, `${w.name}: too early`).not.toBe('over'); expect(masters(early, me)).toBe(true);
+      nextTurn(early); expect([early.turn, early.phase, early.won], `${w.name}: held until turn ${FIRM}`).toEqual([FIRM, 'over', me]);
+      c.turn = FIRM; take(c, me, seat); expect([c.phase, c.won], `${w.name}: ${placeOf(c, seat).name}`).toEqual(['over', me]);
     }
   });
 });

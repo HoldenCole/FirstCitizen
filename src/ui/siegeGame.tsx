@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, foresee, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, same, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
-import { Board, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
+import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
 import { groundOf, isCamp } from './siegeArt';
 import type { Horizon } from './warField';
@@ -59,7 +59,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done, name, far, own }: { o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
+export function Siege({ o, look, turn, done, down, name, far, own }: { /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
@@ -71,7 +71,7 @@ export function Siege({ o, look, turn, done, name, far, own }: { o: Obsidio; loo
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      if (typing(e) || e.repeat || covered()) return;
       const c = act.current;
       if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(2, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (givesWord(e, c.pick)) { e.preventDefault(); c.sound(); }
     };
@@ -84,6 +84,7 @@ export function Siege({ o, look, turn, done, name, far, own }: { o: Obsidio; loo
   const names = own?.names ?? (camp ? ['Left', 'Gate', 'Right'] : ['Left wall', 'Gate', 'Right wall']), mw = (g.half * 1.8 / p.W) * 100;
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} />;
+  const orderName = (m: Move) => `${own?.verb?.(m.act, m.at) ?? VERB[m.act]}${m.at >= 0 ? `, ${nameOf(o, m.at)}` : ''}`;
   const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : own?.line ?? WAY[o.way] : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o);
   return (
     <div class="fg-play fg-siege" ref={box}>
@@ -101,10 +102,11 @@ export function Siege({ o, look, turn, done, name, far, own }: { o: Obsidio; loo
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : turns(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{turns(o.of - o.turn + 1)}</b></span></>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}
           {!o.over && can.map((m, k) => { const on = given.some((x) => same(x, m)); return <button class={`fg-verb ${on ? 'on' : ''} ${m.act === 'own' ? 'fg-own' : ''}`} key={`${m.act}${m.at}`} aria-pressed={on} onClick={() => give(m)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(m.act, m.at) ?? VERB[m.act]}</span><span class="n">{own?.cost?.(m.act, m.at) ?? costOf(o, given, m)}</span></button>; })}
+          {!o.over && down?.(pick) && <button class="fg-verb" onClick={down(pick)}><span class="v">{out ? 'Up the ladder yourself' : 'Onto the wall yourself'}</span><span class="n">fight there, <i>and be hurt</i></span></button>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : 'Give the word'}</button>
-          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : 'No orders left'}</span>}
+          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
         </div>
       </div>
     </div>

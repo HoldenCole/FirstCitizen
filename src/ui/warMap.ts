@@ -6,7 +6,7 @@ import { seasonAt } from '../engine/conquest/state';
 import { series, n } from './titleScene';
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface MapTown { k: string; /** the foot of the town, in pixels */ x: number; y: number; /** how broad its name is, and the side it would rather have */ nw: number; tag?: 'l' | 'r' | 't' | 'b'; /** half the breadth of the town itself */ half: number; /** it is shut in, and smoke stands over it */ smoke?: boolean }
+export interface MapTown { k: string; /** the foot of the town, in pixels */ x: number; y: number; /** how broad its name is, and the side it would rather have */ nw: number; tag?: 'l' | 'r' | 't' | 'b'; /** half the breadth of the town itself */ half: number; /** it is shut in, and smoke stands over it */ smoke?: boolean; /** the sign of what it gives, which stands beside it */ sign?: Box }
 export interface MapArmy { id: number; at: string; w: number; h: number; /** how broad its leader and his name are without the men */ thin?: number }
 export interface Layout { names: Record<string, Box>; armies: Record<number, Box & { /** it stands off, and a line ties it to its town */ off: boolean; /** there is room for the leader alone */ thin?: boolean }> }
 const over = (a: Box, b: Box, pad = 0): number => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad, h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad; return w > 0 && h > 0 ? w * h : 0; };
@@ -16,7 +16,7 @@ const LINE = 19;
 /** Names and armies, each in the best place that is left. Each in turn looks again while the others stand, and then in twos. */
 export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bounds?: Box): Layout {
   const by = new Map(towns.map((t) => [t.k, t])), names: Record<string, Box> = {}, men: Layout['armies'] = {}, blocks = towns.map(townBox);
-  const out = (b: Box): number => (bounds ? Math.max(0, bounds.x - b.x) + Math.max(0, b.x + b.w - bounds.x - bounds.w) + Math.max(0, bounds.y - b.y) + Math.max(0, b.y + b.h - bounds.y - bounds.h) : 0) * 60;
+  const out = (b: Box): number => (bounds ? Math.max(0, bounds.x - b.x) + Math.max(0, b.x + b.w - bounds.x - bounds.w) + Math.max(0, bounds.y - b.y) + Math.max(0, b.y + b.h - bounds.y - bounds.h) : 0) * 200;
   const nameSpots = (t: MapTown): [Box, number][] => {
     const h = LINE, H = t.half * 1.36, at = (x: number, y: number): Box => ({ x, y, w: t.nw, h }), want = t.tag ?? 'b', cost = (s: string) => (s === want ? 0 : 26);
     return [[at(t.x + t.half + 3, t.y - H * 0.62), cost('r')], [at(t.x - t.half - 3 - t.nw, t.y - H * 0.62), cost('l')], [at(t.x - t.nw / 2, t.y + 5), cost('b')], [at(t.x - t.nw / 2, t.y - H - h + 1), cost('t')],
@@ -39,7 +39,7 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   // What a place costs by itself is counted once: how far it is from the best one, off the map, on a town, in the smoke.
   type Piece = { name: boolean; id: string | number; own: string; spots: [Box, number][]; at: number };
   const alone = (b: Box, cost: number, own: string, name: boolean): number => {
-    let s = cost + out(b); towns.forEach((t, i) => { if (!name || t.k !== own) s += over(b, blocks[i], 1) * (name ? 9 : 3); if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2; }); return s;
+    let s = cost + out(b); towns.forEach((t, i) => { if (t.sign) s += over(b, t.sign, 1) * (name ? 16 : 3); if (!name || t.k !== own) s += over(b, blocks[i], 1) * (name ? 9 : 3); if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2; }); return s;
   };
   const piece = (name: boolean, id: string | number, own: string, l: [Box, number][]): Piece => { const spots = l.map(([b, cost]): [Box, number] => [b, alone(b, cost, own, name)]).sort((a, b) => a[1] - b[1]); return { name, id, own, spots, at: 0 }; };
   const all: Piece[] = [...armies.filter((a) => by.has(a.at)).map((a) => piece(false, a.id, a.at, armySpots(a))), ...towns.map((t) => piece(true, t.k, t.k, nameSpots(t)))];

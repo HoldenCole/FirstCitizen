@@ -41,7 +41,7 @@ html[data-theme="dark"] .cq-map :is(.cq-who.mine, .cq-name b) { color: color-mix
 .cq-eve.ws-eve { padding: 0; gap: 0; align-items: stretch; } .ws-scene { position: relative; flex: 1 1 auto; min-height: 210px; overflow: hidden; background: var(--ts-low, var(--fg-sky)); } .ws-art, .ws-art > .ws-plate { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ws-face { position: absolute; bottom: 0; height: min(66%, 340px); max-height: 48vw; aspect-ratio: 297 / 360; } .ws-face.mine { left: 1.2%; } .ws-face.his { right: 1.2%; } .ws-won .ws-face.his, .ws-lost .ws-face.mine { height: min(52%, 270px); }
 .ws-foot { flex: none; display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 15rem); gap: 0 24px; padding: 12px 24px 16px; border-top: 1px solid var(--rule); background: var(--paper-hi); }
-.ws-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; } .ws-eve .cq-odds b { font-size: 2.5rem; } .ws-eve .cq-verbs { gap: 4px 28px; } .ws-eve .cq-lines { flex: 1 1 auto; height: auto; min-height: 210px; width: 100%; margin: 0; }
+.ws-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; } .ws-eve .cq-odds b { font-size: 2.5rem; } .ws-eve .cq-verbs { gap: 4px 28px; }
 .ws-who > b { font: 400 1.35rem/1.15 var(--head); color: var(--cq-mine); } .ws-who.his { text-align: right; } .ws-who.his > b { color: var(--cq-his); } html[data-theme="dark"] .ws-who > b { color: color-mix(in srgb, var(--cq-mine) 62%, #fff); } html[data-theme="dark"] .ws-who.his > b { color: color-mix(in srgb, var(--cq-his) 70%, #fff); }
 .ws-who ul { margin: 3px 0 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.3; } .ws-who li i { font-style: normal; font-weight: 600; font-variant-numeric: lining-nums; } .ws-who li em { color: var(--rubric); font-style: normal; } .fg-tag small.fg-bands em { color: var(--rubric); font-style: normal; display: inline; }
 .cq-fight .fg-over:has(.ws-scene) { padding: 0 0 18px; } .fg-over .ws-scene { align-self: stretch; flex: 1 1 auto; min-height: 44vh; margin-bottom: 8px; }
@@ -66,3 +66,5 @@ html[data-still] .cq-shift { display: none; } @media (prefers-reduced-motion: re
 .ws-sea { --ts-water: #bccdc8; } html[data-theme="dark"] .ws-sea { --ts-water: #22333a; }
 /* on a phone the news and the line of the season take a strip of their own, so that no name lies under them */
 @media (max-width: 720px) { .cq-mid .cq-stands { position: static; order: -1; } .cq-mid .cq-line { position: static; } }
+/* in winter it is snow and breath that hides them */
+.cq .fg.fg-winter { --fg-dust: color-mix(in srgb, var(--fg-ground) 45%, var(--fg-snow)); }

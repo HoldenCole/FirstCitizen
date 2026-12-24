@@ -1,0 +1,15 @@
+/* ——— Conquest: the line before the battle, the evening after it, the whole line while he is in the rank (R736). ——— */
+.cq-toks { position: absolute; transform: translate(-50%, 0); display: flex; justify-content: center; align-items: flex-start; gap: 0 2px; pointer-events: none; } .cq-toks > * { pointer-events: auto; }
+.cq-toks.his { align-items: flex-start; } .cq-toks.his .cq-fig { height: calc(62px * var(--k)); margin: 0 -3px; }
+.cq-tok { position: relative; flex: 0 1 auto; min-width: 0; padding: 0 1px 4px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; cursor: grab; } .cq-tok .cq-fig { height: calc(72px * var(--k)); } .cq-tok .cq-men { margin: 1px 3px 0; }
+.cq-tok:hover { border-color: var(--ink-2); } .cq-tok.on { border-color: var(--rubric); transform: translateY(-7px); } .cq-tok:focus-visible { outline: 2px solid var(--rubric); outline-offset: 1px; }
+.cq-spot { min-height: 0; } .cq-spot.can::before { border: 2px dashed var(--cq-mine); inset: 0; } .cq-spot.can:hover { background: color-mix(in srgb, var(--cq-mine) 14%, transparent); }
+.cq-none { font-size: .95rem; color: var(--ink-2); pointer-events: none; text-shadow: 0 0 4px var(--fg-ground), 0 0 7px var(--fg-ground); }
+.fg-tag.fg-prize { position: absolute; top: auto; transform: translate(-50%, 0); margin-top: calc(26px * var(--k)); } .fg-tag.fg-prize b { font: 400 1.02rem var(--head); } .fg-tag.fg-prize.above { transform: translate(-50%, -100%); margin-top: calc(-14px * var(--k)); } .cq-night { margin: 0; padding: 0 12px; font-size: 1.12rem; text-align: center; } .cq-evening { justify-content: center; } .fg-tag.fg-prize i { font-style: normal; color: var(--rubric); }
+.cq-line-up .fg-foot { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto; } .cq-line-up .cq-odds { font-size: 1rem; } .cq-line-up .cq-odds b { font-size: 2.3rem; } .cq-line-up .fg-line { min-height: 2.6em; } .cq-line-up .cq-verbs { gap: 2px 22px; } .cq-line-up .fg-verb { padding: 3px 0; } .cq-line-up .fg-go { gap: 0; } .cq-line-up .fg-go .linkish { min-height: 30px; font-size: 1rem; }
+.fg-menu { font-size: .95rem; } .fg-stay { min-height: 44px; padding: 0 12px; font-size: 1.05rem; }
+@media (max-width: 720px) {
+  .cq-line-up .fg-foot { grid-template-columns: minmax(0, 1fr); padding-top: 6px; } .cq-odds-foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; } .cq-line-up .cq-odds span { display: none; } .cq-line-up .fg-line { font-size: .95rem; min-height: 2.6em; }
+  .cq-line-up .cq-verbs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px 10px; } .cq-line-up .cq-verbs .n { display: none; } .cq-line-up .fg-verb { min-height: 40px; font-size: .92rem; } .cq-line-up .cq-verbs .cq-hint { grid-column: 1 / -1; }
+  .cq-toks { flex-wrap: wrap; } .cq-tok .cq-fig { height: 40px; } .cq-tok { min-width: 30px; min-height: 44px; } .cq-toks.his .cq-fig { height: 32px; margin: 0 -5px; } .cq-line-up .cq-back { display: none; }
+}

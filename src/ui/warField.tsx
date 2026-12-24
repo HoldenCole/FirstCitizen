@@ -4,6 +4,7 @@
 import { useMemo } from 'preact/hooks';
 import type { Acies, Body, Order } from '../engine/acies';
 import type { Pugna } from '../engine/pugna';
+import { groundMore, prizeFlag } from './conquestGround';
 import { blowArt, ourArt, puffs, theirArt, type Plan } from './fieldArt';
 import { n, series } from './titleScene';
 import { fieldLand, snowfall, type Clime, type Scene } from './warLand';
@@ -45,6 +46,13 @@ export function ranked(units: readonly { k: string; vet: number; name: string }[
   return out;
 }
 
+/** The same where every band has been given its place (engine/conquest/line.ts): a part of the line, or behind it. */
+export function stood(units: readonly { k: string; vet: number; name: string }[], at: readonly number[], lanes = 5): Ranked {
+  const out: Ranked = { lanes: Array.from({ length: lanes }, () => 0), reserve: 0, light: 0, who: Array.from({ length: lanes }, () => []) };
+  units.map((u, i) => ({ u, l: at[i] ?? 2 })).sort((a, b) => b.u.vet - a.u.vet).forEach(({ u, l }) => { if (u.k === 'light' || u.k === 'beasts') out.light++; else if (l >= lanes) out.reserve++; else { out.lanes[l]++; out.who[l].push({ name: u.name, vet: u.vet }); } });
+  return out;
+}
+
 /** the bands of one body in words, those who have won two battles first: [words, veterans] */
 export function called(l: readonly { name: string; vet: number }[]): [string, boolean][] {
   const m = new Map<string, number>(); for (const u of l) { const v = u.vet > 1, k = v ? (/^The /.test(u.name) ? `the ${u.name.slice(4)}, veterans` : `veteran ${u.name.replace(/^(Legionaries|Elephants|Horse)/, (x) => x.toLowerCase())}`) : u.name; m.set(`${+v}${k}`, (m.get(`${+v}${k}`) ?? 0) + 1); }
@@ -54,7 +62,7 @@ export function called(l: readonly { name: string; vet: number }[]): [string, bo
 export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked]; own?: Pick<OwnWords, 'under' | 'over'> }
 export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, bands, own }: FieldView) {
   const its = useOwn(own, p, given, [], show.now);
-  const s = useMemo(() => sceneOf(look, far), [look, far?.far]), land = useMemo(() => fieldLand(p, a.land, s), [p, a, s]), snow = useMemo(() => (look.winter ? snowfall(p.W, p.H) : ''), [p, look.winter]);
+  const s = useMemo(() => sceneOf(look, far), [look, far?.far]), land = useMemo(() => { const l = fieldLand(p, a.land, s); return { ...l, back: l.back + groundMore(p, a.land, a.prize) }; }, [p, a, s]), snow = useMemo(() => (look.winter ? snowfall(p.W, p.H) : ''), [p, look.winter]);
   const w = show.now ? show.was : undefined, early = show.now === 'close' || show.now === 'fight', apart = show.now === 'part' || !show.now, meet = useMemo(() => (w ? meeting(p, w) : undefined), [w, p]);
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step), rest = (i: number, foe: boolean) => ({ x: p.cx(i, foe), y: y(i, foe) });
   const trash = useMemo(() => litter(p, look, early && w ? w : a), [p, look, early, a.turn, a.over]);
@@ -70,6 +78,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
   return (
     <svg class={`fg-svg ${show.now ? 'wm-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <g dangerouslySetInnerHTML={{ __html: land.back }} />
+      {a.prize?.by && <g dangerouslySetInnerHTML={{ __html: prizeFlag(p, a) }} />}
       {its.under && <g dangerouslySetInnerHTML={{ __html: its.under }} />}
       <g dangerouslySetInnerHTML={{ __html: trash }} />
       {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: (p.cx(Math.floor(a.foe.length / 2), true) + p.cx(Math.floor(a.foe.length / 2) - 1, true)) / 2, y: p.sy + 20 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.66)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
