@@ -167,10 +167,10 @@ describe('what comes from outside', () => {
 });
 
 describe('one man alone', () => {
-  it('finds the field, the wall and the sea as they were before there were two (measured at 39f2f9f)', () => {
+  it('finds the field, the wall and the sea as they were before there were two (measured at 39f2f9f; the field again after R743 weighed the enemies anew)', () => {
     // a change that is made on purpose to one of the three engines writes its new number here
     const hash = (t: string): number => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; }, dice = (i: number) => ({ rng: i * 7919 }) as unknown as GameState; let t = '';
-    for (let i = 1; i <= 12; i++) { const s = dice(i), a = newAcies(s, { p: 0.5, style: (['punic', 'host', 'riders', 'pikes'] as const)[i % 4], ground: (['plain', 'hills', 'river', 'forest'] as const)[i % 4] }); while (!a.over) fieldTurn(s, a, i % 2 ? wiseOrders(a) : rashOrders(s, a)); t += JSON.stringify([a, s]); } expect(hash(t)).toBe(1533683750); t = '';
+    for (let i = 1; i <= 12; i++) { const s = dice(i), a = newAcies(s, { p: 0.5, style: (['punic', 'host', 'riders', 'pikes'] as const)[i % 4], ground: (['plain', 'hills', 'river', 'forest'] as const)[i % 4] }); while (!a.over) fieldTurn(s, a, i % 2 ? wiseOrders(a) : rashOrders(s, a)); t += JSON.stringify([a, s]); } expect(hash(t)).toBe(1679914893); t = '';
     for (let i = 1; i <= 12; i++) { const s = dice(i), o = newObsidio(s, { p: 0.5, side: i % 2 ? 'out' : 'in', way: 'romans' }); while (!o.over) wallTurn(s, o, i % 3 ? wiseMoves(o) : rashMoves(s, o)); t += JSON.stringify([o, s]); } expect(hash(t)).toBe(53702764); t = '';
     for (let i = 1; i <= 12; i++) { const s = dice(i), n = newNavalia(s, { p: 0.5, way: (['tall', 'raiders', 'rowers', 'romans'] as const)[i % 4] }); while (!n.over) seaTurn(s, n, i % 2 ? wiseSignals(n) : rashSignals(s, n)); t += JSON.stringify([n, s]); } expect(hash(t)).toBe(3521825367);
   });
