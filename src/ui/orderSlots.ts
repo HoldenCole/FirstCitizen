@@ -9,7 +9,7 @@ import { FEW } from '../engine/conquest/firstDay';
 import { whole } from '../engine/conquest/read';
 
 /** the name of a place: the order, and to which side it goes */
-export const slotOf = (o: { act: string; lane?: number; to?: number }): string => (o.to === undefined ? o.act : `${o.act}${o.to < (o.lane ?? 0) ? '<' : '>'}`);
+export const slotOf = (o: { act: string; lane?: number; to?: number }): string => (o.to === undefined ? o.act : /* the long way round stands where a wing has no neighbour to wheel to (R755) */ o.act === 'wheel' && Math.abs(o.to - (o.lane ?? 0)) > 1 ? (o.lane === 0 ? 'wheel<' : 'wheel>') : `${o.act}${o.to < (o.lane ?? 0) ? '<' : '>'}`);
 const FIELD = ['hold', 'press', 'give', 'reserve', 'wheel<', 'wheel>', 'ride', 'scout', 'volley', 'loose', 'own', 'down'];
 const OUT = ['ram', 'tower', 'mine', 'storm', 'shoot', 'guard', 'ring', 'herald', 'scout', 'own', 'down'];
 const IN = ['man', 'sally', 'fire', 'mend', 'counter', 'ration', 'treat', 'scout', 'own', 'down'];

@@ -47,6 +47,8 @@ export interface Acies {
   /** Conquest (R736, engine/consilia.ts): his design for the day and where it falls, lines that come up late, where the slingers and
    *  the elephants stand, what is worth having on the field, help on the road, a night attack, and a day that must be won before dark */
   design?: { d: Design; at: number }; late?: number[]; shotAt?: number[]; tuskAt?: number[]; prize?: Prize; aid?: Aid; night?: boolean; must?: boolean;
+  /** Conquest (R755): horse whose own opponents have run may ride round behind the line, and fall on any body of it, as Hasdrubal did at Cannae */
+  sweep?: true;
   /** he has been down in the line this turn: it took him one of his orders */
   busy?: boolean;
   done: Record<Act, number>;
@@ -112,6 +114,10 @@ export const seesPlan = (a: Acies, i: number): boolean => !a.blind || (a.lead >=
 /** What a turn would do to each body. With `die` it is the turn itself; without, what is to be expected of it. `knows`: the
  *  tricks are taken for what they are (without it, for what they look like). */
 export interface Blow { mine: number[]; foe: number[]; tiredMine: number[]; tiredFoe: number[]; posMine: number[]; posFoe: number[]; drawn: number[]; wheels: number[]; danger: number }
+/** Whether a body may turn upon that one of theirs: its neighbour's enemy, and farther off only free horse, behind their line. */
+export const inReach = (a: Acies, lane: number, to: number): boolean => Math.abs(to - lane) === 1 || (!!a.sweep && to !== lane && !!a.mine[lane]?.horse && !a.foe[lane].up);
+/** The long way round is slower than the turn next door: less is left of the shock, and more of the breath is gone. */
+export const ROUND = { hits: 0.82, tire: 6 };
 export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: () => number = () => 1, tusks?: boolean): Blow {
   const blow = a.small ? HURT_SMALL : HURT, n = a.mine.length, zero = () => Array<number>(n).fill(0);
   const out: Blow = { mine: zero(), foe: zero(), tiredMine: zero(), tiredFoe: zero(), posMine: zero(), posFoe: zero(), drawn: [], wheels: [], danger: 0 };
@@ -162,9 +168,10 @@ export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: (
   for (const o of act) {
     if (o.act !== 'wheel' || o.to === undefined) continue;
     const b = a.mine[o.lane], t = a.foe[o.to];
-    if (!b.up || !t?.up || Math.abs(o.to - o.lane) !== 1) continue;
+    if (!b.up || !t?.up || !inReach(a, o.lane, o.to)) continue;
+    const round = Math.abs(o.to - o.lane) > 1; if (round) out.tiredMine[o.lane] += ROUND.tire;
     const free = !a.foe[o.lane].up, horse = b.horse ? 1.25 : 1;
-    out.foe[o.to] += blow * power(b) * (free ? 1.7 : 0.8) * horse * (a.style === 'pikes' && !t.horse ? 1.45 : 1) * landAtk(a.land[o.to], b, 'wheel', false, a.style) * kinAtk(b, 'wheel', a.land[o.to], a.turn) * (!free && ['charge', 'press'].includes(a.plan[o.to]?.act ?? '') ? ASIDE : 1) * die();
+    out.foe[o.to] += blow * power(b) * (free ? 1.7 : 0.8) * (round ? ROUND.hits : 1) * horse * (a.style === 'pikes' && !t.horse ? 1.45 : 1) * landAtk(a.land[o.to], b, 'wheel', false, a.style) * kinAtk(b, 'wheel', a.land[o.to], a.turn) * (!free && ['charge', 'press'].includes(a.plan[o.to]?.act ?? '') ? ASIDE : 1) * die();
     out.wheels.push(o.to);
   }
   // their horse round the end of the line
@@ -206,6 +213,7 @@ export function ordersFor(a: Acies, lane: number): Order[] {
     if (a.foe[lane].up) out.push({ lane, act: 'hold' }, { lane, act: 'press' });
     if (b.pos > -2 && a.foe[lane].up) out.push({ lane, act: 'give' });
     for (const to of [lane - 1, lane + 1]) if (a.foe[to]?.up) out.push({ lane, act: 'wheel', to });
+    if (a.sweep && b.horse && !a.foe[lane].up) a.foe.forEach((f, to) => { if (f.up && Math.abs(to - lane) > 1) out.push({ lane, act: 'wheel', to }); });
     if (a.lead !== lane) out.push({ lane, act: 'ride' });
     if (a.foe[lane].up && a.mind && !(a.mind.look && a.mind.look.at === lane && a.mind.look.until > a.turn)) out.push({ lane, act: 'scout' });
   }

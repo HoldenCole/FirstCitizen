@@ -67,7 +67,7 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   if (f.kind === 'siege' && f.attack) put('ladder', 'Climb first', `every heart is higher; ${pct(LADDER)}: he falls from the wall, hurt`, d.scars.includes('leg') ? 'He is lame' : trick);
   return out;
 }
-const last = shortOf;
+const last = (n: string): string => shortOf(n);
 const tell = (c: Conquest, at: string, text: string, good: boolean): void => say(c, { at, by: c.me, kind: 'word', text, good });
 
 /** He gives it. What came of it is told in the news of the war, and (for a battle) returned. */

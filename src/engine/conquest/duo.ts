@@ -143,7 +143,7 @@ function field(c: Conquest, f: Fight): { a: Acies; b: Own } {
   const voice = (x: typeof me): number => (x ? (x.chief.general ? 13 : 9) + (has(x, 'voice') ? 5 : 0) : 7), a = newAcies(g, { p: 0.5, style: 'romans', ground: p.ground, voice: voice(me), ...(wintry(c) || p.dry ? { hard: true } : {}) }), norm = Math.sqrt(m.mid * h.mid);
   const full = (x: typeof me, ride: boolean): number => { const l = x?.units.filter((u) => (u.k === 'horse') === ride && u.k !== 'beasts') ?? []; return l.length ? l.reduce((n, u) => n + u.men, 0) / l.length : 78; };
   for (const [l, x, y] of [[a.mine, me, m], [a.foe, him, h]] as const) l.forEach((b, i) => { const w = i === 0 || i === 4; b.nerve = 80; b.str = clamp(62 + 0.38 * full(x, w), 60, 100); b.q = (w ? y.wing : y.mid) / norm / (0.45 + 0.55 * b.str / 100); });
-  a.reserve = m.reserve; a.foeReserve = h.reserve; if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; delete a.shots;
+  a.sweep = true; a.reserve = m.reserve; a.foeReserve = h.reserve; if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; delete a.shots;
   const shake = (l: Acies['foe'], tired: number, nerve: number) => l.forEach((b) => { b.tired += tired; b.nerve = clamp(b.nerve + nerve, 20, 100); });
   if (f.used.includes('ambush')) shake(a.foe, 26, -12); if (f.hisUsed.includes('ambush')) shake(a.mine, 26, -12); if (f.used.includes('omen')) shake(a.mine, 0, 14); if (f.hisUsed.includes('omen')) shake(a.foe, 0, 14);
   const b: Own = { lead: -1, seen: [], voice: voice(him), hits: 0 }; if (h.volleys) b.volleys = h.volleys; if (h.tusks) b.tusks = h.tusks;

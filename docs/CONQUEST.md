@@ -27,3 +27,16 @@ Archimedes at Syracuse, Vesuvius as a mountain with a camp of turf, the way home
 ## Known and left
 - Buying a gate on Hard is about sixteen points better than plain play over a whole war. It costs money that is then missing elsewhere, so it stands as a strategy.
 - A finished save file that was copied away can be put back.
+
+## R754: what three buyers stumbled over
+- **One chance.** The chance on the map is the chance that the battle opens with, in the snow too: `oddsGoing` (`rules.ts`) reckons the winter march before it is made. The staff, the ? page, the foot and the lesson all read it. The other side's own thinking is as it was.
+- **One name.** `shortOf` (`state.ts`): "Hannibal, son of Gisco" is Hannibal everywhere. It is called through functions, never copied: the files load in a ring, and a copy can be empty.
+- **At nightfall** the page after the battle gives both strengths (`tale.ts` `atDusk`).
+- The news on the map goes to the corner where it covers least; the foot grows when much is said in it; the roof of a town can be pressed; a link pressed while ? is on is followed; the ? on the silver adds up.
+
+## R755: orders drawn on the field
+The player's own wish: draw a line for what a body is to do. It works on every field of battle, in a life too, with a mouse or a finger.
+- **What a line means** is in `src/ui/drawnOrder.ts` (pure, tested in `tests/r755.test.ts`): into the men before it is Press, back is Give ground, into the next of theirs is a Wheel, along the front is Hold. From the reserve, the general, the slingers and the elephants it says where they go. The hand itself is `src/ui/ink.tsx`.
+- **A longer line is a plan** of up to three turns: "Give ground, then press". The rest stays on the field as a dotted line with the number of the turn. When the turn comes it is ordered, and can still be changed before the trumpet. It costs what the keys cost, waits when no order is left, and ends when it cannot be done.
+- Drawing never gives an order that the keys do not give. In the first battle, in Practice and with two players a line speaks only of this turn.
+- **Ride round behind**, a new order in Conquest's battles on open ground and for Hannibal at Cannae (`Acies.sweep`): horse whose own opponents have run may fall on any body of theirs from behind. A little weaker than the wheel next door, and 16 breath instead of 10. 450 battles by one who sees everything: 81.1% won without it, 81.3% with it. Lives do not have it.

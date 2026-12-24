@@ -75,6 +75,7 @@ export function setField(c: Conquest, f: Fight): Acies {
   a.foe.forEach((b, i) => { const w = i === 0 || i === 4; b.q *= wall * (w ? h.wing : h.mid) / norm; if (w) { if (f.kind !== 'field') delete b.horse; } b.str = clamp(62 + 0.38 * full(him, w && f.kind === 'field' ? ride : foot), 60, 100); });
   // what is made up for by the men in it is not told twice
   for (const b of [...a.mine, ...a.foe]) b.q *= 1 / (0.45 + 0.55 * b.str / 100);
+  if (f.kind === 'field') a.sweep = true;
   a.reserve = m.reserve; a.foeReserve = h.reserve && a.foeReserve;
   if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; if (h.volleys && !['riders', 'mailed'].includes(a.style)) a.shots = h.volleys; else if (!['riders', 'mailed'].includes(a.style)) delete a.shots; // he has slingers, or none
   const shake = (l: Acies['foe'], tired: number, nerve: number) => l.forEach((b) => { b.tired += tired; b.nerve = clamp(b.nerve + nerve, 20, 100); });

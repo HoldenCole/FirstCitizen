@@ -19,7 +19,7 @@ export const GIFTS: Record<Gift, string> = { horse: 'better horse', foot: 'bette
 export const TRICKS: Record<Strat, [string, string]> = { ambush: ['An ambush', 'they begin tired and shaken'], night: ['A night march', 'one army moves again'], gate: ['A bribed gate', 'storm at once, as if there were no wall'], fresh: ['Fresh reserves', 'a second reserve in the battle'], omen: ['A good omen', 'every heart is higher'] };
 export const LEVELS: Record<Level, [string, string]> = { easy: ['Easy', 'he is slow, and forgets his silver'], even: ['Middle', 'he plays as well as you do'], hard: ['Hard', 'he misses nothing, and lies'] };
 export const KINDS: Record<Kind, string> = { foot: 'holds the middle of the line', guard: 'the best foot there is', horse: 'the two ends of the line', light: 'one volley a battle', beasts: 'one charge a battle, at a risk' };
-export const surname = shortOf;
+export const surname = (n: string): string => shortOf(n);
 /** ...and by his first name where a brother of his has an army as well: there were three Barcas. */
 export const nameIn = (c: Conquest, a: Army): string => { const n = surname(a.chief.name); return c.armies.some((b) => b !== a && b.side === a.side && surname(b.chief.name) === n) ? a.chief.name.split(/,? /)[0] : n; };
 export const PRAISE: Record<Praise, string> = { swift: 'swiftly', sparing: 'at small cost', weaker: 'as the weaker side' };

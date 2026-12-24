@@ -54,7 +54,7 @@ export function ourArt(p: Plan, a: Acies, orders: readonly Order[], from: number
     if (q.act === 'press') o += arrow(x, top, x, up, 'us', 9);
     if (q.act === 'hold') o += path(`M ${n(x - p.bw / 2)} ${n(top - 6)} H ${n(x + p.bw / 2)} M ${n(x - p.bw / 2)} ${n(top - 6)} v 14 M ${n(x + p.bw / 2)} ${n(top - 6)} v 14`, 'us', 7);
     if (q.act === 'give') o += arrow(x, y + p.bh / 2 + 4, x, y + p.bh / 2 + 44, 'us', 8);
-    if (q.act === 'wheel' && q.to !== undefined) o += arrow(x, top, p.cx(q.to, true) + (q.to > q.lane ? -1 : 1) * p.bw * 0.3, p.fy + p.bh / 2 + 10, 'us', 9, (q.to > q.lane ? -1 : 1) * 40);
+    if (q.act === 'wheel' && q.to !== undefined && Math.abs(q.to - q.lane) > 1) { const s = q.to > q.lane ? 1 : -1, u = p.cx(q.lane, true), t = p.cx(q.to, true) - s * p.bw * 0.36, z = p.fy - p.bh * 1.86; /* over the words of their signs */ o += path(`M ${n(x)} ${n(top)} C ${n(u)} ${n(p.fy)} ${n(u)} ${n(z)} ${n(u + s * p.bw * 0.6)} ${n(z)} H ${n(t - s * 44)} Q ${n(t)} ${n(z)} ${n(t)} ${n(z + 22)}`, 'us', 9) + area(tip(t, z + 42, 0, 1, 23), 'us'); } else if (q.act === 'wheel' && q.to !== undefined) o += arrow(x, top, p.cx(q.to, true) + (q.to > q.lane ? -1 : 1) * p.bw * 0.3, p.fy + p.bh / 2 + 10, 'us', 9, (q.to > q.lane ? -1 : 1) * 40);
     if (q.act === 'reserve') o += arrow(p.W / 2, p.ry - 30, x, y + p.bh / 2 + 8, 'us', 9);
     if (q.act === 'volley') for (const k of [-0.36, -0.12, 0.12, 0.36]) o += path(`M ${n(x + p.bw * k)} ${n(top)} Q ${n(x + p.bw * k - 12)} ${n(p.fy)} ${n(p.cx(q.lane, true) + p.bw * k)} ${n(p.fy + p.bh / 2)}`, 'us', 2.6, 'fg-shot');
     if (q.act === 'loose') o += arrow(p.W / 2 - p.bw * 1.1, p.ry - 60, x, top - 60, 'us', 12, 30);

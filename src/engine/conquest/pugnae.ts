@@ -504,7 +504,7 @@ export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge
     a.mine.forEach((b, i) => { const l = us.line[i]; b.q *= l.q; if (l.horse) b.horse = true; else delete b.horse; });
     a.foe.forEach((b, i) => { const l = wing(he.line, 4 - i); b.q *= l.q * q; if (l.horse) b.horse = true; else delete b.horse; if (l.who) b.who = l.who; });
     a.rule = rule; a.mark = mark; a.names = us.line.map((l) => l.long);
-    if (id === 'cannae') (me ? a.mine : a.foe)[2].pos = 1;
+    if (id === 'cannae') { (me ? a.mine : a.foe)[2].pos = 1; if (me) a.sweep = true; /* Hasdrubal rode round behind them */ }
     if (id === 'metaurus' && me === 1) a.tusks = 1;
     if (id === 'cynoscephalae' && me === 0) a.tusks = 1;
     if (id === 'carrhae') { if (me === 0) { a.hard = true; a.reserve = true; } a.foeReserve = me === 1; if (me === 1) a.reserve = false; }

@@ -35,7 +35,7 @@ export const LOOKS: Record<Field.Style, string> = {
   pikes: 'A hedge of long pikes, strong in front and slow to turn.', hillmen: 'Light men, who know this country.', romans: 'Legions: first the javelin, then the short sword.', slaves: 'Runaways, who will not be taken alive.',
 };
 /** a man by the name he goes by */
-export const short = shortOf;
+export const short = (n: string): string => shortOf(n); // not the thing itself: the files load in a ring, and it could be empty here
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */
 export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
 /** the places that he can reach in one march, yours first */

@@ -25,7 +25,7 @@ const add = (a: Army | undefined, u: Unit): boolean => { if (!a || a.units.lengt
 const roomy = (c: Conquest, side: Who): Army | undefined => armiesOf(c, side).filter((a) => a.units.length < CAP).sort((x, y) => x.units.length - y.units.length)[0];
 const tell = (c: Conquest, k: Ask, text: string, good: boolean): void => say(c, { at: k.at ?? mine(c)[0]?.at ?? held(c, c.me)[0], by: c.me, kind: 'word', text, good });
 export const might = (c: Conquest, side: Who): number => armiesOf(c, side).reduce((n, a) => n + a.units.reduce((m, u) => m + power(u), 0) * bearing(a, false), 0);
-const short = shortOf;
+const short = (n: string): string => shortOf(n);
 
 export const NEWS: Record<string, Def> = {
   horse: { tone: 1, find: (c) => { const k = Object.keys(c.towns).find((x) => c.towns[x].owner === 2 && placeOf(c, x).sends?.[0] === 'horse'), a = roomy(c, c.me); return k && a ? { at: k, army: a.id } : undefined; },

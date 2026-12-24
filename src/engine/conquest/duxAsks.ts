@@ -9,7 +9,7 @@ import { take } from './rules';
 import { bodyOf, duxArmy, partedLine, SON } from './duxWar';
 import { armyAt, CAP, dice, held, near, other, placeOf, sideOf, yearAt, shortOf, type Army, type Ask, type Conquest } from './state';
 
-const last = shortOf;
+const last = (n: string): string => shortOf(n);
 const say = (c: Conquest, at: string, text: string, good: boolean): void => { c.news.push({ at, by: c.me, kind: 'word', text, good }); if (c.news.length > 24) c.news.shift(); };
 const he = (c: Conquest): string => last(c.dux!.name);
 const mine = (c: Conquest): Army => duxArmy(c)!;

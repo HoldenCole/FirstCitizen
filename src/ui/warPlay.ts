@@ -33,8 +33,8 @@ export interface At { x: number; y: number }
 export const touch = (p: Plan): number => p.bh * 0.98 + 14;
 const COMES = new Set(['press', 'charge', 'close', 'beasts']), HOLDS_OFF = new Set(['shoot', 'feign', 'rest']);
 /** Where each body stands when the lines have closed. The two never pass through one another, and nobody leaves his lane but who wheels or rides round. */
-export function meeting(p: Plan, w: Before): { mine: At[]; foe: At[]; /** where they touch */ met: boolean[] } {
-  const n = w.mine.length, yM = (i: number) => p.my - w.mine[i].pos * p.step, yF = (i: number) => p.fy + w.foe[i].pos * p.step, met: boolean[] = [];
+export function meeting(p: Plan, w: Before): { mine: At[]; foe: At[]; /** where they touch */ met: boolean[]; /** the long way round: the place that they ride through first (R755) */ via: (At | undefined)[] } {
+  const n = w.mine.length, yM = (i: number) => p.my - w.mine[i].pos * p.step, yF = (i: number) => p.fy + w.foe[i].pos * p.step, met: boolean[] = [], via: (At | undefined)[] = [];
   const mine = w.mine.map((_b, i): At => ({ x: p.cx(i), y: yM(i) })), foe = w.foe.map((_b, i): At => ({ x: p.cx(i, true), y: yF(i) }));
   for (let i = 0; i < n; i++) {
     const my = w.orders.find((o) => o.lane === i && ['press', 'hold', 'give', 'wheel', 'stand'].includes(o.act)), act = my?.act ?? 'stand', his = w.plan[i]?.act ?? 'stand', up = w.mine[i].up && w.foe[i].up, gap = touch(p); met[i] = false;
@@ -47,9 +47,9 @@ export function meeting(p: Plan, w: Before): { mine: At[]; foe: At[]; /** where 
     const free = Math.max(0, mine[i].y - foe[i].y - gap), k = act === 'press' ? (COMES.has(his) ? 0.5 : 0.9) : COMES.has(his) ? 0.08 : act === 'hold' ? 0.12 : 0.45, giving = act === 'give' ? p.step * 1.6 : 0;
     mine[i].y += giving - free * (giving ? 0 : k); foe[i].y = mine[i].y - gap; met[i] = true;
   }
-  for (const o of w.orders) if (o.act === 'wheel' && o.to !== undefined && w.foe[o.to]?.up && w.mine[o.lane].up) { const s = o.to > o.lane ? -1 : 1; mine[o.lane] = { x: foe[o.to].x + s * p.bw * 0.66, y: foe[o.to].y + p.bh * 0.55 }; }
+  for (const o of w.orders) if (o.act === 'wheel' && o.to !== undefined && w.foe[o.to]?.up && w.mine[o.lane].up) { const s = o.to > o.lane ? -1 : 1; if (Math.abs(o.to - o.lane) > 1) { via[o.lane] = { x: p.cx(o.lane, true), y: p.fy - p.bh * 1.05 }; mine[o.lane] = { x: foe[o.to].x + s * p.bw * 0.2, y: foe[o.to].y - p.bh * 0.82 }; continue; } mine[o.lane] = { x: foe[o.to].x + s * p.bw * 0.66, y: foe[o.to].y + p.bh * 0.55 }; }
   w.plan.forEach((q, i) => { if ((q.act === 'flank' || q.act === 'close') && q.to !== undefined && w.foe[i].up && w.mine[q.to]?.up && q.to !== i) { const s = q.to < i ? 1 : -1; foe[i] = { x: mine[q.to].x + s * p.bw * 0.78, y: mine[q.to].y - p.bh * (q.act === 'flank' ? 0.1 : 0.6) }; } });
-  return { mine, foe, met };
+  return { mine, foe, met, via };
 }
 
 /** What a battle has of its own (OwnWords in ui/fieldGame.tsx), under the men and over them. While a turn is fought it stays as it was

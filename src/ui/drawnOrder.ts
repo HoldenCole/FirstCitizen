@@ -1,0 +1,83 @@
+// An order drawn on the field (R755): what a line means that is drawn from a body of men. Forward into those before it is a press,
+// back is to give ground, into the next of theirs is a wheel, along their own front is to hold; from the men behind the line, the
+// general, the slingers and the elephants it says where they go. A longer line says more than one thing, one after the other: what
+// comes after the first is for the turns that follow. Nothing here is a rule of the battle: a line gives the orders that the keys
+// give, and costs what they cost.
+import type { Acies, Order } from '../engine/acies';
+import type { Plan } from './fieldArt';
+
+export interface Pt { x: number; y: number }
+export type From = { k: 'body'; lane: number } | { k: 'reserve' | 'ride' | 'volley' | 'loose' };
+/** one thing that the line says, and how far along the line it has been said */
+export interface Step { act: 'hold' | 'press' | 'give' | 'wheel'; to?: number; end: number }
+export interface Read { /** what is done this turn */ now?: Order; /** what is done in the turns after it */ then: Step[] }
+
+/** as many turns as a line may speak of */
+export const LEGS = 3;
+/** a press that slips is no line */
+export const SLIP = 16;
+
+const mineY = (p: Plan, a: Acies, i: number): number => p.my - a.mine[i].pos * p.step;
+const foeY = (p: Plan, a: Acies, i: number): number => p.fy + a.foe[i].pos * p.step;
+/** the body whose place is nearest to it, and no farther off than half the space between two */
+function near(p: Plan, n: number, x: number, foe: boolean): number {
+  let best = 0; for (let i = 1; i < n; i++) if (Math.abs(p.cx(i, foe) - x) < Math.abs(p.cx(best, foe) - x)) best = i;
+  return Math.abs(p.cx(best, foe) - x) <= Math.abs(p.cx(1, foe) - p.cx(0, foe)) * 0.62 ? best : -1;
+}
+/** free horse may go behind their line to any of them; the rules say so again when the turn comes */
+const mayReach = (a: Acies, lane: number, to: number): boolean => Math.abs(to - lane) === 1 || (!!a.sweep && to !== lane && !!a.mine[lane].horse && !a.foe[lane].up);
+
+/** What the line of a body says, in its order. */
+export function legs(p: Plan, a: Acies, lane: number, line: readonly Pt[]): Step[] {
+  const out: Step[] = [], y0 = mineY(p, a, lane), back = y0 + p.bh * 0.7, last = (): Step['act'] | undefined => out[out.length - 1]?.act;
+  const add = (act: Step['act'], end: number, to?: number) => { if (out.length < LEGS) out.push({ act, end, ...(to === undefined ? {} : { to }) }); };
+  let was = -2, deep = false; // where the line is now: -2 in the open, -1 behind its own place, or in a body of theirs
+  line.forEach((q, i) => {
+    let at = q.y > back ? -1 : -2;
+    a.foe.forEach((f, j) => { if (f.up && Math.abs(q.x - p.cx(j, true)) < p.bw * 0.5 && Math.abs(q.y - foeY(p, a, j)) < p.bh * 0.62) at = j; });
+    if (at !== was) {
+      if (at === -1 && last() !== 'give') add('give', i);
+      else if (at === lane) add('press', i);
+      else if (at >= 0 && mayReach(a, lane, at)) add('wheel', i, at);
+      if (at !== -2) deep = false; was = at;
+    }
+    // through them and out behind: on, and on again
+    if (last() === 'press' && !deep && q.y < foeY(p, a, lane) - p.bh * 0.95 && Math.abs(q.x - p.cx(lane, true)) < p.bw * 0.6) { deep = true; add('press', i); }
+  });
+  if (out.length || line.length < 2) return out;
+  // a short line: where it points
+  const e = line[line.length - 1], dx = e.x - line[0].x, dy = line[0].y - e.y, end = line.length - 1, gap = p.my - p.fy;
+  if (dy > gap * 0.16) {
+    const to = near(p, a.foe.length, line[0].x + dx * Math.max(1, (y0 - p.fy) / dy), true);
+    if (to === lane && a.foe[lane].up) add('press', end); else if (to >= 0 && a.foe[to].up && mayReach(a, lane, to)) add('wheel', end, to);
+  } else if (dy < -p.bh * 0.35 && Math.abs(dx) < p.bw) add('give', end);
+  else if (Math.abs(dx) > p.bw * 0.4 && Math.abs(dy) < p.bh * 0.6) add('hold', end);
+  return out;
+}
+
+/** What a line says, of what may be ordered now (`can`, the orders for a body). */
+export function readLine(p: Plan, a: Acies, from: From, line: readonly Pt[], can: (lane: number) => readonly Order[], more: boolean): Read {
+  const e = line[line.length - 1]; if (!e) return { then: [] };
+  if (from.k !== 'body') {
+    const lane = near(p, a.mine.length, e.x, from.k === 'volley' || from.k === 'loose'), far = e.y < line[0].y - p.bh * 0.5 || Math.abs(e.x - line[0].x) > p.bw * 0.6;
+    return { ...(lane >= 0 && far ? { now: can(lane).find((o) => o.act === from.k) } : {}), then: [] };
+  }
+  const l = legs(p, a, from.lane, line), first = l[0], now = first && can(from.lane).find((o) => o.act === first.act && o.to === first.to);
+  return { ...(now ? { now } : {}), then: now && more ? l.slice(1) : [] };
+}
+
+/** what is still to be done of a line: the men, what they do next, and the line itself for the picture */
+export interface Intent { lane: number; line: Pt[]; /** how much of the line has been done */ done: number; /** what it is doing this turn: if that is taken back, so is the rest */ now?: Order; steps: Step[] }
+/** The next thing of each line, as far as it can be ordered now. One that cannot be done any more is over; one for which there is no order left waits. */
+export function comeUp(a: Acies, all: readonly Intent[], can: (lane: number) => readonly Order[], room: number): { orders: Order[]; left: Intent[]; lost: Intent[] } {
+  const orders: Order[] = [], left: Intent[] = [], lost: Intent[] = [];
+  for (const q of all) {
+    const s = q.steps[0], o = s && a.mine[q.lane].up && can(q.lane).find((x) => x.act === s.act && x.to === s.to);
+    if (!o) { lost.push(q); continue; }
+    if (orders.length >= room) { const { now: _was, ...rest } = q; left.push(rest); continue; }
+    orders.push(o); if (q.steps.length > 1) left.push({ ...q, done: s.end, now: o, steps: q.steps.slice(1) });
+  }
+  return { orders, left, lost };
+}
+/** Points so near one another that they say the same are left out. */
+export function thin(l: readonly Pt[], by = 9): Pt[] { const out: Pt[] = []; for (const q of l) { const z = out[out.length - 1]; if (!z || Math.hypot(q.x - z.x, q.y - z.y) >= by) out.push(q); } return out; }

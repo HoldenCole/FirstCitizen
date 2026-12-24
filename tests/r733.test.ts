@@ -19,7 +19,7 @@ import { carefulMoves, fieldStaff, fightOpinion, mapOpinion } from '../src/engin
 import { ENDS, lessonNow, mapLessons, rankLessons, seaLessons, SHUT, siegeLessons, type Lesson, type Step } from '../src/engine/conquest/lesson';
 import { ownLessons, seatCounts } from '../src/engine/conquest/ownFirsts';
 import { canGoDown, comeUp, goDown } from '../src/engine/conquest/proelium';
-import { buy, canGo, canLevy, canStorm, closeFight, march, newConquest, oddsAt, openFight, seatOf, settleFight, storm, wooChance, woo } from '../src/engine/conquest/rules';
+import { buy, canGo, canLevy, canStorm, closeFight, march, newConquest, oddsAt, oddsGoing, openFight, seatOf, settleFight, storm, wooChance, woo } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { armiesOf, dice, near, sideOf, steps, type Conquest, type Fight, type Level, type Who } from '../src/engine/conquest/state';
 import { TWISTS } from '../src/engine/conquest/twists';
@@ -167,7 +167,7 @@ describe('why this number', () => {
     let n = 0; const what = new Set<string>();
     const one = (w: Why | undefined, p: number | undefined) => { if (!w || p === undefined) return; n++; expect(w.p).toBeCloseTo(p, 6); expect(sums(w) / 100).toBeCloseTo(p, 6); for (const r of w.l) { what.add(r.what); expect(Number.isFinite(r.pts)).toBe(true); } };
     const see = (c: Conquest) => {
-      for (const a of c.armies) for (const k of near(c, a.at)) { const w = whyAt(c, a, k.to), p = oddsAt(c, a, k.to); expect(!w).toBe(p === undefined); one(w, p === undefined ? p : a.side === c.me ? p : 1 - p); }
+      for (const a of c.armies) for (const k of near(c, a.at)) { const w = whyAt(c, a, k.to), p = oddsGoing(c, a, k.to); expect(!w).toBe(p === undefined); one(w, p === undefined ? p : a.side === c.me ? p : 1 - p); }
       for (const q of c.plan) one(whyPlan(c, q), q.feint ? undefined : whyPlan(c, q)?.p); const w = whyWoo(c, c.me), p = wooChance(c, c.me); expect(w.p).toBe(p); expect(sums(w) / 100).toBeCloseTo(p, 6);
       for (const a of armiesOf(c, c.me)) for (const k of ['foot', 'horse'] as const) { const x = whyBuy(c, a, { what: 'band', kind: k }); if (x) { one(x.from, x.from.p); one(x.to, x.to.p); expect(x.to.p).toBeGreaterThan(x.from.p); } }
     };

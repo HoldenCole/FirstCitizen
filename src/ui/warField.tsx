@@ -77,7 +77,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
   const trash = useMemo(() => litter(p, look, early && w ? w : a), [p, look, early, a.turn, a.over]);
   const go = (q: { x: number; y: number }) => ({ transform: `translate(${n(q.x)}px, ${n(q.y)}px)` }), shots = w && show.now === 'close' ? w : undefined, thrower = (k: Kit['look']) => k === 'romans' || k === 'riders' || k === 'hillmen' || k === 'tribes';
   const body = (i: number, foe: boolean) => {
-    const now = (foe ? a.foe : a.mine)[i], old = w && (foe ? w.foe : w.mine)[i], from = early && old ? old : now, broke = !!old?.up && !now.up, at = !apart && meet ? (foe ? meet.foe : meet.mine)[i] : rest(i, foe);
+    const now = (foe ? a.foe : a.mine)[i], old = w && (foe ? w.foe : w.mine)[i], from = early && old ? old : now, broke = !!old?.up && !now.up, round = foe ? undefined : meet?.via[i], at = !apart && meet ? (show.now === 'close' && round) || (foe ? meet.foe : meet.mine)[i] : rest(i, foe);
     if (!from.up && !broke) return null;
     const runs = broke && show.now === 'part', of = bands?.[foe ? 1 : 0].lanes[i], many = of === undefined ? {} : { bands: of }, cls = `fg-body wm-body ${show.now === 'fight' || show.now === 'bleed' ? 'wm-fights' : ''} ${show.now ? `wm-${show.now}` : ''} ${from.nerve < 42 && !show.now ? 'wm-wavers' : ''} ${runs ? 'wm-runs' : ''}`;
     return <g class={cls} key={`${foe ? 'f' : 'm'}${i}`} style={go(runs ? { x: at.x + (i % 2 ? 30 : -30), y: at.y + (foe ? -150 : 150) } : at)} dangerouslySetInnerHTML={{ __html: broke && !early ? bodyOf(p, look, old!, i, foe, { run: true }) : bodyOf(p, look, from, i, foe, many) }} />;

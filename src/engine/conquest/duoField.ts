@@ -3,7 +3,7 @@
 // the same rule, so that nothing is easier for the one who came than for the one who waited. What beats what: men who press
 // break a line that only stands; a line that holds breaks men who press; arrows break a line that holds; and men who press
 // run themselves out on a line that gives ground. A life and a war against the machine know nothing of this file.
-import { cap, DUEL, giveOrder, laneName, ordersFor, power, TUSKS, VOLLEY, voiceAt, type Acies, type Act, type Body, type FoePlan, type Land, type Order } from '../acies';
+import { cap, DUEL, giveOrder, inReach, laneName, ordersFor, power, ROUND, TUSKS, VOLLEY, voiceAt, type Acies, type Act, type Body, type FoePlan, type Land, type Order } from '../acies';
 import { backs, farOff, fieldAfter, fromHill, kinAtk, kinTire, kinVul } from '../consilia';
 import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
@@ -18,7 +18,7 @@ export function mirror(a: Acies, b: Own, says: string[] = []): Acies {
   const m = (i: number): number => a.mine.length - 1 - i, turn = (x?: { lane: number; name: string }) => (x ? { ...x, lane: m(x.lane) } : undefined), aid = a.aid && { on: a.aid.on, ...(a.aid.foe ? { mine: turn(a.aid.foe) } : {}), ...(a.aid.mine ? { foe: turn(a.aid.mine) } : {}) };
   return {
     turn: a.turn, of: a.of, style: a.style, land: back(a.land).map((l) => LAND[l] ?? l), mine: back(a.foe), foe: back(a.mine), reserve: a.foeReserve, foeReserve: a.reserve, lead: b.lead, seen: b.seen, voice: b.voice, hits: b.hits, plan: a.mine.map(() => ({ act: 'stand' as const })), eye: a.eye,
-    done: { stand: 0, hold: 0, press: 0, give: 0, wheel: 0 }, rode: 0, wheeled: 0, ...(a.wet ? { wet: true } : {}), ...(a.hard ? { hard: true } : {}), ...(a.night ? { night: true } : {}),
+    done: { stand: 0, hold: 0, press: 0, give: 0, wheel: 0 }, rode: 0, wheeled: 0, ...(a.sweep ? { sweep: true as const } : {}), ...(a.wet ? { wet: true } : {}), ...(a.hard ? { hard: true } : {}), ...(a.night ? { night: true } : {}),
     ...(b.volleys ? { volleys: b.volleys } : {}), ...(b.shotAt ? { shotAt: b.shotAt } : {}), ...(b.tusks ? { tusks: b.tusks } : {}), ...(b.tuskAt ? { tuskAt: b.tuskAt } : {}), ...(b.spare ? { spare: true } : {}),
     ...(a.prize ? { prize: { lane: m(a.prize.lane), k: a.prize.k, ...(a.prize.by ? { by: a.prize.by === 'mine' ? 'foe' as const : 'mine' as const } : {}) } } : {}), ...(aid ? { aid: aid as NonNullable<Acies['aid']> } : {}),
     ...(a.last ? { last: { mine: back(a.last.foe), foe: back(a.last.mine), says } } : {}), ...(a.over ? { over: a.over === 'won' ? 'lost' as const : 'won' as const } : {}), ...(a.how ? { how: a.how } : {}),
@@ -52,8 +52,8 @@ function half(v: Acies, mine: readonly Order[], his: readonly Order[], die: () =
     out.pos[i] += x === 'press' ? (y === 'press' || y === 'hold' ? 0 : 1) : x === 'give' ? -1 : y === 'press' && x !== 'hold' ? -1 : 0;
   }
   for (const o of mine) {
-    if (o.act !== 'wheel' || o.to === undefined) continue; const b = v.mine[o.lane], t = v.foe[o.to]; if (!b?.up || !t?.up || Math.abs(o.to - o.lane) !== 1) continue; const free = !v.foe[o.lane].up;
-    out.foe[o.to] += HURT * power(b) * (free ? 1.7 : 0.8) * (b.horse ? 1.25 : 1) * (t.kin === 'pike' ? 1.45 : 1) * landAtk(v.land[o.to], b, 'wheel', false, v.style) * kinAtk(b, 'wheel', v.land[o.to], v.turn) * (!free && he[o.to] === 'press' ? ASIDE : 1) * die();
+    if (o.act !== 'wheel' || o.to === undefined) continue; const b = v.mine[o.lane], t = v.foe[o.to]; if (!b?.up || !t?.up || !inReach(v, o.lane, o.to)) continue; const free = !v.foe[o.lane].up, far = Math.abs(o.to - o.lane) > 1; if (far) out.tired[o.lane] += ROUND.tire;
+    out.foe[o.to] += HURT * power(b) * (free ? 1.7 : 0.8) * (far ? ROUND.hits : 1) * (b.horse ? 1.25 : 1) * (t.kin === 'pike' ? 1.45 : 1) * landAtk(v.land[o.to], b, 'wheel', false, v.style) * kinAtk(b, 'wheel', v.land[o.to], v.turn) * (!free && he[o.to] === 'press' ? ASIDE : 1) * die();
   }
   // the sides of his that lie open, because a neighbour has gone forward, back or for good
   v.foe.forEach((b, i) => { if (b.up) for (const j of [i - 1, i + 1]) { const by = v.mine[j], nb = v.foe[j]; if (!by?.up || my[j] === 'give' || (my[j] === 'hold' && nb.up)) continue; if (!nb.up) out.foe[i] += 7 * power(by) * die(); else if (Math.abs(b.pos - nb.pos) >= 2) out.foe[i] += (b.pos > nb.pos ? 5 : 4) * power(by) * die(); } });
