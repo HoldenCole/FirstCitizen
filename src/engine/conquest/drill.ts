@@ -20,6 +20,7 @@ import { looks as onWall, type Sign as WallSign } from '../mensMuri';
 import { rand } from '../rng';
 import { fieldMeans, seaMeans, wallMeans, type Meaning } from '../signa';
 import type { GameState } from '../types';
+import { foretold } from './augur';
 import { playField, playSea, playWall, type Teller, type Told } from './tale';
 
 export type Dice = { rng: number };
@@ -154,7 +155,7 @@ const LIFT = 1.3, up = (t: string): string => t.charAt(0).toUpperCase() + t.slic
 /** What gave it away: the thing beside the sign that made this so much likelier than it is without it. Nothing did: then it is said whether it was the common thing or the rarer one. */
 export function truthOf(p: Problem, act: string, lied: boolean): string {
   const did = didWords(p.k, act), top = [...p.clues].sort((a, b) => (b.of[act] ?? 0) - (a.of[act] ?? 0))[0]; if (lied || !p.means.some(([a]) => a === act)) return `It was a show: ${did}.`;
-  if (top && (top.of[act] ?? 0) >= LIFT) return `${top.say}: ${did}.`;
+  if (top && (top.of[act] ?? 0) >= LIFT) return `${top.say === BEFORE[act as FoeAct] ? 'Twice running' : top.say}: ${did}.`;
   const v = p.means.find(([a]) => a === act)?.[1] ?? 0, first = p.means[0]?.[0] === act; return first ? `As it mostly is: ${did}.` : v < 0.2 ? `The rare thing this time: ${did}.` : `This time ${did}.`;
 }
 /** ...and where nothing of it is worth a saying, what it cost the two of you. */
@@ -183,7 +184,11 @@ export function smallFight(s: Dice, k: Signed, large = false): Any {
   const p = large ? 0.5 : 0.6;
   if (k === 'field') return Field.newAcies(s as GameState, { p, style: one(s, STYLES), ground: one(s, ['plain', 'hills', 'river', 'forest'] as const), voice: 14, ...(large ? {} : { small: true }) });
   if (k === 'sea') { const n = Sea.newNavalia(s, { p, way: one(s, FLEETS), wind: one(s, ['ours', 'theirs', 'still'] as const) }); if (!large) n.of = 6; return n; }
-  return k === 'out' ? Wall.newObsidio(s, { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'rock', 'harbour'] as const), food: large ? 6 : 4, of: large ? 10 : 7, ...(large ? {} : { wall: 80, foeMen: 85 }) }) : Wall.newObsidio(s, { p, side: 'in', way: one(s, BESIEGERS), site: one(s, ['plain', 'rock'] as const), food: large ? 6 : 7, of: large ? 9 : 6 });
+  return k === 'out' ? Wall.newObsidio(s, { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'rock', 'harbour'] as const), food: large ? 6 : 4, of: large ? 10 : 7, ...(large ? {} : { wall: 80, foeMen: 85 }) }) : Wall.newObsidio(s, { p: large ? 0.42 : 0.48, side: 'in', way: one(s, BESIEGERS), site: one(s, ['plain', 'rock'] as const), food: large ? 6 : 7, of: large ? 9 : 6 });
+}
+/** ...and one that can be won and can be lost: neither a gift nor a grave for him who is still learning. */
+export function fairFight(s: Dice, k: Signed, large = false): Any {
+  let best = smallFight(s, k, large), off = 9; for (let i = 0; i < 8 && off > 0.14; i++) { const x = i ? smallFight(s, k, large) : best, d = Math.abs(foretold(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', x, 16) - 0.62); if (d < off) { off = d; best = x; } } return best;
 }
 /** What one turn of it had to read: each place where he gave an order against a sign, and whether it was well read. Asked before the turn is played. */
 export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** the order that was worth most there, if his was not as good */ better?: string }

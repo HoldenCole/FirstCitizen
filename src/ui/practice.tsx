@@ -8,7 +8,7 @@ import type { ComponentChildren } from 'preact';
 import * as A from '../engine/acies';
 import type { Acies, Order } from '../engine/acies';
 import { foretold, playPlain } from '../engine/conquest/augur';
-import { advice, answer, didWords, meansOf, nextProblem, readings, rowOf, sayingOf, smallFight, SUBJECTS, type Answer, type Dice, type Outcome, type Problem, type Reading1, type Signed, type Subject } from '../engine/conquest/drill';
+import { advice, answer, didWords, fairFight, meansOf, nextProblem, readings, rowOf, sayingOf, SUBJECTS, type Answer, type Dice, type Outcome, type Problem, type Reading1, type Signed, type Subject } from '../engine/conquest/drill';
 import { goodDeed, momentsOf, newRank, rankRow, readingOf, stand, weigh, wiser, type Moment, type Stand } from '../engine/conquest/drillRank';
 import { FIRST, IN_FIGHT, WORDS, type Word } from '../engine/conquest/drillWords';
 import type { Conquest, Fight as WarFight } from '../engine/conquest/state';
@@ -54,7 +54,7 @@ function Page({ k, part, tally, of, children, leave, more, ask, cls = '', k2 }: 
   useKeys(top, leave);
   return <div class={`cq cq-fight pb-fight pr ${cls}`} style={COLOURS} ref={top}><div class="fg-head"><h2>{LESSON[k][0]}</h2><span class="fg-place">{part}</span>
     {tally && of !== undefined && <span class="pr-tally" aria-label={`${tally.length} of ${of} asked, ${tally.filter((x) => x.good).length} read rightly`}>{Array.from({ length: of }, (_, i) => <Leaf key={i} is={tally[i] ? (tally[i].good ? 'good' : 'bad') : i === tally.length ? 'now' : 'yet'} />)}</span>}
-    {more}{ask && <AskKey />}<button class="linkish fg-quick" data-back onClick={leave}>All lessons</button></div>{children}
+    {more}{ask && <AskKey />}<button class="linkish fg-quick" data-back onClick={leave}>Leave</button></div>{children}
     {ask && <Ask c={ALONE} plain now={ask.p ?? 0.5} f={{ kind: k, p: 0.5, ...ask } as unknown as WarFight} />}</div>;
 }
 /** Escape goes back; the arrows go from button to button where no battle is played. */
@@ -95,7 +95,7 @@ function Signs({ k, done, leave, table }: { k: Signed; done: (l: Read[]) => void
 // —— one whole fight ——
 const KIND = { field: 'field', out: 'siege', in: 'siege', sea: 'sea' } as const;
 function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; done: (l: Read[], won: boolean, tale?: string) => void; leave: () => void; table: () => void }) {
-  const [, tick] = useReducer((n: number) => n + 1, 0), dice = useRef<Dice>({ rng: luck() }).current, x = useRef<Any | undefined>(undefined), tell = useRef<Teller>({}).current, reads = useRef<Read[]>([]).current, said = useRef<string | undefined>(undefined), odds = useRef({ turn: 0, p: 0 }).current, first = useRef(0); x.current ??= smallFight(dice, k, large); const b = x.current;
+  const [, tick] = useReducer((n: number) => n + 1, 0), dice = useRef<Dice>({ rng: luck() }).current, x = useRef<Any | undefined>(undefined), tell = useRef<Teller>({}).current, reads = useRef<Read[]>([]).current, said = useRef<string | undefined>(undefined), odds = useRef({ turn: 0, p: 0 }).current, first = useRef(0); x.current ??= fairFight(dice, k, large); const b = x.current;
   const chance = (): number => { if (b.over) return b.over === 'won' ? 1 : 0; if (odds.turn !== b.turn) { odds.turn = b.turn; odds.p = foretold(KIND[k], b, 40); if (!first.current) first.current = odds.p; } return odds.p; };
   const send = (l: readonly Answer[]) => {
     const was = readings(k, b, l).map((q: Reading1) => ({ ...q, name: signOf(k, b, q.at), place: placeOf(k, b, q.at), means: meansOf(k, b, q.at) })), s = dice as GameState, before = chance(); let had = true; const c = (): number => (had ? ((had = false), before) : chance());
@@ -163,7 +163,7 @@ export function PracticePage({ back, first, table: atTable, war, over }: { back:
     return <End k={k} reads={at.reads!} won={at.won} tale={at.tale} fight again={() => { had.current = []; go(k, 'fight', { large: k === 'field' }); }} on={() => (over ? back() : go(next, 'signs'))} onSay={over ? 'Back to your battle' : `The next lesson: ${LESSON[next][0].toLowerCase()}`} leave={menu} war={war} />;
   })();
   // the page of signs lies over the lesson, which stays as it is
-  return <div class={over ? 'modal pr-over' : 'pr-root'}><div class="pr-under" hidden={table}>{page}</div>{table && <SignTable first={at?.k} back={shut} />}</div>;
+  return <div class={over ? 'modal pr-over' : 'pr-root'}>{over && <i class="modal-close" style={{ display: 'none' }} />}{/* a controller's B goes back out of it */}{table && <SignTable first={at?.k} back={shut} />}<div class="pr-under" hidden={table}>{page}</div></div>;
 }
 
 function Menu({ back, go, table, war, over }: { back: () => void; go: (k: Subject) => void; table: () => void; war?: () => void; over?: boolean }) {

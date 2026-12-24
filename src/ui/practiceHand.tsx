@@ -27,5 +27,5 @@ export function Hand({ at, line }: { at: Part; line: string }) {
     };
     const t = setInterval(put, 80); return () => clearInterval(t);
   }, [at, line]);
-  return <div class={`cq-hand pr-hand ${still() ? 'still' : ''}`} ref={box} style={{ visibility: 'hidden' }}><i dangerouslySetInnerHTML={{ __html: HAND }} /><p role="status"><span>{line}.</span></p></div>;
+  return <div class={`cq-hand ${still() ? 'still' : ''}`} ref={box} style={{ visibility: 'hidden' }}><i dangerouslySetInnerHTML={{ __html: HAND }} /><p role="status"><span>{line}.</span></p></div>;
 }
