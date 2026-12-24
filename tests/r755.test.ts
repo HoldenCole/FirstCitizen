@@ -26,6 +26,10 @@ for (const tall of [false, true]) describe(`a line, ${tall ? 'on a phone' : 'on 
     }
     expect(says(1, F(1), F(2))).toEqual(['press', 'wheel2']); expect(says(2, M(2, 4, 3))).toEqual([]); expect(says(0, { x: p.cx(0) - p.bw * 2, y: p.sy })).not.toContain('wheel1');
   });
+  it('means what the hand came to at last, where a line speaks of one turn only', () => {
+    const one = (...l: Pt[]) => readLine(p, a, { k: 'body', lane: 2 }, stroke(M(2), ...l), can, false);
+    expect(one(M(2, 0, p.bh), F(2))).toEqual({ now: { lane: 2, act: 'press' }, then: [] }); expect(one(F(2), F(3)).now).toMatchObject({ act: 'wheel', to: 3 });
+  });
   it('never gives an order that the keys do not give, and never speaks of more than three turns', () => {
     const s = dice(5); let r = 7; const die = () => (r = (r * 48271) % 2147483647) / 2147483647, b = field(3); let n = 0;
     while (!b.over) {

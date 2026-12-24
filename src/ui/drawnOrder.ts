@@ -62,7 +62,7 @@ export function readLine(p: Plan, a: Acies, from: From, line: readonly Pt[], can
     const lane = near(p, a.mine.length, e.x, from.k === 'volley' || from.k === 'loose'), far = e.y < line[0].y - p.bh * 0.5 || Math.abs(e.x - line[0].x) > p.bw * 0.6;
     return { ...(lane >= 0 && far ? { now: can(lane).find((o) => o.act === from.k) } : {}), then: [] };
   }
-  const l = legs(p, a, from.lane, line), first = l[0], now = first && can(from.lane).find((o) => o.act === first.act && o.to === first.to);
+  const l = legs(p, a, from.lane, line), first = more ? l[0] : l[l.length - 1] /* one turn only: what the hand came to at last */, now = first && can(from.lane).find((o) => o.act === first.act && o.to === first.to);
   return { ...(now ? { now } : {}), then: now && more ? l.slice(1) : [] };
 }
 
