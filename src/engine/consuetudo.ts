@@ -12,3 +12,5 @@ export function taught(had: Fame | undefined, kind: 'field' | 'siege' | 'sea', x
   const m = x.mind; if (!m) return had ?? {}; const turns = m.hist.length || x.turn;
   return { ...had, [kind]: learn(had?.[kind], kind === 'field' ? shown(m, turns) : kind === 'siege' ? shownWall(x as Obsidio, m) : shownSea(m, turns)) };
 }
+/** What is known of this man: another man's ways are not his. */
+export function famed(kept: string | undefined, of: string): Fame | undefined { if (!kept) return undefined; try { const x = JSON.parse(kept) as Fame & { of?: string }; if (x.of !== of) return undefined; const { of: _of, ...f } = x; return f; } catch { return undefined; } }

@@ -1,6 +1,7 @@
 // A battle at sea as a picture (R737): the two fleets from a height behind your own, bows to bows, on moving water, with the
 // coast and its town over them. What a squadron has lost can be seen: oars that are stumps, empty decks, ships going down by the
 // stern, fire. `seaMeeting` says where they row to in a turn; ui/seaGame.tsx has the buttons, ui/seaArt.ts the signals.
+import { signsSea, told } from './foeSigns';
 import { useMemo } from 'preact/hooks';
 import type { FoeLook } from '../engine/stage';
 import type { Navalia, Signal, Squad } from '../engine/navalia';
@@ -126,7 +127,7 @@ export function SeaPicture({ p, n: g, given, show, beat, coast, own }: SeaView) 
     {allLanes.map((i) => (locked(i) && (apart || !w || hits) ? <g key={`g${i}`} transform={`translate(${p.cx(i)} ${(p.fy + p.my) / 2})`} dangerouslySetInnerHTML={{ __html: planks(p) }} /> : null))}
     {fires.map(({ i, us }) => { const A = { x: p.cx(i, true), y: meet!.foe[i].y }, B = { x: p.cx(i), y: meet!.mine[i].y }, f = us ? B : A, t = us ? A : B; return [0, 1, 2].map((k) => <g class="wm-shot" key={`p${i}${us}${k}`} style={{ '--ax': `${n(f.x + (k - 1) * p.bw * 0.3)}px`, '--ay': `${n(f.y - 20)}px`, '--mx': `${n((f.x + t.x) / 2 + (k - 1) * p.bw * 0.3)}px`, '--my': `${n((f.y + t.y) / 2 - 70)}px`, '--bx': `${n(t.x + (k - 1) * p.bw * 0.3)}px`, '--by': `${n(t.y)}px`, animationDelay: `${500 + k * 150}ms` }} dangerouslySetInnerHTML={{ __html: flameAt(0, 10, 0.55) }} />); })}
     {meet && !apart && allLanes.map((i) => (meet.met[i] ? <g key={`x${i}`}><Flight from={{ x: meet.mine[i].x, y: meet.mine[i].y - 20 }} to={{ x: meet.foe[i].x, y: meet.foe[i].y - 10 }} w={p.bw} up seed={i + 5} late={320 + i * 60} thick={1} /><Flight from={{ x: meet.foe[i].x, y: meet.foe[i].y - 10 }} to={{ x: meet.mine[i].x, y: meet.mine[i].y - 20 }} w={p.bw} up={false} seed={i + 8} late={420 + i * 50} thick={1} />{hits && <g transform={`translate(${n((meet.mine[i].x + meet.foe[i].x) / 2)} ${n((meet.mine[i].y + meet.foe[i].y) / 2 + 8)})`}><g class="wv-splash" dangerouslySetInnerHTML={{ __html: splash(p.bw * 0.5, i, tall ? 0.6 : 1) }} /><g class="wm-spark" dangerouslySetInnerHTML={{ __html: sparks(p.bw * 0.8, i + 31) }} /></g>}</g> : null))}
-    <g dangerouslySetInnerHTML={{ __html: g.over || show.now ? '' : signalsArt(p, g, g.plan, 'foe') + signalsArt(p, g, given, 'us') }} />
+    <g dangerouslySetInnerHTML={{ __html: g.over || show.now ? '' : (told() ? signalsArt(p, g, g.plan, 'foe') : signsSea(p, g, (i) => seaY(p, g, i, true))) + signalsArt(p, g, given, 'us') }} />
     {its.over && <g dangerouslySetInnerHTML={{ __html: its.over }} />}
     {b && apart && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.mine.map((k, i) => blowArt(p.cx(i), seaY(p, g, i, false) + 12, k, false)).join('') + b.foe.map((k, i) => blowArt(p.cx(i, true), seaY(p, g, i, true) + 12, k, true)).join('') }} />}
   </svg>;

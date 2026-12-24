@@ -85,6 +85,8 @@ const MINE: Record<Act, { atk: number; vul: number; tire: number }> = {
   stand: { atk: 0.72, vul: 0.95, tire: 1 }, hold: { atk: 0.24, vul: 0.66, tire: 2 }, press: { atk: 1.42, vul: 1.06, tire: 10 },
   give: { atk: 0.22, vul: 0.5, tire: -4 }, wheel: { atk: 0.3, vul: 1.25, tire: 12 },
 };
+/** What an order costs his men in breath, whatever the other side does. */
+export const breathOf = (act: Order['act']): number => (act in MINE ? MINE[act as Act].tire : 0);
 const FOE: Record<FoeAct, { atk: number; vul: number; tire: number }> = {
   stand: { atk: 0.72, vul: 0.95, tire: 3 }, press: { atk: 1.15, vul: 1.08, tire: 11 }, charge: { atk: 1.85, vul: 1.05, tire: 24 },
   feign: { atk: 0.2, vul: 0.4, tire: -4 }, shoot: { atk: 0.95, vul: 0.5, tire: 5 }, flank: { atk: 0.45, vul: 1.05, tire: 10 },

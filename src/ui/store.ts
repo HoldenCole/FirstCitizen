@@ -84,6 +84,8 @@ export interface Prefs {
   eachWar?: Partial<Record<string, 'play' | 'settle'>>;
   /** a war he commands: month by month as it always was, or on the map of Conquest, asked or at once (ui/vitaWar.tsx) */
   wars?: 'months' | 'ask' | 'map';
+  /** what the enemy will do next is drawn before you order: off, unless he asks for it (R743) */
+  foeShown?: boolean;
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
