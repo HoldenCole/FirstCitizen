@@ -174,7 +174,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
     const f = shoved(o);
     if (ok) { push++; if (f) { f.look = 'ready'; delete f.at; } o.says.push('You put your shoulder to them, and they give'); } else o.says.push('You push, and it is like pushing a wall');
   } else if (d === 'shield') { o.breath = Math.min(3, o.breath + 1); } else if (d === 'left' || d === 'right') {
-    if (o.foes.some((f) => f.look === 'raise' && f.at === d && f.hp > 0)) { o.covered++; o.says.push(`Your shield takes what was meant for ${o[d].name}`); }
+    if (o.foes.some((f) => f.look === 'raise' && f.at === d && f.hp > 0)) { o.covered++; o.says.push(`Your shield takes the blow for ${o[d].name}`); }
   } else if (d === 'gap') {
     o.breath = Math.max(0, o.breath - 1);
     if (ok) { o.went++; push++; if (o.wall) o.took = true; const f = o.foes.find((x) => x.hp > 0); if (f) f.hp = Math.max(0, f.hp - 1); o.says.push(o.wall ? 'You are up, and on the wall' : 'You are through, and they turn to look at you'); } else o.says.push('It shuts before you are in it');

@@ -224,8 +224,8 @@ export interface Setup {
   who?: (string | undefined)[]; horse?: number;
 }
 /** What the enemy's way of war is worth to him in the hands of this game, beside a plain fight: the scales are set by it. */
-export const EVEN: Record<Style, number> = { punic: 1.06, host: 1.02, riders: 1.16, mailed: 1.18, pikes: 1.06, hillmen: 1.28, romans: 1.09, slaves: 0.96 };
-export const EVEN_SMALL: Record<Style, number> = { punic: 1.21, host: 0.94, riders: 1.05, mailed: 1.05, pikes: 1.13, hillmen: 1.16, romans: 1.08, slaves: 0.8 };
+export const EVEN: Record<Style, number> = { punic: 1.06, host: 1.02, riders: 1.14, mailed: 0.98, pikes: 1.06, hillmen: 1.28, romans: 1.09, slaves: 0.96 };
+export const EVEN_SMALL: Record<Style, number> = { punic: 1.21, host: 0.94, riders: 0.91, mailed: 0.86, pikes: 1.13, hillmen: 1.16, romans: 1.08, slaves: 0.8 };
 const SLOPE = 0.105;
 const LANDS: Record<Setup['ground'], (s: GameState, n: number) => Land[]> = {
   plain: (_s, n) => Array<Land>(n).fill('open'),
@@ -257,10 +257,12 @@ const pickBy = (s: GameState, list: number[], w: (i: number) => number): number 
   for (const i of list) { r -= Math.max(0, w(i)); if (r <= 0) return i; }
   return list[list.length - 1] ?? 0;
 };
+/** The bodies that ride round the end of a line: the horse of an army on foot; of a people who all ride, only the two at the ends, for the rest are its line. */
+const ends = (a: Acies, i: number): boolean => (a.style === 'riders' || a.style === 'mailed' ? a.foe.length > 3 && (i === 0 || i === a.foe.length - 1) : !!a.foe[i].horse);
 /** What the enemy will do next turn, each in his own way. It is shown before the orders are given. */
 export function planFoe(s: GameState, a: Acies): void {
   const n = a.mine.length, plan: FoePlan[] = a.foe.map((b) => ({ act: b.tired > 62 ? 'rest' : 'stand' }));
-  const foot = a.foe.map((_b, i) => i).filter((i) => a.foe[i].up && !a.foe[i].horse), horse = a.foe.map((_b, i) => i).filter((i) => a.foe[i].up && a.foe[i].horse);
+  const foot = a.foe.map((_b, i) => i).filter((i) => a.foe[i].up && !ends(a, i)), horse = a.foe.map((_b, i) => i).filter((i) => a.foe[i].up && ends(a, i));
   const mid = (n - 1) / 2, fresh = (i: number) => a.foe[i].tired < 58 && a.mine[i].up;
   const weak = (i: number) => (a.mine[i].up ? 20 + (100 - a.mine[i].nerve) + a.mine[i].tired * 0.5 : 0);
   const set = (i: number, act: FoeAct, to?: number) => { if (a.foe[i]?.up) plan[i] = { act, ...(to !== undefined ? { to } : {}) }; };
@@ -314,7 +316,7 @@ export function planFoe(s: GameState, a: Acies): void {
   if (a.beasts && a.turn === 1) { set(pickBy(s, foot, (i) => 3 - Math.abs(i - mid)), 'beasts'); }
   // the second line goes where it is wanted, and is seen on its way
   if (a.foeReserve && a.second === undefined && !shut(a, 'foe') && (a.turn >= 3 || a.foe.some((b) => !b.up || b.nerve < 38))) {
-    const open = a.foe.map((_b, i) => i).filter((i) => !a.foe[i].horse);
+    const open = a.foe.map((_b, i) => i).filter((i) => !ends(a, i));
     a.second = [...open].sort((x, y) => (a.foe[x].up ? a.foe[x].nerve : 5) - (a.foe[y].up ? a.foe[y].nerve : 5))[0];
   }
   a.plan = plan;

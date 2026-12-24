@@ -100,7 +100,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Licinius Crassus', men: 'about 40,000 men', line: [h('Gallic horse', 'Publius and the Gauls', 1.1, 'Publius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Crassus'), b('Right', 'the right', 1, 'Cassius'), h('Horse', 'the horse on the right', 0.9)], say: 'Camels bring their arrows. Send Publius when the way is open.', lost: 20_000, cost: 'Rome lost 20,000 dead and 10,000 taken.', voice: 7 },
       { name: 'Parthia', ...PURPLE, look: 'riders', folk: 'parthians', style: 'riders', chief: 'Surena', men: 'about 10,000 riders', line: [h('Archers', 'the archers on the left', 0.9), h('Archers', 'the archers left of you', 0.9), h('Lancers', 'the mailed lancers', 1.35, 'Surena'), h('Archers', 'the archers right of you', 0.9), h('Archers', 'the archers on the right', 0.9)], say: 'Shoot, ride off, and shoot. A thousand camels carry arrows.', cost: 'What it cost Surena is not known.', voice: 14 },
     ],
-    then: 'Crassus was killed at a parley. The eagles stayed in Parthia for thirty-three years.', edge: [1.05, 1.27], odds: [0.32, 0.64], wear: [0.42, 0.33] },
+    then: 'Crassus was killed at a parley. The eagles stayed in Parthia for thirty-three years.', edge: [1.07, 1.27], odds: [0.32, 0.64], wear: [0.42, 0.33] },
   {
     id: 'alesia', name: 'Alesia', year: -52, place: 'on a hill in Gaul', kind: 'siege', ground: 'plain', age: 'cohort', winner: 0, unit: 'men', war: 'gaul',
     hosts: [
@@ -142,7 +142,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Aurelian', chief: 'Aurelian', men: 'the army of the Danube', line: [h('Dalmatians', 'the Dalmatian horse', 0.92), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.05, 'Aurelian'), b('Right', 'the right', 1.03), h('Moors', 'the Moorish horse', 0.92)], say: 'Their horse wears mail. Let it chase you in the heat.', cost: 'What it cost Aurelian is not known.', voice: 14 },
       { name: 'Palmyra', ...PURPLE, look: 'mailed', style: 'mailed', chief: 'Zabdas', men: 'the army of Queen Zenobia', line: [h('Mailed horse', 'the mailed horse on the left', 1.5), b('Archers', 'the archers on the left', 0.96), b('Foot', 'the foot', 0.96, 'Zabdas'), b('Archers', 'the archers on the right', 0.96), h('Mailed horse', 'the mailed horse on the right', 1.5)], say: 'They run to tire you. Rest, and strike when they return.', cost: 'What it cost Zabdas is not known.' },
     ],
-    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [1.02, 1.69], odds: [0.62, 0.34], wear: [0.26, 0.47] },
+    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [1.23, 1.69], odds: [0.62, 0.34], wear: [0.26, 0.47] },
   {
     id: 'milvius', name: 'The Milvian Bridge', year: 312, place: 'on the Tiber, north of Rome', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'late', winner: 0, unit: 'men',
     hosts: [

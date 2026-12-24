@@ -58,13 +58,25 @@ const DESIGNS: Design[] = ['line', 'envelop', 'oblique', 'wedge', 'feign', 'ditc
 const against = (c: Conquest & { fight: Fight }, d: Design, shape: Shape, lane?: number): number => { c.fight.his = drawFor(c, c.fight, d, lane); shapeLine(c, c.fight, shape); return weigh(c, c.fight); };
 describe('the line and the plan (R736)', () => {
   it('a life has none of it, and fights the battles that it fought', () => {
-    const styles = ['punic', 'host', 'riders', 'mailed', 'pikes', 'hillmen', 'romans', 'slaves'] as const, grounds = ['plain', 'hills', 'river', 'forest'] as const; let h = 7;
+    const styles = ['punic', 'host', 'pikes', 'hillmen', 'romans', 'slaves'] as const, grounds = ['plain', 'hills', 'river', 'forest'] as const; let h = 7;
     for (let k = 0; k < 120; k++) {
-      const s = { rng: k * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.2 + (k % 7) / 10, style: styles[k % 8], ground: grounds[k % 4], small: k % 5 === 0, eye: k % 3 === 0, beasts: k % 4 === 1, blind: k % 6 === 0, horse: k % 3 }); for (const x of ['design', 'prize', 'aid', 'late', 'night', 'must']) expect(x in a).toBe(false);
+      const s = { rng: k * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.2 + (k % 7) / 10, style: styles[k % 6], ground: grounds[k % 4], small: k % 5 === 0, eye: k % 3 === 0, beasts: k % 4 === 1, blind: k % 6 === 0, horse: k % 3 }); for (const x of ['design', 'prize', 'aid', 'late', 'night', 'must']) expect(x in a).toBe(false);
       while (!a.over) fieldTurn(s, a, k % 2 ? rashOrders(s, a) : k % 9 ? [] : wiseOrders(a)); for (const x of JSON.stringify(a) + s.rng) h = (h * 31 + x.charCodeAt(0)) | 0;
     }
-    expect(h).toBe(-2109642369); // the same to the letter as before R736
+    expect(h).toBe(1977256517); // the same to the letter as before R736; the two peoples who all ride were mended on purpose, below
   });
+  it('those who all ride shoot, give way and charge, and a life still has the chances against them that it had', () => {
+    for (const [style, small, was] of [['riders', false, 0.54], ['riders', true, 0.492], ['mailed', false, 0.52], ['mailed', true, 0.481]] as const) {
+      const did: Record<string, number> = {}; let all = 0, won = 0, games = 0, line = 0, came = 0;
+      for (const p of [0.3, 0.5, 0.7]) for (const how of [0, 1]) for (let k = 0; k < 60; k++) {
+        const s = { rng: k * 7919 + 13 } as GameState, a = newAcies(s, { p, style, ground: (['plain', 'hills', 'river', 'forest'] as const)[k % 4], small, eye: k % 2 === 0 }), had = a.foeReserve;
+        while (!a.over) { a.plan.forEach((q, i) => { if (a.foe[i].up) { did[q.act] = (did[q.act] ?? 0) + 1; all++; } }); fieldTurn(s, a, how ? rashOrders(s, a) : wiseOrders(a)); }
+        games++; if (a.over === 'won') won++; if (had) { line++; if (!a.foeReserve) came++; }
+      }
+      const share = (x: string) => (did[x] ?? 0) / all; expect(share('shoot'), style).toBeGreaterThan(0.2); expect(share('feign'), style).toBeGreaterThan(0.06); expect(share('rest'), style).toBeGreaterThan(0.04); expect(share('charge'), style).toBeGreaterThan(style === 'mailed' ? 0.08 : 0.01);
+      if (style === 'mailed' && !small) expect(came / line).toBeGreaterThan(0.6); expect(Math.abs(won / games - was), `${style} ${small ? 'small' : 'large'} ${(won / games).toFixed(2)}`).toBeLessThan(0.07);
+    }
+  }, 30000);
   it('the common line is worth what the map said, and every design has a line that answers it and one that does not', () => {
     const best: Partial<Record<Design, Shape[]>> = { envelop: ['wings'], ditch: ['wings'], oblique: ['left'] };
     for (const d of DESIGNS) { const gain: Record<string, number> = {}; let base = 0;
