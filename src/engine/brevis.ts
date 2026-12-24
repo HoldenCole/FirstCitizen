@@ -38,13 +38,17 @@ export function knownShare(t: string, known: Set<string>): number {
   return all ? had / all : 0;
 }
 
-export const SHORT = 45, LONG = 60;
+export const SHORT = 42, LONG = 54;
 /** A name that is no more than the first word of its sentence does not count. */
 const PROPER = /(?<=[a-z,] )(?!I\b)[A-Z][a-z]{2,}/;
 /** A "he" before anybody is named. */
 const orphan = (t: string): boolean => { const i = t.search(PRONOUN), name = t.search(NAMED); return i >= 0 && (name < 0 || name > i); };
 /** Words that may be added so that what the answers speak of has been named. */
 const NAMING = 15;
+/** Up to this it is told whole rather than leave out what an answer speaks of. */
+const WHOLE = 62;
+/** And a longer one has this many words where fewer leave out such a thing. */
+const ROOM = 45;
 /** More than this only if the scene cannot be answered without it. */
 const MOST = 80;
 const LEANS = /^["“']?(?:(?:And|But|So|Then|Yet|Or|Nor|For|Now|Still|Therefore|When|If|While|As|After|Before|In|On|At|By|With|Behind|Beside)\s+)?(?:he|she|they|it|his|her|hers|their|theirs|him|them|its|this|that|these|those|both|neither|another|others|the other|the others|one of them|some of them|none|all of them|such|there)\b/i;
@@ -178,5 +182,6 @@ export function heartOf(text: string, choices: string[] = [], known?: Set<string
   if (!kept.length || total <= LONG + 5 && size(kept) > total - 12) return text.trim();
   let out = '', par = -1;
   kept.forEach((k) => { out += out ? (units[k].par !== par && units[k].t.startsWith('"') ? '\n\n' : ' ') : ''; out += units[k].t; par = units[k].par; });
+  if (choices.length && lacks(text, out, choices).length) { if (total <= WHOLE) return text.trim(); if (limit < ROOM) return heartOf(text, choices, known, ROOM); }
   return out;
 }

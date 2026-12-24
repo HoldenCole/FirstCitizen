@@ -12,7 +12,9 @@ import type { Pugna } from '../engine/pugna';
 import { bandName, Man, pct, TRICKS, Verb } from './conquestKit';
 import { groundMore, PRIZE, prizeAt } from './conquestGround';
 import { Board, place, useTall } from './fieldGame';
-import { bodyArt, landArt, planOf, puffs } from './fieldArt';
+import { planOf } from './fieldArt';
+import { bodyOf, sceneOf, stood, type Horizon } from './warField';
+import { dustBank, fieldLand } from './warLand';
 import { typing } from './keys';
 import { play } from './sound';
 import './conquestLineup.css';
@@ -40,11 +42,11 @@ export function clueOf(c: Conquest, f: Fight, h: FoeLine): string {
   const as = h.as ?? 'even', n = [0, 1, 2, 3, 4].map((x) => h.at.filter((y) => y === x).length), l = as === 'deep' ? [1, 2, 3].sort((x, y) => n[y] - n[x] || Math.abs(x - 2) - Math.abs(y - 2))[0] : 2; return CLUES[as][i](LANES[l]);
 }
 
-export function Lineup({ c, f, look, commit, fight, settle, back }: { c: Conquest; f: Fight; look: Pugna['look']; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
+export function Lineup({ c, f, look, far, commit, fight, settle, back }: { c: Conquest; f: Fight; look: Pugna['look']; /** the town on the horizon, as it will stand there in the battle */ far?: Horizon; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
   const tall = useTall(), p = useMemo(() => planOf(5, tall), [tall]), [hand, setHand] = useState<number>(), top = useRef<HTMLDivElement>(null), he = other(c.me);
   const units = menOf(c, f), him = c.armies.find((a) => a.id === f.foe), his = him?.units ?? garrisonMen(f.garr ?? 1), line = f.line!, foe = f.his!, dust = !!(foe.dust || foe.or), key = line.at.join() + f.night;
   const a = useMemo(() => { const x = JSON.parse(JSON.stringify(c)) as Conquest, g = x.fight!; if (g.his?.or) g.his = drawFor(x, g, 'line'); return setField(x, g); }, [key]);
-  const land = useMemo(() => landArt(p, a.land, look) + groundMore(p, a.land, siteOf(c, f.at, f.attack).prize), [p, look, dust]), prize = a.prize;
+  const land = useMemo(() => { const l = fieldLand(p, a.land, sceneOf(look, far)); return { back: l.back + groundMore(p, a.land, siteOf(c, f.at, f.attack).prize), front: l.front }; }, [p, look, dust]), prize = a.prize;
   const y = (foes: boolean) => (foes ? p.fy : p.my);
   const set = (i: number, to: number) => { moveBand(c, f, i, to); weigh(c, f); play('click'); commit(); };
   const lane = (i: number) => { if (hand === undefined) return; if (line.at[hand] !== i) set(hand, i); else play('click'); setHand(undefined); };
@@ -59,12 +61,14 @@ export function Lineup({ c, f, look, commit, fight, settle, back }: { c: Conques
     };
     document.addEventListener('keydown', on, true); return () => document.removeEventListener('keydown', on, true);
   }, []);
+  const sides = [stood(units.map((u) => ({ ...u, name: '' })), line.at), stood(his.map((u) => ({ ...u, name: '' })), foe.at)];
   const art = (
     <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: land }} />
-      {!dust && a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, look) }} />)}
-      {dust && <g dangerouslySetInnerHTML={{ __html: [0, 1, 2, 3, 4].map((i) => puffs(p.cx(i, true), p.fy - 12, p.bw * 1.2, i + 5) + puffs(p.cx(i, true), p.fy + 20, p.bw, i + 9)).join('') }} />}
-      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, false, look) }} />)}
+      <g dangerouslySetInnerHTML={{ __html: land.back }} />
+      {!dust && a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyOf(p, look, b, i, true, { bands: sides[1].lanes[i] }) }} />)}
+      {dust && <g dangerouslySetInnerHTML={{ __html: dustBank(p) }} />}
+      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyOf(p, look, b, i, false, { bands: sides[0].lanes[i] }) }} />)}
+      <g dangerouslySetInnerHTML={{ __html: land.front }} />
     </svg>
   );
   const hold = hand !== undefined ? units[hand] : undefined, mh = helper(c, c.me, f.at, f.mine), fh = him && helper(c, he, f.at, him.id), trick = c.strat[c.me];

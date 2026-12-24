@@ -64,6 +64,18 @@ function arms(k: ArmKind, back: boolean, down = false): Part[] {
   }
 }
 
+/** How a man holds himself: upright; tired, his shield on the ground, his spear on his shoulder and his head down; or down on a knee. */
+export type Pose = 0 | 1 | 2;
+const lower = (p: Part[], dy: number): Part[] => p.map((q) => ({ ...q, d: q.d.map(([x, y, r]): Rel => [x, y + dy, r]) }));
+/** the same arms carried by a tired man: every shaft slopes the same way, and none of it stands over the heads */
+function sloped(k: ArmKind, back: boolean): Part[] {
+  const x = back ? 5 : -5, s = back ? 1 : -1;
+  if (k === 'sword' || k === 'falx') return [line('line', 2.4, [[x + s * 2, -15, `l${n(s * 2.4)} 11`]]), line('steel', 1.2, [[x + s * 2, -15, `l${n(s * 2.4)} 11`]])];
+  if (k === 'bow') return [line('line', 1.7, [[x + s * 2, -17, `c${n(s * 6)} 2 ${n(s * 6)} 12 0 15`]])];
+  const l = k === 'pike' ? [27, -21] : k === 'javelin' ? [12, -8] : [17, -12];
+  return [line('line', 1.7, [[x - s * 3, -15, `l${n(s * l[0])} ${l[1]}`]]), area('steel', [[x + s * (l[0] - 3), -15 + l[1] - 1.5, `l${n(s * 4.6)} -1.6l${n(-s * 2.6)} 3.8z`]], 0.7)];
+}
+
 interface Man { shield?: ShieldKind; paint?: string; helm: HelmKind; tunic: string; legs?: string; arm: ArmKind; coat?: string; cloak?: string }
 /** The foot of a people: what most of them carry, and one or two that are not like the rest. */
 function footOf(k: Kit): Man[] {
@@ -82,26 +94,31 @@ function footOf(k: Kit): Man[] {
 }
 const SHADE: Part = { c: 'shade', d: [[-7, 0, 'c0 -2.8 16 -2.8 17 0c0 2.8 -16 2.8 -17 0z']], o: 0.55 };
 /** a man on his feet, 0,0 between them, some 36 units tall */
-export function man(m: Man, side: string, back: boolean, down = false): Part[] {
+export function man(m: Man, side: string, back: boolean, down = false, pose: Pose = 0): Part[] {
   const legs: Rel[] = back ? [[-2.6, -11, 'l-.6 10'], [2.6, -11, 'l1.2 8.4']] : [[-2.6, -11, 'l-1 9.6'], [2.8, -11, 'l.4 10.6']];
   const body: Rel = [-4.8, -27, 'h9.6l1.5 8l1.2 10q-7.5 2 -15 0l1.2 -10z'], coat: Rel = [-4.8, -27, 'h9.6l1.3 7q-6 2 -12.2 0z'];
   const cloak: Part[] = m.cloak ? [area(m.cloak, [back ? [-4.6, -27, 'h9.2l3 20q-7.6 3 -15.2 0z'] : [-6.4, -26, 'l-2.4 18l4 .6l1.6 -18z']], 0.9)] : [];
   const trunk = [area(m.tunic, [body]), ...(m.coat ? [area(m.coat, [coat], 0.8)] : []), line('line', 1.2, [[-6.2, -15.4, 'h12.4']])];
+  if (pose) {
+    const dy = pose === 2 ? 8 : 1.5, knee: Rel[] = back ? [[-2.8, -5, 'l-3.4 1.6l1.6 3'], [2.8, -5, 'l3.6 4.6']] : [[-2.8, -6, 'l-2.4 5.4'], [3, -6, 'l3.6 1.4l-1 4']], head = lower([area(`${side}-head`, [HEAD], 0.8), ...helm(m.helm, side, back)], dy + 2.8).map((q) => ({ ...q, d: q.d.map(([x, y, r]): Rel => [x + (back ? 1.4 : -1.4), y, r]) }));
+    const stand = limb(m.legs ?? 'skin', 2.3, pose === 2 ? knee : legs), shield = m.shield ? lower(back ? edgeOn(m.shield, m.paint ?? side) : face(m.shield, m.paint ?? side), m.shield === 'small' ? 11 : m.shield === 'round' ? 11 : 6.5) : [], upper = lower([...trunk, ...cloak], dy), hand = lower(limb('skin', 1.8, [[back ? 4.8 : -4.8, -25, `l${back ? 1.2 : -1.2} 8`]]), dy);
+    return back ? [SHADE, ...stand, ...shield, ...upper, ...hand, ...head, ...lower(sloped(m.arm, true), dy)] : [SHADE, ...stand, ...upper, ...hand, ...head, ...lower(sloped(m.arm, false), dy), ...shield];
+  }
   if (back) return [SHADE, ...limb(m.legs ?? 'skin', 2.3, legs), ...(m.shield ? edgeOn(m.shield, m.paint ?? side) : []), ...trunk, ...cloak, ...limb('skin', 1.8, [[4.8, -25, 'l2.6 7']]), area(`${side}-head`, [HEAD], 0.8), ...helm(m.helm, side, true), ...arms(m.arm, true, down)];
   return [SHADE, ...limb(m.legs ?? 'skin', 2.3, legs), ...cloak, ...trunk, ...limb('skin', 1.8, [[-4.8, -25, 'l-2 7']]), area(`${side}-head`, [HEAD], 0.8), ...helm(m.helm, side, false), ...arms(m.arm, false, down), ...(m.shield ? face(m.shield, m.paint ?? side) : [])];
 }
 /** a man on a horse, from the front or from behind, some 54 units tall; `mailed` puts scales on the horse */
-export function rider(k: Kit, back: boolean, coat = `${k.side}-horse`, chief = false): Part[] {
-  const a = k.side, m = footOf(k)[0], mailed = k.look === 'mailed', helmet = chief ? (k.look === 'romans' ? 'crest' : k.look === 'tribes' || k.look === 'dacians' ? 'hair' : 'bronze') : k.look === 'riders' ? 'hair' : m.helm, up = (p: Part[], dy: number): Part[] => p.map((q) => ({ ...q, d: q.d.map(([x, y, r]): Rel => [x, y + dy, r]) }));
+export function rider(k: Kit, back: boolean, coat = `${k.side}-horse`, chief = false, weary: Pose = 0): Part[] {
+  const a = k.side, m = footOf(k)[0], mailed = k.look === 'mailed', helmet = chief ? (k.look === 'romans' ? 'crest' : k.look === 'tribes' || k.look === 'dacians' ? 'hair' : 'bronze') : k.look === 'riders' ? 'hair' : m.helm, up = lower, bow = weary * 4.5, neck = weary * 9.5, lance = lower(sloped('spear', back), -20);
   const torso: Part[] = [area(chief ? `${a}` : k.look === 'riders' ? 'white' : `${a}2`, [[-4.8, -46, 'h9.6l2.4 15h-14.4z']]), ...(mailed || chief ? [area(chief ? 'gold' : 'mail', [[-4.8, -46, 'h9.6l1.3 8h-12.2z']], 0.8)] : [])];
   const shade: Part = { c: 'shade', d: [[-10, 1, 'c0 -4 22 -4 24 0c0 4 -22 4 -24 0z']], o: 0.55 };
   if (back) return [shade, ...limb(coat, 2.6, [[-5, -16, 'l-1.4 7l1 8'], [5, -16, 'l1.4 7l-.4 8.4'], [-1.6, -18, 'l0 8']]),
-    area(coat, [[-3.4, -47, 'l1 -5l2.4 3l2.4 -3l1 5l1 14h-7.8z']], 0.9), area(coat, [[0, -33, 'c7 0 9 5 9 11c0 5 -3 8 -9 8c-6 0 -9 -3 -9 -8c0 -6 2 -11 9 -11z']], 1.1), ...(mailed ? [area('mail', [[-8.6, -28, 'q8.6 -5 17.2 0l.4 9q-9 4 -18 0z']], 0.8)] : []), line('mane', 3.4, [[0, -27, 'c1.6 5 -1.6 10 .6 17']]),
-    ...limb('skin', 2, [[-6.6, -33, 'l-3.4 9'], [6.6, -33, 'l3.4 9']]), ...torso, ...(chief ? [area(a, [[-4.8, -46, 'h9.6c1 7 6 12 5 20c-7 -2 -13 2 -19 -1c1 -7 3.4 -13 4.4 -19z']], 1)] : [area(a, [[-4.6, -46, 'h9.2l3 14q-7.6 2.6 -15.2 0z']], 0.8)]), ...up([area(`${a}-head`, [HEAD], 0.8), ...helm(helmet, a, true)], -19.4),
-    ...(chief ? [] : [line('line', 1.6, [[7.6, -28, 'l4 -34']]), area('steel', [[10.4, -62, 'l1.6 -5l1 5.2z']], 0.7), ...(k.look === 'riders' || mailed ? [] : up(edgeOn('round', a), -20))])];
-  return [shade, ...limb(coat, 2.4, [[-6, -16, 'l-1 14'], [6, -16, 'l1 14']]), ...torso, ...limb('skin', 2, [[-6.4, -33, 'l-3 9'], [6.4, -33, 'l3 9']]), ...(chief ? [area(a, [[-6, -45, 'c-4 6 -7 10 -6 18l5 1l2.6 -18z']], 0.9)] : []), ...up([area(`${a}-head`, [HEAD], 0.8), ...helm(helmet, a, false)], -19.4),
+    ...lower([area(coat, [[-3.4, -47, 'l1 -5l2.4 3l2.4 -3l1 5l1 14h-7.8z']], 0.9)], neck), area(coat, [[0, -33, 'c7 0 9 5 9 11c0 5 -3 8 -9 8c-6 0 -9 -3 -9 -8c0 -6 2 -11 9 -11z']], 1.1), ...(mailed ? [area('mail', [[-8.6, -28, 'q8.6 -5 17.2 0l.4 9q-9 4 -18 0z']], 0.8)] : []), line('mane', 3.4, [[0, -27, 'c1.6 5 -1.6 10 .6 17']]),
+    ...limb('skin', 2, [[-6.6, -33, 'l-3.4 9'], [6.6, -33, 'l3.4 9']]), ...torso, ...(chief ? [area(a, [[-4.8, -46, 'h9.6c1 7 6 12 5 20c-7 -2 -13 2 -19 -1c1 -7 3.4 -13 4.4 -19z']], 1)] : [area(a, [[-4.6, -46, 'h9.2l3 14q-7.6 2.6 -15.2 0z']], 0.8)]), ...up([area(`${a}-head`, [HEAD], 0.8), ...helm(helmet, a, true)], -19.4 + bow),
+    ...(chief ? [] : [...(weary ? lance : [line('line', 1.6, [[7.6, -28, 'l4 -34']]), area('steel', [[10.4, -62, 'l1.6 -5l1 5.2z']], 0.7)]), ...(k.look === 'riders' || mailed ? [] : up(edgeOn('round', a), -20))])];
+  return [shade, ...limb(coat, 2.4, [[-6, -16, 'l-1 14'], [6, -16, 'l1 14']]), ...torso, ...limb('skin', 2, [[-6.4, -33, 'l-3 9'], [6.4, -33, 'l3 9']]), ...(chief ? [area(a, [[-6, -45, 'c-4 6 -7 10 -6 18l5 1l2.6 -18z']], 0.9)] : []), ...up([area(`${a}-head`, [HEAD], 0.8), ...helm(helmet, a, false)], -19.4 + bow),
     area(coat, [[0, -34, 'c6.6 0 8.4 6 7.6 12c-.6 5 -3 8 -7.6 8c-4.6 0 -7 -3 -7.6 -8c-.8 -6 1 -12 7.6 -12z']], 1.1), ...(mailed ? [area('mail', [[-7.4, -29, 'q7.4 -4 14.8 0l-1 10q-6.4 4 -12.8 0z']], 0.8)] : []), ...limb(coat, 2.8, [[-3.4, -16, 'l-1.2 8l1 7.4'], [3.6, -16, 'l2 6l-2.4 4.6']]),
-    area(coat, [[-3.6, -42, 'l1 -4.6l2 2.4h1.2l2 -2.4l1 4.6c1 6 -.6 10 -1.4 15h-4.4c-.8 -5 -2.4 -9 -1.4 -15z']], 1), line('mane', 1.8, [[0, -43, 'v5']]), ...(chief ? [] : [line('line', 1.6, [[-8, -26, 'l-3.6 -34']]), area('steel', [[-13, -60, 'l1.2 -5.2l1.4 5z']], 0.7), ...(k.look === 'riders' || mailed ? [] : up(face('round', a), -19))])];
+    ...lower([area(coat, [[-3.6, -42, 'l1 -4.6l2 2.4h1.2l2 -2.4l1 4.6c1 6 -.6 10 -1.4 15h-4.4c-.8 -5 -2.4 -9 -1.4 -15z']], 1), line('mane', 1.8, [[0, -43, 'v5']])], neck), ...(chief ? [] : [...(weary ? lance : [line('line', 1.6, [[-8, -26, 'l-3.6 -34']]), area('steel', [[-13, -60, 'l1.2 -5.2l1.4 5z']], 0.7)]), ...(k.look === 'riders' || mailed ? [] : up(face('round', a), -19))])];
 }
 /** An elephant with its tower, 100 units tall: from the front with his tusks, or from behind. */
 export function elephant(side: 'our' | 'their', back: boolean): Part[] {
@@ -133,7 +150,7 @@ export function fallen(k: Kit, at: readonly Spot[]): string {
 }
 
 // —— a body of men ——
-export interface Block { kit: Kit; w: number; h: number; /** a hundred is a full body */ str: number; /** how far its order is gone: 0 to 1 */ shake?: number; horse?: boolean; /** seen from behind */ back: boolean; seed: number; /** the front rank has its pikes down */ level?: boolean; signs?: boolean; bows?: boolean; /** they have thrown their shields away and run */ run?: boolean; /** elephants before them, or behind */ beasts?: number; /** so many bands stand in it, each a company with its own sign: none, and it is a thin line of skirmishers */ bands?: number }
+export interface Block { kit: Kit; w: number; h: number; /** a hundred is a full body */ str: number; /** how far its order is gone: 0 to 1 */ shake?: number; /** tired men keep their order but hang their heads (1); spent ones go down on a knee, and their signs sink (2) */ tired?: Pose; horse?: boolean; /** seen from behind */ back: boolean; seed: number; /** the front rank has its pikes down */ level?: boolean; signs?: boolean; bows?: boolean; /** they have thrown their shields away and run */ run?: boolean; /** elephants before them, or behind */ beasts?: number; /** so many bands stand in it, each a company with its own sign: none, and it is a thin line of skirmishers */ bands?: number }
 interface Place extends Spot { q: number; row: number; w: number }
 const PLACES = new Map<string, Place[]>();
 function placesOf(b: Block): { all: Place[]; rows: number } {
@@ -153,10 +170,11 @@ export function block(b: Block): string {
   for (let j = 0; j < rows; j++) {
     const line = all.filter((m) => m.row === j && m.q <= cut).map((m) => ({ ...m, x: m.x + Math.cos(m.w) * (shake * 8 + (b.run ? 9 : 0)), y: m.y + Math.sin(m.w * 1.7) * (shake * 7 + (b.run ? 10 : 0)) + dir * shake * (m.w > 4.2 ? 9 : 0) })), front = b.back ? j === 0 : j === rows - 1;
     let s = '';
-    if (b.horse) s = rank(rider(b.kit, b.back), line);
-    else { const by = kinds.map((): Spot[] => []); for (const m of line) by[m.v < 0.5 ? 0 : 1 + Math.floor((m.v - 0.5) * 2 * (kinds.length - 1)) % Math.max(1, kinds.length - 1)]?.push(m); s = kinds.map((k, i) => rank(man({ ...k, ...(b.run ? { shield: undefined } : {}), ...(b.bows && !front ? { arm: 'bow' as const, shield: undefined } : {}) }, side, b.back, !!b.level && (front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1)), by[i])).join(''); }
-    if (b.signs && !b.run && b.bands && j === Math.floor(rows / 2)) for (let q = 0; q < b.bands; q++) s += `<g transform="translate(${n((q - (b.bands - 1) / 2) * (b.w / b.bands))} ${n(8)}) rotate(${n(shake * 14 * (q % 2 ? -1 : 1))})">${sign(b.kit, 'flag')}</g>`;
-    if (b.signs && !b.run && b.bands === undefined && j === Math.floor(rows / 2)) { const lean = shake * 16; s += `<g transform="translate(${n(-b.w * 0.16)} ${n(8)}) rotate(${n(lean)})">${sign(b.kit, 'chief')}</g><g transform="translate(${n(b.w * 0.2)} ${n(6)}) rotate(${n(-lean * 1.2)})">${sign(b.kit, 'flag')}</g>`; }
+    const worn: Pose = b.run ? 0 : b.tired ?? 0, sink = worn === 2 ? ' scale(1 .7)' : worn ? ' scale(1 .88)' : '';
+    if (b.horse) s = rank(rider(b.kit, b.back, undefined, false, worn), line);
+    else { const by = kinds.map((): Spot[] => []); for (const m of line) by[m.v < 0.5 ? 0 : 1 + Math.floor((m.v - 0.5) * 2 * (kinds.length - 1)) % Math.max(1, kinds.length - 1)]?.push(m); s = kinds.map((k, i) => { const as = (pose: Pose) => man({ ...k, ...(b.run ? { shield: undefined } : {}), ...(b.bows && !front ? { arm: 'bow' as const, shield: undefined } : {}) }, side, b.back, !!b.level && (front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1), pose), down = worn === 2 ? line.filter((m) => by[i].includes(m) && m.w > 3.4) : []; return down.length ? rank(as(2), down) + rank(as(1), by[i].filter((m) => !down.includes(m as Place))) : rank(as(worn ? 1 : 0), by[i]); }).join(''); }
+    if (b.signs && !b.run && b.bands && j === Math.floor(rows / 2)) for (let q = 0; q < b.bands; q++) s += `<g transform="translate(${n((q - (b.bands - 1) / 2) * (b.w / b.bands))} ${n(8)}) rotate(${n(shake * 14 * (q % 2 ? -1 : 1))})${sink}">${sign(b.kit, 'flag')}</g>`;
+    if (b.signs && !b.run && b.bands === undefined && j === Math.floor(rows / 2)) { const lean = shake * 16; s += `<g transform="translate(${n(-b.w * 0.16)} ${n(8)}) rotate(${n(lean)})${sink}">${sign(b.kit, 'chief')}</g><g transform="translate(${n(b.w * 0.2)} ${n(6)}) rotate(${n(-lean * 1.2)})${sink}">${sign(b.kit, 'flag')}</g>`; }
     out.push(`<g class="wm-row${front ? ' front' : ''}" style="--r:${b.back ? j : rows - 1 - j}">${s}</g>`);
   }
   return out.join('');

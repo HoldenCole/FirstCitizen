@@ -11,6 +11,7 @@ import type { Horizon } from './warField';
 import { moves, useShow } from './warPlay';
 import { useHeard, type WarCue } from './warSound';
 import { layOf, siegeBefore, SiegePicture, type SiegeBefore } from './warSiege';
+import { whole } from '../engine/conquest/read';
 import { sawWall, seenWall, temperLine, told, whyLine } from './foeSigns';
 import { typing } from './keys';
 import { play } from './sound';
@@ -62,7 +63,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done, down, name, far, own, him }: { /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
+export function Siege({ o, look, turn, done, down, name, far, own, him, open = told() }: { /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
@@ -70,7 +71,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him }: { /** 
   useHeard(show, { close: () => (did('storm', 'sally') ? ['march', 'call'] : ['march']), fight: () => [...(did('storm', 'sally') ? ['clash'] : did('shoot') ? ['shoot'] : []), ...(did('ram') ? ['ram'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[], bleed: () => (fell() ? ['wall'] : []) }, look.us ?? 'romans', o.over);
   const can = ownLast(movesFor(o, pick)), left = movesLeft(given);
   const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : giveMove(given, m)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(o, given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(whole(o), given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -80,13 +81,13 @@ export function Siege({ o, look, turn, done, down, name, far, own, him }: { /** 
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [o]);
-  const open = told(), theirs = (i: number): string => o.over ? '' : !open ? [own?.does?.(i), seenWall(o, i)].filter(Boolean).join(', ') : [own?.does?.(i), ...o.plan.filter((m) => m.at === i).map((m) => (m.act === 'mine' && !o.eye ? 'carrying earth away' : DOES[m.act]))].filter(Boolean).join(', ');
+  const theirs = (i: number): string => o.over ? '' : !open ? [own?.does?.(i), seenWall(o, i)].filter(Boolean).join(', ') : [own?.does?.(i), ...o.plan.filter((m) => m.at === i).map((m) => (m.act === 'mine' && !o.eye ? 'carrying earth away' : DOES[m.act]))].filter(Boolean).join(', ');
   const all = o.over || !open ? '' : o.plan.filter((m) => m.at < 0).map((m) => DOES[m.act]).filter(Boolean).join(', ');
   const wall = (i: number): string => { const x = o.posts[i], q = i === 1 ? x.wall / 0.7 : x.wall; return x.wall <= BREACH ? 'open' : q > 85 ? 'whole' : q > 55 ? 'cracked' : 'crumbling'; };
   const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${turns(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
   const names = own?.names ?? (camp ? ['Left', 'Gate', 'Right'] : ['Left wall', 'Gate', 'Right wall']), mw = (g.half * 1.8 / p.W) * 100;
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
-  const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} />;
+  const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;
   const orderName = (m: Move) => `${own?.verb?.(m.act, m.at) ?? VERB[m.act]}${m.at >= 0 ? `, ${nameOf(o, m.at)}` : ''}`;
   const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o);
   return (

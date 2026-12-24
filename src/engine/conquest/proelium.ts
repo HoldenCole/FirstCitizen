@@ -33,11 +33,16 @@ const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.w
 const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
 const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, night: 0, gate: 0.05 };
 
-/** The chance of the one who comes on, `a`, against an army or a garrison. */
-export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, /** the lines, and help on the road (line.ts) */ more = 0): number {
+/** What speaks for the one who comes on, `a`, against an army or a garrison, as one sum: nothing is even, and more is better. The
+ *  "why" of a chance (why.ts) takes this same sum apart. `bare`: as if there were no wall. */
+export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0): number {
   const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind, true));
   const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0) + more;
-  return clamp(1 / (1 + Math.exp(-(m - f + e - (kind === 'siege' ? wallsOf(c, at, a, gate) : 0)) / SLOPE)), 0.03, 0.97);
+  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE;
+}
+/** The chance of the one who comes on, `a`, against an army or a garrison. */
+export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, /** the lines, and help on the road (line.ts) */ more = 0): number {
+  return clamp(1 / (1 + Math.exp(-leanFor(c, a, foe, garr, at, kind, used, hisUsed, garrA, false, more))), 0.03, 0.97);
 }
 /** What can be used of the trick in hand, in a fight of this kind. */
 export const usable = (s: Strat | undefined, kind: FightKind, attack: boolean): boolean => !!s && (s === 'fresh' || s === 'omen' || (s === 'ambush' && kind === 'field') || (s === 'gate' && kind === 'siege' && attack));

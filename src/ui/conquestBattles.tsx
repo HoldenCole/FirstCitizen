@@ -69,7 +69,7 @@ const coastOf = (x: Battle, me: Who): Coast => ({ us: x.hosts[me].look, year: x.
 function Lie({ g }: { g: Great }) {
   const x = battleOf(g.id)!, tall = useTall(), look = lookFor(x, g.me), them = x.hosts[other(g.me)].line, us = hostOf(g).line;
   const own = useMemo(() => wordsOf(g, look), [g]), p = useMemo(() => (g.a ? planOf(5, tall) : g.b ? planOf(3, tall) : seaPlan(tall)), [g, tall]), G = useMemo(() => groundOf(p, tall), [p]);
-  const name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(g.a && tall && t.includes(' ') && Y < planOf(5, true).H / 2 ? Y - 23 : Y)}" class="pb-name">${g.a && tall && t.includes(' ') ? `${t.replace(/ \S+$/, '')}<tspan x="${n(X)}" dy="23">${t.split(' ').at(-1)}</tspan>` : t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
+  const two = (t: string) => !!g.a && tall && t.includes(' '), name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(two(t) && Y < p.H / 2 ? Y - 23 : Y)}" class="pb-name">${two(t) ? `${t.replace(/ \S+$/, '')}<tspan x="${n(X)}" dy="23">${t.split(' ').at(-1)}</tspan>` : t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
   const a = g.a, out = g.b?.side === 'out', L = layOf(G, out), core: [number, number, number, number] = g.b ? L.core : g.n ? [p.core[0], tall ? 130 : 84, p.core[2], tall ? 740 : 650] : p.core;
   // what is seen of a morning: the elephants, and no order yet
   const still = useMemo(() => a && { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, [a]);

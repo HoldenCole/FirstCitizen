@@ -12,6 +12,7 @@ import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
 import { think } from './search';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
+import { spendLittle, urge } from './first';
 import { TWISTS } from './twists';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
@@ -53,6 +54,7 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
+  for (const x of out) x.v += urge(c, a, x.to);
   return out;
 }
 /** Where an army of the other side is likely to go. You see his arrows; he puts himself in your place. */
@@ -73,6 +75,7 @@ export function choose(c: Conquest, a: Army, lvl: Level, keep?: string): Choice 
 
 /** What he does with his silver. */
 export function spendWell(c: Conquest, side: Who, lvl: Level): void {
+  if (spendLittle(c, side)) return;
   const s = dice(c), h = HEAD[lvl], put = (b: Buy, a?: Army): boolean => !whyNot(c, side, b, a) && buy(c, side, b, a);
   const count = (a: Army, k: Kind) => a.units.filter((u) => u.k === k).length, u = sideOf(c, side).units, armies = armiesOf(c, side).sort((x, y) => Number(!!y.chief.general) - Number(!!x.chief.general));
   if (!armies.length || (armies.length < 2 && c.silver[side] >= 9)) { const seat = musters(c, side).sort((x, y) => threat(c, y, side, undefined) - threat(c, x, side, undefined) || placeOf(c, y).worth - placeOf(c, x).worth)[0]; if (seat) put({ what: 'army', at: seat }); }

@@ -8,6 +8,7 @@ import { seaY } from './seaArt';
 import { moves, useShow } from './warPlay';
 import { useHeard, type WarCue } from './warSound';
 import { seaBefore, seaPlan, SeaPicture, type Coast, type SeaBefore } from './warSea';
+import { whole } from '../engine/conquest/read';
 import { sawSea, seenSea, temperLine, told, whyLine } from './foeSigns';
 import { typing } from './keys';
 import { play } from './sound';
@@ -39,13 +40,13 @@ const standing = (n: Navalia): string => { const t = tide(n); return t > 0.6 ? '
 export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over === 'won' ? 'It grows dark, and they row for home.' : 'It grows dark, and the water is theirs.') : n.over === 'won' ? 'What is left of them turns and rows.' : 'What is left of yours turns and rows.';
 
 /** One battle at sea. `turn` carries the signals out (engine/navalia.ts takeTurn) and saves; `done` is what comes after it. */
-export function Sea({ n, turn, done, down, coast, own, him }: { /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
+export function Sea({ n, turn, done, down, coast, own, him, open = told() }: { /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
   const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = ownLast(signalsFor(n, pick)), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveSignal(given, o)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(n, given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -55,12 +56,12 @@ export function Sea({ n, turn, done, down, coast, own, him }: { /** the name of 
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [n]);
-  const open = told(), foeDoes = (i: number): string => { const o = n.plan.find((x) => x.lane === i); return n.over ? '' : own?.does?.(i) ?? (!open ? seenSea(n, i) : o ? DOES[o.act as ShipAct] : ''); };
+  const foeDoes = (i: number): string => { const o = n.plan.find((x) => x.lane === i); return n.over ? '' : own?.does?.(i) ?? (!open ? seenSea(n, i) : o ? DOES[o.act as ShipAct] : ''); };
   /** a click on one of theirs is a signal to the squadron that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'ram' || (x.act === 'board' && n.locked[i])) : can.find((x) => x.act === 'round' && x.to === i); if (o) give(o); else setPick(i); };
   const tagH = tall ? 118 : 158;
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), seaY(p, n, i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${((n.locked[i] ? 74 : tagH) / p.H) * 100}%` });
-  const art = <SeaPicture p={p} n={n} given={given} show={show} beat={beat} coast={coast} own={own} />;
+  const art = <SeaPicture p={p} n={n} given={given} show={show} beat={beat} coast={coast} own={own} open={open} />;
   const says = b?.says ?? [], q = (x: Squad) => (x.up ? <><b>{Math.round(x.hull)}</b> hulls, <b>{Math.round(x.men)}</b> men, <b class={x.oars < 35 ? 'bad' : ''}>{Math.round(x.oars)}</b> oars</> : <b>gone</b>);
   const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : `${temperLine(n.mind, him)} ${own?.line ?? (n.crow ? 'Your ships carry the spiked bridge.' : n.foeCrow ? 'Their ships carry a spiked bridge.' : WAY[n.way])}`.trim()) : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n);
   return (

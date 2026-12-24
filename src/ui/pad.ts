@@ -1,10 +1,10 @@
 // A game controller (a Steam Deck's own buttons, or a pad): the cross or the left stick moves the focus, A works it, B goes
-// back, the shoulders turn the tabs, X ends the month, Menu opens the menu, the right stick and the triggers scroll.
+// back, the shoulders turn the tabs, X ends the month, Y asks what a thing is in Conquest, Menu opens the menu, the right stick and the triggers scroll.
 import { moveFocus, scrollPane, setBy, type Dir } from './keys';
 
-export type PadAct = Dir | 'ok' | 'back' | 'end' | 'prev' | 'next' | 'menu' | 'pageUp' | 'pageDown';
+export type PadAct = Dir | 'ok' | 'back' | 'end' | 'prev' | 'next' | 'menu' | 'pageUp' | 'pageDown' | 'ask';
 /** the buttons of the standard layout */
-const BUTTONS: Record<number, PadAct> = { 0: 'ok', 1: 'back', 2: 'end', 4: 'prev', 5: 'next', 6: 'pageUp', 7: 'pageDown', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const BUTTONS: Record<number, PadAct> = { 0: 'ok', 1: 'back', 2: 'end', 3: 'ask', 4: 'prev', 5: 'next', 6: 'pageUp', 7: 'pageDown', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const HELD: readonly PadAct[] = ['up', 'down', 'left', 'right', 'pageUp', 'pageDown'];
 const FIRST = 380, AGAIN = 130, DEAD = 0.55;
 export interface PadState { buttons: readonly { pressed: boolean }[]; axes: readonly number[] }
@@ -66,6 +66,7 @@ export function watchPad(run: (a: 'back' | 'end' | 'prev' | 'next' | 'menu') => 
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { if (!turn(a)) moveFocus(a); }
     else if (a === 'pageUp' || a === 'pageDown') scrollPane(a === 'pageDown' ? 0.7 : -0.7);
     else if (a === 'ok') { const el = document.activeElement as HTMLElement | null; if (el && el !== document.body && !el.matches('.modal, .fpop, .main')) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); else moveFocus('down'); }
+    else if (a === 'ask') document.querySelector<HTMLElement>('.cq-sign')?.click(); // "What is this?" (conquestAsk.tsx)
     else run(a);
   };
   const tick = () => {

@@ -6,21 +6,24 @@ import { seasonAt } from '../engine/conquest/state';
 import { series, n } from './titleScene';
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface MapTown { k: string; /** the foot of the town, in pixels */ x: number; y: number; /** how broad its name is, and the side it would rather have */ nw: number; tag?: 'l' | 'r' | 't' | 'b'; /** half the breadth of the town itself */ half: number; /** it is shut in, and smoke stands over it */ smoke?: boolean }
+export interface MapTown { k: string; /** the foot of the town, in pixels */ x: number; y: number; /** how broad its name is, and the side it would rather have */ nw: number; tag?: 'l' | 'r' | 't' | 'b'; /** half the breadth of the town itself */ half: number; /** it is shut in, and smoke stands over it */ smoke?: boolean; /** the sign of what it gives, which stands beside it */ sign?: Box }
 export interface MapArmy { id: number; at: string; w: number; h: number; /** how broad its leader and his name are without the men */ thin?: number }
 export interface Layout { names: Record<string, Box>; armies: Record<number, Box & { /** it stands off, and a line ties it to its town */ off: boolean; /** there is room for the leader alone */ thin?: boolean }> }
 const over = (a: Box, b: Box, pad = 0): number => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad, h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad; return w > 0 && h > 0 ? w * h : 0; };
 export const townBox = (t: MapTown): Box => ({ x: t.x - t.half, y: t.y - t.half * 1.36, w: t.half * 2, h: t.half * 1.36 + 3 });
 type Stand = Layout['armies'][number];
 const LINE = 19;
-/** Names and armies, each in the best place that is left. Every one is placed, then each in turn looks again while the others stand. */
+/** Names and armies, each in the best place that is left. Each in turn looks again while the others stand, and then in twos. */
 export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bounds?: Box): Layout {
   const by = new Map(towns.map((t) => [t.k, t])), names: Record<string, Box> = {}, men: Layout['armies'] = {}, blocks = towns.map(townBox);
-  const out = (b: Box): number => (bounds ? Math.max(0, bounds.x - b.x) + Math.max(0, b.x + b.w - bounds.x - bounds.w) + Math.max(0, bounds.y - b.y) + Math.max(0, b.y + b.h - bounds.y - bounds.h) : 0) * 60;
+  const out = (b: Box): number => (bounds ? Math.max(0, bounds.x - b.x) + Math.max(0, b.x + b.w - bounds.x - bounds.w) + Math.max(0, bounds.y - b.y) + Math.max(0, b.y + b.h - bounds.y - bounds.h) : 0) * 200;
   const nameSpots = (t: MapTown): [Box, number][] => {
     const h = LINE, H = t.half * 1.36, at = (x: number, y: number): Box => ({ x, y, w: t.nw, h }), want = t.tag ?? 'b', cost = (s: string) => (s === want ? 0 : 26);
     return [[at(t.x + t.half + 3, t.y - H * 0.62), cost('r')], [at(t.x - t.half - 3 - t.nw, t.y - H * 0.62), cost('l')], [at(t.x - t.nw / 2, t.y + 5), cost('b')], [at(t.x - t.nw / 2, t.y - H - h + 1), cost('t')],
-      [at(t.x + t.half * 0.4, t.y + 5), 34], [at(t.x - t.half * 0.4 - t.nw, t.y + 5), 34], [at(t.x + t.half * 0.4, t.y - H - h + 1), 38], [at(t.x - t.half * 0.4 - t.nw, t.y - H - h + 1), 38], [at(t.x + t.half + 3, t.y - H * 1.1), 40], [at(t.x - t.half - 3 - t.nw, t.y - H * 1.1), 40], [at(t.x + t.half + 3, t.y - 6), 40], [at(t.x - t.half - 3 - t.nw, t.y - 6), 40]];
+      [at(t.x + t.half * 0.4, t.y + 5), 34], [at(t.x - t.half * 0.4 - t.nw, t.y + 5), 34], [at(t.x + t.half * 0.4, t.y - H - h + 1), 38], [at(t.x - t.half * 0.4 - t.nw, t.y - H - h + 1), 38], [at(t.x + t.half + 3, t.y - H * 1.1), 40], [at(t.x - t.half - 3 - t.nw, t.y - H * 1.1), 40], [at(t.x + t.half + 3, t.y - 6), 40], [at(t.x - t.half - 3 - t.nw, t.y - 6), 40],
+      // where those are taken: anywhere round the town, the nearer the better
+      ...[-H - h - 9, -H - h - 3, 6, 14].flatMap((y) => [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((q): [Box, number] => [at(t.x - t.nw / 2 + q * (t.nw / 2 + t.half), t.y + y), 44 + Math.abs(q) * 12 + (y > 6 || y < -H - h - 4 ? 12 : 0)])),
+      ...[-H - h * 0.7, -H, -H * 0.8, -H * 0.4, -H * 0.2, 1].flatMap((y) => [3, 11].flatMap((q): [Box, number][] => [[at(t.x + t.half + q, t.y + y), 42 + q], [at(t.x - t.half - q - t.nw, t.y + y), 42 + q]]))];
   };
   /** an army belongs to the town it is nearest to: standing nearer to another would tell a lie */
   const lies = (x: number, y: number, own: MapTown): number => { const d = Math.hypot(x - own.x, y - own.y + own.half * 0.6); let s = 0; for (const t of towns) if (t !== own) { const e = Math.hypot(x - t.x, y - t.y + t.half * 0.6); if (e < d) s += 150 + (d - e) * 5; } return s; };
@@ -33,13 +36,43 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
     }
     return l;
   };
-  const score = (b: Box, cost: number, self: string): number => {
-    let s = cost + out(b); blocks.forEach((q, i) => { if (self !== `n${towns[i].k}`) s += over(b, q, 1) * 3; });
-    for (const t of towns) if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2;
-    for (const t of towns) if (names[t.k] && self !== `n${t.k}`) s += over(b, names[t.k], 3) * 3; for (const a of armies) if (men[a.id] && self !== `a${a.id}`) s += over(b, men[a.id], 2) * 2.4; return s;
+  // What a place costs by itself is counted once: how far it is from the best one, off the map, on a town, in the smoke.
+  type Piece = { name: boolean; id: string | number; own: string; spots: [Box, number][]; at: number };
+  const alone = (b: Box, cost: number, own: string, name: boolean): number => {
+    let s = cost + out(b); towns.forEach((t, i) => { if (t.sign) s += over(b, t.sign, 1) * (name ? 16 : 3); if (!name || t.k !== own) s += over(b, blocks[i], 1) * (name ? 9 : 3); if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2; }); return s;
   };
-  const best = <T extends Box>(l: [T, number][], self: string): T => { let top = l[0][0], low = Infinity; for (const [b, cost] of l) { const s = score(b, cost, self); if (s < low - 0.001) { low = s; top = b; } } return top; };
-  for (let sweep = 0; sweep < 5; sweep++) { for (const a of armies) if (by.has(a.at)) men[a.id] = best(armySpots(a), `a${a.id}`); for (const t of towns) names[t.k] = best(nameSpots(t), `n${t.k}`); }
+  const piece = (name: boolean, id: string | number, own: string, l: [Box, number][]): Piece => { const spots = l.map(([b, cost]): [Box, number] => [b, alone(b, cost, own, name)]).sort((a, b) => a[1] - b[1]); return { name, id, own, spots, at: 0 }; };
+  const all: Piece[] = [...armies.filter((a) => by.has(a.at)).map((a) => piece(false, a.id, a.at, armySpots(a))), ...towns.map((t) => piece(true, t.k, t.k, nameSpots(t)))];
+  // What two cost each other: words that run together cannot be read at all, so that costs more than any place out of the way, and side by side they want a space between.
+  const pair = (p: Piece, a: Box, q: Piece, b: Box): number => (p.name || q.name ? over({ x: a.x - 4, y: a.y, w: a.w + 8, h: a.h }, b, 1) * 8 : over(a, b, 2) * 5);
+  const rest = (p: Piece, b: Box, but?: Piece): number => { let s = 0; for (const q of all) if (q !== p && q !== but) s += pair(p, b, q, q.spots[q.at][0]); return s; };
+  const settle = (p: Piece): boolean => { let low = Infinity, top = p.at; for (let i = 0; i < p.spots.length; i++) { const [b, c] = p.spots[i]; if (c >= low) break; const s = c + rest(p, b); if (s < low - 0.001) { low = s; top = i; } } const moved = top !== p.at; p.at = top; return moved; };
+  const middle = (p: Piece): [number, number] => { const [b] = p.spots[p.at]; return [b.x + b.w / 2, b.y + b.h / 2]; }, trouble = (p: Piece): number => rest(p, p.spots[p.at][0]) + p.spots[p.at][1];
+  for (let round = 0; round < 4; round++) {
+    for (let sweep = 0; sweep < 5; sweep++) if (!all.map(settle).some(Boolean)) break;
+    // whatever is still covered moves together with what stands in its way: one at a time they would only wait for each other
+    const stuck = all.filter((p) => trouble(p) > (p.name ? 80 : 170)); let better = false;
+    for (const p of stuck) {
+      const [x, y] = middle(p), near = all.filter((q) => q !== p).map((q) => { const [a, b] = middle(q); return { q, d: Math.hypot(a - x, (b - y) * 1.6) }; }).filter((z) => z.d < 210).sort((a, b) => a.d - b.d).slice(0, 8);
+      for (const { q } of near) {
+        const P = p.spots.map(([b, c]) => c + rest(p, b, q)), Q = q.spots.map(([b, c]) => c + rest(q, b, p)); let low = P[p.at] + Q[q.at] + pair(p, p.spots[p.at][0], q, q.spots[q.at][0]) - 0.001, top: [number, number] | undefined;
+        for (let i = 0; i < P.length; i++) if (P[i] < low) for (let k = 0; k < Q.length; k++) if (P[i] + Q[k] < low) { const s = P[i] + Q[k] + pair(p, p.spots[i][0], q, q.spots[k][0]); if (s < low) { low = s; top = [i, k]; } }
+        if (top) { [p.at, q.at] = top; better = true; }
+      }
+    }
+    if (better) continue;
+    // and if that is not enough, it takes the place it wants, and those who stood there look for another
+    const sum = (): number => all.reduce((t, p) => t + p.spots[p.at][1] + rest(p, p.spots[p.at][0]) / 2, 0); let now = sum();
+    for (const p of stuck) for (let i = 0; i < Math.min(26, p.spots.length); i++) {
+      const was = all.map((q) => q.at); p.at = i; const b = p.spots[i][0], moved = all.filter((q) => q !== p && pair(p, b, q, q.spots[q.at][0]) > 0); if (moved.length > 4) { p.at = was[all.indexOf(p)]; continue; }
+      for (let k = 0; k < 2; k++) for (const q of moved) settle(q);
+      const s = sum(); if (s < now - 0.01) { now = s; better = true; } else all.forEach((q, k) => { q.at = was[k]; });
+    }
+    if (!better) break;
+  }
+  // the last to move may have left room for the others
+  for (let sweep = 0; sweep < 6; sweep++) if (!all.map(settle).some(Boolean)) break;
+  for (const p of all) if (p.name) names[p.id] = p.spots[p.at][0]; else men[p.id as number] = p.spots[p.at][0] as Stand;
   return { names, armies: men };
 }
 /** how much of what must be read lies over something else: nothing, if the map is a good one */

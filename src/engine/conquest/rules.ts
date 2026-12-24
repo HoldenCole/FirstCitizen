@@ -27,7 +27,7 @@ export function newConquest(id: WarId, me: Who, level: Level, seed: number): Con
   const w = warOf(id);
   const c: Conquest = { v: 1, war: id, seed, rng: seed | 0, me, level, turn: 1, of: w.of, towns: {}, armies: [], next: 1, silver: [0, 0], ships: [w.sides[0].ships, w.sides[1].ships], strat: [undefined, undefined], hired: [], sent: [false, false], ill: [0, 0], phase: 'mine', queue: [], plan: [], news: [], tally: { turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, taken: 0, line: 0 } };
   const s = dice(c);
-  for (const [k, p] of Object.entries(w.places)) c.towns[k] = { owner: p.of, garr: p.of === 2 ? (p.rank === 'open' ? 2 : 3) : START_GARR[p.rank] };
+  for (const [k, p] of Object.entries(w.places)) c.towns[k] = { owner: p.of, garr: p.men ?? (p.of === 2 ? (p.rank === 'open' ? 2 : 3) : START_GARR[p.rank]) };
   for (const side of [0, 1] as const) {
     c.silver[side] = w.sides[side].silver + Math.floor(rand(s) * 3) - 1;
     for (const a of w.sides[side].armies) {
@@ -373,7 +373,7 @@ export function wake(c: Conquest, side: Who): void {
   TWISTS[c.war]?.wake?.(c, side);
   c.silver[side] += income(c, side) + (side !== c.me ? { easy: -1, even: 0, hard: 0 }[c.level] : 0); c.sent[side] = false;
   const f = fed(c, side);
-  for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < FULL[p.rank] - 1 && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
+  for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < (p.men ?? FULL[p.rank] - 1) && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
   for (const a of armiesOf(c, side)) {
     a.steps = has(a, 'march') ? 2 : 1; delete a.struck; delete a.camped; if (a.chief.health > 0) a.chief.health = Math.min(100, a.chief.health + 12);
     if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); say(c, { at: a.at, by: side, kind: 'hunger', text: `${a.chief.name}'s men are hungry`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
