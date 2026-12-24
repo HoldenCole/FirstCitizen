@@ -253,7 +253,7 @@ function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): 
   drawUp(c, f); weigh(c, f);
   // what does not touch you, or is fought by a fleet without a module, is settled at once
   const third = !attack && !foe && t.owner === 2;
-  c.fight = f;
+  c.fight = f; delete c.off;
   if (third || (kind === 'sea' && !attack && !MODULES.sea)) settleFight(c);
 }
 /** Your chance, with what each has up his sleeve. */
@@ -314,6 +314,15 @@ export function sailHome(c: Conquest): void {
   const a = c.armies.find((x) => x.id === f.mine)!, he = c.armies.find((x) => x.id === f.foe); delete c.fight; a.steps = 0;
   if (he?.back && !armyAt(c, he.back)) he.at = he.back; if (he) delete he.back;
   say(c, { at: a.at, by: c.me, kind: 'landing', text: `${a.chief.name} sails back to ${placeOf(c, a.at).name}` });
+}
+
+/** Who came to fight may think better of it when he sees what stands there: nobody is lost, but the turn is (R764). Out of an ambush, or off a
+ *  shore that was won, there are ways of their own. */
+export const canTurn = (c: Conquest): boolean => { const f = c.fight; return !!f?.attack && !f.lair && !f.fleet && !f.ashore && !f.a && !f.x && c.armies.some((x) => x.id === f.mine); };
+export function turnBack(c: Conquest): void {
+  const f = c.fight; if (!f || !canTurn(c)) return;
+  const a = c.armies.find((x) => x.id === f.mine)!, walls = a.at === f.at; delete c.fight; a.steps = 0; a.struck = true; c.off = true;
+  say(c, { at: a.at, by: c.me, kind: 'battle', text: walls ? `${a.chief.name} calls off the storm of ${placeOf(c, f.at).name}` : `${a.chief.name} turns back before ${placeOf(c, f.at).name}`, good: false });
 }
 
 /** The game that this battle is played as: the field, or the module for it. */

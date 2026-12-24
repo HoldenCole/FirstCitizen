@@ -17,7 +17,7 @@ import { dayOpinion } from '../engine/conquest/staff';
 import { Fig, LEVELS, pct } from './conquestKit';
 import { Staff } from './conquestStaff';
 import { Ask, AskKey } from './conquestAsk';
-import { aboutOf, causeLine, playField, playSea, playWall, taleOf } from '../engine/conquest/tale';
+import { aboutOf, causeLine, playField, playSea, playWall, readsNow, taleOf } from '../engine/conquest/tale';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
@@ -178,9 +178,9 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
           <AskKey />
         </div>
-        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} odds={chanceOf(g)} send={(o) => { playField(g, dice, g.a!, o, () => chanceOf(g), () => fieldTurn(g, o)); redraw(); }} said={causeLine(g, g.a.last?.says ?? [])} lied={g.lied} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
-        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playWall(g, dice, g.b!, l, () => chanceOf(g), () => wallTurn(g, l)); redraw(); }} waits said={causeLine(g, g.b.last?.says ?? [])} lied={g.lied} done={finish} />}
-        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playSea(g, dice, g.n!, l, () => chanceOf(g), () => seaTurn(g, l)); redraw(); }} said={causeLine(g, g.n.last?.says ?? [])} lied={g.lied} done={finish} />}
+        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} odds={chanceOf(g)} send={(o) => { playField(g, dice, g.a!, o, () => chanceOf(g), () => fieldTurn(g, o)); redraw(); }} said={causeLine(g, g.a.last?.says ?? [])} reads={readsNow(g, g.a)} lied={g.lied} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playWall(g, dice, g.b!, l, () => chanceOf(g), () => wallTurn(g, l)); redraw(); }} waits said={causeLine(g, g.b.last?.says ?? [])} reads={readsNow(g, g.b)} lied={g.lied} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playSea(g, dice, g.n!, l, () => chanceOf(g), () => seaTurn(g, l)); redraw(); }} said={causeLine(g, g.n.last?.says ?? [])} reads={readsNow(g, g.n)} lied={g.lied} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
       <Ask c={ALONE} now={chanceOf(g)} f={{ kind: x.kind, p: g.p, a: g.a, x: g.b ?? g.n, o: g.o } as Fight} />

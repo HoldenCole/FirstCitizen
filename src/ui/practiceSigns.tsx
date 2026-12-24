@@ -18,7 +18,7 @@ const WHAT = (k: Signed): Record<string, string> => (k === 'field' ? COMES : k =
 const FIELD: Record<string, string> = { hold: 'Hold', press: 'Press', give: 'Give ground', wheel: 'Wheel' }, SEA: Record<string, string> = { ram: 'Ram', shear: 'Shear their oars', board: 'Grapple and board', fire: 'Throw fire', back: 'Back water', round: 'Fall on the next' };
 export const verbFor = (k: Signed, act: string): string => (k === 'field' ? FIELD[act] : k === 'sea' ? SEA[act] : VERB[act as keyof typeof VERB]) ?? act;
 /** a leaf of the wreath: green for a sign well read, bare for one that fooled him */
-export const Leaf = ({ is }: { is: 'good' | 'bad' | 'now' | 'yet' }) => <svg class={`pr-leaf ${is}`} viewBox="-9 -24 18 27" aria-hidden="true"><path d="M0 1C8 -6 8 -15 0 -22C-8 -15 -8 -6 0 1Z" /><path d="M0 2V-14" /></svg>;
+export { Leaf } from './readMark';
 const Shield = () => <svg viewBox="-8 -11 16 22" aria-hidden="true"><path d="M-6.500 -9.500Q0 -11.500 6.500 -9.500V9.500Q0 11.500 -6.500 9.500Z" /><circle r="2.200" /></svg>;
 /** Ten men who showed this sign, and what they were about. */
 export function Ten({ k, sign, means, now }: { k: Signed; sign: string; means: readonly Meaning[]; now?: string }) {

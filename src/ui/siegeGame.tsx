@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, FEW, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, rounds, same, SPARED, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
+import { Mark, ReadsLine, type Reads } from './readMark';
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
 import { groundOf, isCamp } from './siegeArt';
@@ -64,7 +65,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done, down, name, far, own, him, lied, said, waits, odds, open = told() }: { /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** one press waits on until something happens (engine/conquest/abide.ts) */ waits?: boolean; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
+export function Siege({ o, look, turn, done, down, name, far, own, him, lied, said, waits, odds, open = told(), reads }: { /** how the signs of the last round were read (engine/conquest/tale.ts) */ reads?: Reads; /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** one press waits on until something happens (engine/conquest/abide.ts) */ waits?: boolean; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
@@ -101,11 +102,11 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
           <button class={`fg-at ours fg-post ${pick === i ? 'on' : ''}`} key={i} data-lane={i} data-first={pick === i ? true : undefined} disabled={!!o.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} style={{ ...place(p.cx(i), (y + L.camp) / 2, p.W, p.H), width: `${mw}%`, height: `${((Math.abs(L.camp - y) + g.h + 40) / p.H) * 100}%` }}
             aria-label={`${cap(nameOf(o, i))}: the wall ${wall(i)}, men ${Math.max(0, Math.round(x.men))}${work(i) ? `, a ${work(i)}` : ''}${theirs(i) ? `. ${open ? 'They are ' : 'To be seen: '}${theirs(i)}` : ''}`}>
             <span class="fg-tag up">{out && men(x.men)}{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
-            <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b> <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
+            <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b>{!open && <Mark reads={reads} at={i} />} <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
           </button>); })}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{o.over && !own?.after && <b class="fg-won">{o.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{all && !o.over ? <small> They are {all}.</small> : null}</p>
+        <p class="fg-line" aria-live="polite">{o.over && !own?.after && <b class="fg-won">{o.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{!open && !o.over && <ReadsLine reads={reads} />}{all && !o.over ? <small> They are {all}.</small> : null}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span>{(!out || o.of - o.turn < 3) && <span>{out ? 'You must go' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>}{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}

@@ -27,7 +27,7 @@ import { byOdds, howField } from '../src/ui/foeSigns';
 import { handBox, lay, shared, type Box } from '../src/ui/handPlace';
 import { lastOf } from '../src/ui/steady';
 import { shortly } from '../src/ui/warField';
-import { aboutOf, backLine, causeLine, playField, playSea, playWall, taleOf, type Teller } from '../src/engine/conquest/tale';
+import { BIG, aboutOf, backLine, causeLine, playField, playSea, playWall, taleOf, type Teller } from '../src/engine/conquest/tale';
 import { fieldLied, fieldMeans, GOOD, goodFor, reasonOf, sayMeans, seaMeans, wallMeans, type Meaning } from '../src/engine/signa';
 import type { GameState } from '../src/engine/types';
 import { fieldSlots, inPlace, seaSlots, slotOf, wallSlots } from '../src/ui/orderSlots';
@@ -125,11 +125,11 @@ describe('why it was won, and why it was lost', () => {
   });
   it('when a turn costs fifteen or more, its line begins with the cause; not when it does not, and not the same twice running', () => {
     let big = 0, was: string | undefined;
-    for (let k = 1; k < 120; k++) { was = undefined; played(k, (f, a) => { const x = f.told!.at(-1)!, line = causeLine(f, a.last!.says); if (x.a - x.b < 15 || a.over) { expect(line).toBeUndefined(); was = undefined; return; } if (!line) return; big++; expect(line.startsWith(x.said!)).toBe(true); expect(x.said).not.toBe(was); was = x.said; if (x.ran) { const f0 = a.mine.findIndex((b) => !b.up); expect(f0).toBeGreaterThanOrEqual(0); } }); }
+    for (let k = 1; k < 120; k++) { was = undefined; played(k, (f, a) => { const x = f.told!.at(-1)!, line = causeLine(f, a.last!.says); if (x.a - x.b < BIG || a.over) { expect(line).toBeUndefined(); was = undefined; return; } if (!line) return; big++; expect(line.startsWith(x.said!)).toBe(true); expect(x.said).not.toBe(was); was = x.said; if (x.ran) { const f0 = a.mine.findIndex((b) => !b.up); expect(f0).toBeGreaterThanOrEqual(0); } }); }
     expect(big).toBeGreaterThan(8);
   });
   it('at a wall and at sea too no great fall of the chance goes without its cause, in twelve words (R752)', () => {
-    let big = 0; const one = (f: Teller, over: unknown, says: readonly string[]): void => { const x = f.told!.at(-1)!; if (over || x.a - x.b < 15) return; big++; expect(x.said, JSON.stringify(x)).toBeTruthy(); expect(words(x.said!), x.said).toBeLessThanOrEqual(12); expect(causeLine(f, says)!.startsWith(x.said!)).toBe(true); };
+    let big = 0; const one = (f: Teller, over: unknown, says: readonly string[]): void => { const x = f.told!.at(-1)!; if (over || x.a - x.b < BIG) return; big++; expect(x.said, JSON.stringify(x)).toBeTruthy(); expect(words(x.said!), x.said).toBeLessThanOrEqual(12); expect(causeLine(f, says)!.startsWith(x.said!)).toBe(true); };
     for (let k = 1; k < 90; k++) {
       const s = { rng: k * 7919 + 1 } as GameState, o = newObsidio(s, { p: 0.5, side: k % 2 ? 'out' : 'in', way: k % 2 ? 'bold' : 'romans' }), f: Teller = {}; while (!o.over) { playWall(f, s, o, k % 3 ? plainMoves(o) : [], () => wallTide(o)); one(f, o.over, o.last!.says); }
       const v = newNavalia(s, { p: 0.5, way: 'raiders' }), g: Teller = {}; while (!v.over) { playSea(g, s, v, k % 3 ? plainSignals(v) : [], () => seaTide(v)); one(g, v.over, v.last!.says); }

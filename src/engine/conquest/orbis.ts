@@ -170,7 +170,7 @@ export function go(o: Orbis, h: Host, to: string): boolean {
 }
 /** After every battle of the day: does it go on, and if not, what has come of it. */
 export function evening(o: Orbis): void {
-  const d = o.fight; if (!d || d.c.fight) return; const { c } = d; overnight(c); if (c.fight) return;
+  const d = o.fight; if (!d || d.c.fight) return; const { c } = d; if (c.off) { delete o.fight; return; } /* he thought better of it: nothing has happened, and the army has had its turn */ overnight(c); if (c.fight) return;
   const h = o.hosts.find((x) => x.id === d.a)!, y = d.d === undefined || d.levy ? undefined : o.hosts.find((x) => x.id === d.d), a = c.armies.find((x) => x.id === d.a), b = d.d === undefined ? undefined : c.armies.find((x) => x.id === d.d), ra = o.realms[d.ap], rd = d.dp >= 0 ? o.realms[d.dp] : undefined;
   ra.silver += c.silver[0]; ra.ships = c.ships[0]; ra.trick = c.strat[0]; if (!ra.trick) delete ra.trick; if (rd) { rd.silver += c.silver[1]; rd.ships = c.ships[1]; rd.trick = c.strat[1]; if (!rd.trick) delete rd.trick; }
   const back = (x: Host, from: Army): void => { x.units = copy(from.units); const { name, gift, health, general, knows, wins } = from.chief; x.chief = { name, health, ...(gift ? { gift } : {}), ...(general ? { general } : {}), ...(knows ? { knows } : {}), ...(wins ? { wins } : {}) }; };

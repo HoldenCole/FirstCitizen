@@ -42,7 +42,7 @@ export interface Ask { id: string; at?: string; army?: number; who?: string; n?:
 /** Something that happened on the map, for the picture and its one line. */
 export interface News { at: string; by: 0 | 1 | 2; kind: 'take' | 'battle' | 'hold' | 'hunger' | 'join' | 'refuse' | 'landing' | 'starve' | 'raid' | 'snow' | 'name' | 'taken' | 'word'; text: string; good?: boolean; from?: string }
 export interface Tally { turns: number; won: number; lost: number; bands: number; hisBands: number; taken: number; line: number }
-export interface Conquest {
+export interface Conquest { /** the last battle that was offered was called off (rules.ts turnBack) */ off?: true;
   v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number; /** the how-manieth war of a road it is (iter.ts, R753) */ run?: number;
   towns: Record<string, Town>; armies: Army[]; next: number; silver: [number, number]; ships: [number, number]; strat: [Strat | undefined, Strat | undefined];
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
