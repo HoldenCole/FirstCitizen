@@ -2,7 +2,7 @@
 // rules.ts: `me` is whoever sits at the map, and when he has done, the other sits down, with his own eyes, his own promises and
 // his own tally. A battle between the two is a duel: both draw up unseen, both give their orders unseen, and the turn is played
 // when both have given them. By letter the other is not there: his general fights as the machine does, and he reads how it went.
-import { newNavalia, takeTurn as seaTurn, FRESH, laneName as shipName, type Navalia, type Signal } from '../navalia';
+import { hulls, newNavalia, takeTurn as seaTurn, FRESH, laneName as shipName, type Navalia, type Signal } from '../navalia';
 import { movesFor, newObsidio, officers, takeTurn as wallTurn, treatOdds, type Move, type Obsidio } from '../obsidio';
 import { newAcies, type Acies, type Order } from '../acies';
 import { COMES, HOLDS } from '../pugna';
@@ -131,7 +131,7 @@ function open(c: Conquest, f: Fight, d: Duel): void {
     const set = (k: number): Obsidio => { const x = clone(o); x.in.q = clamp(k, 0.5, 2.4); for (const y of x.posts) { y.men = Math.round(y.men * clamp(k, 0.7, 1.5) ** 0.3); if (k > 2.4) y.wall = Math.round(y.wall * (1 + (k - 2.4) * 0.12)); } return x; }; f.x = set(level('siege', f.p, (k) => playTwo('siege', set(k), undefined, diceFor(o, k))));
   } else {
     const crow = TWISTS[c.war]?.crow, line = (w: Who): Navalia['mine'][number]['kind'][] => { const h = Math.min(3, Math.max(1, Math.round(c.ships[w] / 2))); return (['light', 'heavy', 'heavy', 'heavy', 'light'] as const).map((k, i) => (k === 'heavy' && Math.abs(i - 2) >= h ? 'light' : k)); };
-    const x = newNavalia(g, { p: 0.5, way: 'romans', mine: line(c.me), foe: line(other(c.me)), hull: 92, foeHull: 92, foePots: 2, foeReserve: true, reserve: true, shallows: true, ...(crow === c.me ? { crow: true } : crow !== undefined ? { foeCrow: true } : {}) }); bare(x); for (const y of x.foe) y.q = 1;
+    const x = newNavalia(g, { p: 0.5, way: 'romans', mine: line(c.me), foe: line(other(c.me)), hull: hulls(c.ships[c.me], c.ships[other(c.me)]), foeHull: hulls(c.ships[other(c.me)], c.ships[c.me]), foePots: 2, foeReserve: true, reserve: true, shallows: true, ...(crow === c.me ? { crow: true } : crow !== undefined ? { foeCrow: true } : {}) }); bare(x); for (const y of x.foe) y.q = 1;
     const set = (k: number): Navalia => { const z = clone(x); for (const y of z.foe) y.q *= k; return z; }; f.x = set(level('sea', f.p, (k) => playTwo('sea', set(k), undefined, diceFor(x, k))));
   }
 }

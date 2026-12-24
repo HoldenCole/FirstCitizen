@@ -2,7 +2,7 @@
 // The rules are engine/obsidio.ts. Nothing here knows of a life: ui/fieldGame.tsx puts it in a window of the game, and the
 // Conquest can do the same with a siege of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { BREACH, cornFor, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, same, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
+import { BREACH, cornFor, FEW, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, rounds, same, SPARED, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
@@ -23,7 +23,6 @@ import { play } from './sound';
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
-const turns = (k: number): string => `${k} turn${k === 1 ? '' : 's'}`;
 const WAY: Record<Way, string> = {
   bold: 'A proud people, and small doors in the wall.', stubborn: 'Masons and old soldiers, and time to spare.', cunning: 'Pitch, engines, and clever men behind the wall.', many: 'The wall is full of men, and they eat.',
   romans: 'They have spades, engines and patience.', host: 'More men than anybody has counted.', punic: 'Hired men, and engineers from Sicily.',
@@ -36,23 +35,23 @@ const WORK: Record<Work, string> = { ram: 'ram', tower: 'tower', mine: 'mine' };
 export function costOf(o: Obsidio, m: Move): string {
   const good = goodFor('siege', m.act);
   switch (m.act) {
-    case 'ram': return `at the wall in ${turns(readyIn(o, 'ram'))}`;
-    case 'tower': return `men cross in ${turns(readyIn(o, 'tower'))}`;
-    case 'mine': return `wall down in ${turns(readyIn(o, 'mine'))}`;
+    case 'ram': return `at the wall in ${rounds(readyIn(o, 'ram'))}`;
+    case 'tower': return `men cross in ${rounds(readyIn(o, 'tower'))}`;
+    case 'mine': return `wall down in ${rounds(readyIn(o, 'mine'))}`;
     case 'storm': return o.posts[m.at].wall <= BREACH ? 'the way is open' : good!;
-    case 'ring': return `corn: ${turns(cornFor(o))}, then ${cornFor(o, o.ring + 1)}`;
+    case 'ring': return `corn: ${rounds(cornFor(o))}, then ${cornFor(o, o.ring + 1)}`;
     case 'herald': return `they open the gate ${pct(yieldOdds(o))}`;
-    case 'sally': return 'good if nobody guards';
-    case 'fire': return 'good if nobody shoots';
-    case 'ration': return 'corn +1 turn, heart −4';
-    case 'treat': return `${pct(treatOdds(o))}: they wait a turn`;
+    case 'sally': return o.posts[m.at].men < FEW ? 'too few men are there' : 'good if nobody guards';
+    case 'fire': return o.posts[m.at].men < FEW ? 'too few men are there' : 'good if nobody shoots';
+    case 'ration': return `corn: ${rounds(cornFor(o))}, then ${cornFor({ ...o, food: o.food + SPARED })}, heart −4`;
+    case 'treat': return `${pct(treatOdds(o))}: nobody fights this round`;
     default: return good ?? '';
   }
 }
 /** how it stands, when nothing has happened that is worth a line */
 const standing = (o: Obsidio, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(o); return t > 0.66 ? 'You have the better of it.' : t > 0.55 ? 'It goes your way, slowly.' : t >= 0.45 ? 'It could go either way.' : t >= 0.34 ? 'They are a little ahead.' : 'They have the better of it.'; };
 /** By which way they came: in Conquest a gate is a gate, and a breach a breach (R744). */
-const wayIn = (o: Obsidio): string => { const i = o.from ? o.posts.findIndex((p) => p.men <= 0 && p.wall <= BREACH) : -1; return i < 0 ? 'over the wall' : i === 1 ? 'in, through the gate' : 'in, over the fallen stones'; };
+const wayIn = (o: Obsidio): string => { const i = o.from ? o.posts.findIndex((p) => p.men <= 0 && p.wall <= BREACH) : -1; return i < 0 ? 'over the wall' : i === 1 ? 'in, through the gate' : `in at ${nameOf(o, i)}, over the fallen stones`; };
 export const endLine = (o: Obsidio): string => {
   const won = o.over === 'won', out = o.side === 'out';
   switch (o.how) {
@@ -87,7 +86,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const theirs = (i: number): string => o.over ? '' : !open ? [own?.does?.(i), seenWall(o, i)].filter(Boolean).join(', ') : [own?.does?.(i), ...o.plan.filter((m) => m.at === i).map((m) => (m.act === 'mine' && !o.eye ? 'carrying earth away' : DOES[m.act]))].filter(Boolean).join(', ');
   const all = o.over || !open ? '' : o.plan.filter((m) => m.at < 0).map((m) => DOES[m.act]).filter(Boolean).join(', ');
   const wall = (i: number): string => { const x = o.posts[i], q = i === 1 ? x.wall / 0.7 : x.wall; return x.wall <= BREACH ? 'open' : q > 85 ? 'whole' : q > 55 ? 'cracked' : 'crumbling'; };
-  const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${turns(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
+  const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${rounds(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
   const names = own?.names ?? (camp ? ['Left', 'Gate', 'Right'] : ['Left wall', 'Gate', 'Right wall']), mw = (g.half * 1.8 / p.W) * 100;
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;
@@ -99,7 +98,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
       <Board w={p.W} h={p.H} core={L.core} art={art} label="The town">
         {o.posts.map((x, i) => { const y = out ? g.wy - g.h / 2 : L.S - g.wy + g.h / 2; return (
           <button class={`fg-at ours fg-post ${pick === i ? 'on' : ''}`} key={i} data-lane={i} data-first={pick === i ? true : undefined} disabled={!!o.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} style={{ ...place(p.cx(i), (y + L.camp) / 2, p.W, p.H), width: `${mw}%`, height: `${((Math.abs(L.camp - y) + g.h + 40) / p.H) * 100}%` }}
-            aria-label={`${cap(nameOf(o, i))}: the wall ${wall(i)}, men ${Math.round(x.men)}${work(i) ? `, a ${work(i)}` : ''}${theirs(i) ? `. ${open ? 'They are ' : 'To be seen: '}${theirs(i)}` : ''}`}>
+            aria-label={`${cap(nameOf(o, i))}: the wall ${wall(i)}, men ${Math.max(0, Math.round(x.men))}${work(i) ? `, a ${work(i)}` : ''}${theirs(i) ? `. ${open ? 'They are ' : 'To be seen: '}${theirs(i)}` : ''}`}>
             <span class="fg-tag up">{out && men(x.men)}{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
             <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b> <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
           </button>); })}
@@ -107,7 +106,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{all && !o.over ? <small> They are {all}.</small> : null}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
-          <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : turns(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{turns(o.of - o.turn + 1)}</b></span>{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
+          <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}
           {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} />}
           {!o.over && <Orders slots={slots} can={can} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}

@@ -48,13 +48,13 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
 export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Move[]): void {
   if (o.over || o.fate === 'lost') return;
   const x = missed(Siege.wiseMoves(o), given, Siege.same, (l) => Siege.worth(o, l), (l, m) => Siege.giveMove(l, m)); if (!x) return;
-  const m = x.o, P = Siege.postName(m.at), T = `Turn ${o.turn}`, see = () => Siege.foresee(o, given, m), ready = (w: Siege.Work) => Siege.readyIn(o, w);
+  const m = x.o, P = Siege.postName(m.at), T = `Round ${o.turn}`, see = () => Siege.foresee(o, given, m), ready = (w: Siege.Work) => Siege.readyIn(o, w);
   const say = ({
-    ram: () => `On turn ${o.turn}, a ram to ${P}: ready in ${ready('ram')}`, tower: () => `A tower takes ${ready('tower')} turns. Begin it on turn ${o.turn}`, mine: () => `A mine takes ${ready('mine')} turns. Begin it on turn ${o.turn}`,
+    ram: () => `Round ${o.turn}: a ram to ${P} is ready in ${ready('ram')}`, tower: () => `A tower takes ${ready('tower')} rounds. Begin it in round ${o.turn}`, mine: () => `A mine takes ${ready('mine')} rounds. Begin it in round ${o.turn}`,
     storm: () => `${T}: a storm at ${P} takes ${see().them} of them`, shoot: () => `${T}: engines at ${P} keep fire off your works`, guard: () => `${T}: a guard at ${P} meets them outside`,
-    ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} turns, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)}%`,
+    ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} rounds, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)}%`,
     sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire at ${P} takes ${see().work} of their work`, counter: () => `${T}: digging back at ${P} spoils their mine`,
-    mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One turn more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)}%`,
+    mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One round more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)}%`,
   } as Record<Siege.OutAct | Siege.InAct, () => string>)[m.act]();
   keep(f, { turn: o.turn, gain: x.gain, say });
 }

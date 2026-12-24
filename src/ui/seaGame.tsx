@@ -2,7 +2,7 @@
 // rules are engine/navalia.ts. Nothing here knows of a life: ui/fieldGame.tsx puts it in a window of the game, and the
 // Conquest can do the same with a battle of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { FRESH, giveSignal, laneName, same, signalsFor, signalsLeft, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
+import { FRESH, giveSignal, laneName, same, signalsFor, signalsLeft, spare, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { seaY } from './seaArt';
 import { moves, useShow } from './warPlay';
@@ -44,7 +44,7 @@ export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over ===
 export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, open = told() }: { /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
+  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick).filter((o) => o.act !== 'fire' || given.some((x) => same(x, o)) || spare(n, given.filter((x) => x.lane !== o.lane))), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };

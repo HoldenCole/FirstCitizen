@@ -32,6 +32,8 @@ export interface Navalia {
   /** the bridge with the spike: Roman ships only, in the first war with Carthage */
   crow?: boolean; foeCrow?: boolean;
   pots: number; foePots: number; reserve: boolean; foeReserve: boolean; second?: number;
+  /** what each fleet weighed when it put out, where the two are not alike (R747): the cost of the day is counted from it */
+  from?: { mine: number; foe: number };
   plan: Signal[]; eye: boolean; fate?: 'lost'; done: Partial<Record<Signal['act'], number>>;
   /** who the other one is, what he means to do, and what can be seen of it (R743, engine/mensMaris.ts) */
   mind?: Mind;
@@ -40,7 +42,7 @@ export interface Navalia {
   rule?: string; mark?: Record<string, number>;
 }
 /** What a sea battle with a thing of its own changes (engine/conquest/pugnae.ts). A life has none of it. */
-export interface OwnRule { clash?(n: Navalia, signals: readonly Signal[], out: Blow, die: () => number): void; signals?(n: Navalia, lane: number, list: Signal[]): Signal[]; plan?(s: Dice, n: Navalia): void; after?(s: Dice, n: Navalia, signals: readonly Signal[], says: string[]): void; worth?(n: Navalia, signals: readonly Signal[]): number }
+export interface OwnRule { clash?(n: Navalia, signals: readonly Signal[], out: Blow, die: () => number): void; signals?(n: Navalia, lane: number, list: Signal[]): Signal[]; plan?(s: Dice, n: Navalia): void; after?(s: Dice, n: Navalia, signals: readonly Signal[], says: string[]): void; worth?(n: Navalia, signals: readonly Signal[]): number; /** how much more the staff's plain man wants a signal for it (R747) */ wants?(n: Navalia, o: Signal): number }
 export const OWN: Record<string, OwnRule> = {};
 export const LANES = 5, SIGNALS = 2;
 const SHORE = ['the ships by the shore', 'the left', 'the middle', 'the right', 'the ships to seaward'], OPEN = ['the far left', 'the left', 'the middle', 'the right', 'the far right'];
@@ -52,12 +54,17 @@ export const speed = (n: Navalia, i: number, b: Squad): number => clamp(b.oars, 
 /** how much of a side it shows to a ram */
 const SHOWS: Record<ShipAct, number> = { stand: 0.55, ram: 0.8, shear: 1.45, board: 0.95, fire: 1.05, back: 0.15, round: 1.55, cut: 0.9, own: 0.55 };
 
+/** Fire that there is a pot for: whoever orders more of it than he has on board sees the last one thrown, and no more (R747). */
+const lit = (l: readonly Signal[], pots: number): Signal[] => { let left = Math.max(0, pots); return l.filter((o) => o.act !== 'fire' || left-- > 0); };
+/** Whether one pot more can be thrown beside the signals that are made already. */
+export const spare = (n: Navalia, given: readonly Signal[]): boolean => n.pots > given.filter((o) => o.act === 'fire').length;
+
 export interface Blow { hull: [number[], number[]]; men: [number[], number[]]; oars: [number[], number[]]; lock: boolean[]; free: boolean[]; blaze: [boolean[], boolean[]]; ashore: [boolean[], boolean[]]; pos: [number[], number[]] }
 /** What a turn does to each squadron. With `die` it is the turn itself; without, what is to be expected of it. Side 0 is ours. */
 export function clash(n: Navalia, signals: readonly Signal[], die: () => number = () => 1): Blow {
   const z = () => Array<number>(LANES).fill(0), f = () => Array<boolean>(LANES).fill(false);
   const out: Blow = { hull: [z(), z()], men: [z(), z()], oars: [z(), z()], lock: f(), free: f(), blaze: [f(), f()], ashore: [f(), f()], pos: [z(), z()] };
-  const all = [n.mine, n.foe], act = [signals, n.plan].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'scout' && o.act !== 'own') ?? { lane: i, act: 'stand' }));
+  const all = [n.mine, n.foe], act = [lit(signals, n.pots), lit(n.plan, n.foePots)].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'scout' && o.act !== 'own') ?? { lane: i, act: 'stand' }));
   const now = (side: number, i: number): ShipAct => { const a = act[side][i].act as ShipAct; return n.locked[i] ? (a === 'board' || a === 'cut' ? a : 'stand') : a === 'cut' ? 'stand' : a; };
   const wind = (side: number): number => (n.wind === 'still' ? 0 : (n.wind === 'ours') === (side === 0) ? 1 : -1);
   const shows = (side: number, i: number): number => { const b = all[side][i]; return (n.locked[i] ? 1.6 : SHOWS[now(side, i)] * (b.kind === 'heavy' && now(side, i) === 'stand' ? 0.82 : 1)) * (b.oars < 35 ? 1.55 : 1); };
@@ -166,8 +173,10 @@ export interface Setup {
   /** what is known of the other one, and what he knows of you */
   mind?: Wits;
 }
+/** Every ship that was built is on the water (R747): the greater fleet comes with whole squadrons, and the smaller one fills five as well as it can. */
+export const hulls = (ours: number, theirs: number): number => Math.round(100 * clamp(Math.sqrt(ours / Math.max(1, ours, theirs)), 0.6, 1));
 /** What the enemy's way is worth in the hands of this game: the scales are set by it. */
-export const EVEN: Record<Way, number> = { tall: 1.26, raiders: 2.13, rowers: 1.55, romans: 1.31 };
+export const EVEN: Record<Way, number> = { tall: 1.45, raiders: 2.13, rowers: 1.55, romans: 1.31 };
 const SLOPE = 0.13;
 const FLEETS: Record<Way, Kind[]> = { tall: ['heavy', 'heavy', 'heavy', 'heavy', 'heavy'], raiders: ['light', 'light', 'light', 'light', 'light'], rowers: ['light', 'heavy', 'heavy', 'heavy', 'light'], romans: ['light', 'heavy', 'heavy', 'heavy', 'light'] };
 const WINDS: Wind[] = ['ours', 'theirs', 'still'];
@@ -193,7 +202,7 @@ const LIKES: Record<Way, Partial<Record<ShipAct, number>>> = {
 export function planBy(s: Dice, n: Navalia, scheme: Plan, at: number, mind?: Mind): Signal[] {
   const all: Signal[] = [...n.foe.flatMap((_b, i) => signalsFor(n, i, 1)).filter((x) => x.act !== 'reserve'), ...n.foe.flatMap((b, i): Signal[] => (b.up && !n.locked[i] ? [{ lane: i, act: 'stand' }] : []))], plan: Signal[] = [], like = LIKES[n.way];
   const want = (m: Signal): number => {
-    const o = n.foe[m.lane], e = n.mine[m.lane], v = speed(n, m.lane, o), had = plan.some((x) => x.lane === m.lane || (m.to !== undefined && x.to === m.to)); if (had) return 0;
+    const o = n.foe[m.lane], e = n.mine[m.lane], v = speed(n, m.lane, o), had = plan.some((x) => x.lane === m.lane || (m.to !== undefined && x.to === m.to)); if (had || (m.act === 'fire' && plan.filter((x) => x.act === 'fire').length >= n.foePots)) return 0;
     const base = like[m.act as ShipAct] ?? 0.5;
     switch (m.act) {
       case 'ram': return base * v * (e.oars < 40 ? 2.6 : 0.9) * (e.kind === 'heavy' ? 0.8 : 1.1);
@@ -228,13 +237,14 @@ function join(n: Navalia, side: 0 | 1, i: number): void {
 
 /** One turn: the signals are obeyed, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat {
+  if (n.over && n.last) return n.last; // it is over: nobody answers a signal any more
   const m0 = n.mind; if (m0) noted(n, m0, signals);
   const given = signals.slice(0, SIGNALS), says: string[] = [], send = given.find((o) => o.act === 'reserve');
+  const once = (t: string): void => { if (!says.includes(t)) says.push(t); };
   for (const o of given) n.done[o.act] = (n.done[o.act] ?? 0) + 1;
   if (send && n.reserve) { const was = n.mine[send.lane].up; join(n, 0, send.lane); n.reserve = false; says.push(was ? `The second line comes up to ${laneName(n, send.lane)}` : 'The second line closes the gap'); }
   const x = clash(n, given, () => 0.72 + rand(s) * 0.56);
-  for (const o of given) if (o.act === 'fire') n.pots--;
-  for (const o of n.plan) if (o.act === 'fire') n.foePots--;
+  n.pots = Math.max(0, n.pots - given.filter((o) => o.act === 'fire').length); n.foePots = Math.max(0, n.foePots - n.plan.filter((o) => o.act === 'fire').length);
   const lost = apply(n, x), many = (i: number): boolean => n.shallows && (i === 0 || i === 4);
   for (let i = 0; i < LANES; i++) {
     if (lost[1][i]) says.push(n.foe[i].taken ? `You have taken ships over against ${laneName(n, i)}` : `Their ships are sinking, over against ${laneName(n, i)}`);
@@ -243,9 +253,9 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
   for (let i = 0; i < LANES; i++) {
     if (x.lock[i] && n.locked[i]) says.push(`The grapples hold, ${n.shallows && i === 0 ? 'by the shore' : n.shallows && i === 4 ? 'to seaward' : `on ${laneName(n, i)}`}`);
     if (x.ashore[0][i]) says.push('Your big ships are on the rocks'); else if (x.ashore[1][i]) says.push('Their big ships are on the rocks');
-    if (x.blaze[0][i] && given.some((o) => o.lane === i && o.act === 'fire')) says.push('The wind blows the fire back on you');
-    if (x.oars[1][i] > 25 && n.foe[i].up) says.push('Their oars snap like straw');
-    if (x.oars[0][i] > 25 && n.mine[i].up) says.push(`${cap(laneName(n, i))} ${many(i) ? 'have' : 'has'} lost ${many(i) ? 'their' : 'its'} oars`);
+    if (x.blaze[0][i] && given.some((o) => o.lane === i && o.act === 'fire')) once('The wind blows the fire back on you');
+    if (x.oars[1][i] > 25 && n.foe[i].up) once('Their oars snap like straw');
+    if (x.oars[0][i] > 25 && n.mine[i].up) says.push(`${cap(laneName(n, i))} ${many(i) ? 'have' : 'has'} lost ${n.mine[i].oars < 35 ? '' : 'some of '}${many(i) ? 'their' : 'its'} oars`);
   }
   if (n.second !== undefined) { if (n.foeReserve) { join(n, 1, n.second); n.foeReserve = false; says.push('Their second line is in'); } n.second = undefined; }
   const r = Math.round;
@@ -273,7 +283,7 @@ export const weight = (l: readonly Squad[]): number => l.reduce((n, b) => n + (b
 /** Which way it is going: 0 all theirs, 1 all yours. */
 export function tide(n: Navalia): number { const m = weight(n.mine) + (n.reserve ? 32 : 0), f = weight(n.foe) + (n.foeReserve ? 32 : 0); return clamp(0.5 + (m - f) / (m + f + 60), 0.05, 0.95); }
 /** The share of his ships that he still has, and of theirs. */
-export const left = (n: Navalia): { mine: number; foe: number } => ({ mine: clamp(weight(n.mine) / (LANES * 100), 0, 1), foe: clamp(weight(n.foe) / (LANES * 100), 0, 1) });
+export const left = (n: Navalia): { mine: number; foe: number } => ({ mine: clamp(weight(n.mine) / (n.from?.mine ?? LANES * 100), 0, 1), foe: clamp(weight(n.foe) / (n.from?.foe ?? LANES * 100), 0, 1) });
 function settle(n: Navalia): void {
   const gone = (l: Squad[]) => alive(l) <= 2, we = gone(n.mine), they = n.fate !== 'lost' && gone(n.foe);
   if (we || they) { n.over = they && (!we || weight(n.mine) > weight(n.foe)) ? 'won' : 'lost'; n.how = 'broke'; return; }
