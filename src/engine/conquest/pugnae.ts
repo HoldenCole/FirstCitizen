@@ -514,9 +514,11 @@ export function settleGreat(g: Great): void {
 }
 /** Once in a battle on land he may go down into the line himself. */
 export const canGoDown = (g: Great): boolean => !!g.a && !g.a.over && g.lane === undefined && !g.o && !g.a.busy && !(g.id === 'cremona' && g.me === 1);
+/** at the Metaurus nobody can fight across the ravine */
+export const canMeet = (g: Great, lane: number): boolean => !(g.id === 'metaurus' && lane === (g.me ? 0 : 4) && !k(g.a!, 'cross'));
 const RANK: Record<string, string[]> = { romans: ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Marcus', 'Quintus', 'Sextus'], punic: ['Gisco', 'Bostar', 'Adherbal', 'Hamilco', 'Carthalo'], tribes: ['Sigimar', 'Catumer', 'Boiorix', 'Lugius', 'Gaesorix'], pikes: ['Nikias', 'Dromon', 'Kleon', 'Asander', 'Alketas'], riders: ['Orodes', 'Sinnaces', 'Mithridates', 'Arsaces', 'Phraates'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Moqimu'] };
 export function goDown(g: Great, lane: number): Ordo | undefined {
-  const a = g.a; if (!a || !canGoDown(g) || !up(a.mine, lane) || !up(a.foe, lane)) return undefined;
+  const a = g.a; if (!a || !canGoDown(g) || !up(a.mine, lane) || !up(a.foe, lane) || !canMeet(g, lane)) return undefined;
   const s = dice(g), l = RANK[hostOf(g).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length);
   g.lane = lane; a.busy = true; a.lead = lane; a.rode++;
   g.o = newOrdo(s, { sword: 0.58, pull: 0.5, lead: 0.5, health: g.health, tide: clamp((a.mine[lane].nerve - a.foe[lane].nerve) / 60, -1, 1), names: [...l.slice(i), ...l.slice(0, i)], aim: 'break', eyes: true });

@@ -14,7 +14,7 @@
 .pb .cq-side.other { --cq-mine: var(--cq-his); }
 .pb-all { display: none; } 
 .fg-notes b { font-weight: 600; } .fg-own { border-bottom-color: var(--rubric); }
-.pb-told { display: grid; gap: 3px; text-align: center; margin-bottom: 16px; } .pb-told p { margin: 0; font-size: 1.15rem; line-height: 1.35; } .pb-told .pb-then { margin-top: 8px; color: var(--ink-2); font-style: italic; }
+.pb-told { display: grid; gap: 3px; text-align: center; margin-bottom: 16px; } .pb-told p { margin: 0; font-size: 1.15rem; line-height: 1.35; } .pb-told .pb-then { margin-top: 8px; color: var(--ink-2); font-style: italic; } .pb-then b { font-weight: 400; font-style: normal; }
 .pb-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 22px; } .pb-fight .fg-over h2 { display: flex; align-items: center; justify-content: center; margin: 0; font: 400 2.6rem/1.1 var(--head); }
 .pb-fallen { display: grid; justify-items: center; gap: 4px; margin: 6px 0 2px; } .pb-fallen small { color: var(--ink-2); font-size: .95rem; } .pb-fell { max-width: min(92vw, 40rem); height: auto; --c: var(--cq-his); } .pb-fell.ours { --c: var(--cq-mine); } .pb-fell path { fill: none; stroke: none; stroke-width: 1.2; } .pb-fell .now { fill: var(--c); } .pb-fell .then { stroke: var(--c); }
 .cq-top .pb-door { margin-left: 20px; font: 400 1.15rem/1.2 var(--head); } .pb-door + .cq-say { margin-left: -14px; } .cq-choose .cq-top .pb-out { margin-left: auto; } .pb .cq-top .pb-out { margin-left: 0; } .pb-of { margin: 0; padding: 7px 20px 8px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 1rem; } .pb-of .linkish { font-size: 1.05rem; margin: 0 6px; min-height: 28px; }
@@ -23,4 +23,4 @@
   .ng-list .pb-row { min-height: 44px; } .pb-over { flex: none; height: 44vh; } .pb-name { font-size: 24px; } .pb-told p { font-size: 1.05rem; } .pb-wreath.big { width: 60px; height: 60px; } .pb-next { flex-direction: column; align-self: stretch; } .pb-where b { font-size: 1.15rem; }
 }
 /* a phone: the words over the bodies on two lines where they need it, and the name, the turn and the two ways out in one row */
-@media (max-width: 720px) { .pb-fight .fg-turns > i { display: none; } .pb-fight .fg-head { gap: 2px 12px; } .pb-fight .fg-head h2 { font-size: 1.12rem; } .pb-fight .fg:not(.fg-siege) .fg-tag { white-space: normal; width: 60px; font-size: .76rem; line-height: 1; } .pb-fight .fg:not(.fg-siege) .fg-tag b.does { font-size: .76rem; } .pb-fight .fg-notes { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .pb-fight .fg-turns > i { display: none; } .pb-fight .fg-head { gap: 2px 12px; } .pb-fight .fg-head h2 { font-size: 1.12rem; } .pb-fight .fg:not(.fg-siege) .fg-tag { white-space: normal; width: 60px; font-size: .76rem; line-height: 1; } .pb-fight .fg:not(.fg-siege) .fg-tag b.does { font-size: .76rem; } .pb-fight .fg-notes { grid-column: 1 / -1; } .pb-door + .cq-say { display: none; } }

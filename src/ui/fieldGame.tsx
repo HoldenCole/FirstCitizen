@@ -74,7 +74,7 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
 
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
-export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
+export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
 export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ?? []; return l.length ? <div class="fg-me fg-notes">{l.map(([a, b]) => <span key={a}>{a} <b>{b}</b></span>)}</div> : null; };
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
@@ -128,8 +128,8 @@ export function Field({ a, look, send, done, down, own }: { a: Acies; look: Pugn
           {own?.note && !a.over && <Notes own={own} />}
           {!a.over && <b class="fg-whom">{cap(laneName(a, pick))}</b>}
           {!a.over && can.map((o, k) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane), on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(a, o)}</span><span class="n">{said ?? <>{c.them}, <i>{c.you}</i></>}</span></button>; })}
-          {down && !a.over && a.mine[pick].up && a.foe[pick].up && <button class="fg-verb" onClick={() => down(pick)}><span class="v">Down into the line</span><span class="n">fight there yourself, <i>once a day</i></span></button>}
-          {!a.over && !can.length && <span class="muted">Nobody is left there, and there is no reserve.</span>}
+          {down && !a.over && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) && <button class="fg-verb" onClick={() => down(pick)}><span class="v">Down into the line</span><span class="n">fight there yourself, <i>once a day</i></span></button>}
+          {!a.over && !can.length && <span class="muted">{own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'}</span>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : 'Sound the trumpet'}</button>

@@ -54,6 +54,10 @@ describe('the one thing of each', () => {
     let out = 0, broke = 0; for (let k = 0; k < 30; k++) { const g = G.playGreat(G.newGreat('teutoburg', 0, 'easy', 900 + k)); if (G.overOf(g) !== 'won') continue; if (G.out3(g.a!) >= 3) out++; else broke++; }
     expect(out).toBeGreaterThan(3); expect(out).toBeGreaterThan(broke);
   });
+  it('who follows their middle at Cannae, or their light horse at Immae, does not come back', () => {
+    const chase = (id: G.BattleId, me: Side, lanes: number[]): number => { let w = 0; for (let i = 0; i < 20; i++) { const g = G.newGreat(id, me, 'even', 5000 + i * 7); while (!G.overOf(g)) { const a = g.a!, go = lanes.map((j) => Field.ordersFor(a, j).find((o) => o.act === 'press')).filter((o): o is Field.Order => !!o); G.fieldTurn(g, [...go, ...Field.wiseOrders(a).filter((o) => !lanes.includes(o.lane))].slice(0, 2)); } if (G.overOf(g) === 'won') w++; } return w / 20; };
+    expect(chase('cannae', 0, [2])).toBeLessThan(0.1); expect(chase('immae', 1, [0, 4])).toBeLessThan(0.1);
+  }, 60_000);
   it('Actium: nobody sails before noon', () => { const g = G.newGreat('actium', 1, 'even', 3); g.n!.foe[0].up = false; g.n!.foe[1].up = false; expect(G.canSail(g.n!)).toBe(false); g.n!.turn = G.NOON; expect(G.canSail(g.n!)).toBe(true); });
 });
 

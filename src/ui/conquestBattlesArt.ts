@@ -2,7 +2,7 @@
 // that was only there on that day, and says the few words that go with it. The rules are engine/conquest/pugnae.ts; what is
 // shown here is read out of the battle as it stands, so that the picture never says anything that is not so.
 import { battleOf } from '../data/conquest/battles';
-import { crushes, drowns, hollow, isOut, level, MOON, NOON, out3, outOfTheWood, publius, ROAD, slipped, SLIP, SPENT, type Great } from '../engine/conquest/pugnae';
+import { canMeet, crushes, drowns, hollow, isOut, level, MOON, NOON, out3, outOfTheWood, publius, ROAD, slipped, SLIP, SPENT, type Great } from '../engine/conquest/pugnae';
 import { seesPlan } from '../engine/acies';
 import { nameOf } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
@@ -70,11 +70,11 @@ export function wordsOf(g: Great, look: Pugna['look']): OwnWords {
       under: (p) => river(down(p, edge(p, me === 0)), 62, 5),
       ...(me === 1 ? { verb: (q, i) => (q === 'give' && i === 2 ? 'Draw them in' : undefined), state: (i) => (i === 2 && hollow(a) ? `${hollow(a)} of 3 deep` : undefined) }
         : { verb: (q) => (q === 'own' ? 'Turn the outer files' : undefined), cost: (q) => (q === 'own' ? 'the Libyans do a quarter' : undefined), state: (i) => (i === 2 && m.turned ? 'facing both ways' : i === 2 && a.mine[2].up && a.mine[2].pos >= 1 ? 'in the hollow' : undefined) }) };
-    case 'metaurus0': { const gone = m.left ? a.turn - m.left : -1; return { ...w, at: 4,
+    case 'metaurus0': { const gone = m.left ? a.turn - m.left : -1; return { ...w, at: 4, apart: (i) => !canMeet(g, i), none: (i) => (i === 4 && gone > 0 && !m.cross ? 'A few men keep the fires here. Nero has gone round.' : undefined),
       verb: (q) => (q === 'own' ? 'March round behind the line' : undefined), cost: (q) => (q === 'own' ? 'on their flank in 2 turns' : undefined), does: (i) => (i === 4 && !m.cross && a.foe[4].up ? 'on their hill' : undefined),
       state: (i) => (i === 4 && a.mine[4].up ? (gone === 1 ? 'on the march' : gone > 1 && !m.cross ? 'on their flank' : !m.cross ? 'at the ravine' : undefined) : undefined),
       under: (p) => (m.cross ? '' : ravine(p, 4)), over: (p, l) => (ownAt(l) === 4 || gone === 1 ? round(p, false, 4, 0, 'us') : gone > 1 ? troop(p, p.cx(0) - p.bw * 0.86, p.fy + 26, 0.55, false, look, 80, 70) + arrow(p.cx(0) - p.bw * 0.8, p.fy, p.cx(0, true) - p.bw * 0.4, p.fy, 'us', 9) : '') }; }
-    case 'metaurus1': { const gone = m.left ? a.turn - m.left : -1; return { ...w, at: 0,
+    case 'metaurus1': { const gone = m.left ? a.turn - m.left : -1; return { ...w, at: 0, apart: (i) => !canMeet(g, i),
       verb: (q) => (q === 'own' ? 'Wake the Gauls' : undefined), cost: (q) => (q === 'own' ? 'over the ravine next turn' : undefined), does: (i) => (i === 0 && !m.cross ? (gone >= 0 ? 'watch fires, no men' : 'at the ravine') : undefined), state: (i) => (i === 0 && !m.cross && a.mine[0].up ? (m.wake ? 'coming down' : 'asleep') : undefined),
       under: (p) => (m.cross ? '' : ravine(p, 0)), over: (p) => (gone === 1 ? round(p, true, 0, 4, 'foe') : gone > 1 ? troop(p, p.cx(4) + p.bw * 0.86, p.my - 26, 0.55, true, look, 80, 70) + arrow(p.cx(4) + p.bw * 0.8, p.my, p.cx(4) + p.bw * 0.46, p.my, 'foe', 9) : '') }; }
     case 'zama0': return { ...w, verb: (q) => (q === 'own' ? 'Open lanes in the line' : undefined), cost: (q) => (q === 'own' ? 'elephants −5, in every place' : undefined),

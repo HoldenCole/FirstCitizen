@@ -86,7 +86,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Horse', 'the horse on the right', 1)], say: 'Break his left before it forms. Then turn on his rear.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
       { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Horse', 'the horse on the right', 1)], say: 'Pikes hold side by side. Let the left form up first.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
     ],
-    then: 'Philip gave up Greece. Nobody wrote down the name of the tribune.', edge: [1.34, 1.20], odds: [0.62, 0.34], wear: [0.28, 0.49] },
+    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.34, 1.20], odds: [0.62, 0.34], wear: [0.28, 0.49] },
   {
     id: 'aquae', name: 'Aquae Sextiae', year: -102, place: 'in the south of Gaul', kind: 'field', ground: 'hills', lands: ['open', 'rise', 'rise', 'rise', 'open'], age: 'cohort', winner: 0, unit: 'men',
     hosts: [
@@ -121,7 +121,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Octavian', chief: 'Agrippa', men: 'about 400 light ships', sea: 'raiders', line: [], say: 'At noon the wind rises, and Cleopatra will run for it.', cost: 'What it cost Octavian is not known.', voice: 14 },
       { name: 'Antony', ...PURPLE, look: 'romans', style: 'romans', chief: 'Mark Antony', men: 'about 230 tall ships, 60 of them Cleopatra\'s', sea: 'tall', line: [], say: 'At noon the wind rises. Make two gaps, and sail.', lost: 5000, cost: 'Antony lost about 5,000 men.', voice: 12 },
     ],
-    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.68, 1.38], odds: [0.62, 0.34], wear: [0.49, 0.69] },
+    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.72, 1.38], odds: [0.62, 0.34], wear: [0.49, 0.69] },
   {
     id: 'teutoburg', name: 'The Teutoburg Forest', year: 9, place: 'between the Ems and the Weser', kind: 'field', ground: 'forest', lands: ['wood', 'wood', 'wood', 'wood', 'wood'], age: 'cohort', winner: 1, unit: 'men',
     hosts: [

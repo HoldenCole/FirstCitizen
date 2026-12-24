@@ -56,21 +56,21 @@ export const lookFor = (x: Battle, me: Who): Pugna['look'] => ({ ground: x.kind 
 const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h = x.hosts[me]; return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: h.look, ...(h.folk ? { usFolk: h.folk } : {}), age: x.age, set: 'forum', rite: 'plain', winter: false, elephants: false, horse: true, woman: false, burns: false, year: x.year, ...(l.dry ? { dry: true } : {}) } } as StageView; };
 
 /** Whoever leads it: at Cremona nobody did. */
-const leads = (h: Host): string => (/^nobody/.test(h.chief) ? `${h.name} without a commander` : h.chief);
+const leads = (h: Host, first = false): string => (/^nobody/.test(h.chief) ? `${first ? 'The' : 'the'} men of ${h.name}` : h.chief);
 /** Cremona is fought by night: in the dark, and then by the moon. */
 const dark = (g: Great): string => (g.id !== 'cremona' ? '' : g.a!.turn < MOON ? 'pb-night' : 'pb-night pb-moon');
 /** The day as it lay in the morning, seen from above: the same ground, men and ships that the battle has. */
 function Lie({ g }: { g: Great }) {
   const x = battleOf(g.id)!, tall = useTall(), look = lookFor(x, g.me), them = x.hosts[other(g.me)].line, us = hostOf(g).line;
   const { p, core, art } = useMemo(() => {
-    const own = wordsOf(g, look), name = (t: string, X: number, Y: number, foe: boolean, who?: string) => `<text x="${n(X)}" y="${n(Y)}" class="pb-name ${foe ? 'foe' : ''}">${t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
+    const own = wordsOf(g, look), name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(Y)}" class="pb-name">${t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
     if (g.a) {
       const a = g.a, q = planOf(5, tall);
-      return { p: q, core: q.core, art: landArt(q, a.land, look) + (own.under?.(q) ?? '') + (a.foeReserve ? `<g transform="translate(${q.W / 2} ${q.sy}) scale(.8)">${bodyArt(q, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true)}</g>` : '') + (a.reserve ? `<g transform="translate(${q.W / 2} ${q.ry})">${bodyArt(q, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true)}</g>` : '') + [true, false].map((foe) => (foe ? a.foe : a.mine).map((b, i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(foe ? q.fy + b.pos * q.step : q.my - b.pos * q.step)})">${bodyArt(q, b, i, foe, look)}</g>`).join('')).join('') + theirArt(q, { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, () => true) + (own.over?.(q, []) ?? '') + them.map((l, i) => name(l.tag, q.cx(4 - i, true), q.fy - q.bh / 2 - (l.who && !tall ? 36 : 14) + a.foe[4 - i].pos * q.step, true, l.who)).join('') + us.map((l, i) => name(l.tag, q.cx(i), q.my + q.bh / 2 + 28 - a.mine[i].pos * q.step, false, l.who)).join('') };
+      return { p: q, core: q.core, art: landArt(q, a.land, look) + (own.under?.(q) ?? '') + (a.foeReserve ? `<g transform="translate(${q.W / 2} ${q.sy}) scale(.8)">${bodyArt(q, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true)}</g>` : '') + (a.reserve ? `<g transform="translate(${q.W / 2} ${q.ry})">${bodyArt(q, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true)}</g>` : '') + [true, false].map((foe) => (foe ? a.foe : a.mine).map((b, i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(foe ? q.fy + b.pos * q.step : q.my - b.pos * q.step)})">${bodyArt(q, b, i, foe, look)}</g>`).join('')).join('') + theirArt(q, { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, () => true) + (own.over?.(q, []) ?? '') + them.map((l, i) => name(l.tag, q.cx(4 - i, true), q.fy - q.bh / 2 - (l.who && !tall ? 36 : 14) + a.foe[4 - i].pos * q.step, l.who)).join('') + us.map((l, i) => name(l.tag, q.cx(i), q.my + q.bh / 2 + 28 - a.mine[i].pos * q.step, l.who)).join('') };
     }
     if (g.b) {
       const o = g.b, q = planOf(3, tall), G = groundOf(q, tall), camp = isCamp(o, look), wall = [0, 1, 2].map((i) => wallArt(G, o, i)).join('') + towersArt(G);
-      return { p: q, core: [q.core[0] - 10, G.wy - G.h - 128, q.core[2] + 20, G.camp + 150 - (G.wy - G.h - 128)] as [number, number, number, number], art: townArt(G, o, look) + (own.under?.(q) ?? '') + ringArt(G, o) + (camp ? `<g class="fg-turf">${wall}</g>` : wall) + [0, 1, 2].map((i) => `<g transform="translate(${n(q.cx(i))} ${n(G.camp)})">${armyArt(G, o, i, look)}</g>`).join('') + (own.over?.(q, []) ?? '') + (us.length ? us.map((l, i) => name(l.tag, q.cx(i), G.wy + 40, false)).join('') : '') };
+      return { p: q, core: [q.core[0] - 10, G.wy - G.h - 128, q.core[2] + 20, G.camp + 150 - (G.wy - G.h - 128)] as [number, number, number, number], art: townArt(G, o, look) + (own.under?.(q) ?? '') + ringArt(G, o) + (camp ? `<g class="fg-turf">${wall}</g>` : wall) + [0, 1, 2].map((i) => `<g transform="translate(${n(q.cx(i))} ${n(G.camp)})">${armyArt(G, o, i, look)}</g>`).join('') + (own.over?.(q, []) ?? '') + (us.length ? us.map((l, i) => name(l.tag, q.cx(i), G.wy + 40)).join('') : '') };
     }
     const v = g.n!, q0 = planOf(5, tall), q = tall ? { ...q0, fy: 340, my: 610, sy: 196, ry: 790 } : { ...q0, fy: 264, my: 508, sy: 126, ry: 664 };
     return { p: q, core: [q.core[0], tall ? 130 : 84, q.core[2], tall ? 740 : 650] as [number, number, number, number], art: waterArt(q, v.shallows, v.of) + (own.under?.(q) ?? '') + (v.foeReserve ? secondArt(q, true) : '') + (v.reserve ? secondArt(q, false) : '') + [true, false].map((foe) => allLanes.map((i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(seaY(q, v, i, foe))})">${squadArt(q, v, i, foe)}</g>`).join('')).join('') };
@@ -145,8 +145,8 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
     return <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}><div class={`${cls} fg-over`} data-end={a.won ? 'won' : 'lost'}>
       {end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}
       <h2>{a.medal && <Wreath m={a.medal} big />}{a.won ? 'Victory' : 'Defeat'}</h2>
-      <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it`}</p>
-      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{x.then}</p></div>
+      <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
+      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
       <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
     </div></div>;
   }
@@ -154,7 +154,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
   return (
     <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}>
       <div class={cls}>
-        <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us)} against {leads(them)}</span>
+        <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us, true)} against {leads(them)}</span>
           <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
