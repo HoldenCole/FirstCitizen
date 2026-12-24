@@ -2,6 +2,7 @@
 // on the page says, what is shown is what is rolled, and neither side of any of them is without hope.
 import { describe, expect, it } from 'vitest';
 import { AGES, WARS, warOf, warsOf, type WarId } from '../src/data/conquest';
+import { outOfYear } from '../src/data/datedThings';
 import { LAND_PATH, project } from '../src/data/mapPath';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import '../src/engine/conquest/modules';
@@ -40,6 +41,9 @@ describe('the ten wars', () => {
     for (const id of NEW) { const w = warOf(id), t = TWISTS[id]!; expect(words(t.say), t.say).toBeLessThanOrEqual(12); for (const s of w.sides) expect(words(s.say), s.say).toBeLessThanOrEqual(12);
       for (const me of [0, 1] as const) { const c = newConquest(id, me, 'even', 3); expect(words(t.stands?.(c) ?? '')).toBeLessThanOrEqual(8); if (t.goal) expect(words(t.goal(c, me))).toBeLessThanOrEqual(12); }
       for (const k of ['colour', 'dark'] as const) { const [a, b] = w.sides.map((s) => tone(s[k])); expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `${id} ${k}`).toBeGreaterThan(18); } }
+  });
+  it('name nothing that was not there in that year', () => {
+    for (const w of WARS) for (const t of [w.name, w.third, TWISTS[w.id]?.say ?? '', ...w.sides.flatMap((s) => [s.name, s.say, ...Object.values(s.units)]), ...Object.values(w.places).flatMap((p) => [p.name, p.folk ?? '', p.sends?.[1] ?? ''])]) expect(outOfYear(t, w.year).map((d) => String(d.re)), `${w.id}: ${t}`).toEqual([]);
   });
   it('are led by men who were there in that year', () => {
     for (const id of NEW) { const w = warOf(id); for (const me of [0, 1] as const) for (const seed of [1, 2, 3]) { const c = newConquest(id, me, 'even', seed); for (const a of c.armies) { const s = w.sides[a.side], x = [s.general, ...s.chiefs].find((q) => q.name === a.chief.name); if (x?.from !== undefined) expect(x.from, `${id}: ${x.name}`).toBeLessThanOrEqual(w.year); } } }
