@@ -33,7 +33,7 @@ export const DROPPED: Record<Plan, string> = {
   sea: 'They say that # is laying up his ships', men: 'They say that # looks for your armies no longer', behind: 'They say that # turns back from the country behind you',
 };
 /** ...and what it was, on the last page. */
-export const AFTER: Record<Plan, string> = { seat: '@', rich: 'the rich lands', folk: 'the peoples of neither side', wall: 'to hold out and wear you down', sea: 'the sea', men: 'your armies', behind: 'the country behind you' };
+export const AFTER: Record<Plan, string> = { seat: '@', rich: 'silver', folk: 'allies', wall: 'time', sea: 'the sea', men: 'your army', behind: 'your rear' };
 
 /** What you are known for, over all your wars. */
 export type Habit = 'storm' | 'field' | 'dash' | 'court' | 'burn' | 'ships' | 'sit';

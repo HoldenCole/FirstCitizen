@@ -62,8 +62,8 @@ export function rethink(c: Conquest, side: Who): void {
 }
 /** What he was about, in a sentence for the last page. */
 export function meant(c: Conquest): string | undefined {
-  const side = other(c.me), b = c.bent?.[side]; if (!b) return undefined; const l: [Plan, number][] = [...(b.past ?? []), [b.plan, c.turn]], w = (p: Plan): string => fill(AFTER[p], c, side);
-  return `What he was after: ${l.map(([p], i) => (i ? `from turn ${l[i - 1][1]}, ${w(p)}` : w(p))).slice(0, 4).join('; ')}.`;
+  const side = other(c.me), b = c.bent?.[side]; if (!b) return undefined;
+  return `${nameOf(c, side)} wanted ${[...(b.past ?? []).map(([p]) => p), b.plan].filter((p, i, l) => p !== l[i - 1]).slice(0, 4).map((p) => fill(AFTER[p], c, side)).join(', then ')}.`;
 }
 
 // —— how it bends the scales ——
