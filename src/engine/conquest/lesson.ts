@@ -14,7 +14,7 @@ import { hungerLine } from './ownFirsts';
 import { showsNext } from './first';
 import { asSeen, reaches, reachOf, short } from './read';
 import { fewOrders, WAVERS, wiseFew } from './firstDay';
-import { carefulMoves } from './staff';
+import { carefulMoves, coming, fieldStaff } from './staff';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
 export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
@@ -22,7 +22,7 @@ export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'w
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple'
   | 'stay' | 'alone' | 'reach' | 'staff' | 'scout' | 'wing' | 'did' | 'fresh';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line or one of theirs, a deed in the front rank, a button by a word of its name, or a part of the screen. */
-export type Target = { place: string } | { verb: string } | { lane: number } | { foe: number } | { deed: number } | { like: string } | { at: string };
+export type Target = { place: string } | { verb: string } | { lane: number } | { foe: number } | { /** by its name: where its button stands is the page's affair */ deed: string } | { like: string } | { at: string };
 export interface Step { at: Target; line: string }
 export interface Lesson { id: LessonId; road: Step[]; /** only to be seen: it is over with the next press, whatever that is */ look?: true; /** it comes back every turn: the counsel in the battles of the first war */ stays?: true; /** it waits until he hesitates */ late?: true; /** only where there is such a button */ ifThere?: true }
 
@@ -114,7 +114,7 @@ function plain(a: Field.Acies, answer: (id: LessonId, lane: number, act: Field.O
   const weak = a.mine.findIndex((b, i) => (!b.up || b.nerve < WAVERS) && a.foe[i].up); if (weak >= 0 && a.reserve) answer('reserve', weak, 'reserve', `${Field.cap(bare(a, weak))} ${a.mine[weak].up ? `is wavering. ${those(a, weak)}` : 'is gone. Choose the hole there'}`, 'You have one reserve. This is the hour for it');
   const free = a.mine.findIndex((b, i) => b.up && !a.foe[i].up && Field.ordersFor(a, i).some((o) => o.act === 'wheel')); if (free >= 0) answer('free', free, 'wheel', `Nobody stands before ${menAt(a, free)} now. Choose them`, 'Wheel in upon the side of the next');
 }
-const DOWN: Lesson = { id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'Once a battle you may fight in the rank yourself' }] };
+const DOWN: Lesson = { id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'You can go down and fight in the rank yourself' }] };
 const answers = (a: Field.Acies, out: Lesson[]) => (id: LessonId, lane: number, act: Field.Order['act'], what: string, how: string): void => { const o = Field.ordersFor(a, lane).find((x) => x.act === act); if (o) out.push({ id, road: [{ at: { lane }, line: what }, { at: { verb: verbOfOrder(a, o) }, line: how }, GO] }); };
 /** why this order now: what it does to them and to him, where that speaks for it */
 const whyNow = (o: Field.Order, x: { foe: number; mine: number }, else_: string): string => (o.act === 'reserve' || o.act === 'ride' ? else_ : x.foe > x.mine ? `They lose ${x.foe} heart by it, and you ${x.mine}` : GOOD[o.act] ?? else_);
@@ -148,18 +148,19 @@ export function readLessons(a: Field.Acies, did: readonly string[] | undefined, 
   const out: Lesson[] = [], up = (i: number): boolean => !!a.foe[i]?.up, tell = (id: LessonId, foe: number, line: string) => { if (foe >= 0) out.push({ id, look: true, road: [{ at: { foe }, line }] }); };
   if (a.turn === 1) { tell('alone', Math.floor(a.foe.length / 2), 'No arrows now. The word over his men is your clue'); tell('wing', a.foe.findIndex((b) => b.up && b.horse), 'His horse stands here, beside your wing: it can ride round it'); }
   else if (did) {
-    tell('did', did.findIndex((d, i) => up(i) && (d === 'charge' || d === 'press')), 'What they did last turn stands here. Striking has tired them');
+    tell('did', did.findIndex((d, i) => up(i) && (d === 'charge' || d === 'press')), 'These came at you last turn, and it has tired them');
     const rested = a.foe.map((b, i) => ({ i, v: b.tired })).filter((x) => up(x.i)).sort((x, y) => x.v - y.v); if (rested.length > 1 && rested[rested.length - 1].v - rested[0].v >= 8) tell('fresh', rested[0].i, 'These are his freshest men: the next blow may come from here');
   }
   out.push(SCOUT); plain(a, answers(a, out)); if (down && a.turn >= 3) out.push(DOWN);
   // what is to be done about what is to be seen: the orders that hold good though nobody knows what comes, each with its reason
-  const l = Field.wiseOrders(asSeen(a)).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: GOOD[o.act] ?? 'This is good against most of what may come' }]), GO] });
+  // ...and none that goes against what the sign itself is said to be: nobody is sent into men who are coming on, as the staff send nobody
+  const sane = Field.wiseOrders(asSeen(a)).filter((o) => o.act !== 'press' || !coming(a, o.lane)), staff = sane.length ? undefined : fieldStaff(a).o, l = (staff ? [staff] : sane).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: GOOD[o.act] ?? 'This is good against most of what may come' }]), GO] });
   return out;
 }
 /** In the front rank. */
 export function rankLessons(o: Ordo): Lesson[] {
   if (o.over) return [];
-  const l = deeds(o), out: Lesson[] = [], put = (id: LessonId, d: (typeof l)[number], line: string) => { const i = l.indexOf(d); if (i >= 0) out.push({ id, road: [{ at: { deed: i }, line }] }); };
+  const l = deeds(o), out: Lesson[] = [], put = (id: LessonId, d: (typeof l)[number], line: string) => { if (l.includes(d)) out.push({ id, road: [{ at: { deed: d }, line }] }); };
   const at = (k: string) => o.foes.some((f) => f.hp > 0 && f.look === 'raise' && f.at === k);
   if (at('me')) put('shield', 'shield', 'The red mark is on you: shield up, or strike him first');
   const open = o.foes.findIndex((f) => f.hp > 0 && f.look === 'open' && !f.lure); if (open >= 0 && !at('me')) put('open', `foe${open}` as 'foe0', 'He has dropped his guard. Strike');

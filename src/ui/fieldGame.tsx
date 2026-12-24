@@ -199,7 +199,7 @@ export function Rank({ o, v, send, done, stay, day, open = told() }: { o: Ordo; 
   const button = (d: Deed) => { const k = DEEDS.indexOf(d);
     const p = chanceOf(o, d), h = hurtOf(o, d, open), x = deathOf(o, d, open), foe = d.startsWith('foe'), i = Number(d[3]), bare = foe && o.foes[i].look === 'open';
     const f = foe ? o.foes[i] : undefined, step = givesStep(o, d);
-    const name = f ? `Strike ${f.rival ? RIVAL[f.rival][0] : f.kind === 'brute' ? 'the big one' : STANDING[i]}` : DEED[d](o), state = f && bare ? f.lure === 1 ? 'a trick' : f.lure ? 'open, or a trick' : 'he is open' : '';
+    const name = f ? `Strike ${f.rival ? RIVAL[f.rival][0] : f.kind === 'brute' && o.foes.filter((x) => x.hp > 0 && x.kind === 'brute' && !x.rival).length === 1 ? 'the big one' : STANDING[i]}` : DEED[d](o), state = f && bare ? f.lure === 1 ? 'a trick' : f.lure ? 'open, or a trick' : 'he is open' : '';
     return (
       <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-act={d} data-tip={f?.rival ? RIVAL[f.rival][1] : f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
         <span class="v">{k < 9 && <kbd class="key">{k + 1}</kbd>}{name}{state && !tall && `: ${state}`}{p < 1 && <b> {pct(p)}</b>}</span>

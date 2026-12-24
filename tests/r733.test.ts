@@ -96,7 +96,7 @@ describe('the hand', () => {
   it('says what it says in twelve words, points at buttons that are there, and outside the first war never says what to do', () => {
     const fight = (c: Conquest) => {
       const f = c.fight!, help = () => look(fightHelp(c, f, canGoDown(c, f)), c); help(); openFight(c);
-      if (f.a) while (!f.a.over) { help(); if (f.a.turn === 2 && canGoDown(c, f) && goDown(c, f, 1)) { while (!f.o!.over) { const l = fightHelp(c, f); look(l, c); for (const x of [...l, ...rankLessons(f.o!)]) for (const s of x.road) if ('deed' in s.at) expect(deeds(f.o!)[s.at.deed]).toBeTruthy(); doDeed(dice(c), f.o!, wiseDeed(f.o!)); } comeUp(c, f); } else { const o = Field.wiseOrders(f.a); noteTurn(f); Field.takeTurn(dice(c), f.a, o); } }
+      if (f.a) while (!f.a.over) { help(); if (f.a.turn === 2 && canGoDown(c, f) && goDown(c, f, 1)) { while (!f.o!.over) { const l = fightHelp(c, f); look(l, c); for (const x of [...l, ...rankLessons(f.o!)]) for (const s of x.road) if ('deed' in s.at) expect(deeds(f.o!) as string[]).toContain(s.at.deed); doDeed(dice(c), f.o!, wiseDeed(f.o!)); } comeUp(c, f); } else { const o = Field.wiseOrders(f.a); noteTurn(f); Field.takeTurn(dice(c), f.a, o); } }
       else if (f.kind === 'siege') { const o = f.x as Siege.Obsidio; while (!o.over) { help(); noteTurn(f); Siege.takeTurn(dice(c), o, Siege.wiseMoves(o)); } } else { const n = f.x as Sea.Navalia; while (!n.over) { help(); noteTurn(f); Sea.takeTurn(dice(c), n, Sea.wiseSignals(n)); } }
       closeFight(c);
     };

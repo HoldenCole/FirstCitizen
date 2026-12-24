@@ -27,7 +27,7 @@ export function find(t: Target): HTMLElement | undefined {
   if ('lane' in t) return all(`.fg-at.ours[data-lane="${t.lane}"], .fg-at[data-lane="${t.lane}"]`)[0];
   if ('foe' in t) return all('.fg-at:not(.ours)')[t.foe];
   if ('like' in t) return all('.cq-verbs .fg-verb, .fg-verbs .fg-verb').find((b) => words(b).toLowerCase().includes(t.like) && !(b as HTMLButtonElement).disabled);
-  if ('deed' in t) return all('.fg-rank .fg-deed, .fg-rank .fg-verbs .fg-verb')[t.deed];
+  if ('deed' in t) return all(`.fg-rank .fg-deed[data-act="${t.deed}"], .fg-rank .fg-verb[data-act="${t.deed}"]`)[0];
   if ('verb' in t) return all('.cq-verbs .fg-verb, .fg-verbs .fg-verb, .cq-buy').find((b) => words(b) === t.verb && !(b as HTMLButtonElement).disabled);
   return all(t.at)[0];
 }

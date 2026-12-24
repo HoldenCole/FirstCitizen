@@ -12,13 +12,13 @@ import { masters, newConquest, openFight, weigh } from '../src/engine/conquest/r
 import { drawFor } from '../src/engine/conquest/line';
 import type { Design } from '../src/engine/consilia';
 import { abide, abideSays, canAbide } from '../src/engine/conquest/abide';
-import { fightHelp } from '../src/engine/conquest/facts';
+import { fightHelp, rankFacts } from '../src/engine/conquest/facts';
 import { fewOrders, firstDay, WAVERS, wiseFew } from '../src/engine/conquest/firstDay';
-import { fieldLessons, mapLessons, siegeLessons, type Lesson } from '../src/engine/conquest/lesson';
+import { fieldLessons, mapLessons, rankLessons, readLessons, siegeLessons, type Lesson } from '../src/engine/conquest/lesson';
 import { amid, join } from '../src/engine/conquest/rank';
 import { carefulMoves, fieldStaff } from '../src/engine/conquest/staff';
 import { armiesOf, dice, type Conquest } from '../src/engine/conquest/state';
-import { doDeed as deed } from '../src/engine/ordo';
+import { deeds, doDeed as deed } from '../src/engine/ordo';
 import { BREACH } from '../src/engine/obsidio';
 import { WARS } from '../src/data/conquest';
 import { labelRows } from '../src/ui/conquestAsk';
@@ -118,6 +118,10 @@ describe('why it was won, and why it was lost', () => {
     let last: string | undefined, same = 0, turns = 0, all = 0; const seen = new Set<string>();
     for (let k = 1; k < 160; k++) { const { f, a } = played(k, () => undefined), won = a.over === 'won', t = taleOf(f, won, 0.5, undefined, last)!; all++; expect(t).toBeTruthy(); expect(words(t), t).toBeLessThanOrEqual(12); expect(t).toMatch(/^[A-Z].*\.$/); seen.add(t); const it = aboutOf(t); if (it && it === last) same++; last = it ?? last; const m = t.match(/^Turn (\d+)/); if (m) { turns++; const x = f.told!.find((q) => q.t === Number(m[1]))!; expect(won ? x.b - x.a : x.a - x.b).toBeGreaterThan(3); } }
     expect(turns / all).toBeGreaterThan(0.6); expect(seen.size).toBeGreaterThan(50); expect(same).toBe(0);
+  });
+  it('and what is said of a whole battle is not said of the next one too: then it is a thing that was done, or nothing', () => {
+    let whole = 0, told = 0; for (let k = 1; k < 60; k++) { const { f, a } = played(k, () => undefined), won = a.over === 'won'; for (const x of f.told!) x.a = x.b = 96; /* a day that was never in doubt */ const one = taleOf(f, won, won ? 0.95 : 0.2)!; if (/^(Turn|You left)/.test(one)) continue; whole++; const two = taleOf(f, won, won ? 0.95 : 0.2, undefined, aboutOf(one)); expect(two).not.toBe(one); if (two) { told++; expect(words(two), two).toBeLessThanOrEqual(12); const x = f.told!.find((q) => two.startsWith(`Turn ${q.t}: `))!; expect([...(x.well ?? []), ...(x.ill ?? [])].map((q) => `Turn ${x.t}: ${q}.`)).toContain(two); } }
+    expect(whole).toBeGreaterThan(50); expect(told / whole).toBeGreaterThan(0.8);
   });
   it('when a turn costs fifteen or more, its line begins with the cause; not when it does not, and not the same twice running', () => {
     let big = 0, was: string | undefined;
@@ -228,9 +232,16 @@ describe('what is said and what is drawn agree', () => {
   it('the staff never send men into those whose sign says that they are coming', () => {
     let n = 0; fields(300, (a) => { const x = fieldStaff(a); if (x.o?.act !== 'press') return; n++; const m = fieldMeans(a, x.o.lane), on = m.reduce((k, [y, v]) => k + (['press', 'charge', 'flank'].includes(y) ? v : 0), 0); expect(on, meansField(a, x.o.lane)).toBeLessThan(0.5); }); expect(n).toBeGreaterThan(20);
   });
+  it('nor does the hand, in the battles where only the sign is seen', () => {
+    let press = 0; fields(200, (a) => { for (const late of [false, true]) for (const l of readLessons(a, undefined, false, late)) if (l.id === 'counsel') l.road.forEach((s, i) => { if (!('verb' in s.at) || s.at.verb !== 'Press') return; press++; const at = l.road[i - 1].at, lane = 'lane' in at ? at.lane : -1; expect(['press', 'charge', 'flank'].reduce((k, x) => k + (fieldMeans(a, lane).find(([y]) => y === x)?.[1] ?? 0), 0), meansField(a, lane)).toBeLessThan(0.5); }); }); expect(press).toBeGreaterThan(20);
+  });
   it('nor up a wall that the sign says is manned; and what cannot be is not named', () => {
     let storms = 0, hammers = 0; for (let k = 0; k < 40; k++) { const c = fight('scipio', 0, k * 31 + 7, { at: k % 2 ? 'castulo' : 'carthago_nova', kind: 'siege', p: 0.8 }, 'easy'), o = c.fight!.x as Obsidio; while (!o.over) { const l = carefulMoves(o); for (const m of l) if (m.act === 'storm') { storms++; expect(wallMeans(o, m.at).find(([x]) => x === 'man')?.[1] ?? 0, meansWall(o, m.at)).toBeLessThan(0.5); } o.posts.forEach((p, i) => { if (p.work?.kind === 'mine') return; if (o.mind!.sign[i] === 'hammers') hammers++; expect(meansWall(o, i)).not.toMatch(/your mine/); }); wallTurn(dice(c), o, l); } }
     expect(storms).toBeGreaterThan(20); expect(hammers).toBeGreaterThan(3);
+  });
+  it('in the rank the hand points at the deed that it speaks of, by its name, wherever its button stands', () => {
+    let n = 0; for (let k = 0; k < 40; k++) { const c = fight(['scipio', 'gaul', 'hannibal'][k % 3], 0, k * 19 + 3, { at: ['edeta', 'gergovia', 'placentia'][k % 3], kind: 'field' }), o = join(c, c.fight!, 2); if (!o) continue; for (const l of [...rankLessons(o), ...rankFacts(o)]) for (const s of l.road) { if (!('deed' in s.at)) continue; n++; expect(deeds(o) as string[]).toContain(s.at.deed); if (/shield/i.test(s.line)) expect(s.at.deed, s.line).toBe('shield'); if (/dropped his guard/.test(s.line)) expect(s.at.deed).toMatch(/^foe/); expect(words(s.line), s.line).toBeLessThanOrEqual(12); } }
+    expect(n).toBeGreaterThan(20);
   });
   it('while he fights in the rank his officers give an order in all but a few turns, and say so once', () => {
     let turns = 0, given = 0; for (let k = 0; k < 40; k++) { const c = fight(['scipio', 'gaul', 'hannibal'][k % 3], 0, k * 19 + 3, { at: ['edeta', 'gergovia', 'placentia'][k % 3], kind: 'field' }), f = c.fight!, o = join(c, f, 2); if (!o) continue; let told = 0; for (let t = 0; t < 40 && f.o && !f.o.over && !f.a!.over; t++) { const was = copy(f.a!); deed(dice(c), f.o, 'shield'); f.o.hurt = 0; if (amid(c, f)) { turns++; const l = f.a!; if ([0, 1, 3, 4].some((i) => l.mine[i].tired !== was.mine[i].tired || l.reserve !== was.reserve || l.volleys !== was.volleys)) given++; told += f.o!.says.filter((x) => /Your officers/.test(x)).length; } } expect(told).toBeLessThanOrEqual(1); }

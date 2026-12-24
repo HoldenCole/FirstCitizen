@@ -117,7 +117,10 @@ export function taleOf(f: Teller, won: boolean, morning: number, left?: number, 
     // twelve words: the short words for it first, then the shorter thing said
     const n = `Turn ${it.x.t}`, heads = won ? [`${n} won it:`, `${n}:`] : [`${n} cost you most:`, `${n} cost most:`], brief = it.t.replace(/, unguarded$/, ''), all = [...heads.map((h) => `${h} ${it.t}.`), ...heads.map((h) => `${h} ${brief}.`), `${n}: ${it.t}.`]; return all.find((q) => words(q) <= 12) ?? all[all.length - 1];
   }
-  return won ? morning >= 0.55 ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.';
+  const plain = won ? morning >= 0.55 ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.';
+  if (aboutOf(plain) !== before) return plain;
+  // that was said of the last battle: then the best, or the worst, of what was done today, small as it was; or nothing
+  const small = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).slice(0, 1).map((t) => ({ x, t, n: size(x) }))).sort((p, q) => q.n - p.n)[0]; return small && `Turn ${small.x.t}: ${small.t}.`;
 }
 /** what the line was about, to be kept until the next battle */
-export const aboutOf = (line: string | undefined): string | undefined => line?.match(/^Turn \d+[^:]*: (.*)\.$/)?.[1];
+export const aboutOf = (line: string | undefined): string | undefined => line?.match(/^Turn \d+[^:]*: (.*)\.$/)?.[1] ?? line?.replace(/\d+%/, '%');

@@ -22,7 +22,7 @@ function errs(c: Conquest, turn: number): boolean { if (c.level !== 'hard') retu
 function lowest(l: readonly { i: number; v: number }[], off = false): { i: number; v: number } | undefined { const s = [...l].sort((x, y) => x.v - y.v || x.i - y.i); return s[off ? Math.min(1, s.length - 1) : 0]; }
 
 /** what his sign there says to anybody who knows it: that he is coming on, as likely as not (R744). They do not advise against it. */
-const coming = (a: Field.Acies, i: number): boolean => fieldMeans(a, i).reduce((n, [x, v]) => n + (x === 'press' || x === 'charge' || x === 'flank' ? v : 0), 0) >= 0.5;
+export const coming = (a: Field.Acies, i: number): boolean => fieldMeans(a, i).reduce((n, [x, v]) => n + (x === 'press' || x === 'charge' || x === 'flank' ? v : 0), 0) >= 0.5;
 /** On the field: what is to be seen, and what they would do about it. */
 export function fieldStaff(a: Field.Acies, off = false, may: (a: Field.Acies, lane: number) => Field.Order[] = Field.ordersFor): { o?: Field.Order; say: string } {
   const can = (lane: number, act: Field.Order['act']) => may(a, lane).find((o) => o.act === act), L = (i: number) => bare(Field.laneName(a, i)), all = a.mine.map((b, i) => ({ b, f: a.foe[i], i })), ours = all.filter((x) => x.b.up);

@@ -50,6 +50,8 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
   };
   const foe = (i: number): string => {
     const f = o.foes[i], p0 = spot(o, i), p = f.kind === 'brute' && !f.rival && f.hp > 0 ? { ...p0, k: p0.k * 1.17 } : p0, look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
+    // in Conquest they are gone when it is said that they are: backs turned, shields thrown away, further off each (R744)
+    if (o.war && o.over === 'broke' && f.hp > 0) { const x = p.x + (96 + i * 26) * p.k; return lean(x, p.y, 9, c.put(`flee${i}`, () => F.warrior({ ...look, shield: 'none', arm: 'none', stride: 1.5 }), x, p.y - 10, p.k * 0.94)); }
     if (f.rival && f.hp > 0) return lean(p.x, p.y, f.look === 'raise' ? -5 : f.look === 'open' ? 6 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${rival(f.rival, f, p, look)}</g>`);
     if (f.hp <= 0) return c.put(`fdown${i}`, () => F.fallen(look.tunic ?? 'toga2', look.shield, look.paint), p.x + 22, p.y, p.k);
     const pose = f.look === 'raise' ? { ...look, arm: look.arm === 'spear' || look.arm === 'throw' ? 'throw' as const : 'sword' as const, stride: 1.3 } : f.look === 'open' ? { ...look, shield: 'none' as const, arm: 'none' as const, stride: 0.7 } : { ...look, stride: 0.6 };
