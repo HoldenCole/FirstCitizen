@@ -16,7 +16,11 @@ import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
-import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt } from './fieldArt';
+import { planOf } from './fieldArt';
+import './war.css';
+import { FieldPicture, sceneOf, type Horizon } from './warField';
+import { fieldLand } from './warLand';
+import { before, useShow, type Before } from './warPlay';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
@@ -73,13 +77,13 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
 }
 
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
-export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void }) {
+export function Field({ a, look, send, done, down, far }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon }) {
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
-  const land = useMemo(() => landArt(p, a.land, look), [p, a, look]);
+  const show = useShow<Before>();
   const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
-  const sound = () => { if (a.over) { done(); return; } send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -93,18 +97,7 @@ export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['lo
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
   /** a click on one of theirs is an order to the body that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
-  const art = (
-    <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: land }} />
-      {a.foeReserve && <g transform={`translate(${p.W / 2} ${p.sy}) scale(.8)`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true) }} />}
-      {a.reserve && <g transform={`translate(${p.W / 2} ${p.ry})`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true) }} />}
-      {a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(i, true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, look) }} />)}
-      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(i, false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, false, look) }} />)}
-      <g dangerouslySetInnerHTML={{ __html: a.over ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
-      <g class="fg-body" style={{ transform: a.lead >= 0 ? `translate(${p.cx(a.lead) + p.bw * 0.3}px, ${y(a.lead, false) + p.bh / 2 + 6}px)` : `translate(${home}px, ${p.ry}px)` }} dangerouslySetInnerHTML={{ __html: generalArt() }} />
-      {beat && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
-    </svg>
-  );
+  const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} />;
   const says = beat?.b.says ?? [], first = !beat, names = a.mine.length === 3 ? SHORT3 : SHORT5;
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
@@ -207,7 +200,7 @@ function Grounds({ s, pick }: { s: GameState; pick: (g?: Ground) => void }) {
   return (
     <div class="fg-grounds"><p class="fg-line">Where will you meet them?</p><div class="fg-lands">
       {list.map((g, i) => <button class="fg-land" key={g.id} data-first={i === 0 ? true : undefined} onClick={() => pick(g.id)}>
-        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: landArt(p, LAND[g.id], { ground: g.id, foe: view?.foe ?? 'tribes', year: s.year }) }} />
+        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: fieldLand(p, LAND[g.id], sceneOf({ ground: g.id, foe: view?.foe ?? 'tribes', year: s.year, ...(view?.winter ? { winter: true } : {}), ...(view?.dry ? { dry: true } : {}) })).back }} />
         <span class="v"><kbd class="key">{i + 1}</kbd>{g.name}</span><span class="n">your chance {pct(g.p)}</span></button>)}
     </div></div>
   );
