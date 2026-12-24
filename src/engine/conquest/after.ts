@@ -13,7 +13,7 @@ const armies = (c: Conquest, r: Result): { me?: Army; him?: Army } => ({ me: c.a
 
 /** What can still be done this evening. */
 export function choicesAfter(c: Conquest, r: Result): After[] {
-  const { me, him } = armies(c, r); if (r.kind === 'sea' || !me || c.phase === 'over') return [];
+  const { me, him } = armies(c, r); if (r.kind === 'sea' || !me || me.home || c.phase === 'over') return [];
   if (r.kind === 'siege') return r.won ? ['watch', 'rest'] : [];
   if (r.won) return him ? ['chase', 'hold', 'camp'] : [];
   if (!him || horses(him) < 1) return [];
