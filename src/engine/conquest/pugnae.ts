@@ -16,6 +16,7 @@ import type { GameState } from '../types';
 import { dawn as dawnField, type Mind, type Temper, type Wits } from '../mens';
 import { dawn as dawnSea } from '../mensMaris';
 import { dawn as dawnWall } from '../mensMuri';
+import { foretold } from './augur';
 import { costOfField, worthOfLine } from './proelium';
 import type { Level, Who } from './state';
 import type { Told } from './tale';
@@ -393,6 +394,7 @@ Wall.OWN.syracusae0 = {
     if (o.turn === k(o, 'feast')) { put(o, 'aim', -1); for (const p of o.posts) p.men = Math.round(p.men * 0.5); return; }
     const w = nearest(o); put(o, 'aimed', o.turn > 1 ? k(o, 'aim') : -1); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
   },
+  wants: (o, m) => (m.act === 'storm' && o.turn === k(o, 'feast') ? 20 : 0),
   after(_s, o, _m, b) { if (o.turn === k(o, 'feast') && !o.over) { for (const p of o.posts) p.men = Math.round(p.men / 0.64); b.says.push('The feast is over, and the wall is manned again'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight they keep the feast of Artemis, and drink'); },
 };
 Wall.OWN.syracusae1 = {
@@ -403,6 +405,7 @@ Wall.OWN.syracusae1 = {
   },
   moves: (o, at, side, l) => { if (side !== 'in') return l; const q = l.filter((m) => m.act !== 'treat'); return [...(k(o, `spun${at}`) === o.turn - 1 && o.turn > 1 ? [] : [{ at, act: 'own' as const }]), ...(o.turn === k(o, 'feast') ? [{ at: -1, act: 'own' as const }] : []), ...q]; },
   plan(s, o) { if (o.turn === k(o, 'feast') && (asThen(o) || rand(s) < 0.35)) { const t = POSTS.slice().sort((x, y) => o.posts[x].men - o.posts[y].men)[0]; o.plan = [{ at: t, act: 'storm' }, rand(s) < 0.5 ? { at: t, act: 'shoot' } : { at: (t + 1) % 3, act: 'storm' }]; } },
+  wants: (o, m) => (m.act !== 'own' ? 0 : m.at < 0 ? 10 : o.mind?.sign[m.at] === 'ladders' ? 8 : o.posts[m.at].work ? 6.2 + o.posts[m.at].work!.done * 0.3 : 0.5),
   after(_s, o, m, b) { for (const x of m) if (x.act === 'own') { if (x.at >= 0) { put(o, `spun${x.at}`, o.turn); b.says.push('The engines of Archimedes throw'); } else b.says.push('There is no feast, and they grumble'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight is the feast of Artemis'); },
 };
 
@@ -423,6 +426,7 @@ Wall.OWN.alesia0 = {
   },
   after(_s, o, m, b) { const v = k(o, 'town'); if (m.some((x) => x.act === 'own')) put(o, 'horse', 0); if (v >= 0) put(o, 'men', Math.max(20, k(o, 'men') - 9)); if (o.turn === 1) b.says.push('Vercingetorix comes out of the town behind you'); },
   worth: (o, m) => (m.some((x) => x.act === 'own') ? -16 * (1 - o.turn / o.of) : 0),
+  wants: (o, m) => (m.act !== 'own' ? 0 : o.mind?.sign[m.at] === 'ladders' ? 9.2 - o.posts[m.at].men / 60 : o.turn >= o.of ? 5 : -9),
 };
 Wall.OWN.alesia1 = {
   step(o, outs, ins, b, die) {
@@ -435,6 +439,7 @@ Wall.OWN.alesia1 = {
   moves: (o, at, side, l) => (side === 'in' ? l.filter((m) => m.act === 'man' || m.act === 'sally' || m.act === 'mend') : [...(k(o, 'men') > 15 ? [{ at, act: 'own' as const }] : []), ...l.filter((m) => m.act === 'storm' || m.act === 'shoot')]),
   plan(s, o) { put(o, 'riders', o.turn >= 4 && rand(s) < 0.6 ? (POSTS.includes(k(o, 'last')) && rand(s) < 0.7 ? k(o, 'last') : Math.floor(rand(s) * 3)) : -1); },
   after(_s, o, m, b) { const t = m.find((x) => x.act === 'storm'); if (t) put(o, 'last', t.at); const c = m.some((x) => x.act === 'own'); put(o, 'men', Math.max(0, k(o, 'men') - (c ? 17 : 4))); if (c) b.says.push('The town comes out, and fills in the trench'); },
+  wants: (o, m) => { const weak = POSTS.slice().sort((x, y) => o.posts[x].men / Wall.access(o, x) - o.posts[y].men / Wall.access(o, y))[0]; return m.at !== weak ? 0 : m.act === 'own' ? 8 : m.act === 'storm' ? 9 : 0; },
   worth: (_o, m) => (m.some((x) => x.act === 'own') && m.some((x) => x.act === 'storm') ? 3 : m.some((x) => x.act === 'own') ? -8 : 0),
 };
 
@@ -453,14 +458,14 @@ Sea.OWN.actium0 = {
     if (n.over) return;
     if (l.some((o) => o.act === 'own')) { put(n, 'queen', 2); const f = n.foe.map((_b, i) => i).filter((i) => n.foe[i].up).sort((x, y) => n.foe[y].hull - n.foe[x].hull)[0]; if (f !== undefined && Sea.alive(n.foe) > 1) { n.foe[f].up = false; n.locked[f] = false; } for (const b of n.foe) b.men = Math.max(12, b.men - 12); says.unshift('Cleopatra goes through under sail, and Antony after her'); if (Sea.alive(n.foe) <= 2) { n.over = 'won'; n.how = 'broke'; } } else if (n.turn === NOON + 1 && k(n, 'queen') === 1) { put(n, 'queen', 3); const f = n.foe.map((_b, i) => i).filter((i) => n.foe[i].up).sort((x, y) => n.foe[x].hull - n.foe[y].hull)[0]; if (f !== undefined) { const b = n.foe[f]; b.hull = Math.min(110, b.hull + 34); b.men = Math.min(110, b.men + 34); b.oars = 100; } says.unshift('The way is shut, and Cleopatra\'s ships join the fight'); }
   },
-  worth: (n, l) => (l.some((o) => o.act === 'own') ? 34 : 0) * (n.turn >= 0 ? 1 : 0),
+  worth: (n, l) => (l.some((o) => o.act === 'own') ? 34 : 0) * (n.turn >= 0 ? 1 : 0), wants: () => 12,
 };
 export const canSail = (n: Navalia): boolean => n.turn >= NOON && n.foe.filter((b) => !b.up).length >= 2 && Sea.alive(n.mine) >= 2;
 Sea.OWN.actium1 = {
   signals: (n, i, l) => (canSail(n) && n.mine[i].up ? [{ lane: i, act: 'own' }, ...l] : l),
   // he came out to get away, and not to hold the water: a day that ends in the gulf is lost
   after(_s, n, l, says) { if (n.turn >= NOON - 1) n.next = 'ours'; if (n.over === 'won' && n.how === 'dusk') n.over = 'lost'; if (l.some((o) => o.act === 'own') && !(n.over === 'lost')) { n.over = 'won'; n.how = 'dusk'; says.unshift('The sails go up, and the fleet runs south before the wind'); } },
-  worth: (_n, l) => (l.some((o) => o.act === 'own') ? 500 : 0),
+  worth: (_n, l) => (l.some((o) => o.act === 'own') ? 500 : 0), wants: () => 99,
 };
 
 // —— setting it up ——
@@ -522,7 +527,16 @@ export const partOf = (g: Great): Acies | Obsidio | Navalia => (g.a ?? g.b ?? g.
 export const overOf = (g: Great): 'won' | 'lost' | undefined => (g.settled ? (g.settled.won ? 'won' : 'lost') : partOf(g).over);
 export const tideOf = (g: Great): number => (g.a ? Field.tide(g.a) : g.b ? Wall.tide(g.b) : Sea.tide(g.n!));
 /** What the staff would give for it now: these are the odds that settling it rolls. */
-export function chanceOf(g: Great): number { const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+export function chanceOf(g: Great): number { if (g.b || g.n) return wallOrWater(g); const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+/** At a wall and at sea the staff fight it out in their heads from where it stands, as they do in a war (augur.ts, rules.ts chanceNow), and set that beside what the same
+ *  men would have said at dawn. The mere count of men and hulls was no guide (R747): whoever threw all his fire at Actium, or shot at Syracuse until the wall was thin, and
+ *  then left the rest to the staff, won twenty in a hundred more than he had been told. */
+let atDawn: { key: string; p: number } | undefined;
+function wallOrWater(g: Great): number {
+  const kind = g.b ? 'siege' as const : 'sea' as const, x = (g.b ?? g.n)!, key = [g.id, g.me, g.level, g.seed].join(); if (x.over) return x.over === 'won' ? 1 : 0; if (x.turn < 2) return g.p;
+  if (atDawn?.key !== key) { const y = newGreat(g.id, g.me, g.level, g.seed); atDawn = { key, p: foretold(kind, (y.b ?? y.n)!, 150) }; }
+  const d = (x.turn - 1) / (x.of - (g.b?.side === 'out' ? 1 : 0)), k = 0.45 + 0.55 * d, was = logit(g.p); return clamp(from(k * logit(foretold(kind, x)) + (1 - k) * was - k * (1 - d) * (logit(atDawn.p) - was)), 0.02, 0.98);
+}
 /** how much the state of a day says of its end: a wall or a fleet can be turned later than a line on a field (measured: tests/r743.test.ts) */
 const TELLING: Record<Battle['kind'], number> = { field: 0.92, siege: 0.45, sea: 0.5 };
 export const fieldTurn = (g: Great, l: Order[]): void => { if (g.id === 'carrhae' && g.me === 0) put(g.a!, 'chance', publius(g.a!)); Field.takeTurn(dice(g), g.a!, l); };
@@ -573,7 +587,7 @@ const part = (out: number): string => PART.slice().sort((p, q) => Math.abs(p[0] 
 export function tellings(g: Great): string[] {
   const x = battleOf(g.id)!, a = accountOf(g), he = other(g.me), us = x.hosts[g.me], them = x.hosts[he], unit = x.unit === 'ships' ? ' ships' : '';
   return [
-    a.settled ? 'The staff fought it for you.' : `Decided in ${a.turn} of ${a.of} turns.`,
+    a.settled ? 'The staff fought it for you.' : `Decided in ${a.turn} of ${a.of} ${x.kind === 'siege' ? 'rounds' : 'turns'}.`,
     a.menMine ? `${us.cost} You lost ${count(a.menMine)}${unit}.` : `You lost about ${x.kind === 'sea' ? part(a.mine).replace('man', 'ship') : part(a.mine)}. ${us.cost}`,
     a.menFoe ? `${them.cost} Now it is ${count(a.menFoe)}${unit}.` : '',
   ].filter(Boolean);

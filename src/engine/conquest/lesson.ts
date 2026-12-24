@@ -182,7 +182,7 @@ function reasonOf(o: Siege.Obsidio, m: Siege.Move): string {
  *  reason. Without the arrows they are those that are good against most of what may come. */
 export function siegeLessons(o: Siege.Obsidio, shown = true): Lesson[] {
   if (o.over || o.fate === 'lost') return [];
-  return [{ id: 'counsel', stays: true, road: [...(shown ? Siege.wiseMoves(o) : carefulMoves(o)).flatMap((m) => [...(NOWHERE.includes(m.act) ? [] : [{ at: { lane: m.at }, line: `Now choose ${Siege.postName(m.at)}` }]), { at: { verb: WORKS[m.act] }, line: reasonOf(o, m) }]), { at: { at: TRUMPET }, line: o.turn === 1 ? 'Two orders a turn. Then give the word' : 'Give the word' }] }];
+  return [{ id: 'counsel', stays: true, road: [...(shown ? Siege.wiseMoves(o) : carefulMoves(o)).flatMap((m) => [...(NOWHERE.includes(m.act) ? [] : [{ at: { lane: m.at }, line: `Now choose ${Siege.postName(m.at)}` }]), { at: { verb: WORKS[m.act] }, line: reasonOf(o, m) }]), { at: { at: TRUMPET }, line: o.turn === 1 ? 'Two orders a round. Then give the word' : 'Give the word' }] }];
 }
 /** On the water. */
 export function seaLessons(real: Sea.Navalia, shown = true): Lesson[] {

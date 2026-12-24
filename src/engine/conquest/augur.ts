@@ -6,8 +6,8 @@
 import { ordersFor, ordersLeft, giveOrder, seesPlan, takeTurn as fieldTurn, turnsBack, type Acies, type Order } from '../acies';
 import { near } from '../mens';
 import { unknown } from '../consulta';
-import { access, BREACH, giveMove, movesFor, movesLeft, seesMine, takeTurn as siegeTurn, watched, yieldOdds, type Move, type Obsidio } from '../obsidio';
-import { giveSignal, signalsFor, signalsLeft, takeTurn as seaTurn, type Navalia, type Signal } from '../navalia';
+import { access, BREACH, giveMove, OWN as WALLS, movesFor, movesLeft, seesMine, takeTurn as siegeTurn, watched, yieldOdds, type Move, type Obsidio } from '../obsidio';
+import { giveSignal, OWN as SEAS, signalsFor, signalsLeft, takeTurn as seaTurn, type Navalia, type Signal } from '../navalia';
 import { rand } from '../rng';
 import type { GameState } from '../types';
 import type { Level } from './state';
@@ -42,7 +42,8 @@ export function plainOrders(a: Acies, rough = false): Order[] {
 const LIKE: Record<string, string[]> = { sally: ['gate'], counter: ['hammers'], fire: ['torches'], storm: ['ladders'], guard: ['watch'], shoot: ['engines'] };
 /** ...and at a wall, from either side of it. */
 export function plainMoves(o: Obsidio, rough = false): Move[] {
-  const want: Want<Move>[] = [], sign = o.mind?.sign ?? [], his = (i: number, act: string) => (LIKE[act] ?? []).includes(sign[i]), all = [0, 1, 2], put = (v: number, at: number, act: string) => { const m = movesFor(o, at < 0 ? 1 : at).find((x) => x.act === act); if (m) want.push([v, m]); };
+  const want: Want<Move>[] = [], sign = o.mind?.sign ?? [], his = (i: number, act: string) => (LIKE[act] ?? []).includes(sign[i]), all = [0, 1, 2], rule = o.rule ? WALLS[o.rule] : undefined, put = (v: number, at: number, act: string) => { const m = movesFor(o, at < 0 ? 1 : at).find((x) => x.act === act && (act !== 'own' || x.at === at)); if (m) want.push([v + (rule?.wants?.(o, m) ?? 0), m]); };
+  if (rule?.wants) for (const i of [-1, ...all]) put(0, i, 'own'); // the one thing that a great siege has of its own: he knows of it as you do
   if (o.side === 'out') {
     const need = (i: number) => o.posts[i].men / (34 * access(o, i) * Math.max(0.3, o.out.q * (0.45 + 0.0055 * o.out.men) * (0.6 + 0.004 * o.out.heart))), best = [...all].sort((x, y) => need(x) - need(y))[0], late = o.turn >= o.of - 1, works = o.posts.filter((p) => p.work).length;
     if (rough) { if (need(best) < 2.6 || late) put(9, best, 'storm'); for (const i of [1, 0, 2]) if (!o.posts[i].work && o.posts[i].wall > BREACH) put(6 - i / 9, i, 'ram'); for (const i of all) put(i === best ? 5 : 2, i, 'shoot'); }
@@ -73,6 +74,7 @@ export function plainSignals(n: Navalia, rough = false): Signal[] {
   const want: Want<Signal>[] = [], last = n.turn >= n.of;
   n.mine.forEach((b, i) => {
     const e = n.foe[i], sign = n.mind?.sign[i], can = signalsFor(n, i), put = (v: number, act: string, to?: number) => { const o = can.find((x) => x.act === act && (to === undefined || x.to === to)); if (o) want.push([v, o]); };
+    if (n.rule && SEAS[n.rule]?.wants) { const o = can.find((x) => x.act === 'own'); if (o) want.push([SEAS[n.rule].wants!(n, o), o]); }
     if (n.reserve) put(!b.up ? 9 : b.hull < 38 || b.men < 32 ? 7 : last ? 5 : -9, 'reserve');
     if (!b.up) return;
     if (!e.up) { for (const to of [i - 1, i + 1]) if (n.foe[to]?.up) put(6.5 + (n.locked[to] ? 1 : 0), 'round', to); return; }
@@ -129,6 +131,8 @@ const better = (kind: Kind, x: Any): { level: number; slope: number } => {
   return { level: (b.level[kind === 'field' ? (x as Acies).style : (x as Obsidio | Navalia).way] ?? b.else) + (kind === 'sea' ? (n.crow ? RAVEN.mine : n.foeCrow ? RAVEN.his : 0) : kind === 'field' ? morning(x as Acies) : 0), slope: b.slope };
 };
 const logit = (p: number): number => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)); return Math.log(q / (1 - q)); }, from = (e: number): number => 1 / (1 + Math.exp(-e));
+/** what the staff think too well of on the last round before a wall: men who hold a town to the end are readier than any guess at them */
+const LAST = 0.35;
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
 /** Of so many ends that this battle can come to, how many are his. */
@@ -138,7 +142,9 @@ export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72): numb
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true, easy ? ROUGH[kind] : 0)) won++;
   // what a fair general is better by is spread over the turns that are left
-  const p = (won + 0.5) / (n + 1), left = (x.of - x.turn + 1) / x.of, by = better(kind, x);
+  const p = (won + 0.5) / (n + 1), left = (x.of - x.turn + 1) / x.of, by = better(kind, x), out = kind === 'siege' && (x as Obsidio).side === 'out';
+  // whoever is still before a whole wall on the last round is not saved by being clever: a siege that was failing could be left to the staff at ten in a hundred more than it had (R747)
+  if (out) { const rest = Math.max(0, (x.of - x.turn) / (x.of - 1)); said = { key, p: easy ? p : from(by.level * rest - LAST * (1 - rest) ** 2 + (1 + (by.slope - 1) * rest) * logit(p)) }; return said.p; }
   said = { key, p: easy ? p : from(by.level * left + (1 + (by.slope - 1) * left) * logit(p)) }; return said.p;
 }
 /** On Hard he reads you and hides what he means: so much a fair general loses by it, which the plain man, who is tried against the common reader, does not feel */

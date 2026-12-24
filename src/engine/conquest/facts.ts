@@ -80,10 +80,10 @@ export function rankFacts(o: Ordo): Lesson[] {
 /** Before the walls, and behind them. */
 export function siegeFacts(o: Siege.Obsidio): Lesson[] {
   const [out, tell] = teller(); if (o.over || o.fate === 'lost') return out;
-  if (o.turn <= 2) tell('works', { at: TRUMPET }, o.side === 'out' ? 'Two orders a turn. A wall that is under 25 is open' : 'Two orders a turn. The town holds while corn and hearts last');
+  if (o.turn <= 2) tell('works', { at: TRUMPET }, o.side === 'out' ? 'Two orders a round. A wall that is under 25 is open' : 'Two orders a round. The town holds while corn and hearts last');
   if (o.side === 'out') {
     const open = o.posts.findIndex((p) => p.wall <= Siege.BREACH); if (open >= 0) tell('breach', { lane: open }, 'The wall is open here, and they build behind it');
-    if (o.ring < Siege.ringFull(o)) tell('ring', { verb: 'Dig the ring' }, `A ring shortens their corn: ${turns(Siege.cornFor(o, o.ring + 1))}, not ${Siege.cornFor(o)}`);
+    if (o.ring < Siege.ringFull(o)) tell('ring', { verb: 'Dig the ring' }, `A ring shortens their corn: ${Siege.rounds(Siege.cornFor(o, o.ring + 1))}, not ${Siege.cornFor(o)}`);
   } else { const wood = o.posts.findIndex((p) => p.work && p.work.kind !== 'mine'); if (wood >= 0) tell('burn', { lane: wood }, `A ${o.posts[wood].work!.kind} comes here. It is made of wood, and burns`); }
   return out;
 }

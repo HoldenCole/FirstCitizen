@@ -81,3 +81,5 @@ html[data-still] .fg-wind { animation: none !important; }
 /* what can be seen of the other side (R743): the sign under the body, how it stands, and what it did, beside the name of the place */
 .fg-whom small { margin-left: 8px; font: 400 .98rem var(--body); color: var(--ink-2); } .fg-why { display: block; font-size: 1rem; color: var(--ink-2); } .fg-tag b.does.sure { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (max-width: 720px) { .fg-play:not(.fg-siege) .fg-tag.up b.does { font-size: .72rem; } }
+/* three signs side by side on a phone, and the longest of them is five words (R747) */
+@media (max-width: 720px) { .fg-siege .fg-tag.up { width: 84px; line-height: 1; } .fg-siege .fg-tag.up b.does { font-size: .78rem; } }

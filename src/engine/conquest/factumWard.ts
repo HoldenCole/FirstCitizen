@@ -28,11 +28,13 @@ const squad = (x: unknown): boolean => bag(x) && num(x.hull, 0, 200) && num(x.me
 const post = (x: unknown): boolean => bag(x) && num(x.wall, 0, 200) && num(x.men, -50, 400) && maybe(x.work, (w) => bag(w) && ['ram', 'tower', 'mine'].includes(w.kind as string) && num(w.done, 0, 20));
 const yes = (y: unknown): boolean => typeof y === 'boolean';
 const five = (x: unknown, ok: (y: unknown) => boolean, n = 5): boolean => list(x, n, ok) && (x as unknown[]).length === n;
+/** what a siege or a fleet keeps of its beginning: what each side brought */
+const brought = (x: unknown): boolean => maybe(x, (y) => bag(y) && Object.values(y).every((z) => num(z, 1, 999)));
 /** a battle that is being fought: the field, the wall or the sea */
 export function battle(x: unknown): boolean {
   if (!bag(x) || !whole(x.turn, 0, 40) || !whole(x.of, 1, 40) || !list(x.plan, 9, bag)) return false;
-  if ('posts' in x) return five(x.posts, post, 3) && bag(x.out) && bag(x.in) && num(x.out.men, -50, 400) && num(x.in.heart, -50, 200) && ['out', 'in'].includes(x.side as string) && num(x.food, 0, 60) && num(x.ring, 0, 9);
-  if ('locked' in x) return five(x.mine, squad) && five(x.foe, squad) && five(x.locked, (y) => typeof y === 'boolean');
+  if ('posts' in x) return five(x.posts, post, 3) && bag(x.out) && bag(x.in) && num(x.out.men, -50, 400) && num(x.in.heart, -50, 200) && ['out', 'in'].includes(x.side as string) && num(x.food, 0, 60) && num(x.ring, 0, 9) && brought(x.from) && maybe(x.went, (l) => list(l, 3, (y) => y === null || whole(y, 0, 40)));
+  if ('locked' in x) return five(x.mine, squad) && five(x.foe, squad) && five(x.locked, (y) => typeof y === 'boolean') && brought(x.from);
   const n = Array.isArray(x.mine) ? x.mine.length : 0; return (n === 3 || n === 5) && five(x.mine, body, n) && five(x.foe, body, n) && five(x.land, (y) => LAND.includes(y as string), n);
 }
 /** Is this a war as the game writes it, on that map? */
@@ -40,7 +42,7 @@ export function sane(c: Conquest, w: War): boolean {
   if (!plain(c)) return false;
   const x = c as unknown as Bag, at = (k: unknown): boolean => typeof k === 'string' && Object.prototype.hasOwnProperty.call(w.places, k), side = (k: unknown): boolean => k === 0 || k === 1;
   const unit = (u: unknown): boolean => bag(u) && KINDS.includes(u.k as Kind) && num(u.men, 0, 200) && num(u.vet, 0, 99) && maybe(u.name, text) && maybe(u.title, text);
-  const army = (a: unknown): boolean => bag(a) && whole(a.id, 0, 1e6) && side(a.side) && at(a.at) && list(a.units, 24, unit) && bag(a.chief) && text(a.chief.name) && num(a.chief.health, -200, 200) && num(a.steps, -9, 9) && maybe(a.watch, at) && maybe(a.back, at);
+  const army = (a: unknown): boolean => bag(a) && whole(a.id, 0, 1e6) && side(a.side) && at(a.at) && list(a.units, 24, unit) && bag(a.chief) && text(a.chief.name) && num(a.chief.health, -200, 200) && maybe(a.chief.knows, (l) => list(l, 24, text)) && num(a.steps, -9, 9) && maybe(a.watch, at) && maybe(a.back, at);
   const fight = (f: unknown): boolean => bag(f) && ['field', 'siege', 'sea'].includes(f.kind as string) && at(f.at) && at(f.from) && whole(f.mine, -1, 1e6) && maybe(f.foe, (y) => whole(y, -1, 1e6)) && num(f.p, 0, 1) && list(f.used, 5, (y) => TRICKS.includes(y as string)) && list(f.hisUsed, 5, (y) => TRICKS.includes(y as string)) && maybe(f.a, battle) && maybe(f.x, battle)
     && [f.line, f.his].every((l) => maybe(l, (y) => bag(y) && list(y.at, 24, (z) => whole(z, 0, 5))));
   const tally = (t: unknown): boolean => bag(t) && Object.values(t).every((y) => num(y, -999, 9999)), news = (l: unknown): boolean => list(l, 60, (n) => bag(n) && at(n.at) && text(n.text)), word = (l: unknown): boolean => list(l, 400, text), orders = (l: unknown): boolean => list(l, 12, (o) => bag(o) && text(o.act) && [o.lane, o.to, o.at].every((z) => maybe(z, (y) => whole(y, -1, 5))));

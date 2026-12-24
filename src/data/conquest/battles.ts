@@ -51,7 +51,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Atilius Regulus', men: 'two consuls and four legions', wall: 'romans', line: [], say: 'Your rams, towers and roofs are timber, on a windy coast.', did: 'The gale caught Regulus off his guard, and everything burnt.', cost: 'What it cost Rome is not known.' },
       { ...punic, chief: 'Himilco', men: 'about 10,000 hired men', wall: 'bold', line: [], say: 'You have a good wall, hired men, and sudden winds.', did: 'Himilco waited for a gale, then burnt every engine.', cost: 'What it cost Himilco is not known.' },
     ],
-    then: 'A gale burnt every engine. The town held for nine years, until the peace.', edge: [1.10, 1.20], odds: [0.34, 0.62], wear: [0.41, 0.57] },
+    then: 'A gale burnt every engine. The town held for nine years, until the peace.', edge: [1.06, 1.20], odds: [0.34, 0.62], wear: [0.41, 0.57] },
   {
     id: 'cannae', name: 'Cannae', year: -216, place: 'by the Aufidus, in Apulia', kind: 'field', ground: 'plain', age: 'manipular', winner: 1, unit: 'men', war: 'hannibal', dry: true,
     hosts: [
@@ -65,7 +65,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Claudius Marcellus', men: 'legions and sixty great ships', wall: 'romans', line: [], say: 'Their walls are strong, their engines aimed. A feast is coming.', did: 'Marcellus waited two years, and climbed in on a feast night.', cost: 'What it cost Marcellus is not known.' },
       { name: 'Syracuse', ...BLUE, look: 'pikes', style: 'pikes', chief: 'Epicydes', men: 'the town, and the engines of Archimedes', wall: 'cunning', line: [], say: 'Your engines throw where you like. A feast is coming.', did: 'Archimedes broke every assault. Then the town kept its feast.', cost: 'What it cost the town is not known.' },
     ],
-    then: 'The town fell after two years. Archimedes was killed in it, against orders.', edge: [1.70, 1.27], odds: [0.62, 0.34], wear: [0.40, 0.64] },
+    then: 'The town fell after two years. Archimedes was killed in it, against orders.', edge: [1.61, 1.27], odds: [0.62, 0.34], wear: [0.40, 0.64] },
   {
     id: 'metaurus', name: 'The Metaurus', year: -207, place: 'in Umbria, near the Adriatic', kind: 'field', ground: 'hills', lands: ['open', 'open', 'open', 'open', 'open'], age: 'manipular', winner: 0, unit: 'men', war: 'hannibal',
     hosts: [
@@ -107,7 +107,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Julius Caesar', men: 'ten legions between two walls', wall: 'romans', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You have two walls against two armies, with horse between them.', did: 'Caesar sent his horse out behind the men who stormed.', cost: 'What it cost Caesar is not known.', voice: 16 },
       { name: 'The Gauls', ...GREEN, look: 'tribes', folk: 'gauls', style: 'host', chief: 'Vercassivellaunus', men: 'the host outside, and 80,000 in the town', wall: 'host', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You are outside their wall. The town is inside it.', did: 'The Gauls stormed the camp under the hill, and nearly had it.', cost: 'What it cost the Gauls is not known.' },
     ],
-    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.12, 1.58], odds: [0.62, 0.34], wear: [0.67, 0.69] },
+    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.12, 1.36], odds: [0.62, 0.34], wear: [0.67, 0.69] },
   {
     id: 'pharsalus', name: 'Pharsalus', year: -48, place: 'by the Enipeus, in Thessaly', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 0, unit: 'men', war: 'pharsalus',
     hosts: [
@@ -121,7 +121,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Octavian', chief: 'Agrippa', men: 'about 400 light ships', sea: 'raiders', line: [], say: 'Your ships are light, his tall. At noon the wind rises.', did: 'Agrippa drew his line out wide, and gaps opened in theirs.', cost: 'What it cost Octavian is not known.', voice: 14 },
       { name: 'Antony', ...PURPLE, look: 'romans', style: 'romans', chief: 'Mark Antony', men: 'about 230 tall ships, 60 of them Cleopatra\'s', sea: 'tall', line: [], say: 'Your ships are tall, your crews sick. At noon it blows south.', did: 'Cleopatra sailed through a gap at noon, and Antony followed.', lost: 5000, cost: 'Antony lost about 5,000 men.', voice: 12 },
     ],
-    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.48, 0.96], odds: [0.62, 0.34], wear: [0.52, 0.69] },
+    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.39, 0.96], odds: [0.62, 0.34], wear: [0.52, 0.69] },
   {
     id: 'teutoburg', name: 'The Teutoburg Forest', year: 9, place: 'between the Ems and the Weser', kind: 'field', ground: 'forest', lands: ['wood', 'wood', 'wood', 'wood', 'wood'], age: 'cohort', winner: 1, unit: 'men',
     hosts: [

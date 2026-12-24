@@ -59,7 +59,7 @@ const DONE: Record<OutAct | InAct, string> = { ram: 'brought up a ram', tower: '
 export const seenWall = (o: Obsidio, i: number): string => { const x = o.mind?.sign[i] as WallSign | ''; return !x || o.over ? '' : WALL[x]; };
 export function sawWall(o: Obsidio, i: number): string {
   const h = o.mind?.hist ?? []; if (!h.length) return ''; const at = h[h.length - 1].filter((x) => x.endsWith(String(i)) && !x.endsWith('-1')).map((x) => DONE[x.replace(/-?\d$/, '') as OutAct]).filter(Boolean);
-  return at.length ? `Last turn they ${[...new Set(at)].join(', and ')}${at.some((x) => x.endsWith('here')) ? '' : ' here'}.` : 'Last turn they did nothing here.';
+  return at.length ? `Last round they ${[...new Set(at)].join(', and ')}${at.some((x) => x.endsWith('here')) ? '' : ' here'}.` : 'Last round they did nothing here.';
 }
 const BEFORE: Record<OutAct | InAct | 'none', string> = { none: 'do nothing', ram: 'bring up a ram', tower: 'build a tower', mine: 'dig a mine', shoot: 'shoot', guard: 'stand guard', storm: 'bring ladders', ring: 'dig their ring', herald: 'send a herald', sally: 'come out', fire: 'throw fire', counter: 'dig to your mine', mend: 'mend the wall', man: 'send men here', ration: 'cut their bread', treat: 'ask for time', scout: 'look', own: 'do nothing' };
 /** ...at a place of the wall */
