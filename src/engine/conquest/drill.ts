@@ -75,7 +75,7 @@ Wall.OWN[ASKED] = { moves: (o, at, side, l) => (side !== o.side ? l : at === lon
 Sea.OWN[ASKED] = { signals: (n, lane, l) => (lane === lone(n) ? l.filter((x) => x.act !== 'reserve' && x.act !== 'scout' && x.act !== 'round') : []) };
 
 /** what can be answered there */
-export const answers = (p: Problem): Answer[] => (p.k === 'field' ? Field.ordersFor(p.x as Acies, p.at) : p.k === 'sea' ? Sea.signalsFor(p.x as Navalia, p.at) : Wall.movesFor(p.x as Obsidio, p.at));
+export const answers = (p: Pick<Problem, 'k' | 'x' | 'at'>): Answer[] => (p.k === 'field' ? Field.ordersFor(p.x as Acies, p.at) : p.k === 'sea' ? Sea.signalsFor(p.x as Navalia, p.at) : Wall.movesFor(p.x as Obsidio, p.at));
 const worthOf = (k: Signed, x: Any, l: readonly Answer[]): number => (k === 'field' ? Field.worth(x as Acies, l as Order[]) : k === 'sea' ? Sea.worth(x as Navalia, l as Signal[]) : Wall.worth(x as Obsidio, l as Move[]));
 
 /** What the words beside a sign tell of it: how a body stands, what it did last turn, who the general is. Asked of the reading that every
@@ -93,25 +93,26 @@ const BEFORE: Partial<Record<FoeAct, string>> = { stand: 'They had stood', press
 
 const alone = <T extends { mind?: Mind }>(x: T, at: number): T => ({ ...x, rule: ASKED, mark: { at }, mind: { ...x.mind!, sign: x.mind!.sign.map((t, i) => (i === at ? t : '')) } });
 /** One try: a battle is begun and fought for some turns; is there a body with that sign, where an order can be given? */
-function draw(s: Dice, k: Signed, sign: string): Problem | undefined {
+function draw(s: Dice, k: Signed, sign: string, want?: string): Problem | undefined {
   const turns = Math.floor(rand(s as GameState) * 5), p = 0.4 + rand(s as GameState) * 0.25, seed = (): Dice => ({ rng: Math.floor(rand(s as GameState) * 2 ** 31) });
   if (k === 'field') {
     const a = Field.newAcies(s as GameState, { p, style: one(s, STYLES), ground: one(s, ['plain', 'plain', 'hills'] as const) });
     for (let t = 0; t < turns && !a.over; t++) Field.takeTurn(s as GameState, a, rand(s as GameState) < 0.5 ? rashOrders(s as GameState, a) : soundOrders(a, { n: 4 }));
     if (a.over) return undefined; const wing = sign === 'column' || sign === 'loose', all = a.style === 'riders' || a.style === 'mailed', ok = (wing ? [0, 4] : [1, 2, 3]).filter((i) => a.mind!.sign[i] === sign && a.mine[i].up && a.foe[i].up && (!wing || !all)); if (!ok.length) return undefined;
-    const i = one(s, ok), from = Math.max(0, Math.min(2, i - 1)), x = threeOf(a, from), at = i - from, d = seed(); if (!x.mine.every((b) => b.up) || !x.foe.every((b) => b.up)) return undefined;
+    const i = one(s, ok), from = Math.max(0, Math.min(2, i - 1)), x = threeOf(a, from), at = i - from, d = seed(); if (!x.mine.every((b) => b.up) || !x.foe.every((b) => b.up) || !fits(k, alone(x, at), at, want)) return undefined;
     const days = Array.from({ length: 24 }, () => { const y = unknown('field', d, a).plan; return alone({ ...x, plan: threeOf({ ...a, plan: y }, from).plan }, at); });
     return { k, x: alone(x, at), at, sign, days, means: meansOf(k, x, at), clues: cluesOf(a, i) };
   }
   if (k === 'sea') {
     const n = Sea.newNavalia(s, { p, way: one(s, FLEETS), wind: one(s, ['ours', 'theirs', 'still', 'still'] as const) }), at = 2;
     for (let t = 0; t < turns && !n.over; t++) Sea.takeTurn(s, n, rand(s as GameState) < 0.6 ? rashSignals(s, n) : soundSignals(n, { n: 3 }));
-    if (n.over || n.mind!.sign[at] !== sign || !n.mine[at].up || n.locked[at]) return undefined; const d = seed();
+    if (n.over || n.mind!.sign[at] !== sign || !n.mine[at].up || n.locked[at] || !fits(k, alone(n, at), at, want)) return undefined; const d = seed();
     return { k, x: alone(n, at), at, sign, days: Array.from({ length: 24 }, () => alone({ ...n, plan: unknown('sea', d, n).plan }, at)), means: meansOf(k, n, at), clues: [] };
   }
-  const o = Wall.newObsidio(s, k === 'out' ? { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'harbour'] as const), wall: 50 + rand(s as GameState) * 50, foeMen: 50 + rand(s as GameState) * 50 } : { p, side: 'in', way: one(s, BESIEGERS), site: 'plain' }), at = 1, more = k === 'out' ? 1 : 0;
-  for (let t = 0; t < turns + more && !o.over; t++) Wall.takeTurn(s, o, k === 'out' && t === 0 ? [{ at, act: one(s, ['ram', 'ram', 'tower', 'mine'] as const) }, { at, act: 'guard' }].filter((m) => m.act !== 'mine' || o.site === 'plain') as Move[] : rand(s as GameState) < 0.6 ? rashMoves(s, o) : soundMoves(o, { n: 3 }));
-  if (o.over || o.mind!.sign[at] !== sign) return undefined; const d = seed();
+  const early = k === 'in' && (sign === 'earth' || sign === 'timber'); // they build in the first days, and hardly ever later: the wall is an old one then
+  const o = Wall.newObsidio(s, k === 'out' ? { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'harbour'] as const), wall: 50 + rand(s as GameState) * 50, foeMen: 50 + rand(s as GameState) * 50 } : { p, side: 'in', way: one(s, BESIEGERS), site: 'plain', ...(early ? { wall: 60 + rand(s as GameState) * 24 } : {}) }), at = 1, more = k === 'out' ? 1 : 0;
+  for (let t = 0; t < (early ? turns % 2 : turns + more) && !o.over; t++) Wall.takeTurn(s, o, k === 'out' && t === 0 ? [{ at, act: one(s, ['ram', 'ram', 'tower', 'mine'] as const) }, { at, act: 'guard' }].filter((m) => m.act !== 'mine' || o.site === 'plain') as Move[] : rand(s as GameState) < 0.6 ? rashMoves(s, o) : soundMoves(o, { n: 3 }));
+  if (o.over || o.mind!.sign[at] !== sign || !fits(k, alone(o, at), at, want)) return undefined; const d = seed();
   return { k, x: alone(o, at), at, sign, days: Array.from({ length: 24 }, () => alone({ ...o, plan: unknown('siege', d, o).plan }, at)), means: meansOf(k, o, at), clues: [] };
 }
 export function problem(s: Dice, k: Signed, sign: string): Problem { for (let i = 0; i < 4000; i++) { const p = draw(s, k, sign); if (p && answers(p).length > 2) return p; } throw new Error(`no ${sign} in ${k}`); }
@@ -125,7 +126,7 @@ export function rowOf(s: Dice, k: Signed): string[] {
 
 // —— weighing an answer ——
 /** what each answer is worth on such a day, the best first */
-const scale = (p: Problem, x: Any): [Answer, number][] => answers(p).map((o): [Answer, number] => [o, worthOf(p.k, x, [o])]).sort((a, b) => b[1] - a[1]);
+const scale = (p: Pick<Problem, 'k' | 'x' | 'at'>, x: Any): [Answer, number][] => answers(p).map((o): [Answer, number] => [o, worthOf(p.k, x, [o])]).sort((a, b) => b[1] - a[1]);
 /** An answer is good if it is the best there was, or so near to it that nobody would quarrel. */
 const NEAR = 0.2;
 const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * near); };
@@ -149,8 +150,15 @@ export const bestNow = (p: Problem): Answer => named(p.k, scale(p, p.x), doing(p
 /** The next of a row. One order is not the right one all the time, or he learns to give that and to read nothing: `past` are the best
  *  answers of those before it, and one that was right twice already waits, as long as another can be found. */
 export function nextProblem(s: Dice, k: Signed, sign: string, past: readonly string[], tries = 7): Problem {
-  let p = problem(s, k, sign); for (let i = 1; i < tries; i++) { const a = advice(p).act; if (a !== past[past.length - 1] && past.filter((x) => x === a).length < 2) break; p = problem(s, k, sign); } return p;
+  let p = problem(s, k, sign); const again = (left: number, want?: string): Problem | undefined => { while (left-- > 0) { const q = draw(s, k, sign, want); if (q && answers(q).length > 2) return q; } return undefined; }; // never so long that he waits for it
+  for (let i = 1; i < tries; i++) { const a = advice(p).act; if (a !== past[past.length - 1] && past.filter((x) => x === a).length < 2) break; const q = again(40); if (!q) break; p = q; }
+  if (plain(p)) return p; const act = doing(k, p.x, p.at); // another of the same, so that no sign means more or less than it does
+  return again(100, act) ?? p;
 }
+/** asked before the dear part of a try is done: is this the deed that is wanted, and an example of it? */
+const fits = (k: Signed, x: Any, at: number, want?: string): boolean => want === undefined || (doing(k, x, at) === want && plain({ k, x, at }));
+/** Is it an example of what the buttons say? Men so tired that they cannot do even that are a lesson for later. */
+const plain = (p: Pick<Problem, 'k' | 'x' | 'at'>): boolean => { const l = scale(p, p.x), act = doing(p.k, p.x, p.at), o = l.filter(([x]) => said(p.k, x, act)); return !o.length || o.some(([, v]) => good(l, v, HALF)); };
 
 // —— the turn, and what is said of it ——
 /** what he did, when it is over; `none`: nothing at that place of the wall */
