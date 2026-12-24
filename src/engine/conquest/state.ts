@@ -5,6 +5,7 @@ import type { Acies } from '../acies';
 import type { Ordo } from '../ordo';
 import type { GameState } from '../types';
 import { cornAt, harvest, mined } from './boons';
+import type { FoeLine, Line, Shape } from './line';
 import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
@@ -21,7 +22,9 @@ export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands
 export interface Intent { army: number; to: string; p?: number; /** he wants you to think so */ feint?: true; /** he comes to burn it, not to take it */ raid?: true }
 export type FightKind = 'field' | 'siege' | 'sea';
 /** A battle that waits for you, or is being fought. `p` is your chance, as the staff see it. */
-export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line */ lane?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[]; /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true }
+export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line, and how often today (rank.ts) */ lane?: number; downs?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[];
+  /** how the two armies are drawn up, and whether it is fought by night (R736, line.ts) */ line?: Line; his?: FoeLine; night?: true;
+  /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true }
 /** Something that asks for an answer: news, a lesson, a prisoner, an offer of peace (ask.ts has the words and what comes of them). */
 export interface Ask { id: string; at?: string; army?: number; who?: string; n?: number; pick?: [Lesson, Lesson] }
 /** Something that happened on the map, for the picture and its one line. */
@@ -31,7 +34,7 @@ export interface Conquest {
   v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number;
   towns: Record<string, Town>; armies: Army[]; next: number; silver: [number, number]; ships: [number, number]; strat: [Strat | undefined, Strat | undefined];
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
-  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
+  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts) */ habit?: Shape[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
   asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;

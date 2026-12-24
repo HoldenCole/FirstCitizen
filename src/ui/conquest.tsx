@@ -136,7 +136,9 @@ export function Campaign({ c, leave, again, life }: { c: Conquest; leave: () => 
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [page, aim, busy, c.phase]);
 
-  if (field.current) return <Fight key={nth.current} life={!!life} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />;
+  /** the menu lies over the map and over a battle alike */
+  const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
+  if (field.current) return <><Fight key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
   const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x));
@@ -158,9 +160,7 @@ export function Campaign({ c, leave, again, life }: { c: Conquest; leave: () => 
         <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span></div>
       </div>
       {page === 'levy' && <Levy c={c} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}
-      {page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}
-      {page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}
-      {page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}
+      {pages}
     </div>
   );
 }
