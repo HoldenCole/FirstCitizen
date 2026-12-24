@@ -42,10 +42,10 @@ export type Habit = 'storm' | 'field' | 'dash' | 'court' | 'burn' | 'ships' | 's
 /** What it makes him lean to, and what he says of it afterwards. */
 export const HEARD: Record<Habit, { pulls: Weights; text: string }> = {
   storm: { pulls: { men: 1.8, behind: 1.5 }, text: '# had heard that you storm walls, and manned them' },
-  field: { pulls: { wall: 1.8, behind: 1.6 }, text: '# had heard that you look for battle, and looks elsewhere' },
-  dash: { pulls: { men: 1.6, wall: 1.7 }, text: '# had heard that you make straight for the capital' },
+  field: { pulls: { behind: 1.7, seat: 1.5 }, text: '# had heard that you look for battle, and drilled his foot' },
+  dash: { pulls: { behind: 1.8, men: 1.7 }, text: '# had heard that you make straight for the capital' },
   court: { pulls: { folk: 2.2 }, text: '# had heard that you court the free peoples, and was first' },
   burn: { pulls: { men: 1.8, rich: 1.4 }, text: '# had heard that you burn fields, and filled his chests first' },
   ships: { pulls: { sea: 1.6 }, text: '# had heard of your ships, and laid down his own' },
-  sit: { pulls: { rich: 1.8, folk: 1.7, seat: 1.3 }, text: '# had heard that you like to wait, and does not' },
+  sit: { pulls: { rich: 1.6, folk: 1.5, seat: 1.6 }, text: '# had heard that you like to wait, and does not' },
 };
