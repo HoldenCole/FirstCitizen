@@ -8,7 +8,7 @@ import * as Sea from '../navalia';
 import { fieldMeans, wallMeans } from '../signa';
 import { asSeen, short } from './read';
 import { fewOrders, firstDay } from './firstDay';
-import { canGo, canLevy, canStorm, missing, oddsAt } from './rules';
+import { canGo, canLevy, canStorm, missing, oddsAt, oddsGoing } from './rules';
 import { armyAt, dice, eats, near, other, placeOf, type Army, type Conquest } from './state';
 
 const strength = (a: Army): number => a.units.reduce((n, u) => n + u.men, 0);
@@ -71,7 +71,7 @@ export function mapOpinion(c: Conquest, a: Army | undefined): string {
   if (canStorm(c, a)) { const p = oddsAt(c, a, a.at) ?? 0; return p >= 0.6 !== off ? 'We would storm. Waiting helps whoever comes to relieve them' : 'We would wait. Hunger costs no men'; }
   if (missing(a) >= 120 && canLevy(c, a)) return `The ranks of ${who} are thin. We would fill them first`;
   if (a.steps <= 0) return c.armies.some((x) => x.side === a.side && x.steps > 0) ? `${who} has marched. Look at the others` : 'All have marched. Nothing is left to do this turn';
-  if (by) { const p = oddsAt(c, a, by.at); return p === undefined ? `${short(by.chief.name)} is near. We would not turn our back on him` : p >= 0.6 !== off ? `${short(by.chief.name)} is near, and weaker. We would fight him: ${pct(p)}` : `${short(by.chief.name)} is near, and strong. We would keep behind walls`; }
+  if (by) { const p = oddsGoing(c, a, by.at); return p === undefined ? `${short(by.chief.name)} is near. We would not turn our back on him` : p >= 0.6 !== off ? `${short(by.chief.name)} is near, and weaker. We would fight him: ${pct(p)}` : `${short(by.chief.name)} is near, and strong. We would keep behind walls`; }
   const open = canGo(c, a).filter((x) => x.way === 'take' && eats(c, a, x.to)).sort((x, y) => placeOf(c, y.to).worth - placeOf(c, x.to).worth), pick = open[off ? open.length - 1 : 0];
   if (pick) return `${placeOf(c, pick.to).name} lies open, and nobody guards it`;
   return he.length ? `Nobody is near ${who}. This is the time to march` : 'He has no army left. We would go for his towns';

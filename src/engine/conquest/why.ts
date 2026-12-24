@@ -6,9 +6,9 @@ import type { Kind } from '../../data/conquest';
 import { aidEdge, lineEdge } from './line';
 import { sally } from './orders';
 import { leanFor } from './proelium';
-import { oddsAt, seaSharp, watched, wooChance } from './rules';
+import { chilled, oddsAt, seaSharp, watched, wooChance } from './rules';
 import { twistOf } from './twists';
-import { armyAt, near, other, placeOf, sideOf, worthOf, type Army, type Conquest, type Fight, type FightKind, type Intent, type Strat, type Who } from './state';
+import { armyAt, near, other, placeOf, sideOf, worthOf, shortOf, type Army, type Conquest, type Fight, type FightKind, type Intent, type Strat, type Who } from './state';
 
 export type Cause = 'foot' | 'horse' | 'light' | 'beasts' | 'ranks' | 'proved' | 'officer' | 'hunger' | 'wall' | 'trick' | 'ships' | 'lands' | 'fame' | 'wrong' | 'crews' | 'line' | 'road' | 'post' | /** the level: on Hard he reads you */ 'sharp';
 export interface Reason { what: Cause; /** points of a hundred, for you or against you */ pts: number; /** how many of it you have, and he */ mine?: number; his?: number; /** a name: the officer, the trick */ who?: string }
@@ -59,7 +59,7 @@ export function whyFight(c: Conquest, f: Fight): Why {
 }
 /** A march, or a storm, as the map gives the chance of it (rules.ts oddsAt). `p` is always yours. */
 export function whyAt(c: Conquest, a: Army, at: string, used: readonly Strat[] = []): Why | undefined {
-  const x = oddsAt(c, a, at, used); if (x === undefined) return undefined;
+  a = chilled(c, a, at); const x = oddsAt(c, a, at, used); if (x === undefined) return undefined;
   const p = a.side === c.me ? x : 1 - x, t = c.towns[at], he = armyAt(c, at, other(a.side));
   if (a.at !== at && near(c, a.at).some((n) => n.to === at && n.sea) && watched(c, a.side, at)) return seaWhy(c, c.me, p);
   if (he) return split(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at), c.me, p, aidEdge(c, a, at) - aidEdge(c, he, at));
@@ -91,5 +91,5 @@ export function whyBuy(c: Conquest, a: Army, b: { what: string; kind?: Kind; nam
   const siege = !he && placeOf(c, at).rank !== 'open', used = b.strat && b.strat !== 'night' && !(b.strat === 'gate' && !siege) && !(b.strat === 'ambush' && siege) ? [b.strat] : []; if (b.what === 'strat' && !used.length) return undefined;
   // before walls that he has not reached yet, the chance is that of the day when he stands there
   const from = whyAt(c, siege ? { ...a, at } : a, at), to = whyAt(c, siege ? { ...then, at } : then, at, used); if (!from || !to || Math.abs(from.p - to.p) < 0.005) return undefined;
-  return { who: he ? he.chief.name.split(' ').pop()! : `${siege ? 'the walls of ' : ''}${placeOf(c, at).name}`, from, to };
+  return { who: he ? shortOf(he.chief.name) : `${siege ? 'the walls of ' : ''}${placeOf(c, at).name}`, from, to };
 }

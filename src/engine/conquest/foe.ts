@@ -11,7 +11,7 @@ import { daring, deeds, doDeed, fleetTurn, learns, pushOn, tastes, wary } from '
 import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
 import { think } from './search';
-import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
+import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, oddsGoing, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
 import { isFirst, spendLittle, urge } from './first';
 import { TWISTS } from './twists';
 import { bentAt, bentDare, bentFight, rethink, wants as means } from './strategy';
@@ -163,7 +163,7 @@ export function foretell(c: Conquest): void {
     const was = a.steps, str = a.struck; a.steps = 1; delete a.struck;
     const l = choices(c, a, c.level).filter((x) => x.deed !== 'watch' && x.deed !== 'split' && x.deed !== 'join').map((x) => ({ ...x, v: x.v + (rand(dice(c)) - 0.5) * (isFirst(c) ? 0 : HEAD[c.level].noise) })).sort((x, y) => y.v - x.v), x = l[0];
     a.steps = was; if (str) a.struck = str;
-    if (x.to || x.storm) c.plan.push({ army: a.id, to: x.to ?? a.at, ...(x.deed === 'raid' ? { raid: true as const } : {}), ...(x.p !== undefined ? { p: 1 - x.p } : {}), mark: markOf(c, a, x.to ?? a.at) });
+    if (x.to || x.storm) c.plan.push({ army: a.id, to: x.to ?? a.at, ...(x.deed === 'raid' ? { raid: true as const } : {}), ...(x.p !== undefined ? { p: 1 - (x.to && x.to !== a.at && tollOf(c, a, x.to) ? oddsGoing(c, a, x.to, strat(c, he, 'field', true)) ?? x.p : x.p) } : {}), mark: markOf(c, a, x.to ?? a.at) });
   }
   c.rng = rng;
 }

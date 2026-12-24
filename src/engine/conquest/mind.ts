@@ -9,11 +9,11 @@ import { chanceFor } from './proelium';
 import { march, say, seaChance, take, type Buy } from './rules';
 import type { Choice } from './foe';
 import { bentDeed, wants as means } from './strategy';
-import { armiesOf, armyAt, CAP, dice, held, near, often, other, placeOf, type Army, type Conquest, type Level, type Who } from './state';
+import { armiesOf, armyAt, CAP, dice, held, near, often, other, placeOf, shortOf, type Army, type Conquest, type Level, type Who } from './state';
 
 export const mannerOf = (a: Army): Manner => MANNERS[a.chief.name]?.[0] ?? (a.chief.gift ? BY_GIFT[a.chief.gift] : 'bold');
 /** The one line that is told of him. */
-export const lineOf = (a: Army): string => { const m = MANNERS[a.chief.name]; return m?.[1] ?? LINES[mannerOf(a)].replace('#', a.chief.name.replace(/ the (Great|Frank)$/, '').split(' ').pop()!); };
+export const lineOf = (a: Army): string => { const m = MANNERS[a.chief.name]; return m?.[1] ?? LINES[mannerOf(a)].replace('#', shortOf(a.chief.name)); };
 /** ...and it rules only the other side: what your men do is for you to say, and the scripts that play for you are nobody in particular. */
 const ways = (c: Conquest, a: Army): Manner | undefined => (a.side === c.me ? undefined : mannerOf(a));
 /** How much more, or less, he asks of the odds. */

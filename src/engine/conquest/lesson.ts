@@ -9,7 +9,7 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, givesStep, wiseDeed, type Ordo } from '../ordo';
 import { COST } from './proelium';
-import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, oneMore, priceOf, seatOf, watched, WOO, } from './rules';
+import { canGo, canLevy, canStorm, missing, musters, oddsAt, oddsGoing, offered, oneMore, priceOf, seatOf, watched, WOO, } from './rules';
 import { hungerLine } from './ownFirsts';
 import { showsNext } from './first';
 import { asSeen, reaches, reachOf, short } from './read';
@@ -46,7 +46,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   // what is bought is shown from the map on: the door to the levy, the row, and the way back
   const shop = (): void => {
     if (!a || !canLevy(c, a)) return; const door: Step = { at: { verb: LEVY }, line: '' }, back = (line: string): Step => ({ at: { at: SHUT }, line });
-    const thin = missing(a); if (thin >= 100 && silver >= priceOf(c, { what: 'fill' }, a)) put('fill', [{ ...door, line: `The battle has cost you ${bandsOf(Math.round(thin / 100))} of men` }, { at: { verb: 'Fill the ranks' }, line: 'Old bands made whole: they know their work' }, back('They are whole again. Back to the map')]);
+    const thin = missing(a); if (thin >= 100 && silver >= priceOf(c, { what: 'fill' }, a)) put('fill', [{ ...door, line: `Your ranks are ${bandsOf(Math.round(thin / 100))} of men short` }, { at: { verb: 'Fill the ranks' }, line: 'Old bands made whole: they know their work' }, back('They are whole again. Back to the map')]);
     const aide = a.aide ? undefined : (['foot', 'horse', 'walls'] as const).flatMap((g) => offered(c, c.me).filter((x) => x.gift === g))[0];
     if (aide && silver >= priceOf(c, { what: 'aide', name: aide.name })) put('aide', [{ ...door, line: `${silver} silver. An officer makes the whole army better` }, { at: { verb: aide.name }, line: aide.gift === 'walls' ? `${aide.name}: with him, walls count for little` : `${aide.name} makes all your ${aide.gift} better` }, back('He rides with your general. Back to the map')]);
     const walls = near(c, a.at).some((x) => c.towns[x.to].owner !== c.me && placeOf(c, x.to).rank !== 'open') || c.towns[a.at].owner !== c.me;
@@ -83,8 +83,8 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   shop();
   if (folk && !c.sent[c.me] && silver >= WOO) { const p = placeOf(c, folk.to), who = p.folk ?? p.name; put('woo', [{ at: { place: folk.to }, line: `${who} ${/^The .*(i|s|ns)$/.test(who) ? 'serve' : 'serves'} nobody yet. Look at them` }, { at: { verb: 'Win them over' }, line: 'They may say no. Then you can still fight them' }]); }
   // they would not come over, or he never asked: then they are fought for
-  const wild = folk && !stay ? ways.find((x) => x.to === folk.to && x.way === 'field') : undefined, at = wild && oddsAt(c, a, wild.to); if (wild && c.sent[c.me] && at! >= 0.5) put('tribe', [{ at: { place: wild.to }, line: `They would not have you. You can still take them, at ${pct(at!)}` }, { at: { verb: 'Give battle' }, line: 'March in upon them, and it is a battle' }]);
-  const reach = meet && oddsAt(c, a, meet.to); if (meet && reach! >= 0.72) { const p = reach, x = c.armies.find((y) => y.side === he && y.at === meet.to)!; put('meet', [{ at: { place: meet.to }, line: `${short(x.chief.name)} is in reach: ${pct(p ?? 0)} is your chance` }, { at: { verb: 'Give battle' }, line: placeOf(c, meet.to).rank !== 'open' && c.towns[meet.to].owner === he ? `Beat him, and the walls still hold: ${bandsOf(c.towns[meet.to].garr)}` : 'You see his bands. March, and you fight him' }]); }
+  const wild = folk && !stay ? ways.find((x) => x.to === folk.to && x.way === 'field') : undefined, at = wild && oddsGoing(c, a, wild.to); if (wild && c.sent[c.me] && at! >= 0.5) put('tribe', [{ at: { place: wild.to }, line: `They would not have you. You can still take them, at ${pct(at!)}` }, { at: { verb: 'Give battle' }, line: 'March in upon them, and it is a battle' }]);
+  const reach = meet && oddsGoing(c, a, meet.to); if (meet && reach! >= 0.72) { const p = reach, x = c.armies.find((y) => y.side === he && y.at === meet.to)!; put('meet', [{ at: { place: meet.to }, line: `${short(x.chief.name)} is in reach: ${pct(p ?? 0)} is your chance` }, { at: { verb: 'Give battle' }, line: placeOf(c, meet.to).rank !== 'open' && c.towns[meet.to].owner === he ? `Beat him, and the walls still hold: ${bandsOf(c.towns[meet.to].garr)}` : 'You see his bands. March, and you fight him' }]); }
   if (take) put('take', [{ at: { place: take.to }, line: `${placeOf(c, take.to).name} has no walls. March in, and it is yours` }]);
   if (sit) put('walls', [{ at: { place: sit.to }, line: `${placeOf(c, sit.to).name} has walls, and ${bandsOf(c.towns[sit.to].garr)} on them` }, { at: { verb: 'March to its walls' }, line: 'Stand before it: then storm it, or starve it' }]);
   // where the war is won, and the next step on the way there

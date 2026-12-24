@@ -2,7 +2,7 @@
 // rules are engine/conquest/, the battles are drawn by ui/conquestFight.tsx. What can be done is always a button that lies on
 // the map or under it, so that mouse, touch, keys and controller work the same ones.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { FIRST, warOf, type War } from '../data/conquest';
 import { isFirst, showsNext } from '../engine/conquest/first';
 import { mapHelp } from '../engine/conquest/facts';
@@ -104,6 +104,21 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
   );
 }
 
+/** What has just happened, in the corner of the map where it covers least: Hamilcar stood under it (R754). */
+function News({ t, bad }: { t: string; bad?: boolean }) {
+  const el = useRef<HTMLParagraphElement>(null), [at, setAt] = useState('');
+  useLayoutEffect(() => {
+    const put = () => {
+      const p = el.current, room = p?.parentElement?.getBoundingClientRect(); if (!p || !room || innerWidth <= 720) return; const w = p.offsetWidth, h = p.offsetHeight, things = [...p.parentElement!.querySelectorAll('.cq-who:not(.gone), .cq-at, .cq-name, .cq-stands, .cq-staff')].map((x) => x.getBoundingClientRect());
+      const over = (x: number, y: number) => things.reduce((n, q) => n + Math.max(0, Math.min(x + w + 6, q.right) - Math.max(x - 6, q.left)) * Math.max(0, Math.min(y + h + 6, q.bottom) - Math.max(y - 6, q.top)), 0);
+      const l = [['', room.left + 24, room.bottom - 14 - h], ['right', room.right - 24 - w, room.bottom - 14 - h], ['top', room.left + 24, room.top + 40], ['top right', room.right - 24 - w, room.top + 40]] as [string, number, number][];
+      setAt(l.map(([k, x, y], i) => ({ k, n: over(x, y) + i })).sort((a, b) => a.n - b.n)[0].k);
+    };
+    put(); const again = setTimeout(put, 700); return () => clearTimeout(again); // armies are on the road for a moment
+  }, [t]);
+  return <p class={`cq-line ${bad ? 'bad' : ''}`} data-at={at || undefined} ref={el} role="status">{t}</p>;
+}
+
 // —— the war ——
 /** The same war as a part of a life (ui/vitaWar.tsx, R742): what it is kept by, and what stands in place of the turn's number, the menu and the end. */
 export interface InLife { /** not a life, but one war of a road (ui/conquestRun.tsx, R753) */ road?: true; keep: () => void; left: string; bar: ComponentChildren; say?: string; menu: (shut: () => void, settings: () => void) => ComponentChildren; end: ComponentChildren }
@@ -201,7 +216,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       </div>
       <div class="cq-mid"><WarMap c={v} sel={mineTurn ? sel : undefined} aim={aim} onPlace={onPlace} flash={line?.at} />
       {mineTurn && <Staff key={`${c.turn} ${sel}`} say={() => mapOpinion(c, a)} />}{twistOf(c)?.stands && <p class="cq-stands">{twistOf(c)!.stands!(c)}</p>}
-      {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}{life?.say && <p class="vw-say" role="status">{life.say}</p>}</div>
+      {line && <News key={line.t} t={line.t.replace(/([^.])$/, '$1.')} bad={line.bad} />}{life?.say && <p class="vw-say" role="status">{life.say}</p>}</div>
       <div class="cq-foot">
         {mineTurn && !aim && asked(c) ? <Asked c={c} act={act} /> : mineTurn ? <Foot c={v} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] && trickSeen(c) ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
         <div class="cq-end"><button class={`btn ${(spare.length || asked(c)) && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button>{mineTurn && spare.length ? <button class="linkish cq-next" title="Go to the next of them (N)" onClick={() => { const i = spare.findIndex((x) => x.id === a?.id), n = spare[(i + 1) % spare.length]; setSel(n.id); setAim(undefined); setLine(undefined); play('click'); }}>{`${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act`}</button> : <span>{!mineTurn ? 'His turn' : asked(c) ? 'You have not answered yet' : 'Nobody has anything left to do'}</span>}{mineTurn && hunger !== undefined && <button class="linkish cq-waiton" onClick={waitOn}>Wait on, until hunger opens the gate: {hunger} {hunger === 1 ? 'turn' : 'turns'}</button>}</div>

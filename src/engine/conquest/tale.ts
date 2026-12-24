@@ -2,11 +2,12 @@
 // it, and what was done in it, on either side, where it told most. After the battle one line says which turn cost most, or which won
 // it, and what was done there. In the battle, when a turn has cost much, its line begins with the cause. Nothing is guessed: the
 // words come from the orders of both sides and from the blows of that turn (tests/r744b.test.ts).
-import { has, laneName, takeTurn as fieldTurn, type Acies, type Act, type FoeAct, type Order } from '../acies';
-import { laneName as seaName, takeTurn as seaTurn, type Navalia, type ShipAct, type Signal } from '../navalia';
+import { has, laneName, takeTurn as fieldTurn, weight, type Acies, type Act, type FoeAct, type Order } from '../acies';
+import { laneName as seaName, takeTurn as seaTurn, weight as hulls, type Navalia, type ShipAct, type Signal } from '../navalia';
 import { BREACH, isReady, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
 import { fieldLied, seaLied, wallLied } from '../signa';
 import type { GameState } from '../types';
+import type { Fight } from './state';
 
 /** One turn that was played: the chance before it and after it, in hundredths; and, the weightiest first, what went well in it and what went ill. */
 export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string }
@@ -158,3 +159,8 @@ export function taleOf(f: Teller, won: boolean, morning: number, left?: number, 
 }
 /** what the line was about, to be kept until the next battle */
 export const aboutOf = (line: string | undefined): string | undefined => line?.match(/^(?:Turn|Round) \d+[^:]*: (.*)\.$/)?.[1] ?? line?.replace(/\d+%/, '%');
+/** Neither side had run when it grew dark: then the stronger line holds, and both sums are told (R754). */
+export function atDusk(f: Pick<Fight, 'a' | 'x' | 'kind'>): { label: string; value: string } | undefined {
+  const n = f.kind === 'sea' ? f.x as Navalia | undefined : undefined, d = f.a ?? n; if (!d?.over || d.how !== 'dusk') return undefined; const mine = Math.round(f.a ? weight(f.a.mine) : hulls(n!.mine)), his = Math.round(f.a ? weight(f.a.foe) : hulls(n!.foe)); if (mine > his !== (d.over === 'won') && !f.a?.must) return undefined;
+  return { label: d.over === 'lost' && mine > his ? 'Strength at nightfall, and his ditch held' : 'Strength at nightfall', value: `${mine} to ${his}` };
+}

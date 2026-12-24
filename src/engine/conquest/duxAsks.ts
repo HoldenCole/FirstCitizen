@@ -7,9 +7,9 @@ import type { Def } from './ask';
 import { between, GROWN, plus } from './dux';
 import { take } from './rules';
 import { bodyOf, duxArmy, partedLine, SON } from './duxWar';
-import { armyAt, CAP, dice, held, near, other, placeOf, sideOf, yearAt, type Army, type Ask, type Conquest } from './state';
+import { armyAt, CAP, dice, held, near, other, placeOf, sideOf, yearAt, shortOf, type Army, type Ask, type Conquest } from './state';
 
-const last = (t: string): string => (/^(The|A) /.test(t) ? t : t.split(',')[0].replace(/ the (Great|Frank)$/, '').split(' ').pop()!);
+const last = shortOf;
 const say = (c: Conquest, at: string, text: string, good: boolean): void => { c.news.push({ at, by: c.me, kind: 'word', text, good }); if (c.news.length > 24) c.news.shift(); };
 const he = (c: Conquest): string => last(c.dux!.name);
 const mine = (c: Conquest): Army => duxArmy(c)!;

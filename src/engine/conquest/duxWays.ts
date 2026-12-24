@@ -5,7 +5,7 @@ import { clamp, rand } from '../rng';
 import { shutRoad } from './boons';
 import { FULL, march, say, take, watched, wayTo, weigh } from './rules';
 import { thin } from './seasons';
-import { armiesOf, armyAt, dice, did, near, other, placeOf, sideOf, type Army, type Conquest, type Fight } from './state';
+import { armiesOf, armyAt, dice, did, near, other, placeOf, sideOf, shortOf, type Army, type Conquest, type Fight } from './state';
 import { bodyOf, duxArmy, hurtHim, inFight, type DuxIn } from './duxWar';
 
 export type Way = 'duel' | 'oath' | 'water' | 'dark' | 'pilot' | 'corn' | 'letters' | 'swear' | 'ladder' | 'bait';
@@ -67,7 +67,7 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   if (f.kind === 'siege' && f.attack) put('ladder', 'Climb first', `every heart is higher; ${pct(LADDER)}: he falls from the wall, hurt`, d.scars.includes('leg') ? 'He is lame' : trick);
   return out;
 }
-const last = (t: string): string => (/^(The|A) /.test(t) ? t : t.split(',')[0].replace(/ the (Great|Frank)$/, '').split(' ').pop()!);
+const last = shortOf;
 const tell = (c: Conquest, at: string, text: string, good: boolean): void => say(c, { at, by: c.me, kind: 'word', text, good });
 
 /** He gives it. What came of it is told in the news of the war, and (for a battle) returned. */

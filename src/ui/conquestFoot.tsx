@@ -1,5 +1,5 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
-import { ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
+import { ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
 import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
@@ -15,7 +15,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
   const he = other(c.me), way = a && aim ? canGo(c, a).find((x) => x.to === aim)?.way : undefined;
   if (aim && aim !== a?.at) {
     const gate = c.strat[c.me] === 'gate';
-    const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), odds = a && (way === 'field' || way === 'sea') ? oddsAt(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
+    const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), odds = a && (way === 'field' || way === 'sea') ? oddsGoing(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
     const land = a && way === 'sea' ? ashore(c, a, aim, foe, gate ? ['gate'] : []) : undefined;
     const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
     return <>

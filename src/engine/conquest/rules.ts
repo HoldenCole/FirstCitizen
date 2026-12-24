@@ -164,6 +164,9 @@ export function oddsAt(c: Conquest, a: Army, at: string, used: readonly Strat[] 
   const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, field ? aidEdge(c, a, at) : 0);
 }
 
+/** The same for an army that has yet to march there: what the cold takes on the road is gone before the battle (R754). The map said 36 and the next page 29. */
+export function chilled(c: Conquest, a: Army, to: string): Army { const cold = a.at === to ? 0 : tollOf(c, a, to); if (!cold) return a; const x: Army = { ...a, units: a.units.map((u) => ({ ...u })) }; thin(x, cold); return x; }
+export const oddsGoing = (c: Conquest, a: Army, to: string, used: readonly Strat[] = []): number | undefined => oddsAt(c, chilled(c, a, to), to, used);
 /** What waits behind the water, for one who has to fight at sea first: the chance on land once he has landed, and nothing where nobody he knows of meets him on the shore (R752).
  *  The number at sea stood alone beside "Fight at sea and land", and who won at 63 was asked for his next battle at 26. `foe`: the army that he can see there. */
 export function ashore(c: Conquest, a: Army, at: string, foe: Army | undefined, used: readonly Strat[] = []): number | undefined {
@@ -435,7 +438,7 @@ export function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? s.minor ?? 'A legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${old ? `${g.name.split(' ').pop()} got away and calls` : `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'}`} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${old ? `${shortOf(g.name)} got away and calls` : `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'}`} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

@@ -118,3 +118,5 @@ export const wintry = (c: Conquest, turn = c.turn): boolean => seasonAt(c, turn)
 export const did = (c: Conquest, side: Who, what: string): void => { const l = (c.did ??= [{}, {}])[side]; l[what] = (l[what] ?? 0) + 1; };
 export const often = (c: Conquest, side: Who, what: string): number => c.did?.[side][what] ?? 0;
 export const CAP = 8;
+/** What a man is called where there is no room for all of his name: Scipio, Hannibal the son of Gisco is Hannibal, Antiochus the Great is Antiochus; a people keeps all of its name. */
+export const shortOf = (n: string): string => (/^(The|A) /.test(n) ? n : /,| the | of /.test(n) ? n.split(/,| the | of /)[0].split(' ').pop()! : n.split(' ').pop()!);

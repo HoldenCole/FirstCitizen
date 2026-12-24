@@ -53,4 +53,4 @@ export function ownLessons(c: Conquest, a: Army | undefined): Lesson[] {
   return out;
 }
 /** Hunger where the sea is shut to one side has another cause than a road that is cut. */
-export const hungerLine = (c: Conquest, a: Army): string => twistOf(c)?.cut?.(c, a.side) && near(c, a.at).some((n) => n.sea) && !eats(c, a) ? 'His bread cannot cross the sea: his men starve' : 'No road of your own towns reaches him: his men starve';
+export const hungerLine = (c: Conquest, a: Army): string => twistOf(c)?.cut?.(c, a.side) && near(c, a.at).some((n) => n.sea) && !eats(c, a) ? 'Your bread cannot cross the sea: these men starve' : 'No road from your towns reaches them: these men starve';

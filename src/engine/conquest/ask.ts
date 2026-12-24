@@ -10,7 +10,7 @@ import { power } from './proelium';
 import { DUX, duxMorning } from './duxAsks';
 import { TWISTS } from './twists';
 import { end, FIRM, FULL, say, take, toWin } from './rules';
-import { armiesOf, armyAt, CAP, dice, did, held, near, other, placeOf, sideOf, war, type Army, type Ask, type Conquest, type Lesson, type Unit, type Who } from './state';
+import { armiesOf, armyAt, CAP, dice, did, held, near, other, placeOf, sideOf, war, shortOf, type Army, type Ask, type Conquest, type Lesson, type Unit, type Who } from './state';
 
 export interface Answer { name: string; say: string; /** why it cannot be given */ why?: string }
 export interface Def { /** whom it helps: the one behind gets help, the one ahead gets trouble */ tone?: 1 | -1; find?: (c: Conquest) => Partial<Ask> | undefined; line: (c: Conquest, k: Ask) => string; a: (c: Conquest, k: Ask) => Answer; b: (c: Conquest, k: Ask) => Answer; yes: (c: Conquest, k: Ask) => void; no?: (c: Conquest, k: Ask) => void; /** what a sound general says: for the scripts */ wise: (c: Conquest, k: Ask) => boolean }
@@ -25,7 +25,7 @@ const add = (a: Army | undefined, u: Unit): boolean => { if (!a || a.units.lengt
 const roomy = (c: Conquest, side: Who): Army | undefined => armiesOf(c, side).filter((a) => a.units.length < CAP).sort((x, y) => x.units.length - y.units.length)[0];
 const tell = (c: Conquest, k: Ask, text: string, good: boolean): void => say(c, { at: k.at ?? mine(c)[0]?.at ?? held(c, c.me)[0], by: c.me, kind: 'word', text, good });
 export const might = (c: Conquest, side: Who): number => armiesOf(c, side).reduce((n, a) => n + a.units.reduce((m, u) => m + power(u), 0) * bearing(a, false), 0);
-const short = (t: string): string => t.replace(/ the (Great|Frank)$/, '').split(' ').pop()!;
+const short = shortOf;
 
 export const NEWS: Record<string, Def> = {
   horse: { tone: 1, find: (c) => { const k = Object.keys(c.towns).find((x) => c.towns[x].owner === 2 && placeOf(c, x).sends?.[0] === 'horse'), a = roomy(c, c.me); return k && a ? { at: k, army: a.id } : undefined; },

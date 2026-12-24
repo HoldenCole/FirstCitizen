@@ -18,7 +18,7 @@ import { slotOf } from './orderSlots';
 import { lay, standing } from './handPlace';
 import { seenAt } from '../engine/conquest/sight';
 import { twistOf } from '../engine/conquest/twists';
-import { held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
+import { held, income, near, other, placeOf, upkeep, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { pct, surname, TRICKS } from './conquestKit';
 import { typing } from './keys';
@@ -51,7 +51,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-date', (_e, { c }) => ({ head: twistOf(c)?.goal ? `${c.of - c.turn} turns are left` : `${c.of - c.turn} turns are left. After the last, more places wins` })],
   ['.cq-stands', (_e, { c }) => { const t = twistOf(c); return t && { head: t.say.replace(/\.$/, '') }; }],
   ['.cq-bar', (_e, { c }) => ({ head: `Your part, his, and the mark that you must reach: ${toWin(c)}` })],
-  ['.cq-top .cq-count', (e, { c }) => { const he = other(c.me), i = [...e.parentElement!.querySelectorAll('.cq-count')].indexOf(e), own = twistOf(c)?.goal?.(c, c.me); return i === 0 && own ? { head: own, more: `You hold ${held(c, c.me).length} places, he holds ${held(c, he).length}.` } : i === 0 ? { head: `${toWin(c)} places win it, if ${placeOf(c, seatOf(c, he)).name} is one`, more: `You hold ${held(c, c.me).length}, he holds ${held(c, he).length}.` } : i === 1 ? { head: `Each turn 3, and half of what your ${held(c, c.me).length} towns are worth`, more: `They are worth ${worthOf(c, c.me)}: that makes ${income(c, c.me)}.` } : { head: 'Whoever has more ships lands where he likes', more: 'The other must fight for each landing.' }; }],
+  ['.cq-top .cq-count', (e, { c }) => { const he = other(c.me), i = [...e.parentElement!.querySelectorAll('.cq-count')].indexOf(e), own = twistOf(c)?.goal?.(c, c.me); return i === 0 && own ? { head: own, more: `You hold ${held(c, c.me).length} places, he holds ${held(c, he).length}.` } : i === 0 ? { head: `${toWin(c)} places win it, if ${placeOf(c, seatOf(c, he)).name} is one`, more: `You hold ${held(c, c.me).length}, he holds ${held(c, he).length}.` } : i === 1 ? { head: `Each turn 3, and half of what your ${held(c, c.me).length} towns are worth`, more: purse(c) } : { head: 'Whoever has more ships lands where he likes', more: 'The other must fight for each landing.' }; }],
   ['.cq-roster > span', () => undefined],
   ['.cq-men', () => ({ head: 'How many men in a hundred are left in this band' })],
   ['.fg-verb', (e, o) => {
@@ -97,6 +97,11 @@ function ask(from: Element | null, o: Of): { el: HTMLElement; say: Answer } | un
 
 const flips: (() => void)[] = [];
 /** The sign at the head of a page. */
+/** What the figure beside his silver is made of (R754): it stood for the next turn, and was explained by this one's. */
+export function purse(c: Conquest): string {
+  const all = income(c, c.me, c.turn + 1), pay = upkeep(c, c.me), towns = 3 + Math.floor(worthOf(c, c.me) / 2), rest = all + pay - towns;
+  return `They are worth ${worthOf(c, c.me)}: that makes ${towns}.${rest > 0 ? ` ${rest} more from mines, harvest or sea.` : rest < 0 ? ` ${-rest} less: some do not pay.` : ''}${pay ? ` ${pay} is pay for more bands than you began with.` : ''}`;
+}
 export const AskKey = () => <button class="linkish cq-sign" aria-keyshortcuts="?" onClick={() => flips[flips.length - 1]?.()}>What is this?</button>;
 
 /** the lesson that belongs to what is on the screen (R749) */
@@ -114,7 +119,7 @@ export function Ask(o: Of) {
     const move = (e: PointerEvent) => { if (e.pointerType !== 'touch' && Math.hypot(e.movementX, e.movementY) > 1) finger = false; if (e.pointerType === 'touch' && Math.hypot(e.movementX, e.movementY) > 6) clear(); };
     const up = () => { if (!live.current.mode) clear(); };
     // while he is asking, a press asks and does nothing else
-    const click = (e: MouseEvent) => { const el = e.target as Element; if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!live.current.mode || el.closest('.cq-sign, .cq-ask, .cq-asking .linkish')) return; e.preventDefault(); e.stopPropagation(); const x = ask(el, live.current.o); if (x) setOpen(x); else { setMode(false); setOpen(undefined); } };
+    const click = (e: MouseEvent) => { const el = e.target as Element; if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!live.current.mode || el.closest('.cq-sign, .cq-ask, .cq-asking .linkish')) return; e.preventDefault(); e.stopPropagation(); const x = ask(el, live.current.o); if (x) setOpen(x); else { setMode(false); setOpen(undefined); /* a link to another page is no thing to ask about: the press goes there (R754) */ const go = el.closest<HTMLElement>('button.linkish'); if (go) setTimeout(() => go.click()); } };
     const key = (e: KeyboardEvent) => { if (typing(e)) return; if (e.key === '?') { e.preventDefault(); e.stopPropagation(); flip(); } else if (e.key === 'Escape' && (live.current.mode || live.current.open)) { e.preventDefault(); e.stopPropagation(); setMode(false); setOpen(undefined); } };
     const focus = (e: FocusEvent) => { if (live.current.mode) setOpen(ask(e.target as Element, live.current.o)); };
     const menu = (e: Event) => { if (held || t) e.preventDefault(); };

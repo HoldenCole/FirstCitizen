@@ -11,7 +11,7 @@ import { might } from './ask';
 import { mannerOf } from './mind';
 import type { Deed } from './orders';
 import { say, seatOf, thirds } from './rules';
-import { armiesOf, armyAt, dice, held, near, other, placeOf, sideOf, war, type Army, type Conquest, type Level, type Who } from './state';
+import { armiesOf, armyAt, dice, held, near, other, placeOf, sideOf, war, shortOf, type Army, type Conquest, type Level, type Who } from './state';
 
 export interface Bent { plan: Plan; /** since which turn, and how he stood then */ since: number; had: number; /** what he tried before, and until when */ past?: [Plan, number][]; /** what he has heard of you, and whether it has been told */ heard?: Habit; told?: true }
 /** Nobody does the likeliest thing half the time. */
@@ -41,7 +41,7 @@ export function setOut(c: Conquest, side: Who): void { if (isFirst(c)) return; c
 
 const nameOf = (c: Conquest, side: Who): string => { const a = lead(c, side); return shortOf(a?.chief.gift ? a.chief.name : sideOf(c, side).general.name); };
 /** A man by the name that everybody calls him. */
-export const shortOf = (n: string): string => (/,| the | of /.test(n) ? n.split(/,| the | of /)[0] : n.split(' ').pop()!);
+export { shortOf } from './state';
 const fill = (t: string, c: Conquest, side: Who): string => t.replace('#', nameOf(c, side)).replace('@', placeOf(c, seatOf(c, other(side))).name);
 /** Every turn he asks himself whether it still goes well. */
 export function rethink(c: Conquest, side: Who): void {
