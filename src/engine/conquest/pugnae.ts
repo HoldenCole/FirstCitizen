@@ -521,7 +521,9 @@ export const partOf = (g: Great): Acies | Obsidio | Navalia => (g.a ?? g.b ?? g.
 export const overOf = (g: Great): 'won' | 'lost' | undefined => (g.settled ? (g.settled.won ? 'won' : 'lost') : partOf(g).over);
 export const tideOf = (g: Great): number => (g.a ? Field.tide(g.a) : g.b ? Wall.tide(g.b) : Sea.tide(g.n!));
 /** What the staff would give for it now: these are the odds that settling it rolls. */
-export function chanceOf(g: Great): number { const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d)), 0.02, 0.98); }
+export function chanceOf(g: Great): number { const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+/** how much the state of a day says of its end: a wall or a fleet can be turned later than a line on a field (measured: tests/r743.test.ts) */
+const TELLING: Record<Battle['kind'], number> = { field: 0.92, siege: 0.45, sea: 0.5 };
 export const fieldTurn = (g: Great, l: Order[]): void => { if (g.id === 'carrhae' && g.me === 0) put(g.a!, 'chance', publius(g.a!)); Field.takeTurn(dice(g), g.a!, l); };
 export const wallTurn = (g: Great, l: Wall.Move[]): void => { Wall.takeTurn(dice(g), g.b!, l); };
 export const seaTurn = (g: Great, l: Sea.Signal[]): void => { Sea.takeTurn(dice(g), g.n!, l); };

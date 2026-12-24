@@ -21,7 +21,7 @@ export const temperLine = (m: Mind | undefined, name?: string): string => (m ? n
 export const whyLine = (m: Mind | undefined): string => m?.why ?? '';
 
 // —— the field ——
-const FOOT: Record<FieldSign, string> = { close: 'closing ranks', stir: 'stirring', gaps: 'gaps opening', still: 'standing', column: 'in column', loose: 'at ease' };
+const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
 const HORSE: Partial<Record<FieldSign, string>> = { close: 'knee to knee' };
 const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'rode round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
 export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : (a.foe[i].horse && HORSE[x]) || FOOT[x]; };
@@ -37,8 +37,8 @@ export function orderField(o: Order): [string, string] | undefined {
     case 'hold': return ['good if they come on', wind];
     case 'press': return ['good if they wait', wind];
     case 'give': return ['good against a charge', 'a step back'];
-    case 'wheel': return ['good if they come on there', `front open, ${wind}`];
-    case 'scout': return ['their signs plain', 'for three turns'];
+    case 'wheel': return ['good if they come on there', wind];
+    case 'scout': return ['plain signs', 'for three turns'];
     default: return undefined;
   }
 }
@@ -86,7 +86,7 @@ export function signsWall(o: Obsidio, at: { x: (i: number) => number; half: numb
 }
 
 // —— the sea ——
-const WATER: Record<SeaSign, string> = { oars: 'oars quickening', decks: 'men on deck', smoke: 'smoke', swing: 'bows swinging', quiet: 'lying still' };
+const WATER: Record<SeaSign, string> = { oars: 'oars out', decks: 'men on deck', smoke: 'smoke', swing: 'swinging', quiet: 'lying still' };
 const ROWED: Record<ShipAct, string> = { stand: 'lay still', ram: 'rammed', shear: 'went for your oars', board: 'boarded', fire: 'threw fire', back: 'backed water', round: 'came round', cut: 'cut loose', own: 'lay still' };
 export const seenSea = (v: Navalia, i: number): string => { const x = v.mind?.sign[i] as SeaSign | ''; return !x || !v.foe[i].up || v.over ? '' : WATER[x]; };
 export const sawSea = (v: Navalia, i: number): string => (v.foe[i].up && !v.over ? twice((v.mind?.hist ?? []).map((h) => ROWED[(h.find((x) => x.endsWith(String(i)))?.replace(/\d$/, '') ?? 'stand') as ShipAct])) : '');
