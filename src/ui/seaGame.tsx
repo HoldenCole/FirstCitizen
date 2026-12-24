@@ -83,7 +83,7 @@ export function Sea({ n, turn, done, down, coast, own, him, open = told() }: { /
           {!n.over && !can.length && <span class="muted">Nobody is left there, and there is no second line.</span>}
         </div>
         <div class="fg-go">
-          <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? 'See what it cost' : 'Make the signals'}</button>
+          <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? 'See what it cost' : own?.horn ?? 'Make the signals'}</button>
           {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
         </div>
       </div>

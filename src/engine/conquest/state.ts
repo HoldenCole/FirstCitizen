@@ -11,6 +11,7 @@ import type { Glimpse } from './sight';
 import type { Bent } from './strategy';
 import type { FoeLine, Line, Shape } from './line';
 import type { DuxIn } from './duxWar';
+import type { Two } from './duo';
 import type { Fame } from '../consuetudo';
 import { TWISTS, type Kept } from './twists';
 
@@ -47,6 +48,7 @@ export interface Conquest {
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
+  /** two players, on one screen or by letter (R741, duo.ts) */ two?: Two;
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */

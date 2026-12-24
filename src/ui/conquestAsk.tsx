@@ -38,7 +38,7 @@ const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.qu
 /** What each part of a screen answers, the finer parts first. */
 const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f); return { head: oddsLine(w, 'Your chance'), why: w }; }],
-  ['.fg-quick', (_e, { c, f }) => (f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
+  ['.fg-quick', (_e, { c, f }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', () => ({ head: 'When the turns are gone, whoever has more left holds it' })],
   ['.cq-threat', (_e, { c, a, aim }) => { const at = aim ?? a?.at, h = at ? reachOf(c, at) : undefined, p = c.plan.find((x) => x.to === at) ?? (at && h ? { army: h.id, to: at } : undefined), w = p && whyPlan(c, p); return w ? { head: oddsLine(w, 'If he comes'), why: w } : { head: 'Bread comes only through towns of yours that touch' }; }],
   ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x ? { head: `Against ${x.who} it would be ${pct(x.to.p)}, not ${pct(x.from.p)}`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
@@ -62,6 +62,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
     if (/Give battle|March to its walls|Fight at sea/.test(t) && a && aim) return place(o, aim);
     if (/Storm the walls/.test(t) && a) { const w = whyAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []); return w && { head: oddsLine(w, 'Over the wall'), why: w }; }
     if (/^Use /.test(t) && f) { const s = c.strat[c.me]; return s && { head: `${TRICKS[s][0]}: ${TRICKS[s][1]}` }; }
+    if (/ettle it/.test(t) && c.two?.duel) return { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' };
     if (/Settle it/.test(t) && f) return { head: `One throw of the dice, at ${pct(f.p)}` };
     if (/Fight it yourself/.test(t)) return { head: 'Fought well, a battle beats the odds of the staff' };
     if (/Fall back/.test(t)) return { head: 'You keep every man, and he has the ground' };

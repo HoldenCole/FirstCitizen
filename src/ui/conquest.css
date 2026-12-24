@@ -51,6 +51,7 @@ html[data-theme="dark"] .cq { --ts-ink: #17110c; --ts-skin: #c99c74; --ts-hair: 
 /* the menu, and the end */
 .cq-menu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; } .cq-rules { margin: 0 0 8px; padding-left: 1.3em; font-size: 1.05rem; line-height: 1.4; } .cq-code { display: grid; gap: 6px; margin-top: 8px; color: var(--ink-2); }
 .cq-over .cq-map { flex: 1 1 50%; } .cq-last { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 24px 24px; text-align: center; } .cq-last h1 { margin: 0; font: 400 2.8rem/1.05 var(--head); } .cq-over[data-won="no"] h1 { color: var(--rubric); } .cq-last p { margin: 0; font-size: 1.12rem; } .cq-praise { color: var(--rubric); } .cq-sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 34px; margin: 4px 0 8px; } .cq-sum dt { color: var(--ink-2); font-size: 1rem; } .cq-sum dd { margin: 0; font: 400 1.7rem var(--head); font-variant-numeric: lining-nums; }
+.cq-last .cq-hint { flex: none; }
 @media (max-width: 1100px) and (min-width: 721px) { .cq-foot { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr) auto; } .cq-shop { gap: 8px 22px; } }
 @media (max-width: 720px) {
   .cq-top { padding: 7px 12px 6px; gap: 1px 14px; font-size: .95rem; } .cq-top h1 { font-size: 1.12rem; } .cq-bar { width: 90px; } .cq-war .cq-top .linkish { order: -1; } .cq-war .cq-top h1 { order: -2; } .cq-say { flex-basis: 100%; order: 4; } .cq-date small { font-size: .95rem; }

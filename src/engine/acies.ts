@@ -386,3 +386,5 @@ export function foresee(a: Acies, given: readonly Order[], o: Order): { mine: nu
 }
 /** The whole day, by somebody's orders. */
 export function playOut(s: GameState, a: Acies, orders: (s: GameState, a: Acies) => Order[]): Acies { while (!a.over) takeTurn(s, a, orders(s, a)); return a; }
+/** The scales of a turn, for two players who fight each other on this field (engine/conquest/duoField.ts, R741). */
+export const DUEL = { MINE, FIRM, YIELD, CROWD, ASIDE, HURT, DEEP, landAtk, join, settle } as const;

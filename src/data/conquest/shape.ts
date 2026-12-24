@@ -35,6 +35,7 @@ export interface War { id: WarId; name: string; year: number; /** the first seas
   /** turns in a year, where it is not four */ pace?: number;
   /** the calendar of a war in a life (R742): the month in which a turn begins, counted without a gap at the year 1, and how many months a turn takes */ months?: { at: number; turn: number; per: number };
   /** ...and the last day of a great one, which is not fought on the map */ finale?: string;
-  /** roads that a great river cuts: twists.ts says when they can be used */ crossings?: [string, string][] }
+  /** roads that a great river cuts: twists.ts says when they can be used */ crossings?: [string, string][];
+  /** a war that was made (R741): both sides see everything; and the side that moves first */ clear?: true; first?: 0 | 1 }
 
 export const c = (name: string, gift: Gift, from?: number): Chief => ({ name, gift, ...(from !== undefined ? { from } : {}) });

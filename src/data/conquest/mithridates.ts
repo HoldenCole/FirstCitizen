@@ -16,7 +16,8 @@ export const MITHRIDATES: War = {
     dyrrachium: { name: 'Dyrrachium', at: [19.45, 41.32], rank: 'seat', worth: 3, ground: 'hills', of: 0, port: true, tag: 'r' },
     thessalonica: { name: 'Thessalonica', at: [22.94, 40.64], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 't' },
     delphi: { name: 'Delphi', at: [22.5, 38.48], rank: 'open', worth: 1, ground: 'hills', of: 0, tag: 'l' },
-    corinthus: { name: 'Corinth', at: [22.4, 37.7], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'l' },
+    // Corinth lay in ruins from 146 to 44 BC; its land and its games had gone to Sicyon (Strabo 8.6.23)
+    corinthus: { name: 'Sicyon', at: [22.5, 37.85], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'l' },
     chaeronea: { name: 'Chaeronea', at: [23.1, 39.0], rank: 'open', worth: 1, ground: 'plain', of: 2, folk: 'Boeotia', sends: ['foot', 'Theban foot'], look: 'pikes', style: 'pikes', tag: 'r' },
     athenae: { name: 'Athens', at: [23.73, 37.98], rank: 'walls', worth: 2, ground: 'hills', of: 1, port: true, feeds: 1, tag: 'r' },
     byzantium: { name: 'Byzantium', at: [28.95, 41.02], rank: 'walls', worth: 2, ground: 'hills', of: 0, port: true, tag: 't', gives: 'corn' },

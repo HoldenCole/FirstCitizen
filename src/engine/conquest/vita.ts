@@ -185,7 +185,7 @@ export function openWar(s: GameState): Vita | undefined {
 const finaleOf = (w: War): string | undefined => histWarOf(w)?.chapters.find((x) => x.final)?.title;
 const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** Towns that changed their name while a theatre lasts. */
-const NOW: Record<string, [number, string]> = { 'Ara Ubiorum': [50, 'Agrippina'] };
+const NOW: Record<string, [number, string]> = { 'Ara Ubiorum': [50, 'Agrippina'], Aliso: [17, 'The Bructeri'], Mattium: [15, 'The Chatti'] };
 /** A war that did not begin today has moved the line already: one place for every third of the way. */
 function tilt(c: Conquest, progress: number): void {
   const side = progress > 0 ? 0 : 1, other = side ? 0 : 1; let n = Math.floor(Math.abs(progress) / 30);
