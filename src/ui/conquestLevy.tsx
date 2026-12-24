@@ -4,13 +4,14 @@ import type { Kind } from '../data/conquest';
 import { COST } from '../engine/conquest/proelium';
 import { best, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
 import { armiesOf, bandsOf, held, income, keptAt, upkeep, other, placeOf, sideOf, war, CAP, type Army, type Conquest, type Strat } from '../engine/conquest/state';
+import { reachOf } from '../engine/conquest/read';
 import { Modal } from './common';
 import { chiefArt } from './conquestArt';
 import { colours, GIFTS, TRICKS, KINDS, surname, Fig, Man, VET, bandName } from './conquestKit';
 
 export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: (id: number) => void; act: (f: () => void, sound?: 'coin') => void; close: () => void }) {
   const s = sideOf(c, c.me), at = a && canLevy(c, a), get = (b: Buy) => act(() => { buy(c, c.me, b, a); }, 'coin'), no = (b: Buy) => whyNot(c, c.me, b, a), mine = armiesOf(c, c.me);
-  const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = no(b); return <button class="cq-buy" data-key disabled={!!why} onClick={() => get(b)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(c, b, a)}</span></button>; };
+  const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = no(b); return <button class="cq-buy" data-key data-buy={JSON.stringify(b)} disabled={!!why} onClick={() => get(b)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(c, b, a)}</span></button>; };
   return (
     <Modal size="stage" onClose={close}><div class="cq cq-levy" style={colours(war(c), c.me)}>
       <div class="cq-top"><h1>The levy</h1><span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me, c.turn + 1)} a turn</span>{bandsOf(c, c.me) >= keptAt(c, c.me) - 1 && <span class="cq-count">{bandsOf(c, c.me)} bands: pay {upkeep(c, c.me)}, 1 more for every two</span>}<span class="cq-armies">{mine.map((x) => <button key={x.id} class={x.id === a?.id ? 'on' : ''} aria-pressed={x.id === a?.id} onClick={() => pick(x.id)}>{surname(x.chief.name)}, {placeOf(c, x.at).name}</button>)}</span></div>
@@ -26,7 +27,7 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
         <div><h2>Officers</h2>{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}
           <h2>The state</h2>{war(c).lanes.length > 0 && <Row b={{ what: 'ships' }} name="A squadron" say={`you have ${c.ships[c.me]}, he has ${c.ships[other(c.me)]}`} />}
           {musters(c, c.me).slice(0, 2).map((k) => <Row key={k} b={{ what: 'army', at: k }} name={`An army at ${placeOf(c, k).name}`} say="two bands of foot, and a man to lead them" />)}
-          {held(c, c.me).filter((k) => !whyNot(c, c.me, { what: 'walls', at: k }) && armiesOf(c, other(c.me)).some((x) => x.at === k) === false && (k === seatOf(c, c.me) || c.plan.some((p) => p.to === k))).slice(0, 2).map((k) => <Row key={`w${k}`} b={{ what: 'walls', at: k }} name={`Men for the walls of ${placeOf(c, k).name}`} say={`${c.towns[k].garr} bands are there`} />)}</div>
+          {held(c, c.me).filter((k) => !whyNot(c, c.me, { what: 'walls', at: k }) && armiesOf(c, other(c.me)).some((x) => x.at === k) === false && (k === seatOf(c, c.me) || c.plan.some((p) => p.to === k) || !!reachOf(c, k))).slice(0, 2).map((k) => <Row key={`w${k}`} b={{ what: 'walls', at: k }} name={`Men for the walls of ${placeOf(c, k).name}`} say={`${c.towns[k].garr} bands are there`} />)}</div>
       </div>
       <button class="btn primary cq-shut" data-first onClick={close}>Back to the map</button>
     </div></Modal>

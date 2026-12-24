@@ -1,7 +1,7 @@
 // Conquest: the ten wars to choose from (R734), one line each, by age: the name, the year, and a wreath for each side
 // it was won with. On a narrow screen the list is one line, the war that is chosen, and opens over the page when it is pressed.
 import { useState } from 'preact/hooks';
-import { AGES, WARS, warOf, warsOf, type War } from '../data/conquest';
+import { AGES, FIRST, WARS, warOf, warsOf, type War } from '../data/conquest';
 import { best } from '../engine/conquest/save';
 import { sideOf, type Conquest, type Who } from '../engine/conquest/state';
 import { TWISTS } from '../engine/conquest/twists';
@@ -20,13 +20,17 @@ const wins = (won: Won, w: War): Who[] => ([0, 1] as const).filter((k) => best(w
 
 export function WarList({ id, won, pick, old, go }: { id: War['id']; won: Won; pick: (id: War['id']) => void; old?: Conquest; go: () => void }) {
   const [open, setOpen] = useState(false), w = warOf(id), choose = (x: War['id']) => { pick(x); setOpen(false); };
+  // the small war that teaches (R733): over all the others until a war is won, and under them afterwards
+  const first = <button class={`cq-1st ${id === FIRST.id ? 'sel' : ''}`} aria-pressed={id === FIRST.id} data-war={FIRST.id} data-first={id === FIRST.id ? true : undefined} onClick={() => choose(FIRST.id)}><b>First command</b><span>{won.length ? yearLabel(FIRST.year) : <em>begin here</em>}</span></button>;
   return <div class={`cq-wars ${open ? 'open' : ''}`} role="group" aria-label="The war">
     {old && <button class="cq-old" data-first onClick={go}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
-    <button class="cq-now" aria-expanded={open} data-first={old ? undefined : true} onClick={() => setOpen(!open)}><b>{w.name}</b><span>{yearLabel(w.year)}</span><u>{open ? 'Close' : `All ${WARS.length} wars`}</u></button>
+    <button class="cq-now" aria-expanded={open} data-first={old ? undefined : true} onClick={() => setOpen(!open)}><b>{w === FIRST ? 'First command' : w.name}</b><span>{w === FIRST && !won.length ? <em>begin here</em> : yearLabel(w.year)}</span><u>{open ? 'Close' : `All ${WARS.length} wars`}</u></button>
+    {!won.length && first}
     {AGES.map((g, i) => <div class="cq-age" key={g.name}><h2>{g.name}</h2>{warsOf(i).map((x) => { const l = wins(won, x); return (
       <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-war={x.id} data-first={x.id === id ? true : undefined} onClick={() => choose(x.id)}
         aria-label={`${x.name}, ${yearLabel(x.year)}${l.length ? `, won as ${l.map((k) => x.sides[k].name).join(' and as ')}` : ''}`}>
         <b>{x.name}</b>{l.length > 0 && <i>{l.map((k) => <Wreath key={k} w={x} k={k} />)}</i>}<span>{yearLabel(x.year)}</span></button>); })}</div>)}
+    {won.length > 0 && first}
   </div>;
 }
 /** What must be done to win, over the page; and the rule that only this war has, over its sides. */

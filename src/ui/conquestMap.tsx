@@ -1,6 +1,7 @@
 // Conquest: the map with its towns, roads and armies. Everything that can be pressed on it is a button that lies over the picture.
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { canGo, oddsAt, type Way } from '../engine/conquest/rules';
+import { seatCounts } from '../engine/conquest/ownFirsts';
+import { canGo, oddsAt, seatOf, type Way } from '../engine/conquest/rules';
 import { armiesOf, armyAt, other, placeOf, sideOf, war, type Army, type Conquest } from '../engine/conquest/state';
 import { armyArt, countryArt, heldArt, marchArt, sheetOf, townArt } from './conquestArt';
 import { crossArt } from './conquestOwn';
@@ -24,6 +25,8 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   const drag = useRef<{ x: number; y: number; ox: number; oy: number; on: boolean } | undefined>(undefined);
   const moved = (e: PointerEvent) => { const d = drag.current, el = box.current; if (!d || !el) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.on && Math.hypot(dx, dy) < 8) return; d.on = true; const cw = s.core[2] * at.k, ch = s.core[3] * at.k, x0 = s.core[0] * at.k, y0 = s.core[1] * at.k; setAt((o) => ({ ...o, ...(cw > o.vw + 1 ? { x: Math.min(-x0 + 8, Math.max(o.vw - cw - x0 - 8, d.ox + dx)) } : {}), ...(ch > el.clientHeight + 1 ? { y: Math.min(-y0, Math.max(el.clientHeight - ch - y0, d.oy + dy)) } : {}) })); };
   const country = useMemo(() => countryArt(w), [w]), [head, rest] = country.split('<!--cells-->'), kept = Object.values(c.towns).map((t) => t.owner).join(''), cells = useMemo(() => heldArt(c), [w, kept, c.me]);
+  // a wreath on each seat that is worth something to the other side
+  const wreath = useMemo(() => new Set(([c.me, other(c.me)] as const).filter((x) => seatCounts(c, x)).map((x) => seatOf(c, other(x)))), [w, kept, c.me]);
   const go = chosen && !c.fight && c.phase === 'mine' ? canGo(c, chosen) : [], ways = new Map<string, Way>(go.map((g) => [g.to, g.way]));
   const pos = (k: string) => ({ left: `${((s.at[k][0] - s.box[0]) / s.box[2]) * 100}%`, top: `${((s.at[k][1] - s.box[1]) / s.box[3]) * 100}%` });
   // where armies stand close together the buttons lie over each other: a press on a town itself is that town's, whoever's name is on top
@@ -50,7 +53,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
           const whose = t.owner === 2 ? 'of neither side' : t.owner === c.me ? 'yours' : sideOf(c, other(c.me)).name;
           return <button key={k} class={`cq-at tag-${(mine || his) && !quiet && (p.tag ?? 'b') === 'b' ? 't' : p.tag ?? 'b'} ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={(e) => { if (!drag.current?.on) onPlace?.(under(e, k)); }}
             aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
-            <span class="cq-name">{p.name}{odds !== undefined && <b> {pct(odds)}</b>}</span>
+            <span class="cq-name">{wreath.has(k) && <Wreath side={k === seatOf(c, c.me) ? 'mine' : 'his'} />}{p.name}{odds !== undefined && <b> {pct(odds)}</b>}</span>
             {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{his.watch ? ', out of sight' : c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
           </button>;
         })}
@@ -58,6 +61,8 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
     </div>
   );
 }
+/** The seat of each side: without it nobody wins. */
+const Wreath = ({ side }: { side: 'mine' | 'his' }) => <svg class="cq-seat" viewBox="-15 -29 30 30" aria-hidden="true" focusable="false"><g fill={`var(--cq-${side})`} stroke={`var(--cq-${side})`} stroke-width="1.6" stroke-linejoin="round"><path d="M0 -1C-11 -3 -14 -14 -8 -25M0 -1C11 -3 14 -14 8 -25" fill="none" />{[-1, 1].map((d) => [[5, -3], [10, -8], [12, -14.500], [10.500, -21]].map(([x, y]) => <path key={`${d}${x}`} d={`M${d * x} ${y}q${d * 5} -.5 ${d * 4} -6.500q${-d * 5} 1 ${-d * 4} 6.500Z`} />))}</g></svg>;
 /** An army looks towards the nearest of the other side, and its men stand behind it. */
 const facing = (c: Conquest, a: Army, at: Record<string, [number, number]>): boolean => { const p = at[a.at], foe = c.armies.filter((x) => x.side !== a.side).sort((x, y) => Math.hypot(at[x.at][0] - p[0], at[x.at][1] - p[1]) - Math.hypot(at[y.at][0] - p[0], at[y.at][1] - p[1]) || x.id - y.id)[0]; return !foe ? a.side === c.me : at[foe.at][0] === p[0] ? a.side === c.me : at[foe.at][0] > p[0]; };
 export const WAYS: Record<Way, string> = { move: 'You can march there', take: 'It is open: you can walk in', field: 'You would have to fight', sit: 'You would stand before its walls', siege: 'You would have to storm it', sea: 'His ships would stop you' };

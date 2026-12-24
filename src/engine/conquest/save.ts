@@ -1,13 +1,13 @@
 // Conquest: a war written down and read again (R731), and what is remembered of the wars that were won. The text is its own:
 // it is never mistaken for a life, nor a life for it.
-import { WARS, type WarId } from '../../data/conquest';
+import { warOf, WARS, type WarId } from '../../data/conquest';
 import { type Conquest, type Level, type Who } from './state';
 
 export const CODE = 'CONQUEST1:';
 export const pack = (c: Conquest): string => CODE + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
 export function unpack(t: string): Conquest | undefined {
   try {
-    const x = t.trim(), raw = x.startsWith(CODE) ? decodeURIComponent(escape(atob(x.slice(CODE.length)))) : x, c = JSON.parse(raw) as Conquest, w = WARS.find((q) => q.id === c.war);
+    const x = t.trim(), raw = x.startsWith(CODE) ? decodeURIComponent(escape(atob(x.slice(CODE.length)))) : x, c = JSON.parse(raw) as Conquest, w = warOf(c.war);
     if (c.v !== 1 || !w || !Array.isArray(c.armies) || !Array.isArray(c.news) || typeof c.rng !== 'number' || Object.keys(w.places).some((k) => !c.towns?.[k]) || c.armies.some((a) => !w.places[a.at])) return undefined;
     return c;
   } catch { return undefined; }

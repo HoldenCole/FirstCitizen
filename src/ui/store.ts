@@ -79,6 +79,8 @@ export interface Prefs {
   fewWindows: boolean;
   /** battles: played on the field, or settled at once by the dice (ui/fieldGame.tsx) */
   battles: 'play' | 'settle';
+  /** a hand points at a thing of war the first time that it turns up (ui/conquestLearn.tsx) */
+  showHow: boolean;
   /** a kind of game chosen by itself, in a life and in Conquest (ui/playing.ts) */
   each?: Partial<Record<string, 'play' | 'settle'>>;
   eachWar?: Partial<Record<string, 'play' | 'settle'>>;
@@ -88,7 +90,7 @@ export interface Prefs {
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, longTellings: false, fewWindows: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play', battles: 'play' };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, longTellings: false, fewWindows: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play', battles: 'play', showHow: true };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
