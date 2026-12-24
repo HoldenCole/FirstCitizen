@@ -32,8 +32,8 @@ export function keptRun(): Run | undefined {
   try { const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Run | null; if (!goodRun(r)) return undefined; if (r.war) { const c = unpack(JSON.stringify(r.war)); if (!c) return undefined; r.war = c; } return r; } catch { return undefined; }
 }
 const keepRun = (r: Run | undefined): void => { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY); } catch { /* it lasts as long as the page is open */ } };
-export function marks(): Mark[] { try { const l = JSON.parse(localStorage.getItem(BEST) ?? '[]') as Mark[]; return Array.isArray(l) ? l.filter((x) => x && typeof x.name === 'string' && typeof x.wars === 'number') : []; } catch { return []; } }
-const writeMark = (m: Mark): void => { if (!m.wars && !m.battles) return; try { localStorage.setItem(BEST, JSON.stringify(ranked([...marks(), m]))); } catch { /* unremembered */ } };
+export function marks(): Mark[] { try { const l = JSON.parse(localStorage.getItem(BEST) ?? '[]') as Mark[]; return Array.isArray(l) ? l.filter((x) => x && typeof x.name === 'string' && x.wars > 0) : []; } catch { return []; } }
+const writeMark = (m: Mark): void => { if (!m.wars) return; try { localStorage.setItem(BEST, JSON.stringify(ranked([...marks(), m]))); } catch { /* unremembered */ } };
 const wars = (n: number): string => `${n} ${n === 1 ? 'war' : 'wars'}`;
 
 type Table = (p: { c: Conquest; leave: () => void; again: () => void; life: InLife }) => ComponentChildren;

@@ -1,6 +1,6 @@
 # Conquest and the fights: what holds, and what was closed
 
-Conquest is its own game on the title page: ten wars on a map, sixteen great battles from either side, a war of your own making, two players on one screen, and Practice. The same four fights (field, siege, sea, front rank) stand in a life, where each can be played or settled.
+Conquest is its own game on the title page: ten wars on a map, sixteen great battles from either side, a war of your own making, two players on one screen, war after war with one man, and Practice. The same four fights (field, siege, sea, front rank) stand in a life, where each can be played or settled.
 
 ## Rules every fight keeps
 - **His next move is never shown**, except in the training war and behind one setting that is off by default ("Show the enemy's next move"). A sign says what he *may* do, and how often; never what he *will* do.
@@ -17,6 +17,12 @@ Conquest is its own game on the title page: ten wars on a map, sixteen great bat
 
 ## Practice (R749)
 Five lessons: a battle, storming a wall, holding a wall, the front rank, the sea. Each shows six to eight signs one at a time, asks for an order, says what the sign meant and what it can mean in ten times, and then gives a short fight. "All signs" is the page to look things up. The lessons are tested so that no single button passes them.
+
+## War after war (R753)
+One man and his own bands go from one short war of twelve turns into the next until a war is lost. Between two wars the player takes a trait, one of three spoils (two after the harder war), and one of two wars. The other side has one band more for each war won, two more in the harder one, and from the third war on he plays at Hard. The machine wins about six even wars in ten; its middle run is one war, its best eight. The road has its own saved game, so a campaign that is under way stays as it was. The five best roads are kept.
+
+## After three buyers (R752)
+Archimedes at Syracuse, Vesuvius as a mountain with a camp of turf, the way home after a sea fight is won, slower repairs in the yards, and plainer words where the buyers were lost.
 
 ## Known and left
 - Buying a gate on Hard is about sixteen points better than plain play over a whole war. It costs money that is then missing elsewhere, so it stands as a strategy.
