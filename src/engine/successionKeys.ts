@@ -58,6 +58,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'ways', // how he fights, as his enemies tell it (engine/consuetudo.ts)
   'primigenia', // whether the last Vestal came to him, and was given a house (deorumFinis.ts, R715)
   'exqAnswer', 'heresRest', 'heresThought', 'heresWay', 'heresHome', 'heresWidow', // what he answered at the grave and on his first morning, and what was left him to finish (heresMane.ts, R710)
   'caniWho', 'caniDid', 'iraAfter', 'iraSaid', 'iraWife', 'vernaNurse', // (R711)
