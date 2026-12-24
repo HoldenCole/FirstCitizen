@@ -36,7 +36,7 @@ export function deeds(c: Conquest, a: Army, lvl: Level, h: Scales): Choice[] {
     const e = comes.find((x) => h.guess(x) === n.to) ?? comes.sort((x, y) => y.units.length - x.units.length)[0], sure = h.guess(e) === n.to ? 1 : 0.25, lair = hides(c, a, n.to), p = 1 - chanceFor(c, e, a, own ? Math.min(2, t.garr) : 0, n.to, 'field', [], lair ? ['ambush'] : []);
     // to cover a place is worth what might be lost there; to lie in wait, what might walk into it
     const v = own ? h.threat(n.to, undefined) * (n.to === h.seat ? 7 : placeOf(c, n.to).worth * 1.3 + 0.5) * (p - 0.15) * (0.3 + sure * 0.7) : (p - 0.4) * e.units.length * (lair ? 1.1 : 0.7) * sure;
-    out.push({ deed: 'watch', to: n.to, v: h.stay - long - (d0 > 0 ? 0.4 : 0) + v * (often(c, side, 'watch') > 6 ? 0.7 : 1) + (m === 'snare' && lair ? 1.1 : 0) - 0.5 });
+    out.push({ deed: 'watch', to: n.to, v: h.stay - long - (d0 > 0 ? 0.4 : 0) + v * (often(c, side, 'watch') > 6 ? 0.7 : 1) + (m === 'snare' && lair ? 1.1 : 0) - 0.5 + (own && side !== c.me && often(c, c.me, 'raid') >= 3 ? 0.8 : 0) });
   }
   if (!easy) for (const n of near(c, a.at)) {
     if (a.units.length <= 3 && canJoin(c, a, n.to)) { const b = armyAt(c, n.to, side)!; if (a.units.length + b.units.length <= CAP) out.push({ deed: 'join', to: n.to, v: h.stay + 0.2 + d0 + (foes.length ? 1.4 : 0) - (a.at === h.seat ? 5 : 0) }); }
@@ -74,6 +74,12 @@ export function tastes(c: Conquest, side: Who, wants: { b: Buy; a?: Army; v: num
   if (side === c.me) return;
   if ((men.includes('ships') || much('searaid', 2) || much('sea', 2)) && c.ships[side] <= c.ships[he] + (men.includes('ships') ? 1 : 0) && held(c, side).some((k) => placeOf(c, k).port)) wants.push({ b: { what: 'ships' }, v: men.includes('ships') ? 2.5 : 2.1 });
   if (much('siege', 3) || men.includes('rock')) for (const k of held(c, side)) if (placeOf(c, k).rank !== 'open' && c.towns[k].garr <= 2 && near(c, k).some((n) => armyAt(c, n.to, he))) wants.push({ b: { what: 'walls', at: k }, v: 2.2 });
+}
+/** What you do most, he has an answer for: told once each, when he begins to use it. */
+const LEARNT: [string, number, string][] = [['sprung', 1, 'His scouts go before him from now on'], ['siege', 3, 'He sends more men to his walls'], ['searaid', 2, 'He lays down new keels'], ['raid', 3, 'He leaves men to watch his fields']];
+export function learns(c: Conquest): void {
+  if (c.level === 'easy') return;
+  for (const [what, n, text] of LEARNT) if (often(c, c.me, what) >= n && !c.told?.includes(`~${what}`)) { (c.told ??= []).push(`~${what}`); say(c, { at: held(c, other(c.me))[0], by: other(c.me), kind: 'word', text, good: false }); return; }
 }
 /** What he does with his ships, once in a turn. */
 export function fleetTurn(c: Conquest, side: Who, lvl: Level): void {

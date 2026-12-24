@@ -1,0 +1,13 @@
+/* ——— Conquest (R735): signs on the map, orders beside the march, and what wants an answer. ——— */
+:root { --cq-silver: #c9ccc6; --cq-corn: #d2a94c; --cq-snow: #fbfaf5; --cq-sign: #f8f2e3; }
+html[data-theme="dark"] { --cq-silver: #9ca19e; --cq-corn: #b48c3a; --cq-snow: #d9dcdb; --cq-sign: #c9b994; }
+.cq-army.away { opacity: .42; }
+.cq-gives { display: flex; align-items: center; gap: 8px; } .cq-gives svg { flex: none; width: 26px; height: 26px; }
+.cq-asked { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: center; grid-column: 1 / 3; min-width: 0; }
+.cq-asked > .cq-fig { height: 118px; } .cq-asked h2 { margin: 0 0 8px; } .cq-asked .cq-verbs { gap: 4px 34px; } .cq-asked > div { animation: cq-in .35s ease-out; }
+.cq-learnt { color: var(--ink-2); }
+.cq-verbs.many .fg-verb { min-height: 40px; padding-block: 2px; }
+.cq-tale { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 1rem; max-width: 62rem; } .cq-tale b { font-weight: 600; color: var(--ink); } .cq-tale .lost b { color: var(--rubric); }
+.cq-fates { margin: 0; color: var(--ink-2); font-size: 1rem; max-width: 56rem; }
+@media (max-width: 720px) { .cq-asked { grid-column: auto; gap: 4px 12px; } .cq-asked > .cq-fig { height: 62px; } .cq-asked .cq-verbs { gap: 2px 18px; } .cq-tale { font-size: .95rem; gap: 0 14px; } }
+html[data-still] .cq-asked > div { animation: none; }

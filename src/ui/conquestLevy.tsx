@@ -2,8 +2,8 @@
 import type { ComponentChildren } from 'preact';
 import type { Kind } from '../data/conquest';
 import { COST } from '../engine/conquest/proelium';
-import { buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
-import { armiesOf, held, income, other, placeOf, sideOf, war, CAP, type Army, type Conquest, type Strat } from '../engine/conquest/state';
+import { best, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
+import { armiesOf, bandsOf, held, income, KEPT, upkeep, other, placeOf, sideOf, war, CAP, type Army, type Conquest, type Strat } from '../engine/conquest/state';
 import { Modal } from './common';
 import { chiefArt } from './conquestArt';
 import { colours, GIFTS, TRICKS, KINDS, surname, Fig, Man, VET, bandName } from './conquestKit';
@@ -13,13 +13,14 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
   const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = no(b); return <button class="cq-buy" data-key disabled={!!why} onClick={() => get(b)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(c, b, a)}</span></button>; };
   return (
     <Modal size="stage" onClose={close}><div class="cq cq-levy" style={colours(war(c), c.me)}>
-      <div class="cq-top"><h1>The levy</h1><span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span><span class="cq-armies">{mine.map((x) => <button key={x.id} class={x.id === a?.id ? 'on' : ''} aria-pressed={x.id === a?.id} onClick={() => pick(x.id)}>{surname(x.chief.name)}, {placeOf(c, x.at).name}</button>)}</span></div>
+      <div class="cq-top"><h1>The levy</h1><span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me, c.turn + 1)} a turn</span>{bandsOf(c, c.me) >= KEPT - 1 && <span class="cq-count">{bandsOf(c, c.me)} bands: pay {upkeep(c, c.me)}, 1 more for every two</span>}<span class="cq-armies">{mine.map((x) => <button key={x.id} class={x.id === a?.id ? 'on' : ''} aria-pressed={x.id === a?.id} onClick={() => pick(x.id)}>{surname(x.chief.name)}, {placeOf(c, x.at).name}</button>)}</span></div>
       {a && <div class="cq-ranks"><div class="cq-chief"><Fig art={chiefArt(c, c.me)} w={150} h={165} x={-74} y={-158} /><b>{a.chief.name}</b>{a.aide && <span>with {a.aide.name}</span>}</div>
         {Array.from({ length: CAP }, (_, i) => a.units[i]).map((u, i) => <div class={`cq-band ${u ? '' : 'none'}`} key={i}>{u ? <><Man c={c} side={c.me} u={u} /><i class="cq-men"><i style={{ width: `${u.men}%` }} /></i><b>{bandName(c, c.me, u)}</b>{u.vet > 0 && <span>{VET[Math.min(2, u.vet)]}</span>}</> : <span>room for a band</span>}</div>)}
       </div>}
       {a && !at && <p class="cq-note">{a.chief.name} is not in a town of yours that is fed: no men can join him here.</p>}
       <div class="cq-shop">
         <div><h2>Men</h2>{a && <Row b={{ what: 'fill' }} name="Fill the ranks" say="your old bands, brought back to strength" />}
+          {a && best(a) && s.units.guard && <Row b={{ what: 'pick' }} name={`Better arms for ${bandName(c, c.me, best(a)!).replace(/^The /, 'the ')}`} say={`they stand with ${s.units.guard.replace(/^The /, 'the ')}`} />}
           {(Object.keys(s.units) as Kind[]).sort((x, y) => COST[x] - COST[y]).map((k) => <Row key={k} b={{ what: 'band', kind: k }} name={s.units[k]!} say={KINDS[k]} art={<Man c={c} side={c.me} u={{ k }} />} />)}</div>
         <div><h2>A stratagem for the next battle</h2>{(Object.keys(STRATS) as Strat[]).map((k) => <Row key={k} b={{ what: 'strat', strat: k }} name={TRICKS[k][0]} say={TRICKS[k][1]} />)}{c.strat[c.me] && <p class="cq-note">You hold {TRICKS[c.strat[c.me]!][0].toLowerCase()}. One at a time.</p>}</div>
         <div><h2>Officers</h2>{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}

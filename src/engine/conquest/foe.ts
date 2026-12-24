@@ -7,7 +7,7 @@ import type { Kind } from '../../data/conquest';
 import { chanceFor, power, usable } from './proelium';
 import { closeAsks } from './ask';
 import { WANTED } from './boons';
-import { daring, deeds, doDeed, fleetTurn, pushOn, tastes, wary } from './mind';
+import { daring, deeds, doDeed, fleetTurn, learns, pushOn, tastes, wary } from './mind';
 import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
@@ -107,7 +107,7 @@ export function handOver(c: Conquest): void {
   if (c.phase !== 'mine' || c.fight) return;
   closeAsks(c); if ((c.phase as string) === 'over') return; dusk(c, c.me);
   const side = other(c.me); c.phase = 'his'; wake(c, side); if ((c.phase as string) === 'over') return;
-  spendWell(c, side, c.level); c.queue = armiesOf(c, side).map((a) => a.id); fleetTurn(c, side, c.level);
+  spendWell(c, side, c.level); c.queue = armiesOf(c, side).map((a) => a.id); learns(c); fleetTurn(c, side, c.level);
 }
 /** One step of one of his armies. False when he has done, and the turn is yours again. */
 export function hisStep(c: Conquest): boolean {
