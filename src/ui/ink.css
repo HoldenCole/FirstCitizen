@@ -11,7 +11,7 @@
 .fg-ink text { fill: var(--fg-us); font: 600 30px var(--head); text-anchor: middle; paint-order: stroke; stroke: var(--fg-ground); stroke-width: 7px; stroke-linejoin: round; }
 .fg-says { position: absolute; margin: 0; padding: 3px 12px 5px; background: var(--paper-hi); border-bottom: 2px solid var(--rubric); color: var(--ink); font-size: 1.05rem; line-height: 1.25; text-align: center; width: max-content; max-width: min(21rem, 72vw); }
 .fg-says.right { transform: translate(24px, -50%); } .fg-says.left { transform: translate(calc(-100% - 24px), -50%); }
-.fg-says.high { transform: translate(-50%, calc(-100% - 58px)); }
+.fg-says.high { transform: translate(-50%, 0); }
 .fg-says small { color: var(--ink-2); font-size: .92rem; }
 .fg-canink { position: absolute; margin: 0; transform: translate(-50%, -50%); color: var(--ink); font: italic 1.08rem/1.2 var(--body); white-space: nowrap; text-shadow: 0 0 4px var(--fg-ground), 0 0 4px var(--fg-ground), 0 0 8px var(--fg-ground); }
 .fg-then { display: block; color: var(--rubric); }

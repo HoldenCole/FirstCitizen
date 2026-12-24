@@ -4,13 +4,15 @@
 // comes after the first is for the turns that follow. Nothing here is a rule of the battle: a line gives the orders that the keys
 // give, and costs what they cost.
 import type { Acies, Order } from '../engine/acies';
+import type { Navalia, Signal } from '../engine/navalia';
 import type { Plan } from './fieldArt';
 
 export interface Pt { x: number; y: number }
 export type From = { k: 'body'; lane: number } | { k: 'reserve' | 'ride' | 'volley' | 'loose' };
 /** one thing that the line says, and how far along the line it has been said */
 export interface Step { act: 'hold' | 'press' | 'give' | 'wheel'; to?: number; end: number }
-export interface Read { /** what is done this turn */ now?: Order; /** what is done in the turns after it */ then: Step[] }
+export interface Said<O> { /** what is done this turn */ now?: O; /** what is done in the turns after it */ then: Step[] }
+export type Read = Said<Order>;
 
 /** as many turns as a line may speak of */
 export const LEGS = 3;
@@ -64,6 +66,32 @@ export function readLine(p: Plan, a: Acies, from: From, line: readonly Pt[], can
   }
   const l = legs(p, a, from.lane, line), first = more ? l[0] : l[l.length - 1] /* one turn only: what the hand came to at last */, now = first && can(from.lane).find((o) => o.act === first.act && o.to === first.to);
   return { ...(now ? { now } : {}), then: now && more ? l.slice(1) : [] };
+}
+
+/** What a line says at sea (R757), of the signals that can be made now: into them is a ram, past their side to the open water behind them
+ *  shears their oars, into them and back again hauls them alongside, into the next of theirs falls on its side, back is back water. Of two that are
+ *  grappled a line over is over the side, and back is cut loose. It speaks of this turn only: at sea nobody keeps a plan for three. */
+export function readSea(p: Plan, n: Navalia, from: From, line: readonly Pt[], can: (lane: number) => readonly Signal[], y: (i: number, foe: boolean) => number): Said<Signal> {
+  const e = line[line.length - 1]; if (!e) return { then: [] };
+  const find = (lane: number, act: Signal['act'], to?: number): Said<Signal> => { const now = can(lane).find((o) => o.act === act && o.to === to); return { ...(now ? { now } : {}), then: [] }; };
+  if (from.k !== 'body') { const lane = near(p, n.mine.length, e.x, false); return from.k === 'reserve' && lane >= 0 && e.y < line[0].y - p.bh * 0.5 ? find(lane, 'reserve') : { then: [] }; }
+  const i = from.lane, y0 = y(i, false), dy = line[0].y - e.y, held = n.locked[i];
+  if (held) return dy > p.bh * 0.35 ? find(i, 'board') : dy < -p.bh * 0.35 ? find(i, 'cut') : { then: [] };
+  const inside = (q: Pt, j: number): boolean => !!n.foe[j]?.up && Math.abs(q.x - p.cx(j, true)) < p.bw * 0.36 && Math.abs(q.y - y(j, true)) < p.bh * 0.7;
+  let act: 'ram' | 'board' | 'shear' | 'back' | undefined, to: number | undefined;
+  for (const q of line) {
+    const j = [i, i - 1, i + 1].find((k) => inside(q, k));
+    if (j === i) { act = 'ram'; to = undefined; } else if (j !== undefined) { act = undefined; to = j; }
+    else if (act === 'ram' && q.y > y(i, true) + p.bh * 1.05) act = 'board';
+    else if (act !== 'ram' && act !== 'board' && to === undefined && n.foe[i].up && q.y < y(i, true) - p.bh * 0.2 && Math.abs(q.x - p.cx(i, true)) < Math.abs(p.cx(1, true) - p.cx(0, true))) act = 'shear';
+    else if (act === undefined && to === undefined && q.y > y0 + p.bh * 0.8) act = 'back';
+  }
+  if (act === 'back' && dy > -p.bh * 0.35) act = undefined;
+  if (act) return find(i, act); if (to !== undefined) return find(i, 'round', to);
+  // a short line: where it points
+  if (dy < -p.bh * 0.35 && Math.abs(e.x - line[0].x) < p.bw) return find(i, 'back');
+  if (dy > (p.my - p.fy) * 0.16) { const j = near(p, n.foe.length, line[0].x + (e.x - line[0].x) * Math.max(1, (y0 - p.fy) / dy), true); return j === i ? find(i, 'ram') : Math.abs(j - i) === 1 ? find(i, 'round', j) : { then: [] }; }
+  return { then: [] };
 }
 
 /** what is still to be done of a line: the men, what they do next, and the line itself for the picture */

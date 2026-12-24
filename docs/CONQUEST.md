@@ -44,3 +44,6 @@ The player's own wish: draw a line for what a body is to do. It works on every f
 ## R756: small words
 - A thing there is one of (the elephants, the reserve, the general, the slingers, the riders) goes to one place in a turn. When it is ordered already, the key says "here, and not at the left".
 - Each figure beside a siege, a fight at sea and the front rank has its own words behind the ? ("Your army 105": 100 is a full army, at 35 it is broken).
+
+## R757: signals drawn at sea
+The same hand (`ui/ink.tsx`) draws at sea; what a line means there is `readSea` in `ui/drawnOrder.ts`, tested in `tests/r757.test.ts`. Into them is Ram, past their side to the open water behind them is Shear their oars, into them and back again is Grapple and board, into the next of theirs is Fall on the left or right, back is Back water, from the second line is Second line here. Of two that are grappled, over is Over the side and back is Cut loose. Fire and the boat that looks have keys only. A line at sea speaks of this turn only.

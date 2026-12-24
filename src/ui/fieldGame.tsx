@@ -18,8 +18,8 @@ import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
 import { planOf, type Plan } from './fieldArt';
-import { comeUp, legs, type Intent, type Pt, type Read } from './drawnOrder';
-import { Ink } from './ink';
+import { comeUp, legs, readLine, type Intent, type Pt, type Read } from './drawnOrder';
+import { Ink, type Grab } from './ink';
 import './war.css';
 import { PRIZE, prizeAt } from './conquestGround';
 import { called, FieldPicture, shortly, sceneOf, type Horizon, type Ranked } from './warField';
@@ -117,6 +117,12 @@ const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 export interface OwnWords { /** practice (ui/practice.tsx): what stands in the foot when the turn is over, and on the button; and that only one order can be given */ after?: { next: string; note: ComponentChildren }; one?: true; /** two at one battle: what stands on the trumpet when the turn does not play yet */ horn?: string; names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; /** what is drawn in place of `over` while the turn is fought: what the orders of that turn set going (R752) */ run?: (p: Plan, orders: readonly { act: string; lane?: number }[]) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
 export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ?? []; return l.length ? <div class="fg-me fg-notes">{l.map(([a, b]) => <span key={a}>{a} <b>{b}</b></span>)}</div> : null; };
+/** what stands beside the line and can be sent somewhere by a line that is drawn from it */
+function grabsOn(p: Plan, a: Acies, home: number): Grab[] {
+  const lead = a.lead >= 0 && a.mine[a.lead].up, small = p.bw < 120, tusks = a.tusks ?? 0;
+  return [...(a.reserve ? [['reserve', p.W / 2, p.ry + 6, p.bw * 0.9, p.bh] as Grab] : []), ['ride', lead ? p.cx(a.lead) + p.bw * 0.34 : home, lead ? p.my - a.mine[a.lead].pos * p.step + p.bh / 2 + 24 : p.ry + (p.W < 1600 ? 40 : 12), 70, 90],
+    ...((a.volleys ?? 0) > 0 ? [['volley', p.W / 2 + p.bw * (small ? 1.9 : 1.42), p.ry + 14, 100, 70] as Grab] : []), ...(tusks > 0 ? [['loose', p.W / 2 - p.bw * 1.15, p.ry + 34, 90 + 50 * tusks, 90] as Grab] : [])];
+}
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
 /** Another window lies over the battle: in a life the battle is in one itself, in Conquest it is not. */
 export const covered = (me?: Element | null): boolean => (me ? [...document.querySelectorAll('.modal, .pr-over')].some((m) => !m.contains(me) && !!(me.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) : document.querySelectorAll('.modal, .pr-over').length > (document.querySelector('.fg-play')?.closest('.modal, .pr-over') ? 1 : 0));
@@ -143,7 +149,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [a]);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), verb = (o: Order) => own?.verb?.(o.act, o.lane) ?? verbOf(a, o), low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
   /** a click on one of theirs asks what he is about: it chooses the place before him, and never gives an order (R744) */
   const at = (i: number) => { if (i !== pick) play('click'); setPick(i); };
@@ -159,7 +165,8 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-men={bands && b.up && bands[0].lanes[i] > 0 ? called(bands[0].who[i]).map(([t]) => t).join(', ') : undefined} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${state(i) || 'steady'}`}>
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{tall ? `${bands[0].lanes[i]} ${bands[0].lanes[i] === 1 ? 'band' : 'bands'}` : shortly(bands[0].who[i]).map(([t, old]) => (old ? <em>{t}</em> : t))}</small>}</span></button>)}
         {a.prize && <span class={`fg-tag fg-prize ${a.prize.k === 'camp' ? 'above' : ''}`} data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
-        <Ink p={p} a={a} home={home} can={ways} more={!few && !own?.after && !own?.one && !own?.horn} plans={plans} busy={!!show.now} start={(i) => { show.skip(); setPick(i); }} drawn={draw} words={(o, first) => { const v = own?.verb?.(o.act, o.lane) ?? verbOf(a, o), c = first ? costOf(a, given, o) : undefined; return <>{first ? v : v.charAt(0).toLowerCase() + v.slice(1)}{c?.you && <small> {c.you}</small>}</>; }} />
+        <Ink p={p} up={(i) => a.mine[i].up} over={!!a.over} grabs={grabsOn(p, a, home)} read={(from, line) => readLine(p, a, from, line, ways, !few && !own?.after && !own?.one && !own?.horn)} plans={plans} busy={!!show.now} first="Drag from your men to draw an order" start={(i) => { show.skip(); setPick(i); }} drawn={draw}
+          words={(o: Order) => { const c = costOf(a, given, o).you; return <>{verb(o)}{c && <small> {c}</small>}</>; }} then={(o, r) => r.then.map((s, i) => <span key={i}>, then {low(verb({ lane: o.lane, act: s.act, ...(s.to === undefined ? {} : { to: s.to }) }))}</span>)} />
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}</p>

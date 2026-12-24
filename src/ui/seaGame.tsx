@@ -14,6 +14,8 @@ import { useNews } from './steady';
 import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { inPlace, seaSlots } from './orderSlots';
+import { readSea } from './drawnOrder';
+import { Ink } from './ink';
 import { typing } from './keys';
 import { play } from './sound';
 
@@ -44,7 +46,7 @@ export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over ===
 export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, open = told() }: { /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), [low, setLow] = useState(0), p = useMemo(() => seaPlan(tall, low), [tall, low]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick).filter((o) => o.act !== 'fire' || given.some((x) => same(x, o)) || spare(n, given.filter((x) => x.lane !== o.lane))), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
+  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, ways = (lane: number) => signalsFor(n, lane).filter((o) => o.act !== 'fire' || given.some((x) => same(x, o)) || spare(n, given.filter((x) => x.lane !== o.lane))), can = ways(pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
@@ -74,6 +76,8 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
           <span class="fg-tag up">{x.up && <i class="fg-heart"><i style={{ width: `${Math.min(100, x.hull)}%` }} /></i>}<b class="does">{foeDoes(i)}</b>{stateOf(n, i, x) && !n.locked[i] && <em> {stateOf(n, i, x)}</em>}</span></button>)}
         {n.mine.map((x, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!n.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} aria-label={`${cap(laneName(n, i))}, ${x.kind === 'heavy' ? 'big' : 'light'} ships${x.who ? `, under ${x.who}` : ''}: hulls ${Math.round(x.hull)}, men ${Math.round(x.men)}, oars ${Math.round(x.oars)}${stateOf(n, i, x) ? `, ${stateOf(n, i, x)}` : ''}`}>
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${Math.min(100, x.hull)}%` }} /></i><b>{names[i]}</b>{stateOf(n, i, x) && <em> {stateOf(n, i, x)}</em>}{x.who && !tall && <small>{x.who}</small>}</span></button>)}
+        <Ink p={p} up={(i) => n.mine[i].up} over={!!n.over} grabs={n.reserve ? [['reserve', p.W / 2, p.ry + 16, 76 * 4, 80]] : []} read={(from, l) => readSea(p, n, from, l, ways, (i, foe) => seaY(p, n, i, foe))} busy={!!show.now} first="Drag from your ships to draw a signal" start={(i) => { show.skip(); setPick(i); }}
+          drawn={({ now }) => { if (n.over || !now) return; setPick(now.lane); setGiven(own?.one ? [now] : giveSignal(given, now)); play('click'); }} words={(o: Signal) => { const c = own?.cost?.(o.act, o.lane) ?? costOf(n, o); return <>{own?.verb?.(o.act, o.lane) ?? verbOf(n, o)}{c && !tall && <small> {c}</small>}</>; }} />
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{n.over && !own?.after && <b class="fg-won">{n.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{n.over && whyLine(n.mind) && <small class="fg-why"> {whyLine(n.mind)}</small>}</p>
