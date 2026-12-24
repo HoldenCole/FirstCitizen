@@ -44,7 +44,8 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   const piece = (name: boolean, id: string | number, own: string, l: [Box, number][]): Piece => { const spots = l.map(([b, cost]): [Box, number] => [b, alone(b, cost, own, name)]).sort((a, b) => a[1] - b[1]); return { name, id, own, spots, at: 0 }; };
   const all: Piece[] = [...armies.filter((a) => by.has(a.at)).map((a) => piece(false, a.id, a.at, armySpots(a))), ...towns.map((t) => piece(true, t.k, t.k, nameSpots(t)))];
   // What two cost each other: words that run together cannot be read at all, so that costs more than any place out of the way, and side by side they want a space between.
-  const pair = (p: Piece, a: Box, q: Piece, b: Box): number => (p.name || q.name ? over({ x: a.x - 4, y: a.y, w: a.w + 8, h: a.h }, b, 1) * 8 : over(a, b, 2) * 5);
+  // Two names that touch at all cost as much as the farthest place does: a small slip used to be cheaper than a step aside (R750).
+  const pair = (p: Piece, a: Box, q: Piece, b: Box): number => (p.name || q.name ? over({ x: a.x - 4, y: a.y, w: a.w + 8, h: a.h }, b, 1) * 8 + (p.name && q.name && over(a, b) > 0 ? 300 : 0) : over(a, b, 2) * 5);
   const rest = (p: Piece, b: Box, but?: Piece): number => { let s = 0; for (const q of all) if (q !== p && q !== but) s += pair(p, b, q, q.spots[q.at][0]); return s; };
   const settle = (p: Piece): boolean => { let low = Infinity, top = p.at; for (let i = 0; i < p.spots.length; i++) { const [b, c] = p.spots[i]; if (c >= low) break; const s = c + rest(p, b); if (s < low - 0.001) { low = s; top = i; } } const moved = top !== p.at; p.at = top; return moved; };
   const middle = (p: Piece): [number, number] => { const [b] = p.spots[p.at]; return [b.x + b.w / 2, b.y + b.h / 2]; }, trouble = (p: Piece): number => rest(p, p.spots[p.at][0]) + p.spots[p.at][1];
