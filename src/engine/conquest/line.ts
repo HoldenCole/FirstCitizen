@@ -1,13 +1,15 @@
 // Conquest: how an army stands on the morning of a battle (R736). Each band has a place in the line, or behind it; the enemy
-// general has drawn up his own men for a design that can be seen from yours; and the ground is that of the place on the map.
+// general has drawn up his own men for a design of his own; and the ground is that of the place on the map.
 // The staff's odds move with every band. A default line is worth exactly what the map said, so that a man who never touches
 // it loses nothing, and one who looks at the enemy's line finds something better. After five battles he knows your habits.
 import { ANY, LAYS, type Lay } from '../../data/conquest/fields';
 import type { Kind } from '../../data/conquest';
 import type { Acies, Land } from '../acies';
 import type { Aid, Design, Kin, Prize } from '../consilia';
+import { capped, pick, shares } from '../mens';
 import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
+import { stands, stood } from './wits';
 import { force, foeOf, garrisonMen, power } from './proelium';
 import { armiesOf, near, other, placeOf, sideOf, war, type Army, type Conquest, type Fight, type Unit, type Who } from './state';
 
@@ -17,7 +19,8 @@ export const SHAPES: readonly Shape[] = ['even', 'left', 'right', 'wings', 'deep
 export const REAR = 5;
 /** Where each band stands: 0 to 4 from the left wing to the right, or behind. */
 export interface Line { at: number[]; shape: Shape | 'own' }
-export interface FoeLine { at: number[]; d: Design; lane: number; /** it may be this instead: he cannot be seen well enough */ or?: { d: Design; lane: number }; /** he has seen you do this before */ knows?: true }
+/** `d` is what he means to do with it: only `at` and `as` can be seen, and they fit more than one thing. `may` is all that they fit, with how likely each is (R743). */
+export interface FoeLine { at: number[]; d: Design; lane: number; as?: Shape; may?: { d: Design; lane: number; w: number }[]; /** nobody can see him for dust */ dust?: true; /** it may be this instead: he cannot be seen well enough */ or?: { d: Design; lane: number }; /** he has seen you do this before */ knows?: true }
 
 const ORDER: Record<Shape, { foot: number[]; horse: number[]; light: number[]; beasts: number[]; keep: (n: number) => number }> = {
   even: { foot: [2, 1, 3], horse: [0, 4], light: [2, 1, 3], beasts: [2, 1], keep: (n) => (n > 3 ? 1 : 0) },
@@ -78,8 +81,8 @@ export function depths(units: readonly Unit[], at: readonly number[], land?: rea
 
 // —— his design ——
 const LIKES: Record<string, [Design, number][]> = {
-  punic: [['envelop', 5], ['oblique', 2], ['feign', 1.5], ['line', 1]], host: [['rush', 5], ['wedge', 2.5], ['feign', 1.5], ['line', 0.5]], riders: [['feign', 4], ['harass', 4], ['envelop', 2]], mailed: [['harass', 4], ['wedge', 2.5], ['oblique', 2], ['envelop', 1]],
-  pikes: [['line', 3], ['oblique', 3], ['wedge', 1.5], ['envelop', 0.7]], hillmen: [['feign', 5], ['rush', 2]], romans: [['line', 3], ['oblique', 3], ['wedge', 1.2], ['envelop', 0.8]], slaves: [['rush', 4], ['wedge', 2]],
+  punic: [['envelop', 3.4], ['oblique', 2.2], ['feign', 1.8], ['line', 1.5], ['wedge', 1]], host: [['rush', 3.2], ['wedge', 2.2], ['feign', 1.6], ['oblique', 1.4], ['line', 1.2]], riders: [['feign', 3], ['harass', 3], ['envelop', 2], ['oblique', 1.2], ['line', 0.8]], mailed: [['harass', 3], ['wedge', 2.4], ['oblique', 1.8], ['envelop', 1.2], ['line', 1.2]],
+  pikes: [['line', 2.6], ['oblique', 2.6], ['wedge', 1.7], ['envelop', 1], ['feign', 0.8]], hillmen: [['feign', 3], ['rush', 2.2], ['line', 1.4], ['oblique', 1.2], ['envelop', 1]], romans: [['line', 2.6], ['oblique', 2.6], ['wedge', 1.6], ['envelop', 1.1], ['feign', 0.7]], slaves: [['rush', 2.8], ['wedge', 2], ['line', 1.3], ['oblique', 1.2], ['feign', 1]],
 };
 /** Where men tell against each design, and where they are wasted: the left wing, the left, the middle, the right, the right wing, and
  *  behind the line. For a design with a side to it, that side is on the left here. A crescent wants you in its middle; a line that comes
@@ -101,8 +104,17 @@ export function edgeOf(units: readonly Unit[], at: readonly number[], site: Site
 export const ditched = (land: readonly Land[]): Land[] => land.map((l, i) => (i > 0 && i < 4 ? 'ditch' : l));
 /** The dice of one morning: they are its own, so that looking twice shows the same line, and the war's dice are not touched. */
 const morning = (c: Conquest, f: Fight, salt: number): GameState => ({ rng: (c.seed * 31 + c.turn * 977 + hash(f.at) * 13 + f.mine * 7 + (f.foe ?? 0) * 101 + salt) | 0 }) as unknown as GameState;
-const pickD = (s: GameState, l: readonly [Design, number][], x: (d: Design) => number): Design => { const all = l.map(([d, w]) => [d, w * x(d)] as const), sum = all.reduce((n, q) => n + q[1], 0); let r = rand(s) * sum; for (const [d, w] of all) { r -= w; if (r <= 0) return d; } return all[0][0]; };
 const laneFor = (s: GameState, d: Design, site: Site): number => (d === 'oblique' ? (site.land[0] === 'marsh' || site.land[0] === 'wood' ? 4 : site.land[4] === 'marsh' || site.land[4] === 'wood' ? 0 : rand(s) < 0.5 ? 0 : 4) : d === 'wedge' ? 1 + Math.floor(rand(s) * 3) : d === 'feign' ? 1 + Math.floor(rand(s) * 3) : 2);
+/** How he may draw up for each: a line hides what it is for as often as it can. For a design with a side to it, 'left' is that side. */
+const DRAWN: Record<Design, Partial<Record<Shape, number>>> = {
+  line: { even: 0.5, left: 0.12, right: 0.12, wings: 0.12, deep: 0.14 }, envelop: { wings: 0.6, even: 0.4 }, oblique: { left: 0.62, even: 0.2, wings: 0.18 }, wedge: { deep: 0.6, even: 0.4 },
+  feign: { deep: 0.4, even: 0.3, wings: 0.3 }, ditch: { even: 0.7, wings: 0.15, deep: 0.15 }, rush: { even: 0.45, deep: 0.35, left: 0.1, right: 0.1 }, harass: { wings: 0.5, even: 0.3, left: 0.1, right: 0.1 },
+};
+const shapeOdds = (d: Design, lane: number): Partial<Record<Shape, number>> => (d === 'oblique' && lane === 4 ? { right: DRAWN.oblique.left, even: DRAWN.oblique.even, wings: DRAWN.oblique.wings } : DRAWN[d]);
+/** the lanes that a design may fall on */
+const lanesOf = (d: Design): number[] => (d === 'oblique' ? [0, 4] : d === 'wedge' || d === 'feign' ? [1, 2, 3] : [2]);
+/** His men, as such a line stands. */
+function lined(units: readonly Unit[], as: Shape, lane: number): number[] { return as === 'deep' ? arrange(units, 'deep').map((x) => (x === 2 ? lane : x === lane ? 2 : x)) : arrange(units, as); }
 /** His men in the places that his design wants. */
 function draw(units: readonly Unit[], d: Design, lane: number): number[] {
   if (d === 'oblique') return arrange(units, lane === 0 ? 'left' : 'right');
@@ -112,7 +124,7 @@ function draw(units: readonly Unit[], d: Design, lane: number): number[] {
 }
 /** What you have done most, if it is most of what you do. */
 export function habitOf(c: Conquest): Shape | undefined {
-  const h = (c.habit ?? []).slice(-6); if (h.length < 5) return undefined;
+  const h = stood(c).slice(-6); if (h.length < 5) return undefined;
   const best = SHAPES.map((s) => [s, h.filter((x) => x === s).length] as const).sort((x, y) => y[1] - x[1])[0]; return best[1] >= 4 ? best[0] : undefined;
 }
 /** The two lines, when armies meet: his design, seen from yours, and your men in a common line. */
@@ -124,12 +136,17 @@ export function drawUp(c: Conquest, f: Fight): void {
   /** where he would come, if he knows how you stand: the side of his design that is worst for you */
   const sharp = (d: Design): { lane: number; v: number } => (d === 'oblique' ? [0, 4] : d === 'wedge' || d === 'feign' ? [1, 2, 3] : [2]).map((x) => ({ lane: x, v: edgeOf(mine, against!, site, { d, lane: x }) })).sort((x, y) => x.v - y.v)[0];
   const like = (d: Design): number => (d === 'ditch' ? (f.attack && site.prize?.k !== 'ford' ? 1 : 0) : (d === 'envelop' || d === 'harass') && !hp && st !== 'riders' ? 0.3 : 1) * (against ? Math.exp(-sharp(d).v * 50) : 1);
-  const list: [Design, number][] = [...LIKES[st] ?? LIKES.romans, ...(f.attack ? [['ditch', st === 'romans' ? 2.6 : st === 'riders' || st === 'mailed' ? 0.5 : 1.4] as [Design, number]] : [])], d = pickD(s, list, like), side = laneFor(s, d, site), lane = against ? sharp(d).lane : side;
+  const dug = f.attack && rand(s) < (st === 'romans' ? 0.24 : st === 'riders' || st === 'mailed' ? 0.05 : 0.14) * like('ditch'), bag = dug ? { ditch: 1 } : capped(Object.fromEntries((LIKES[st] ?? LIKES.romans).map(([x, w]) => [x, w * like(x)]))), d = (pick(s, bag) ?? 'line') as Design, side = laneFor(s, d, site), lane = against ? sharp(d).lane : side;
+  const as = (pick(s, shapeOdds(d, lane)) ?? 'even') as Shape, deep = d === 'wedge' || d === 'feign' ? lane : 1 + Math.floor(rand(s) * 3);
   f.line = { at: arrange(mine, 'even'), shape: 'even' };
-  f.his = { at: draw(his, d, lane), d, lane, ...(seesMe ? { knows: true as const } : {}) };
+  f.his = { at: lined(his, as, deep), d, lane, as, ...(seesMe ? { knows: true as const } : {}) };
   // without riders or light men to look at him, there is dust
   const eyes = (l: readonly Unit[]) => l.reduce((n, u) => n + (u.k === 'horse' ? 1 : u.k === 'light' ? 0.7 : 0), 0);
-  if (him && eyes(mine) + 0.5 < eyes(his) && c.level !== 'easy') { const o = pickD(s, list.filter((x) => x[0] !== d), like); if (o !== d) f.his.or = { d: o, lane: laneFor(s, o, site) }; }
+  if (him && !dug && eyes(mine) + 0.5 < eyes(his) && c.level !== 'easy') f.his.dust = true;
+  // what the staff can make of it: every design that would look like this, as likely as it is with his people; that he has heard of you is his secret
+  const may: NonNullable<FoeLine['may']> = [], fair = capped(Object.fromEntries((LIKES[st] ?? LIKES.romans).map(([x, w]) => [x, w * ((x === 'envelop' || x === 'harass') && !hp && st !== 'riders' ? 0.3 : 1)])));
+  if (dug) may.push({ d, lane, w: 1 }); else for (const [x, w] of Object.entries(shares(fair)) as [Design, number][]) for (const l of lanesOf(x)) { const v = w / lanesOf(x).length * (f.his.dust ? 1 : (shapeOdds(x, l)[as] ?? 0) * (as === 'deep' ? (x === 'wedge' || x === 'feign' ? (l === deep ? 1 : 0) : 1 / 3) : 1)); if (v > 0) may.push({ d: x, lane: l, w: v }); }
+  const sum = may.reduce((n, x) => n + x.w, 0); f.his.may = may.map((x) => ({ ...x, w: Math.round((x.w / sum) * 1000) / 1000 }));
 }
 /** Your men drawn up in one of the common ways. */
 export function shapeLine(c: Conquest, f: Fight, shape: Shape): void { if (!f.line || f.a) return; f.line = { at: arrange(menOf(c, f), shape), shape }; }
@@ -140,9 +157,10 @@ export function moveBand(c: Conquest, f: Fight, i: number, to: number): void {
 }
 export const menOf = (c: Conquest, f: Fight): Unit[] => c.armies.find((a) => a.id === f.mine)?.units ?? garrisonMen(c.towns[f.at].garr);
 /** What the way he stands is worth to you, over a common line. Where he cannot be seen well it is one design or the other, with even chances. */
-export function lineEdge(c: Conquest, f: Fight): number[] {
-  if (!f.line || !f.his) return [0];
-  const site = siteOf(c, f.at, f.attack), u = menOf(c, f); return [f.his, ...(f.his.or ? [f.his.or] : [])].map((h) => edgeOf(u, f.line!.at, site, h));
+export function lineEdge(c: Conquest, f: Fight, /** as it is, and not as it can be seen */ really = false): [edge: number, share: number][] {
+  if (!f.line || !f.his) return [[0, 1]];
+  const site = siteOf(c, f.at, f.attack), u = menOf(c, f), h = f.his, l = really ? [{ ...h, w: 1 }] : h.may ?? (h.or ? [{ ...h, w: 0.5 }, { ...h.or, w: 0.5 }] : [{ ...h, w: 1 }]), sum = l.reduce((n, x) => n + x.w, 0);
+  return l.map((x) => [edgeOf(u, f.line!.at, site, x), x.w / sum]);
 }
 /** The dust settles: it was the one or the other. */
 export function clear(c: Conquest, f: Fight): void {
@@ -150,7 +168,7 @@ export function clear(c: Conquest, f: Fight): void {
   if (rand(morning(c, f, 91)) < 0.5) { const u = c.armies.find((a) => a.id === f.foe)?.units ?? [], { d, lane } = f.his.or; f.his = { at: draw(u, d, lane), d, lane }; } else delete f.his.or;
 }
 /** He remembers how you stood. */
-export function remember(c: Conquest, f: Fight): void { if (f.kind === 'field' && f.line && f.foe !== undefined) { c.habit = [...(c.habit ?? []), f.line.shape === 'own' ? 'even' : f.line.shape].slice(-8); } }
+export function remember(c: Conquest, f: Fight): void { if (f.kind === 'field' && f.line && f.foe !== undefined) stands(c, f.line.shape === 'own' ? 'even' : f.line.shape); }
 
 // —— help on the road ——
 export const COMES_ON = 4;

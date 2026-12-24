@@ -7,6 +7,8 @@ import type { Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
 import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
 import { aidEdge, drawUp, lineEdge, remember } from './line';
+import { told, wake as wakeFoe } from './wits';
+import type { Obsidio } from '../obsidio';
 import { MODULES } from './seam';
 import { cheaper, giver, shutRoad } from './boons';
 import { closeAsks, morning } from './ask';
@@ -204,14 +206,14 @@ function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): 
   if (third || (kind === 'sea' && !attack && !MODULES.sea)) settleFight(c);
 }
 /** Your chance, with what each has up his sleeve. */
-export function weigh(c: Conquest, f: Fight): number {
+export function weigh(c: Conquest, f: Fight, /** what it is, for one who knew his design: nobody is told */ really = false): number {
   if (f.kind === 'sea') { f.p = seaChance(c, c.me); return f.p; }
   const mine = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
   // the two lines, seen or half seen, and who is on the road to help (line.ts)
-  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, ps = lineEdge(c, f).map((e) => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
-    : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)));
-  f.p = ps.reduce((n, x) => n + x, 0) / ps.length;
-  if (f.night) f.p = 1 / (1 + Math.exp(-Math.log(f.p / (1 - f.p)) * NIGHT));
+  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, at = (e: number): number => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
+    : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)), day = (p: number): number => (f.night ? 1 / (1 + Math.exp(-Math.log(p / (1 - p)) * NIGHT)) : p);
+  if (really) return day(at(lineEdge(c, f, true)[0][0]));
+  f.p = day(lineEdge(c, f).reduce((n, [e, w]) => n + at(e) * w, 0));
   return f.p;
 }
 /** In the dark nobody is as strong as he was by day: a night attack brings any odds nearer to even. */
@@ -255,7 +257,7 @@ export function openFight(c: Conquest): void {
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
-  if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); f.a = weighFoe('field', f.p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }); f.t0 = foretold('field', f.a); }
+  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }); wakeFoe(c, f, f.a, 'field'); f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); if (f.used.length > n(true)) c.strat[c.me] = undefined; if (f.hisUsed.length > n(false)) c.strat[other(c.me)] = undefined; }
@@ -292,6 +294,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   // strong ends close behind a beaten line, and men who were kept back are still there in the evening (line.ts)
   if (f.line?.shape === 'wings' && won && foe) foeCost = { mid: Math.min(1, foeCost.mid + 0.16), wing: Math.min(1, foeCost.wing + 0.16) };
   if (f.line?.shape === 'back') mineCost = { mid: mineCost.mid * 0.72, wing: mineCost.wing * 0.85 };
+  told(c, f);
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0, ...(me ? { mine: me.id } : {}), ...(foe ? { foe: foe.id } : {}), ...(f.night ? { night: true as const } : {}) };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
