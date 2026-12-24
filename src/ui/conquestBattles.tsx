@@ -1,0 +1,174 @@
+// The second door of Conquest (R738): the great battles, one at a time, with no map round them. A list by age, the field as it
+// lay seen from above, the two sides that can be taken; then the battle itself, on the screens that the whole game has for one
+// (ui/fieldGame.tsx, siegeGame.tsx, seaGame.tsx); and what it came to beside what it was. The rules are engine/conquest/pugnae.ts.
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
+import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
+import type { Level, Who } from '../engine/conquest/state';
+import { doDeed } from '../engine/ordo';
+import type { Pugna } from '../engine/pugna';
+import type { StageView } from '../engine/stage';
+import type { GameState } from '../engine/types';
+import { yearLabel } from '../engine/util';
+import { wordsOf } from './conquestBattlesArt';
+import { Fig, LEVELS, pct } from './conquestKit';
+import { bodyArt, landArt, planOf, theirArt } from './fieldArt';
+import { Board, Field, Rank, useTall } from './fieldGame';
+import { moveFocus, typing } from './keys';
+import { armyArt, groundOf, isCamp, ringArt, townArt, towersArt, wallArt } from './siegeArt';
+import { allLanes, seaY, secondArt, squadArt, waterArt } from './seaArt';
+import { Sea } from './seaGame';
+import { Siege } from './siegeGame';
+import { play } from './sound';
+import * as F from './stageFigures';
+import { n } from './titleScene';
+
+// —— on the shelf ——
+const KEY = 'first-citizen-battle-v1', BEST = 'first-citizen-battles-won';
+export function keptBattle(): Great | undefined { try { const t = localStorage.getItem(KEY); return t ? unpackGreat(t) : undefined; } catch { return undefined; } }
+const keep = (g: Great | undefined): void => { try { if (g) localStorage.setItem(KEY, packGreat(g)); else localStorage.removeItem(KEY); } catch { /* it lasts as long as the page is open */ } };
+export function records(): Record1[] { try { const l = JSON.parse(localStorage.getItem(BEST) ?? '[]') as Record1[]; return Array.isArray(l) ? l : []; } catch { return []; } }
+/** Only the best of each side is kept. */
+const crown = (r: Record1): void => { const l = records(), top = bestOf([...l, r], r.id, r.me)!; try { localStorage.setItem(BEST, JSON.stringify([...l.filter((x) => x.id !== r.id || x.me !== r.me), top])); } catch { /* unremembered */ } };
+const luck = (): number => Math.floor(Math.random() * 2 ** 31);
+
+// —— what is drawn on the page ——
+const MEDAL: Record<Medal, string> = { was: 'as it was', better: 'better than it was', turned: 'turned round' };
+/** A wreath: of grass for a day as it was, of laurel for a better one, of gold for one that history lost. */
+export function Wreath({ m, big }: { m: Medal; big?: boolean }) {
+  const leaf = (a: number, s: 1 | -1) => { const t = a * Math.PI / 180, x = s * Math.sin(t) * 30, y = Math.cos(t) * 30; return `<path d="M0 0C5 -7 5 -14 0 -20C-5 -14 -5 -7 0 0Z" transform="translate(${n(x)} ${n(y)}) rotate(${n(s * (74 - a) + (s > 0 ? 0 : 0))})"/>`; };
+  const all = [14, 38, 62, 86, 110, 134].map((a) => leaf(a, 1) + leaf(a, -1)).join('');
+  return <svg class={`pb-wreath pb-${m} ${big ? 'big' : ''}`} viewBox="-46 -46 92 92" role="img" aria-label={MEDAL[m]}><g dangerouslySetInnerHTML={{ __html: `<path d="M-3 31C-26 27 -34 4 -25 -20M3 31C26 27 34 4 25 -20" fill="none"/>${all}<path d="M-7 36L0 29L7 36" fill="none"/>` }} /></svg>;
+}
+/** the kind of day it was, in one small drawing: a line of men, a wall, a ship */
+const SIGN: Record<Battle['kind'], string> = {
+  field: '<path d="M4 25h32M6 25v-9M12 25v-9M18 25v-9M24 25v-9M30 25v-9" fill="none"/><path d="M3 17a3 3.4 0 0 1 6 0v6h-6ZM9 17a3 3.4 0 0 1 6 0v6h-6ZM15 17a3 3.4 0 0 1 6 0v6h-6ZM21 17a3 3.4 0 0 1 6 0v6h-6ZM27 17a3 3.4 0 0 1 6 0v6h-6Z"/><path d="M35 25V4h-9v6h9" />',
+  siege: '<path d="M4 26V8h4v3h4V8h4v3h4V8h4v3h4V8h4v3h4v15Z"/><path d="M15 26v-6a5 5 0 0 1 10 0v6" class="gate"/>',
+  sea: '<path d="M3 17C8 19 28 19 33 16C35 14 34 10 31 9C37 8 39 13 37 18C35 23 32 25 28 25H9L2 22Z"/><path d="M18 17V4h-9c3 3 3 6 0 9h9M10 25l-3 5M16 25l-3 5M22 25l-3 5M28 25l-3 5" fill="none"/>',
+};
+const Sign = ({ k }: { k: Battle['kind'] }) => <svg class="pb-sign" viewBox="0 0 40 32" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: SIGN[k] }} />;
+function chief(x: Battle, h: Host, mine: boolean): string {
+  const l = h.look === 'romans' ? F.romansOf(x.age, x.year) : F.foesOf(h.look, x.age, x.year, h.folk), tone = mine ? 'cq-mine' : 'cq-his';
+  return `<g transform="translate(-34 -6)">${F.banner(tone)}</g>${F.rider({ ...l[0], paint: tone, cloak: tone, plume: tone, shield: 'none', arm: 'stand', shieldNear: false }, 'toga', false)}`;
+}
+const colours = (x: Battle, me: Who): Record<string, string> => { const a = x.hosts[me], b = x.hosts[other(me)]; return { '--cq-us': a.colour, '--cq-us-dark': a.dark, '--cq-him': b.colour, '--cq-him-dark': b.dark }; };
+export const lookFor = (x: Battle, me: Who): Pugna['look'] => ({ ground: x.kind === 'siege' ? (x.id === 'alesia' ? 'rampart' : 'walls') : x.kind === 'sea' ? 'sea' : x.ground, foe: x.hosts[other(me)].look, us: x.hosts[me].look, year: x.year, ...(x.winter ? { winter: true } : {}), ...(x.dry ? { dry: true } : {}) }) as Pugna['look'];
+const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h = x.hosts[me]; return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: h.look, ...(h.folk ? { usFolk: h.folk } : {}), age: x.age, set: 'forum', rite: 'plain', winter: false, elephants: false, horse: true, woman: false, burns: false, year: x.year, ...(l.dry ? { dry: true } : {}) } } as StageView; };
+
+/** Whoever leads it: at Cremona nobody did. */
+const leads = (h: Host, first = false): string => (/^nobody/.test(h.chief) ? `${first ? 'The' : 'the'} men of ${h.name}` : h.chief);
+/** Cremona is fought by night: in the dark, and then by the moon. */
+const dark = (g: Great): string => (g.id !== 'cremona' ? '' : g.a!.turn < MOON ? 'pb-night' : 'pb-night pb-moon');
+/** The day as it lay in the morning, seen from above: the same ground, men and ships that the battle has. */
+function Lie({ g }: { g: Great }) {
+  const x = battleOf(g.id)!, tall = useTall(), look = lookFor(x, g.me), them = x.hosts[other(g.me)].line, us = hostOf(g).line;
+  const { p, core, art } = useMemo(() => {
+    const own = wordsOf(g, look), name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(g.a && tall && t.includes(' ') && Y < planOf(5, true).H / 2 ? Y - 23 : Y)}" class="pb-name">${g.a && tall && t.includes(' ') ? `${t.replace(/ \S+$/, '')}<tspan x="${n(X)}" dy="23">${t.split(' ').at(-1)}</tspan>` : t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
+    if (g.a) {
+      const a = g.a, q = planOf(5, tall);
+      return { p: q, core: q.core, art: landArt(q, a.land, look) + (own.under?.(q) ?? '') + (a.foeReserve ? `<g transform="translate(${q.W / 2} ${q.sy}) scale(.8)">${bodyArt(q, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true)}</g>` : '') + (a.reserve ? `<g transform="translate(${q.W / 2} ${q.ry})">${bodyArt(q, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true)}</g>` : '') + [true, false].map((foe) => (foe ? a.foe : a.mine).map((b, i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(foe ? q.fy + b.pos * q.step : q.my - b.pos * q.step)})">${bodyArt(q, b, i, foe, look)}</g>`).join('')).join('') + theirArt(q, { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, () => true) + (own.over?.(q, []) ?? '') + them.map((l, i) => name(l.tag, q.cx(4 - i, true), q.fy - q.bh / 2 - (l.who && !tall ? 36 : 14) + a.foe[4 - i].pos * q.step, l.who)).join('') + us.map((l, i) => name(l.tag, q.cx(i), q.my + q.bh / 2 + 28 - a.mine[i].pos * q.step, l.who)).join('') };
+    }
+    if (g.b) {
+      const o = g.b, q = planOf(3, tall), G = groundOf(q, tall), camp = isCamp(o, look), wall = [0, 1, 2].map((i) => wallArt(G, o, i)).join('') + towersArt(G);
+      return { p: q, core: [q.core[0] - 10, G.wy - G.h - 128, q.core[2] + 20, G.camp + 150 - (G.wy - G.h - 128)] as [number, number, number, number], art: townArt(G, o, look) + (own.under?.(q) ?? '') + ringArt(G, o) + (camp ? `<g class="fg-turf">${wall}</g>` : wall) + [0, 1, 2].map((i) => `<g transform="translate(${n(q.cx(i))} ${n(G.camp)})">${armyArt(G, o, i, look)}</g>`).join('') + (own.over?.(q, []) ?? '') + (us.length ? us.map((l, i) => name(l.tag, q.cx(i), G.wy + 40)).join('') : '') };
+    }
+    const v = g.n!, q0 = planOf(5, tall), q = tall ? { ...q0, fy: 340, my: 610, sy: 196, ry: 790 } : { ...q0, fy: 264, my: 508, sy: 126, ry: 664 };
+    return { p: q, core: [q.core[0], tall ? 130 : 84, q.core[2], tall ? 740 : 650] as [number, number, number, number], art: waterArt(q, v.shallows, v.of) + (own.under?.(q) ?? '') + (v.foeReserve ? secondArt(q, true) : '') + (v.reserve ? secondArt(q, false) : '') + [true, false].map((foe) => allLanes.map((i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(seaY(q, v, i, foe))})">${squadArt(q, v, i, foe)}</g>`).join('')).join('') };
+  }, [g, tall]);
+  return <div class={`pb-lie fg fg-on-${look.ground} ${look.dry ? 'fg-dry' : ''} ${dark(g)}`} aria-hidden="true"><Board w={p.W} h={p.H} core={core} label="" art={<svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />}>{null}</Board></div>;
+}
+
+// —— the page ——
+const AGES: [string, (y: number) => boolean][] = [['The Republic', (y) => y < -150], ['The great commanders', (y) => y >= -150 && y < 0], ['The emperors', (y) => y > 0]];
+const HOW: Record<Level, [string, string]> = { easy: [LEVELS.easy[0], 'they fight worse than they did'], even: [LEVELS.even[0], 'as good as they were'], hard: [LEVELS.hard[0], 'better, and you see through no trick'] };
+/** What the first page of Conquest says beside this door. */
+export const battlesLine = (): string => { const l = records().length; return l ? `${l} of ${BATTLES.length * 2} sides won` : `${BATTLES.length} of them, from either side`; };
+
+export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: () => void; leave: () => void }) {
+  const [g, setG] = useState<Great | undefined>(), old = keptBattle(), won = records();
+  const [id, setId] = useState<BattleId>(first ?? old?.id ?? 'zama'), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? battleOf('zama')!.winner), [level, setLevel] = useState<Level>('even'), [open, setOpen] = useState(!!first);
+  const x = battleOf(id)!, sample = useMemo(() => newGreat(id, me, 'even', 7), [id, me]), top = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!g) { const el = top.current?.querySelector<HTMLElement>('.sel'); el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true }); } }, [g]);
+  useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);
+  const begin = (which: BattleId, side: Who, how: Level) => { const q = newGreat(which, side, how, luck()); keep(q); play('battle'); setId(which); setMe(side); setG(q); };
+  if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(true); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
+  const take = (y: Battle) => { setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
+  return (
+    <div class="cq cq-choose pb" style={colours(x, me)} ref={top} data-open={open ? 'yes' : undefined}>
+      <div class="cq-top"><h1>Great battles</h1><span class="cq-say">One day by itself, from either side.</span>{open && <button class="linkish pb-all" onClick={() => setOpen(false)}>All battles</button>}<button class="linkish pb-war" data-back onClick={onBack}>A whole war</button><button class="linkish pb-out" onClick={leave}>Back to the title</button></div>
+      <div class="cq-pick">
+        <div class="ng-list cq-wars pb-list" role="group" aria-label="The battle">
+          {old && !overOf(old) && <button class="cq-old" onClick={() => { setLevel(old.level); setG(old); }}><b>Go on with {battleOf(old.id)!.name.replace(/^The /, 'the ')}</b><span>{hostOf(old).name}, turn {partOf(old).turn}</span></button>}
+          {AGES.map(([age, of]) => <div class="pb-age" key={age}><h2>{age}</h2>{BATTLES.filter((y) => of(y.year)).map((y) => { const best = ([0, 1] as const).map((k) => bestOf(won, y.id, k)); return (
+            <button key={y.id} class={`pb-row ${y.id === id ? 'sel' : ''}`} aria-pressed={y.id === id} onClick={() => take(y)}><Sign k={y.kind} /><b>{y.name}</b>{y.first && !won.length ? <em>begin here</em> : <i>{best.map((r, k) => r && <Wreath key={k} m={r.medal} />)}</i>}<span>{yearLabel(y.year)}</span></button>); })}</div>)}
+        </div>
+        <div class="cq-tell pb-tell">
+          <div class="pb-over"><Lie g={sample} /><p class="pb-where"><b>{x.name}</b> <span>{x.when ?? yearLabel(x.year)}, {x.place}</span></p></div>
+          <div class="cq-sides" role="group" aria-label="Your side">
+            {([0, 1] as const).map((k) => { const h = x.hosts[k], r = bestOf(won, id, k); return (
+              <button key={k} class={`cq-side ${me === k ? 'on' : 'other'}`} aria-pressed={me === k} onClick={() => setMe(k)}>
+                <Fig art={chief(x, h, true)} w={150} h={165} x={-74} y={-158} />
+                <span><b>{h.name}</b><i>{h.chief}: {h.men}</i><span class="pb-say">{h.say}</span><small>{r ? <><Wreath m={r.medal} /> {MEDAL[r.medal]}, {LEVELS[r.level][0].toLowerCase()}</> : <>{x.winner === k ? 'It won. ' : 'It lost. '}The staff give you {pct(oddsOf(x, k, level))}</>}</small></span>
+              </button>); })}
+          </div>
+          <div class="cq-begin">
+            <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{HOW[l][0]}</b><span>{HOW[l][1]}</span></button>)}</div>
+            <button class="btn primary cq-go" onClick={() => begin(id, me, level)}>Fight it</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the day cost, man for man: a shield for each thousand (or hundred). Those that history lost are outlined, those that fell now are filled. */
+function Fallen({ x, me, mine, foe }: { x: Battle; me: Who; mine?: number; foe?: number }) {
+  const all = [mine, foe, ...([me, other(me)] as Who[]).map((k) => x.hosts[k].lost)].filter((v): v is number => !!v), top = Math.max(...all, 1), one = [1, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((u) => top / u <= 60) ?? 5000;
+  const row = (now: number | undefined, side: Who) => { const then = x.hosts[side].lost; if (!now || !then) return null; const a = Math.max(1, Math.round(then / one)), b = Math.max(1, Math.round(now / one)), k = Math.max(a, b); return <svg class={`pb-fell ${side === me ? 'ours' : ''}`} viewBox={`0 0 ${k * 10 + 2} 15`} style={{ width: `${(k * 10 + 2) * 0.92}px` }} role="img" aria-label={`${x.hosts[side].name}: ${then} then, ${now} now`}>{Array.from({ length: k }, (_, i) => <path key={i} class={`${i < b ? 'now' : ''} ${i < a ? 'then' : ''}`} d={`M${i * 10 + 2} 2h7v7a3.5 4.5 0 0 1 -7 0Z`} />)}</svg>; };
+  const l = [row(mine, me), row(foe, other(me))].filter(Boolean); if (!l.length) return null;
+  return <div class="pb-fallen">{l}<small>One shield for {one === 1 ? 'one' : count(one)}: outlined as it was, filled as it is now</small></div>;
+}
+
+// —— one battle ——
+function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side: Who) => void }) {
+  const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
+  const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
+  const redraw = () => { keep(g); tick(0); };
+  const close = (art?: string) => { const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art }); };
+  const settle = () => { settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join('')); };
+  const finish = () => close([...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((y) => y.outerHTML).join(''));
+  useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.defaultPrevented || typing(e) || e.repeat || document.querySelector('.modal')) return; if (e.key === 'Escape') { e.preventDefault(); leave(); } else if (step === 'end' && e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [step]);
+  const cls = `fg fg-on-${look.ground} ${look.dry ? 'fg-dry' : ''} ${dark(g)}`;
+  if (end) {
+    const a = accountOf(g), lines = tellings(g), turned = x.winner !== g.me;
+    return <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}><div class={`${cls} fg-over`} data-end={a.won ? 'won' : 'lost'}>
+      {end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}
+      <h2>{a.medal && <Wreath m={a.medal} big />}{a.won ? 'Victory' : 'Defeat'}</h2>
+      <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
+      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
+      <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
+    </div></div>;
+  }
+  const own = wordsOf(g, look), turn = g.o ?? at, dice = g as unknown as GameState;
+  return (
+    <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}>
+      <div class={cls}>
+        <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us, true)} against {leads(them)}</span>
+          <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>
+          {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
+          {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
+        </div>
+        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} own={own} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} own={own} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
+      </div>
+    </div>
+  );
+}
+/** The battles of a war, for the page that chooses it. */
+export function BattlesOf({ war, go }: { war: string; go: (id: BattleId) => void }) {
+  const l = BATTLES.filter((x) => x.war === war); if (!l.length) return null;
+  return <p class="pb-of">{l.length > 1 ? 'Its great battles:' : 'Its great battle:'} {l.map((x) => <button key={x.id} class="linkish" onClick={() => go(x.id)}>{x.name.replace(/^The /, 'the ')}</button>)}</p>;
+}

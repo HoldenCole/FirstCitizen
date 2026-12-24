@@ -3,7 +3,7 @@
 // Conquest can do the same with a battle of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { foresee, FRESH, giveSignal, gripOf, laneName, same, signalsFor, signalsLeft, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
-import { Board, place, useTall } from './fieldGame';
+import { Board, Notes, place, useTall, type OwnWords } from './fieldGame';
 import { blowArt, planOf } from './fieldArt';
 import { allLanes, grappleArt, seaY, secondArt, signalsArt, squadArt, waterArt, windArt } from './seaArt';
 import { typing } from './keys';
@@ -11,7 +11,7 @@ import { play } from './sound';
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const WAY: Record<Way, string> = { tall: 'Tall ships. Break their oars, and they cannot turn.', raiders: 'Light ships. They break oars, and throw fire.', rowers: 'They row better than you, and they ram.', romans: 'They come to grapple and board.' };
-const DOES: Record<ShipAct, string> = { stand: '', ram: 'ramming', shear: 'at your oars', board: 'boarding', fire: 'throwing fire', back: 'backing', round: 'coming round', cut: 'cutting loose' };
+const DOES: Record<ShipAct, string> = { stand: '', ram: 'ramming', shear: 'at your oars', board: 'boarding', fire: 'throwing fire', back: 'backing', round: 'coming round', cut: 'cutting loose', own: '' };
 const WIND: Record<Wind, string> = { ours: 'behind you', theirs: 'in your face', still: 'none' };
 const SHORT = ['Shore', 'Left', 'Middle', 'Right', 'Seaward'], LANDLESS = ['Far left', 'Left', 'Middle', 'Right', 'Far right'];
 const verbOf = (n: Navalia, o: Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Over the side' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
@@ -33,10 +33,10 @@ const standing = (n: Navalia): string => { const t = tide(n); return t > 0.6 ? '
 export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over === 'won' ? 'It grows dark, and they row for home.' : 'It grows dark, and the water is theirs.') : n.over === 'won' ? 'What is left of them turns and rows.' : 'What is left of yours turns and rows.';
 
 /** One battle at sea. `turn` carries the signals out (engine/navalia.ts takeTurn) and saves; `done` is what comes after it. */
-export function Sea({ n, turn, done }: { n: Navalia; turn: (signals: Signal[]) => void; done: () => void }) {
+export function Sea({ n, turn, done, own }: { n: Navalia; turn: (signals: Signal[]) => void; done: () => void; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => { const q = planOf(5, tall); return tall ? { ...q, fy: 340, my: 610, sy: 196, ry: 790 } : { ...q, fy: 264, my: 508, sy: 126, ry: 664 }; }, [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const water = useMemo(() => waterArt(p, n.shallows, n.of), [p, n.shallows]), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = n.shallows ? SHORT : LANDLESS;
+  const water = useMemo(() => waterArt(p, n.shallows, n.of), [p, n.shallows]), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveSignal(given, o)); play('click'); };
   const sound = () => { if (n.over) { done(); return; } turn(given); setGiven([]); setBeat(beat + 1); play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
@@ -48,22 +48,23 @@ export function Sea({ n, turn, done }: { n: Navalia; turn: (signals: Signal[]) =
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [n]);
-  const foeDoes = (i: number): string => { const o = n.plan.find((x) => x.lane === i); return !o || n.over ? '' : DOES[o.act as ShipAct]; };
+  const foeDoes = (i: number): string => { const o = n.plan.find((x) => x.lane === i); return n.over ? '' : own?.does?.(i) ?? (o ? DOES[o.act as ShipAct] : ''); };
   /** a click on one of theirs is a signal to the squadron that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'ram' || (x.act === 'board' && n.locked[i])) : can.find((x) => x.act === 'round' && x.to === i); if (o) give(o); else setPick(i); };
   const tagH = tall ? 118 : 150;
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), seaY(p, n, i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${((n.locked[i] ? 74 : tagH) / p.H) * 100}%` });
   const art = (
     <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: water + windArt(p, n.wind) + (n.foeReserve ? secondArt(p, true) : '') + (n.reserve ? secondArt(p, false) : '') }} />
+      <g dangerouslySetInnerHTML={{ __html: water + (own?.under?.(p) ?? '') + windArt(p, n.wind) + (n.foeReserve ? secondArt(p, true) : '') + (n.reserve ? secondArt(p, false) : '') }} />
       {allLanes.map((i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${seaY(p, n, i, true)}px)` }} dangerouslySetInnerHTML={{ __html: squadArt(p, n, i, true) }} />)}
       {allLanes.map((i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${seaY(p, n, i, false)}px)` }} dangerouslySetInnerHTML={{ __html: squadArt(p, n, i, false) }} />)}
       <g dangerouslySetInnerHTML={{ __html: grappleArt(p, n) + (n.over ? '' : signalsArt(p, n, n.plan, 'foe') + signalsArt(p, n, given, 'us')) }} />
+      {own?.over && <g dangerouslySetInnerHTML={{ __html: own.over(p, given) }} />}
       {b && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.mine.map((k, i) => blowArt(p.cx(i), seaY(p, n, i, false) + 12, k, false)).join('') + b.foe.map((k, i) => blowArt(p.cx(i, true), seaY(p, n, i, true) + 12, k, true)).join('') }} />}
     </svg>
   );
   const says = b?.says ?? [], q = (x: Squad) => (x.up ? <><b>{Math.round(x.hull)}</b> hulls, <b>{Math.round(x.men)}</b> men, <b class={x.oars < 35 ? 'bad' : ''}>{Math.round(x.oars)}</b> oars</> : <b>gone</b>);
-  const line = n.over ? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : n.crow ? 'Your ships carry the spiked bridge. Close, and board.' : n.foeCrow ? 'They carry a spiked bridge. Do not let them close.' : WAY[n.way]) : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n);
+  const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : own?.line ? own.line : n.crow ? 'Your ships carry the spiked bridge. Close, and board.' : n.foeCrow ? 'They carry a spiked bridge. Do not let them close.' : WAY[n.way]) : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n);
   return (
     <div class="fg-play fg-sea" ref={box}>
       <Board w={p.W} h={p.H} core={[p.core[0], tall ? 130 : 84, p.core[2], tall ? 740 : 650]} art={art} label="The sea">
@@ -76,7 +77,8 @@ export function Sea({ n, turn, done }: { n: Navalia; turn: (signals: Signal[]) =
         <p class="fg-line" aria-live="polite">{line}</p>
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
-          {!n.over && can.map((o, k) => { const on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{verbOf(n, o)}</span><span class="n">{costOf(n, given, o)}</span></button>; })}
+          {own?.note && !n.over && <Notes own={own} />}
+          {!n.over && can.map((o, k) => { const on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(n, o)}</span><span class="n">{own?.cost?.(o.act, o.lane) ?? costOf(n, given, o)}</span></button>; })}
           {!n.over && !can.length && <span class="muted">Nobody is left there, and there is no second line.</span>}
         </div>
         <div class="fg-go">

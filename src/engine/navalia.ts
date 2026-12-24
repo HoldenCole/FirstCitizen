@@ -11,7 +11,7 @@
 import { clamp, rand } from './rng';
 
 export type Dice = { rng: number };
-export type ShipAct = 'stand' | 'ram' | 'shear' | 'board' | 'fire' | 'back' | 'round' | 'cut';
+export type ShipAct = 'stand' | 'ram' | 'shear' | 'board' | 'fire' | 'back' | 'round' | 'cut' | 'own';
 export type Kind = 'heavy' | 'light';
 /** which way the wind blows: from behind us, from behind them, or not at all */
 export type Wind = 'ours' | 'theirs' | 'still';
@@ -31,7 +31,12 @@ export interface Navalia {
   pots: number; foePots: number; reserve: boolean; foeReserve: boolean; second?: number;
   plan: Signal[]; eye: boolean; fate?: 'lost'; done: Partial<Record<ShipAct | 'reserve', number>>;
   last?: Beat; over?: 'won' | 'lost'; how?: 'broke' | 'dusk';
+  /** Conquest's great battles (R738): the one thing that this battle has of its own, and what it counts */
+  rule?: string; mark?: Record<string, number>;
 }
+/** What a sea battle with a thing of its own changes (engine/conquest/pugnae.ts). A life has none of it. */
+export interface OwnRule { clash?(n: Navalia, signals: readonly Signal[], out: Blow, die: () => number): void; signals?(n: Navalia, lane: number, list: Signal[]): Signal[]; plan?(s: Dice, n: Navalia): void; after?(s: Dice, n: Navalia, signals: readonly Signal[], says: string[]): void; worth?(n: Navalia, signals: readonly Signal[]): number }
+export const OWN: Record<string, OwnRule> = {};
 export const LANES = 5, SIGNALS = 2;
 const SHORE = ['the ships by the shore', 'the left', 'the middle', 'the right', 'the ships to seaward'], OPEN = ['the far left', 'the left', 'the middle', 'the right', 'the far right'];
 export const laneName = (n: { shallows: boolean }, i: number): string => (n.shallows ? SHORE : OPEN)[i];
@@ -40,14 +45,14 @@ export const alive = (l: readonly Squad[]): number => l.filter((b) => b.up).leng
 /** how fast a squadron moves: by its oars, its build, and the ground under it */
 export const speed = (n: Navalia, i: number, b: Squad): number => clamp(b.oars, 0, 100) / 100 * (b.kind === 'heavy' ? (n.shallows && i === 0 ? 0.6 : 0.82) : 1.08);
 /** how much of a side it shows to a ram */
-const SHOWS: Record<ShipAct, number> = { stand: 0.55, ram: 0.8, shear: 1.45, board: 0.95, fire: 1.05, back: 0.15, round: 1.55, cut: 0.9 };
+const SHOWS: Record<ShipAct, number> = { stand: 0.55, ram: 0.8, shear: 1.45, board: 0.95, fire: 1.05, back: 0.15, round: 1.55, cut: 0.9, own: 0.55 };
 
 export interface Blow { hull: [number[], number[]]; men: [number[], number[]]; oars: [number[], number[]]; lock: boolean[]; free: boolean[]; blaze: [boolean[], boolean[]]; ashore: [boolean[], boolean[]]; pos: [number[], number[]] }
 /** What a turn does to each squadron. With `die` it is the turn itself; without, what is to be expected of it. Side 0 is ours. */
 export function clash(n: Navalia, signals: readonly Signal[], die: () => number = () => 1): Blow {
   const z = () => Array<number>(LANES).fill(0), f = () => Array<boolean>(LANES).fill(false);
   const out: Blow = { hull: [z(), z()], men: [z(), z()], oars: [z(), z()], lock: f(), free: f(), blaze: [f(), f()], ashore: [f(), f()], pos: [z(), z()] };
-  const all = [n.mine, n.foe], act = [signals, n.plan].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve') ?? { lane: i, act: 'stand' }));
+  const all = [n.mine, n.foe], act = [signals, n.plan].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'own') ?? { lane: i, act: 'stand' }));
   const now = (side: number, i: number): ShipAct => { const a = act[side][i].act as ShipAct; return n.locked[i] ? (a === 'board' || a === 'cut' ? a : 'stand') : a === 'cut' ? 'stand' : a; };
   const wind = (side: number): number => (n.wind === 'still' ? 0 : (n.wind === 'ours') === (side === 0) ? 1 : -1);
   const shows = (side: number, i: number): number => { const b = all[side][i]; return (n.locked[i] ? 1.6 : SHOWS[now(side, i)] * (b.kind === 'heavy' && now(side, i) === 'stand' ? 0.82 : 1)) * (b.oars < 35 ? 1.55 : 1); };
@@ -102,6 +107,7 @@ export function clash(n: Navalia, signals: readonly Signal[], die: () => number 
     if (!nb.up || all[s][i].pos - nb.pos >= 2) out.hull[s][i] += (nb.up ? 4 : 5.5) * by.q * speed(n, j, by) * die();
   }
   if (n.fate === 'lost') out.hull[1] = out.hull[1].map((x) => x * 0.7);
+  if (n.rule) OWN[n.rule]?.clash?.(n, signals, out, die);
   return out;
 }
 /** how well the grapples hold: a ship with its oars slips away, unless the spike of a crow comes down on it */
@@ -122,13 +128,14 @@ export function signalsFor(n: Navalia, lane: number, side: 0 | 1 = 0): Signal[] 
     for (const to of [lane - 1, lane + 1]) if (them[to]?.up) out.push({ lane, act: 'round', to });
   }
   if (side ? n.foeReserve : n.reserve) out.push({ lane, act: 'reserve' });
+  if (n.rule && !side) return OWN[n.rule]?.signals?.(n, lane, out) ?? out;
   return out;
 }
 export const same = (x: Signal, y: Signal): boolean => x.lane === y.lane && x.act === y.act && x.to === y.to;
 export const signalsLeft = (given: readonly Signal[]): number => SIGNALS - given.length;
 /** Adds a signal in the place of another to the same squadron; the oldest is dropped when there are too many. */
 export function giveSignal(given: readonly Signal[], o: Signal): Signal[] {
-  const kind = (x: Signal) => (x.act === 'reserve' ? 'reserve' : `s${x.lane}`), rest = given.filter((x) => kind(x) !== kind(o));
+  const kind = (x: Signal) => (x.act === 'reserve' || x.act === 'own' ? x.act : `s${x.lane}`), rest = given.filter((x) => kind(x) !== kind(o));
   while (rest.length >= SIGNALS) rest.shift();
   return [...rest, o];
 }
@@ -200,6 +207,7 @@ export function planFoe(s: Dice, n: Navalia): void {
   for (let k = 0; k < SIGNALS; k++) { const m = pickBy(s, all, (x) => { const v = want(x); return v * v; }); if (m) plan.push(m); }
   if (n.foeReserve && n.second === undefined && (n.turn >= 3 || n.foe.some((b) => !b.up || b.hull < 40))) n.second = n.foe.map((_b, i) => i).sort((x, y) => (n.foe[x].up ? n.foe[x].hull + n.foe[x].men * 0.5 : 5) - (n.foe[y].up ? n.foe[y].hull + n.foe[y].men * 0.5 : 5))[0];
   n.plan = plan;
+  if (n.rule) OWN[n.rule]?.plan?.(s, n);
 }
 /** what fresh ships give to the squadron they join */
 export const FRESH = { hull: 34, men: 36, oars: 40 };
@@ -232,6 +240,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
   const r = Math.round;
   n.last = { mine: x.hull[0].map((h, i) => r(h + x.men[0][i] * 0.6)), foe: x.hull[1].map((h, i) => r(h + x.men[1][i] * 0.6)), mineOars: x.oars[0].map(r), foeOars: x.oars[1].map(r), says };
   settle(n);
+  if (n.rule) OWN[n.rule]?.after?.(s, n, given, says);
   if (!n.over) { n.turn++; if (n.wind !== n.next) says.push(n.next === 'still' ? 'The wind drops' : n.next === 'ours' ? 'The wind goes round behind you' : 'The wind goes round behind them'); n.wind = n.next; n.next = rand(s) < 0.5 ? n.wind : WINDS[Math.floor(rand(s) * 3)]; planFoe(s, n); }
   return n.last;
 }
@@ -267,7 +276,7 @@ export function worth(n: Navalia, signals: readonly Signal[]): number {
   const c = copy(n), send = signals.find((o) => o.act === 'reserve'); if (send) join(c, 0, send.lane);
   apply(c, clash(c, signals));
   const val = (us: Squad[], them: Squad[]) => us.reduce((t, b, i) => t + (b.up ? Math.sqrt(Math.max(0, b.hull - 12)) * 6.5 + Math.sqrt(Math.max(0, b.men - 10)) * 4 + b.oars * 0.2 - (b.burning ? 6 : 0) + (c.locked[i] && them[i].up ? (b.men - them[i].men) * 0.22 * (b.kind === 'heavy' ? 1 : 0.8) : 0) : -30), 0);
-  return val(c.mine, c.foe) - val(c.foe, c.mine) - (send ? 26 * (n.of - n.turn) / n.of + 4 : 0) - signals.filter((o) => o.act === 'fire').length * 5;
+  return val(c.mine, c.foe) - val(c.foe, c.mine) - (send ? 26 * (n.of - n.turn) / n.of + 4 : 0) - signals.filter((o) => o.act === 'fire').length * 5 + (n.rule ? OWN[n.rule]?.worth?.(n, signals) ?? 0 : 0);
 }
 /** One who looks at what the enemy is about to do. */
 export function wiseSignals(n: Navalia): Signal[] {

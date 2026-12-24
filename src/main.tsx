@@ -26,6 +26,7 @@ import './ui/ring.css';
 import './ui/circus.css';
 import './ui/plot.css';
 import './ui/conquest.css';
+import './ui/conquestBattles.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 
