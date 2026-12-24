@@ -30,6 +30,7 @@ export interface Side { name: string; /** who leads an army when no man of a nam
   units: Partial<Record<Kind, string>>; /** one line on the page of choosing */ say: string }
 export interface War { id: WarId; name: string; year: number; /** the first season: 0 spring, 1 summer, 2 autumn, 3 winter */ season: number; of: number; frame: [number, number, number, number]; age: 'manipular' | 'cohort' | 'late'; sides: [Side, Side]; places: Record<string, Place>; roads: [string, string][]; lanes: [string, string][]; third: string; /** the side that has the harder war of it */ weaker: 0 | 1;
   /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][];
+  /** roads that lie under snow in winter (R735): without it passes.ts says which */ passes?: [string, string][];
   /** turns in a year, where it is not four */ pace?: number;
   /** roads that a great river cuts: twists.ts says when they can be used */ crossings?: [string, string][] }
 

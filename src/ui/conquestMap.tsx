@@ -5,6 +5,7 @@ import { armiesOf, armyAt, other, placeOf, sideOf, war, type Army, type Conquest
 import { armyArt, countryArt, heldArt, marchArt, sheetOf, townArt } from './conquestArt';
 import { crossArt } from './conquestOwn';
 import { pct, surname } from './conquestKit';
+import { campArt, signsArt } from './conquestSigns';
 
 export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean }
 export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
@@ -38,10 +39,11 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
         <svg viewBox={s.box.join(' ')} aria-hidden="true" focusable="false">
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: rest }} />
           {w.crossings && <g dangerouslySetInnerHTML={{ __html: crossArt(c) }} />}
+          {!quiet && at.k > 0 && <g dangerouslySetInnerHTML={{ __html: signsArt(c, size) }} />}
           {!quiet && c.phase === 'mine' && c.plan.map((p) => { const a = c.armies.find((x) => x.id === p.army); return a && a.at !== p.to ? <g key={`p${p.army}`} dangerouslySetInnerHTML={{ __html: marchArt(w, a.at, p.to, 'cq-plan') }} /> : null; })}
           {chosen && aim && ways.has(aim) && <g dangerouslySetInnerHTML={{ __html: marchArt(w, chosen.at, aim, 'cq-mean') }} />}
           {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={flash === k ? 'cq-flash' : undefined} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr, placeOf(c, k).camp)}` }} />; })}
-          {c.armies.map((a) => { const p = s.at[a.at], right = facing(c, a, s.at); return <g key={a.id} class="cq-army" style={{ transform: `translate(${p[0] + (right ? 1 : -1) * size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? '<ellipse class="cq-on" cx="-46" cy="2" rx="92" ry="17"/>' : ''}${armyArt(c, a.side, a.units)}` }} /></g>; })}
+          {c.armies.map((a) => { const p = s.at[a.at], right = facing(c, a, s.at); return <g key={a.id} class={`cq-army ${a.watch && a.side !== c.me ? 'away' : ''}`} style={{ transform: `translate(${p[0] + (right ? 1 : -1) * size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? '<ellipse class="cq-on" cx="-46" cy="2" rx="92" ry="17"/>' : ''}${armyArt(c, a.side, a.units)}${campArt(!!a.dug)}` }} /></g>; })}
         </svg>
         {Object.entries(w.places).map(([k, p]) => {
           const t = c.towns[k], mine = armyAt(c, k, c.me), his = armyAt(c, k, other(c.me)), way = ways.get(k), odds = way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined;
@@ -49,7 +51,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
           return <button key={k} class={`cq-at tag-${(mine || his) && !quiet && (p.tag ?? 'b') === 'b' ? 't' : p.tag ?? 'b'} ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={(e) => { if (!drag.current?.on) onPlace?.(under(e, k)); }}
             aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
             <span class="cq-name">{p.name}{odds !== undefined && <b> {pct(odds)}</b>}</span>
-            {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
+            {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{his.watch ? ', out of sight' : c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
           </button>;
         })}
       </div>}

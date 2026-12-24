@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { WARS, type War } from '../data/conquest';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
-import { canGo, canStorm, march, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
+import { canGo, canStorm, FIRM, march, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
 import { armiesOf, armyAt, eats, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -21,6 +21,7 @@ import { Battles, battlesLine, BattlesOf } from './conquestBattles';
 import type { BattleId } from '../data/conquest/battles';
 import { WarMap } from './conquestMap';
 import { Foot } from './conquestFoot';
+import { Asked, asked, maybe, nextWar, roadSay } from './conquestDeeds';
 import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
 import { goalOf, OwnRule, WarList } from './conquestList';
@@ -38,7 +39,7 @@ function WarPage({ onBack, go: battle }: { onBack: () => void; go: (id?: BattleI
   const w = WARS.find((x) => x.id === id)!, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c]);
-  if (c) return <Campaign c={c} leave={() => setC(undefined)} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
+  if (c) return <Campaign c={c} leave={() => { if (c.phase === 'over') setId(nextWar(c).id); setC(undefined); }} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
   const start = () => { const go = () => { const n = newConquest(id, me, level, seed); foretell(n); keepWar(n); play('battle'); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
   const old = keptWar();
   return (
@@ -70,7 +71,7 @@ function WarPage({ onBack, go: battle }: { onBack: () => void; go: (id?: BattleI
 // —— the war ——
 function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, he has won.` : ''}` } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < FIRM ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}` } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { keepWar(c); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
@@ -80,7 +81,9 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
   const before = useRef<Set<News>>(new Set()), warned = useRef('');
   const report = () => {
     const l = c.news.filter((n) => !before.current.has(n)), weight = (n: News) => (n.good === false ? (n.kind === 'take' ? 4 : n.kind === 'hunger' ? 3 : 2) : 1), top = l.slice().sort((x, y) => weight(y) - weight(x)).slice(0, 2), his = oneMore(c, he), mine = oneMore(c, c.me);
-    const last = his ? (his === true ? 'One more place, and he has won.' : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? 'One more place, and the war is won.' : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
+    // no war is over before turn 7: until then what is taken must also be held
+    const soon = c.turn < FIRM;
+    const last = his ? (his === true ? (soon ? `One more place, held until turn ${FIRM}, and he has won.` : 'One more place, and he has won.') : soon ? `If ${placeOf(c, his).name} falls, and is his on turn ${FIRM}, he has won.` : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? (soon ? `One more place, held until turn ${FIRM}, and the war is won.` : 'One more place, and the war is won.') : soon ? `Take ${placeOf(c, mine).name}, hold it until turn ${FIRM}, and the war is won.` : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
     // the same warning is not given turn after turn, unless he is on his way there
     const at = typeof his === 'string' ? his : undefined, close = !!at && c.plan.some((p) => p.to === at), say = last !== warned.current || close ? last : ''; warned.current = last;
     if (top.length || say) setLine({ t: [...l.filter((n) => top.includes(n)).map((n) => `${n.text}.`), say].filter(Boolean).join(' '), bad: (!!say && !!his) || top[0]?.good === false, at: top[0]?.at }); else setLine(undefined);
@@ -111,7 +114,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     const mine = armyAt(c, k, c.me), way = a && canGo(c, a).find((x) => x.to === k)?.way;
     if (mine) { setSel(mine.id); setAim(undefined); setLine(undefined); play('click'); return; }
     if (!way) { const b = armiesOf(c, c.me).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
-    if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
+    if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k) && !maybe(c, k) && !roadSay(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
   const end = () => { if (c.phase !== 'mine' || c.fight) return; setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); before.current = new Set(c.news); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
   const live = useRef({ end, a }); live.current = { end, a };
@@ -139,7 +142,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
         <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small> turn {c.turn} of {c.of}</small></span>
         {twistOf(c)?.goal ? <span class="cq-count">{twistOf(c)!.goal!(c, c.me)}</span> : <><span class="cq-count"><b>{places}</b> of {all} places, {toWin(c)} to win</span>
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span></>}
-        <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span>
+        <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me, c.turn + 1)} a turn</span>
         {w.lanes.length > 0 && <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>}
         <button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button>
       </div>
@@ -147,7 +150,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
       {twistOf(c)?.stands && <p class="cq-stands">{twistOf(c)!.stands!(c)}</p>}
       {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}</div>
       <div class="cq-foot">
-        {mineTurn ? <Foot c={c} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
+        {mineTurn && !aim && asked(c) ? <Asked c={c} act={act} /> : mineTurn ? <Foot c={c} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
         <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span></div>
       </div>
       {page === 'levy' && <Levy c={c} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}

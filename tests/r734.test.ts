@@ -70,10 +70,10 @@ describe('Spartacus', () => {
     put(c, 0, 'capua'); a.at = 'vesuvius'; expect(refuge(c, a), 'the herdsmen take him in').toBe('lucania');
   });
   it('ends when his own army is gone, or when Rome falls, or when the time is out, and in no other way', () => {
-    const c = clean('spartacus', 0), a = put(c, 1, 'thurii', 1, true); put(c, 1, 'lucania', 3); put(c, 0, 'brundisium', 8);
+    const c = clean('spartacus', 0), a = put(c, 1, 'thurii', 1, true); c.turn = 8; put(c, 1, 'lucania', 3); put(c, 0, 'brundisium', 8);
     take(c, 0, 'vesuvius'); for (const k of Object.keys(c.towns)) if (k !== 'thurii' && k !== 'lucania') c.towns[k].owner = 0; take(c, 0, 'rhegium'); expect(c.phase).not.toBe('over'); expect(oneMore(c, 0)).toBeUndefined();
     c.towns.thurii.garr = 0; a.units[0].men = 2; march(c, c.armies.find((x) => x.side === 0)!, 'thurii'); while (c.fight) settleFight(c, 1); if (!c.armies.includes(a)) { expect([c.phase, c.won, c.how]).toEqual(['over', 0, 'army']); expect(TWISTS.spartacus!.told!(c)).toMatch(/fallen/); }
-    const d = clean('spartacus', 1); put(d, 1, 'capua', 6, true); put(d, 0, 'mutina'); expect(oneMore(d, 1)).toBe('roma'); take(d, 1, 'roma'); expect([d.phase, d.won, d.how]).toEqual(['over', 1, 'map']);
+    const d = clean('spartacus', 1); d.turn = 8; put(d, 1, 'capua', 6, true); put(d, 0, 'mutina'); expect(oneMore(d, 1)).toBe('roma'); take(d, 1, 'roma'); expect([d.phase, d.won, d.how]).toEqual(['over', 1, 'map']);
     const e = newConquest('spartacus', 1, 'even', 3); e.turn = e.of; e.armies = e.armies.filter((x) => x.chief.general || x.side === 0); handOver(e); for (let k = 0; k < 40 && e.phase === 'his'; k++) { hisStep(e); while (e.fight) settleFight(e, 1); } expect([e.phase, e.won]).toEqual(['over', 1]);
   });
   it('brings the legions of the Senate on the turns that the map has told', () => {
