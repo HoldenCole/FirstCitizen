@@ -45,6 +45,8 @@ export interface Vita {
   chiefs: Record<string, string>; led: Record<string, string>;
   /** what the enemy cannot gather in a turn, being one people and not a kingdom of Conquest's */
   thin: number;
+  /** the part of a victory's plunder that comes to him here */
+  share: number;
   /** what the war has brought him so far, as the ordinary battles counted it: standing, plunder, and those who fell under him */
   glory: number; loot: number; fallen: string[];
   /** silver sent from his own chest */
@@ -54,7 +56,9 @@ export interface Vita {
 /** A turn on the map is two months of the life: a war fought there takes about as long as one fought month by month. */
 export const PER = 2;
 /** The part of the plunder that comes to him: on the map the army is paid out of the rest. */
-const SHARE = 0.7;
+const SHARE = { small: 0.7, great: 0.5 } as const;
+/** ...and less of it the worse his odds were: against long odds the ordinary way fights few battles and brings home little, and the map must not be the richer road. */
+const shareOf = (p: number, k: 'great' | 'small'): number => Math.round(SHARE[k] * clamp((p - 0.12) / 0.33, 0.15, 1) * 100) / 100;
 /** One victory for every so much of the road to the end: what a victory in the field gives on average (military.ts WAR_GAIN). */
 const STEP = 24;
 /** Of a hundred men who fall out on the map, so many are gone from the legion: the rest are back in the ranks within the month,
@@ -164,13 +168,15 @@ export function openWar(s: GameState): Vita | undefined {
   const put = (side: 0 | 1, at: string, chief: Chief, units: Unit[], general?: true) => { c.armies.push({ id: c.next++, side, at, units, chief: { name: chief.name, gift: chief.gift, health: general && side === 0 ? Math.round(me.health) : 100, ...(general ? { general } : {}) }, steps: chief.gift === 'march' ? 2 : 1 }); c.hired.push(chief.name); };
   const share = (l: Unit[], n: number): Unit[][] => { const out: Unit[][] = Array.from({ length: n }, () => []); [...l].sort((a, b) => 'fgh'.indexOf(a.k[0]) - 'fgh'.indexOf(b.k[0])).forEach((u, i) => out[i % n].push(u)); return out; };
   const n = army.units.length > CAP * 2 ? 3 : army.units.length >= 7 ? 2 : 1, mySeat = seat(0, map), hisSeat = seat(1, map), spots = (big ? [big.sides[0].armies[0].at, big.sides[0].armies[1]?.at ?? mySeat] : [mySeat]).concat(near(c, mySeat).map((x) => x.to).filter((x) => c.towns[x].owner === 0), held(c, 0)).filter((x, i, l) => l.indexOf(x) === i);
+  // none but the first stands a day from the enemy's seat: from Lilybaeum Carthage falls in the first turn
+  const byHim = (x: string) => near(c, x).some((y) => y.to === hisSeat); spots.splice(1, spots.length, ...spots.slice(1).sort((x, y) => Number(byHim(x)) - Number(byHim(y))));
   share(army.units, n).forEach((l, i) => put(0, spots[i], i ? mine[i - 1] : us.general, l, i ? undefined : true));
   const p = battleOdds(s, 'steady'), his = hostSize(p, army.units.length, k), kinds = Object.keys(them.units) as Kind[], host: Unit[] = Array.from({ length: his }, (_, i) => ({ k: i % 4 === 2 && kinds.includes('horse') ? 'horse' : i % 6 === 5 && kinds.includes('light') ? 'light' : i % 7 === 3 && kinds.includes('guard') ? 'guard' : look === 'riders' && i % 3 === 0 ? 'horse' : 'foot', men: 100, vet: w.severity >= 3 && i % 3 === 0 ? 1 : 0 }));
   const m = Math.min(3, Math.max(his > 5 ? 2 : 1, Math.ceil(his / CAP))), front = (big ? big.sides[1].armies.map((a) => a.at) : []).concat(held(c, 1).filter((x) => near(c, x).some((y) => c.towns[y.to].owner !== 1)).sort((x, y) => Number(near(c, x).some((q) => q.to === mySeat)) - Number(near(c, y).some((q) => q.to === mySeat))), hisSeat, held(c, 1)).filter((x, i, l) => l.indexOf(x) === i && !armyAt(c, x));
   share(host, m).forEach((l, i) => put(1, front[i], i ? them.chiefs[i - 1] : them.general, l.slice(0, CAP), i ? undefined : true));
   if (!base) for (const q of Object.keys(c.towns)) { const r = placeOf(c, q); c.towns[q].garr = r.rank === 'open' ? (r.of === 2 ? 2 : 0) : r.rank === 'walls' ? 2 : 2 + w.severity; }
   tilt(c, w.progress);
-  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0 };
+  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), share: shareOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0 };
   lead(v); s.vita = v; s.sflags[`vita_${w.id}`] = 'out';
   if (cmd.campaign) cmd.campaign.winterYear = undefined; else cmd.campaign = { supply: 70, advance: 0 };
   foretell(c);
@@ -216,7 +222,7 @@ export function settleUp(s: GameState): string[] {
   const d0 = me.dignitas, m0 = s.player.money, at = progressOf(v), order = roster.map((l) => ({ l, men: l.strength }));
   if (at > v.high) v.high = at;
   const due = Math.min(c.tally.won, Math.floor((v.high - v.start) / STEP));
-  while (v.paid < due) { v.paid++; out.push(fightBattle(s, 'steady', 0, { won: true, share: SHARE }).text); }
+  while (v.paid < due) { v.paid++; out.push(fightBattle(s, 'steady', 0, { won: true, share: v.share }).text); }
   while (v.lost < c.tally.lost && cmd.war) { v.lost++; out.push(fightBattle(s, 'steady', 0, { won: false }).text); if (!s.world.wars.includes(w)) break; }
   v.won = c.tally.won; v.glory += me.dignitas - d0; v.loot += s.player.money - m0;
   // what the ordinary battle did to the war and to the men is not what the map did: the map has the word

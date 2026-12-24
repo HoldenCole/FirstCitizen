@@ -161,6 +161,16 @@ describe('time, and the wars that end while he is there', () => {
 });
 
 describe('never the better bargain', () => {
+  it('the worse his odds, the less of the plunder he keeps; and a great war pays a smaller part than a small one', () => {
+    const at = (k: Case) => openWar(man(k))!.share, long = at({ ...SCORDISCI, str: 65, legions: 2, sev: 1 }), fair = at({ ...SCORDISCI, str: 35, legions: 6, sev: 3 }); expect(long).toBeLessThan(fair); expect(long).toBeGreaterThan(0); expect(fair).toBeLessThanOrEqual(0.7);
+    expect(at(MITH)).toBeLessThanOrEqual(0.5);
+  });
+  it('none of his armies but the first starts a day from the enemy\'s seat, and every army has its place', () => {
+    for (const k of [{ prov: 'italia', foe: 'Hannibal of Carthage', str: 85, sev: 3, hist: 'hannibal', scenario: 'hannibal', year: -218 }, { prov: 'gallia_transalpina', foe: 'the Gallic tribes', str: 72, sev: 3, hist: 'gaul', scenario: 'catiline', year: -58 }, DACIA, MITH, SCORDISCI]) for (const legions of [2, 6, 9]) {
+      const c = openWar(man({ ...k, legions }))!.c, his = seatOf(c, 1); for (const a of c.armies) expect(c.towns[a.at], `${k.foe} ${legions}`).toBeTruthy(); expect(new Set(c.armies.map((a) => a.at)).size).toBe(c.armies.length);
+      if (k.hist === 'hannibal') expect(armiesOf(c, 0).slice(1).some((a) => near(c, a.at).some((y) => y.to === his))).toBe(false);
+    }
+  });
   // the ordinary way of the same war, by the bot of fx8b_cq/both.ts, is measured at length by hand; here is the ceiling that it is held under
   it('a sound head wins most of its wars there, not all, and brings home less than the ordinary way\'s four victories', () => {
     const N = 10, l = Array.from({ length: N }, (_, i) => { const s = man(SCORDISCI, i * 7919 + 3), d = player(s).dignitas, m = s.stats.monthsPlayed; openWar(s); fight(s); return { won: s.sflags.lastWonWar === 'macedonia' && !warOf(s), d: player(s).dignitas - d, m: s.stats.monthsPlayed - m, wins: s.stats.battlesWon }; });
