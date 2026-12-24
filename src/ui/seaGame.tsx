@@ -3,7 +3,7 @@
 // Conquest can do the same with a battle of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { foresee, FRESH, giveSignal, gripOf, laneName, same, signalsFor, signalsLeft, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
-import { Board, place, useTall, type OwnWords } from './fieldGame';
+import { Board, Notes, place, useTall, type OwnWords } from './fieldGame';
 import { blowArt, planOf } from './fieldArt';
 import { allLanes, grappleArt, seaY, secondArt, signalsArt, squadArt, waterArt, windArt } from './seaArt';
 import { typing } from './keys';
@@ -77,6 +77,7 @@ export function Sea({ n, turn, done, own }: { n: Navalia; turn: (signals: Signal
         <p class="fg-line" aria-live="polite">{line}</p>
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
+          {own?.note && !n.over && <Notes own={own} />}
           {!n.over && can.map((o, k) => { const on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(n, o)}</span><span class="n">{own?.cost?.(o.act, o.lane) ?? costOf(n, given, o)}</span></button>; })}
           {!n.over && !can.length && <span class="muted">Nobody is left there, and there is no second line.</span>}
         </div>
