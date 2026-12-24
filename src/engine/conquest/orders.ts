@@ -4,7 +4,7 @@
 // so that an army does one thing in a turn. Either side has the same six, and they come in one after another.
 import { shutRoad } from './boons';
 import { thin, tollOf } from './seasons';
-import { armiesOf, armyAt, CAP, did, fit, has, near, other, placeOf, seasonAt, type Army, type Conquest, type News, type Unit, type Who } from './state';
+import { armiesOf, armyAt, CAP, did, fit, has, leads, near, other, placeOf, seasonAt, type Army, type Conquest, type News, type Unit, type Who } from './state';
 
 export type Deed = 'dig' | 'force' | 'raid' | 'watch' | 'split' | 'join';
 /** The turn from which each can be done: a war begins with marching. */
@@ -65,7 +65,7 @@ export const canSplit = (c: Conquest, a: Army, to: string): boolean => now(c, 's
 export function split(c: Conquest, a: Army, to: string, stand: (b: Army) => void): Army | undefined {
   if (!canSplit(c, a, to)) return undefined;
   const l = a.units.slice().sort((x, y) => x.k.localeCompare(y.k) || y.vet - x.vet || y.men - x.men), out: Unit[] = l.filter((_, i) => i % 2 === 1);
-  const chief = a.aide ? { name: a.aide.name, gift: a.aide.gift, health: 100 } : { name: 'A legate', health: 100 }; delete a.aide;
+  const chief = a.aide ? leads(a.aide) : { name: 'A legate', health: 100 }; delete a.aide;
   a.units = a.units.filter((u) => !out.includes(u));
   const b: Army = { id: c.next++, side: a.side, at: a.at, units: out, chief, steps: 0, marched: true, ...(a.shaken ? { shaken: a.shaken } : {}) };
   const cold = tollOf(c, b, to); if (cold) thin(b, cold);
@@ -79,7 +79,7 @@ export function join(c: Conquest, a: Army, to: string): boolean {
   b.units.push(...go); a.units = a.units.filter((u) => !go.includes(u)); a.steps = 0; delete a.dug; did(c, a.side, 'join');
   if (all) {
     const [first, second] = a.chief.general || (!b.chief.general && (a.chief.wins ?? 0) > (b.chief.wins ?? 0)) ? [a.chief, b.chief] : [b.chief, a.chief]; b.chief = first;
-    if (!b.aide && second.gift) b.aide = { name: second.name, gift: second.gift }; else free(c, second.name);
+    if (!b.aide && second.gift) b.aide = { name: second.name, gift: second.gift, ...(second.health < 100 ? { health: second.health } : {}), ...(second.knows ? { knows: second.knows } : {}), ...(second.wins ? { wins: second.wins } : {}) }; else free(c, second.name);
     if (a.aide) { if (!b.aide) b.aide = a.aide; else free(c, a.aide.name); }
     c.armies = c.armies.filter((x) => x !== a);
   }

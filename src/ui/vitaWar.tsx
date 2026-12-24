@@ -8,6 +8,7 @@ import { endMonth, type GameState } from '../engine/game';
 import { pledgeOf } from '../engine/bonds';
 import { monthsFor } from '../data/world';
 import { DENARII, finishWar, leaveRest, monthsLeft, offered, openMap, openWar, passMonths, PER, sendSilver, settleUp, terms, turnOver, warOfMine, whyNoSilver, type Vita } from '../engine/conquest/vita';
+import { overnight } from '../engine/conquest/after';
 import { placeOf, sideOf } from '../engine/conquest/state';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { avgStrength } from '../engine/campaign';
@@ -78,6 +79,7 @@ export function VitaWar({ s }: { s: GameState }) {
 }
 
 function OnMap({ s, v }: { s: GameState; v: Vita }) {
+  useState(() => overnight(v.c)); // he left before the evening was answered: it has been
   const c = v.c, home = () => { away = v.map.id; store.commit(); };
   const keep = () => { settleUp(s); turnOver(s); if (s.vita) pass(s); store.commit(); };
   const rest = () => store.ask({ title: 'Leave the rest to your officers?', text: `The war goes on month by month from where it stands. This map is put away for good.`, yes: 'Leave it to them', no: 'Stay', run: () => { leaveRest(s); play('click'); store.commit(); } });
@@ -87,7 +89,7 @@ function OnMap({ s, v }: { s: GameState; v: Vita }) {
     keep, left: left(s), say: last.said,
     bar: <><i class="vw-br" aria-hidden="true" /><button class="linkish vw-pay" disabled={!!whyNot} title={whyNot} onClick={pay}>One silver from your chest, {coins(DENARII)}</button><button class="linkish vw-rest" onClick={rest}>Leave the rest to your officers</button></>,
     menu: (shut, settings) => <Modal onClose={shut}><h2>{v.map.name}</h2><div class="cq-menu">
-      <ol class="cq-rules"><li>One march a turn, and a turn is {count(PER)} months.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>Arrows show what he means to do next.</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, 1)).name} among them.</li><li>Only ground never held before brings plunder and dignitas.</li></ol>
+      <ol class="cq-rules"><li>One march a turn, and a turn is {count(PER)} months.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>What he means to do, nobody shows you.</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, 1)).name} among them.</li><li>Only ground never held before brings plunder and dignitas.</li></ol>
       <button class="btn primary" data-first onClick={shut}>Go on</button>
       <button class="btn" onClick={() => { shut(); home(); }}>Go home, the war waits</button>
       <button class="btn" disabled={!!whyNot} title={whyNot} onClick={pay}>One silver from your chest, {coins(DENARII)}</button>

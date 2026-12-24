@@ -2,7 +2,7 @@
 // ride them down, keep your own men together, or go for the camp; and when it is lost, who pays for getting away. The numbers
 // that the buttons show are the numbers here.
 import { clamp, rand } from '../rng';
-import type { Result } from './rules';
+import { say, sweep, type Result } from './rules';
 import { dice, type Army, type Conquest } from './state';
 
 export type After = 'chase' | 'hold' | 'camp' | 'cover' | 'baggage' | 'walk' | 'watch' | 'rest';
@@ -38,7 +38,7 @@ export const chased = (c: Conquest, r: Result): number => 6 + 5 * Math.min(3, ho
 
 /** One evening, done. Returns what it was, with `bad` when it went wrong. */
 export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: true } {
-  const { me, him } = armies(c, r), o: Outcome & { bad?: true } = outcome(c, r, x);
+  const { me, him } = armies(c, r), o: Outcome & { bad?: true } = outcome(c, r, x); delete c.eve;
   if (!choicesAfter(c, r).includes(x)) return { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
   // they turn at the first stream, and the riders are too far out
   if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = -26; }
@@ -49,6 +49,14 @@ export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: t
   for (const a of [me, him]) if (a) { const n = a.units.length; a.units = a.units.filter((u) => u.men >= 30); if (!a.units.length) a.units = []; const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
   if (him && !him.units.length) r.destroyed = 'his'; else if (me && !me.units.length) r.destroyed = 'mine';
   return o;
+}
+export const UNCOVERED = 'Nobody covered the road';
+/** The battle is written down as over before its evening is: until that is answered it stands in the war, so that nobody saves his men by going away (R748). */
+export function nightfall(c: Conquest, r: Result): void { if (choicesAfter(c, r).length) c.eve = r; }
+/** He went away without an answer. A beaten army gets away as it can, and a victor holds his men: for save.ts, vita.ts and whoever ends a turn. */
+export function overnight(c: Conquest): void {
+  const r = c.eve; if (!r) return; delete c.eve; const l = choicesAfter(c, r), x = l.includes('hold') ? 'hold' : l[l.length - 1]; if (!x) return;
+  const o = aftermath(c, r, x); if (x === 'walk' && o.mine) say(c, { at: r.at, by: c.me, kind: 'battle', text: `${UNCOVERED}: ${-o.mine} in a hundred did not keep up`, good: false }); sweep(c);
 }
 /** What a man would do who thinks of the next battle more than of this one. */
 export function wiseAfter(c: Conquest, r: Result): After | undefined {

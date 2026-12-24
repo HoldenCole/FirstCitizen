@@ -323,6 +323,10 @@ function rest(s: GameState, g: Pugna, p: number): void {
   const kind = g.a ? 'field' as const : g.b ? 'siege' as const : 'sea' as const, k = g.a ? 'a' as const : g.b ? 'b' as const : 'n' as const, was = JSON.stringify(g[k]), won = rand(s) < p;
   for (let i = 0; i < 40; i++) { const x = JSON.parse(was) as Acies & Obsidio & Sea.Navalia; if (playPlain(kind, x, s, false, won ? 0 : 1) === won || i === 39 || x.fate === 'lost') { g[k] = x; return; } }
 }
+/** Has the day had its luck already? After the first blow it has, and so has a day that history lost, from the hour the field was set (R748). */
+export function begunPugna(s: GameState): boolean {
+  const g = pugnaNow(s), x = g?.a ?? g?.b ?? g?.n ?? g?.o; return !!g && !!x && (x.turn > 1 || !!x.over || !!g.cast);
+}
 /** a man who has had enough of it: he does what is sound, and does not go where he could be killed */
 const wary = (o: Ordo): Deed => { const d = wiseDeed(o); return deathOf(o, d) > 0.002 && o.turn > 1 ? 'back' : d; };
 /** "Settle it quickly": the whole battle at once, by the old dice. */
@@ -331,7 +335,8 @@ export function settlePugna(s: GameState): PugnaEnd | undefined {
   const pe = s.pending[0];
   if (!pe) return undefined;
   const g = pugnaNow(s);
-  if (g && !pugnaOver(g)) {
+  if (g) {
+    if (pugnaOver(g)) return endPugna(s); // it has had its luck, and is not rolled again (R748)
     if (g.o && g.o.turn > 1) { fightOn(s, g.o, (_s, o) => wary(o)); return endPugna(s); }
     const p = restOdds(s) ?? (g.cast ? 1 : undefined); if (p !== undefined && !g.o) { rest(s, g, p); return endPugna(s); }
   }

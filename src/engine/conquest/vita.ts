@@ -21,7 +21,9 @@ import { foeLook, type FoeLook } from '../stage';
 import { absMonth } from '../courts';
 import { addYears, log, player, shortName, stat } from '../util';
 import type { Style } from '../acies';
+import { overnight } from './after';
 import { foretell, handOver, hisStep } from './foe';
+import { quitRank } from './rank';
 import { newConquest, seatOf, settleFight, toWin } from './rules';
 import { armiesOf, armyAt, CAP, held, near, placeOf, type Conquest, type Unit } from './state';
 
@@ -263,19 +265,24 @@ export function vitaMonthly(s: GameState): void {
   const w = s.world.wars.find((x) => x.id === v.war), cmd = s.player.command;
   if (!w || !cmd || cmd.war !== v.war || s.playerId !== v.who || s.gameOver) { shut(s); return; }
   if (v.owe > 0) v.owe--;
-  else if (v.c.phase === 'mine' && ++v.idle >= v.per) {
-    v.idle = 0; if (v.c.fight) settleFight(v.c); handOver(v.c); hisTurn(v.c); v.c.silver[1] -= v.thin; v.turn = v.c.turn; settleUp(s);
+  // a war that was lost while he looked at the last battle, and went home, is lost at home too (R748)
+  else if (v.c.phase === 'over') finishWar(s);
+  // ...and one that he left in the middle of the enemy's turn goes on: a map that nobody looks at does not stand still
+  else if (++v.idle >= v.per) {
+    v.idle = 0; overnight(v.c); staffSettles(v.c); if (v.c.phase === 'mine') handOver(v.c); hisTurn(v.c); v.c.silver[1] -= v.thin; v.turn = v.c.turn; settleUp(s);
     if (s.vita && (v.c.phase as string) === 'over') finishWar(s);
   }
 }
 /** His whole turn at once, with your battles left to the staff. */
-export function hisTurn(c: Conquest): void { for (let i = 0; i < 80 && c.phase === 'his'; i++) { if (c.fight) settleFight(c); else hisStep(c); } if (c.fight) settleFight(c); }
+export function hisTurn(c: Conquest): void { for (let i = 0; i < 80 && c.phase === 'his'; i++) { if (c.fight) staffSettles(c); else hisStep(c); } staffSettles(c); }
+/** A battle that nobody plays to its end. If he stands in the line himself, his wounds are his own, and so is his death (R748). */
+function staffSettles(c: Conquest): void { if (c.fight) { quitRank(c, c.fight); settleFight(c); } }
 
 const shut = (s: GameState): void => { delete s.vita; };
 /** Nothing of the war is played on the map any more: his officers take it on from where it stands, and it goes on month by month. */
 export function leaveRest(s: GameState): void {
   const v = openMap(s); if (!v) return;
-  if (v.c.fight) settleFight(v.c);
+  overnight(v.c); staffSettles(v.c);
   settleUp(s); if (!s.vita) return;
   if (v.c.phase === 'over') { finishWar(s); return; }
   shut(s); log(s, 'You put the maps away. The war goes on month by month, from where it stands.', 'war');

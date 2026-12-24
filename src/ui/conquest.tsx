@@ -19,13 +19,14 @@ import { yearLabel } from '../engine/util';
 import { chiefArt } from './conquestArt';
 import { Fight } from './conquestFight';
 import './conquestWalls';
-import { crown, habits, keepWar, keptWar, laurels, learnHabits } from './conquestKeep';
+import { forsake, habits, inEarnest, keepWar, keptWar, laurels, letterIs, writeDown } from './conquestKeep';
 import { moveFocus, typing } from './keys';
 import { SettingsWindow } from './settings';
 import { play } from './sound';
 import { cue } from './warSound';
 import { store } from './store';
 import { heed, still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
+import { UNCOVERED } from '../engine/conquest/after';
 import { Battles, battlesLine, BattlesOf } from './conquestBattles';
 import type { BattleId } from '../data/conquest/battles';
 import { WarMap } from './conquestMap';
@@ -40,7 +41,7 @@ import type { Letter } from '../engine/conquest/duxRoad';
 import { duxArmy } from '../engine/conquest/duxWar';
 import { duxLine, DuxStrip } from './conquestDux';
 import { Hall } from './conquestDuxHall';
-import { follow, houses, joins, nextStep } from './conquestDuxKeep';
+import { follow, fromFile, houses, joins, nextStep } from './conquestDuxKeep';
 import { openWar } from '../engine/conquest/begin';
 import { look, sees, trickSeen } from '../engine/conquest/sight';
 import { beginMade, factumOf, homeOf, isMade } from '../engine/conquest/factum';
@@ -56,19 +57,19 @@ export function ConquestPage({ onBack, battles, onLive }: { onBack: () => void; 
 /** The small first war begins as it always does, for the sake of its lessons; no other begins twice alike. */
 const begin = (id: War['id'], me: Who, level: Level, seed: number): Conquest => (id === FIRST.id ? newConquest(id, me, 'easy', seed) : openWar(id, me, level, seed, habits()));
 /** Another war is begun: the one that is being fought must be given up for it. */
-function giveUp(go: () => void): void { const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); }
+function giveUp(go: () => void): void { const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.${inEarnest(old) ? ` ${old.dux!.name} goes home beaten.` : ''}`, yes: 'Begin', run: () => { forsake(old); go(); } }); else go(); }
 function WarPage({ onBack, onLive, go: battle }: { onBack: () => void; onLive: (w: War) => void; go: (id?: BattleId) => void }) {
-  const [c, setC] = useState<Conquest | undefined>(), [hall, setHall] = useState(false), [make, setMake] = useState(false), [kept] = useState(keptWar);
+  const [c, setC] = useState<Conquest | undefined>(), [hall, setHall] = useState(false), [make, setMake] = useState(false), [kept] = useState(() => { const k = keptWar(); if (k) writeDown(k); return k; });
   const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' && !isMade(kept.war) ? kept.war : nextStep()?.war ?? (laurels().length ? 'hannibal' : FIRST.id)), [me, setMe] = useState<Who>(kept && kept.phase !== 'over' ? 0 : nextStep()?.me ?? 0), [level, setLevel] = useState<Level>('even');
   const w = warOf(id), first = id === FIRST.id, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c || hall || make) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c, hall, make]);
   if (hall && !c) return <Hall back={() => setHall(false)} go={(x, k) => { setId(x); setMe(k); setHall(false); }} battle={battle} />;
   /** a war that was made on its own page (ui/conquestMake.tsx) */
-  const mine = (n: Conquest) => giveUp(() => { if (n.phase === 'mine') foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); });
-  if (make && !c) return <Make back={() => setMake(false)} go={mine} two={(f, k, letter) => mine(twoAt(f, k, letter))} open={mine} />;
+  const mine = (n: Conquest) => giveUp(() => { if (n.phase === 'mine' && !n.plan.length && !n.two) foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); });
+  if (make && !c) return <Make back={() => setMake(false)} go={mine} two={(f, k, letter) => mine(twoAt(f, k, letter))} open={(x) => { const n = fromFile(x), is = letterIs(n); if (is === 'old') return 'You have answered that letter already.'; if (is === 'same') setC(keptWar()); else if (n.two?.letter && keptWar()?.seed === n.seed) { keepWar(n); setC(n); } else mine(n); return undefined; }} />;
   if (c?.two) return <Duo key={c.seed} c={c} go={mine} leave={() => { setMake(true); setC(undefined); }} />;
-  if (c) return <Campaign key={c.seed} c={c} road={(l, h) => { const n = follow(h, l, c.level, habits()); if (n) { foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); } }} live={() => onLive(homeOf(war(c)))} leave={() => { if (isFirst(c) && c.won === c.me) { setId('hannibal'); setMe(0); } else if (isMade(c.war)) setMake(true); else if (c.phase === 'over') setId(nextWar(c).id); setC(undefined); }} again={() => { const n = isMade(c.war) ? beginMade(factumOf(c.war)!, c.me, c.level, Math.floor(Math.random() * 2 ** 31)) : joins(begin(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)), c); if (n.phase === 'mine') foretell(n); keepWar(n); setC(n); }} />;
+  if (c) return <Campaign key={c.seed} c={c} go={mine} road={(l, h) => { const n = follow(h, l, c.level, habits()); if (n) { foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); } }} live={() => onLive(homeOf(war(c)))} leave={() => { if (isFirst(c) && c.won === c.me) { setId('hannibal'); setMe(0); } else if (isMade(c.war)) setMake(true); else if (c.phase === 'over') setId(nextWar(c).id); setC(undefined); }} again={() => { const n = isMade(c.war) ? beginMade(factumOf(c.war)!, c.me, c.level, Math.floor(Math.random() * 2 ** 31)) : joins(begin(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)), c); if (n.phase === 'mine') foretell(n); keepWar(n); setC(n); }} />;
   const start = () => { const go = () => { if (first) unlearn(); const n = joins(begin(id, me, level, seed)); foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; giveUp(go); };
   const old = keptWar();
   return (
@@ -103,10 +104,10 @@ function WarPage({ onBack, onLive, go: battle }: { onBack: () => void; onLive: (
 export interface InLife { keep: () => void; left: string; bar: ComponentChildren; say?: string; menu: (shut: () => void, settings: () => void) => ComponentChildren; end: ComponentChildren }
 /** Two at one war (R741, ui/conquestDuo.tsx): the end of a turn, the battles, and what has happened since one sat here last. */
 export interface Turns { end: () => void; Fight: typeof Fight; line?: string }
-export function Campaign({ c, leave, again, live: toLife = () => {}, life, road, two }: { two?: Turns; /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
+export function Campaign({ c, leave, again, live: toLife = () => {}, life, road, two, go: another }: { /** a war for two, out of a file: it has its own table (ui/conquestDuo.tsx) */ go?: (c: Conquest) => void; two?: Turns; /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
   const keep = () => (life ? life.keep() : keepWar(c)); heed();
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => ([duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => ([duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { look(c); keep(); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
@@ -143,7 +144,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
     return () => clearTimeout(t);
   }, [c.phase, busy, beat]);
   const wasOver = useRef(c.phase === 'over');
-  useEffect(() => { if (c.phase === 'over' && !wasOver.current && !busy) { wasOver.current = true; if (!life) { crown(c); if (!isFirst(c)) learnHabits(c); keepWar(c); } play(c.won === c.me ? 'victory' : 'defeat'); } });
+  useEffect(() => { if (c.phase === 'over' && !wasOver.current && !busy) { wasOver.current = true; if (!life) writeDown(c); play(c.won === c.me ? 'victory' : 'defeat'); } });
 
   const act = (f: () => void, sound: Parameters<typeof play>[0] = 'click') => { const from = seen(); f(); tell(from); play(sound); done(); };
   const go = (to: string) => { if (!a) return; act(() => march(c, a, to), c.towns[to].owner === c.me ? 'click' : 'coin'); cue('march'); setAim(undefined); if (!c.fight && a.steps <= 0) { const n = armiesOf(c, c.me).find((x) => x.steps > 0); if (n) setTimeout(() => setSel((o) => (o === a.id && c.phase === 'mine' && !canStorm(c, a) ? n.id : o)), 700); } };
@@ -170,13 +171,13 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); return; }
       if (e.repeat) return;
       if (/^[1-9]$/.test(e.key)) { const b = root.current?.querySelectorAll<HTMLButtonElement>(page ? '.cq-levy [data-key]' : '.cq-verbs button:not([disabled])')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } } else if (page) return;
-      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setPage('levy'); } else if (e.key === 'n' || e.key === 'N') { const i = l.findIndex((x) => x.id === live.current.a?.id), n = l[(i + 1) % l.length]; if (n) { e.preventDefault(); setSel(n.id); setAim(undefined); } } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); live.current.end(); }
+      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); if (c.phase === 'mine') setPage('levy'); } else if (e.key === 'n' || e.key === 'N') { const i = l.findIndex((x) => x.id === live.current.a?.id), n = l[(i + 1) % l.length]; if (n) { e.preventDefault(); setSel(n.id); setAim(undefined); } } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); live.current.end(); }
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [page, aim, busy, c.phase]);
 
   /** the menu lies over the map and over a battle alike */
-  const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
+  const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { if (x.two) { setPage(undefined); another?.(x); return; } Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   const Battle = two?.Fight ?? Fight;
   if (field.current) watch.current = undefined;
   if (field.current) return <><Battle key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;

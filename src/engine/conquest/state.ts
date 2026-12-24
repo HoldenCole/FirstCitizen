@@ -14,6 +14,7 @@ import type { DuxIn } from './duxWar';
 import type { Two } from './duo';
 import type { Fame } from '../consuetudo';
 import type { Told } from './tale';
+import type { Result } from './rules';
 import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
@@ -23,7 +24,9 @@ export interface Unit { k: Kind; /** out of a hundred */ men: number; /** battle
 /** What a commander learns by winning, beside the gifts that a man may be born with (honours.ts). */
 export type Lesson = Gift | 'rock' | 'snare' | 'purse' | 'care';
 export interface Leader { name: string; gift?: Gift; health: number; general?: true; /** what he has learnt in this war, and the battles he has won in it */ knows?: Lesson[]; wins?: number }
-export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Chief; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last, and on which turn it came */ from?: string; went?: number;
+/** The second man, and what he brought with him if he led an army before (R748): a wound does not heal by standing in the second place. */
+export interface Aide extends Chief { health?: number; knows?: Lesson[]; wins?: number }
+export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Aide; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last, and on which turn it came */ from?: string; went?: number;
   /** what it was told to do besides marching (orders.ts): it has dug in; it has gone farther than men can go; it lies in wait on the road to a neighbouring place, or covers it; and it goes back to where it lay */ dug?: true; tired?: true; watch?: string; back?: string; marched?: true; /** turns that it has not marched */ sat?: number; /** its heart is low until this turn */ shaken?: number }
 export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands */ garr: number; /** it pays nothing before this turn: it was burnt, or it was taken by force */ poor?: number }
 /** What an army of the other side means to do: his orders for the next turn, given before you move and unseen by you. */
@@ -53,6 +56,7 @@ export interface Conquest {
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
   /** two players, on one screen or by letter (R741, duo.ts) */ two?: Two;
   /** those of his who have shown what was not so, by name; and what the last battle was told by (R744, tale.ts) */ liars?: string[]; tale?: string;
+  /** a battle whose evening has not been answered yet (R748, after.ts); and a war that is over, and has not been written down (ui/conquestKeep.ts) */ eve?: Result; due?: true;
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */
@@ -97,7 +101,9 @@ export const bandsOf = (c: Conquest, side: Who): number => armiesOf(c, side).red
 export const upkeep = (c: Conquest, side: Who): number => Math.floor(Math.max(0, bandsOf(c, side) - keptAt(c, side)) / 2);
 /** A man with a bad wound gives orders from his bed: what he is good at is not there until he is up. */
 export const fit = (x: Leader): boolean => x.health >= 40;
-export const has = (a: Army, g: Lesson): boolean => (fit(a.chief) && (a.chief.gift === g || !!a.chief.knows?.includes(g))) || a.aide?.gift === g;
+export const has = (a: Army, g: Lesson): boolean => (fit(a.chief) && (a.chief.gift === g || !!a.chief.knows?.includes(g))) || (a.aide?.gift === g && (a.aide.health ?? 100) >= 40);
+/** The second man takes over, as he is. */
+export const leads = (x: Aide): Leader => ({ name: x.name, gift: x.gift, health: x.health ?? 100, ...(x.knows ? { knows: x.knows } : {}), ...(x.wins ? { wins: x.wins } : {}) });
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 /** The season of a turn, counted from the spring of the first year. */

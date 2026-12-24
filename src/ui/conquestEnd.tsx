@@ -21,17 +21,17 @@ import { fromFile } from './conquestDuxKeep';
 import { meant } from '../engine/conquest/strategy';
 import { factumOf, codeOf, homeOf, isMade } from '../engine/conquest/factum';
 
-export function Menu({ c, shut, leave, settings, open, more }: { /** what else can be done here (ui/conquestDuo.tsx) */ more?: ComponentChildren; c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
-  const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
+export function Menu({ c, shut, leave, settings, open, more }: { /** what else can be done here (ui/conquestDuo.tsx) */ more?: ComponentChildren; c: Conquest; shut: () => void; leave: () => void; settings: () => void; /** says why, if it cannot be */ open: (c: Conquest) => string | void }) {
+  const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState<string>(), take = (x: Conquest) => { const why = open(fromFile(x)); if (why) setBad(why); };
   return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
     <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li>{!twistOf(c)?.watched && <li>The side with fewer ships must fight for every landing.</li>}{twistOf(c)?.say && <li>{twistOf(c)!.say}</li>}<li>Winter shuts the passes, and a march then costs one man in ten.</li><li>{c.level === 'easy' || war(c).clear ? 'You see all his armies.' : 'You see his armies a step from yours. Riders look farther.'} What he means to do, nobody shows you.</li>{twistOf(c)?.goal ? <li>{twistOf(c)!.goal!(c, c.me)}.</li> : <><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></>}</ol>
     <button class="btn primary" data-first onClick={shut}>Go on</button>
     <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
     <button class="btn" onClick={settings}>Settings</button>
     {more}<button class="btn" onClick={leave}>Leave the war</button>
-    <button class="btn" onClick={() => file.current?.click()}>Open a file</button><input ref={file} type="file" hidden accept=".txt,text/plain" onChange={(e) => { void (e.target as HTMLInputElement).files?.[0]?.text().then((t) => { const x = unpack(t); if (x) open(fromFile(x)); else setBad(true); }); }} />
-    <label class="cq-code"><span>Or paste a war</span><input value={code} placeholder="CONQUEST1:" onInput={(e) => { const t = (e.target as HTMLInputElement).value; setCode(t); const x = t.length > 40 ? unpack(t) : undefined; if (x) open(fromFile(x)); }} /></label>
-    {bad && <p class="bad">That is not a war of Conquest.</p>}
+    <button class="btn" onClick={() => file.current?.click()}>Open a file</button><input ref={file} type="file" hidden accept=".txt,text/plain" onChange={(e) => { void (e.target as HTMLInputElement).files?.[0]?.text().then((t) => { const x = unpack(t); if (x) take(x); else setBad('That is not a war of Conquest.'); }); }} />
+    <label class="cq-code"><span>Or paste a war</span><input value={code} placeholder="CONQUEST1:" onInput={(e) => { const t = (e.target as HTMLInputElement).value; setCode(t); const x = t.length > 40 ? unpack(t) : undefined; if (x) take(x); }} /></label>
+    {bad && <p class="bad">{bad}</p>}
   </div></Modal>;
 }
 export function End({ c, leave, again, live, road }: { road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; /** the door into a life (engine/conquest/door.ts) */ live: () => void }) {

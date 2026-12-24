@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Kind } from '../data/conquest';
 import { COST } from '../engine/conquest/proelium';
-import { best, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
+import { best, bribed, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
 import { armiesOf, bandsOf, held, income, keptAt, upkeep, other, placeOf, sideOf, war, CAP, type Army, type Conquest, type Strat } from '../engine/conquest/state';
 import { reachOf } from '../engine/conquest/read';
 import { Modal } from './common';
@@ -23,7 +23,7 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
         <div><h2>Men</h2>{a && <Row b={{ what: 'fill' }} name="Fill the ranks" say="your old bands, brought back to strength" />}
           {a && best(a) && s.units.guard && <Row b={{ what: 'pick' }} name={`Better arms for ${bandName(c, c.me, best(a)!).replace(/^The /, 'the ')}`} say={`they stand with ${s.units.guard.replace(/^The /, 'the ')}`} />}
           {(Object.keys(s.units) as Kind[]).sort((x, y) => COST[x] - COST[y]).map((k) => <Row key={k} b={{ what: 'band', kind: k }} name={s.units[k]!} say={KINDS[k]} art={<Man c={c} side={c.me} u={{ k }} />} />)}</div>
-        <div><h2>A stratagem for the next battle</h2>{(Object.keys(STRATS) as Strat[]).map((k) => <Row key={k} b={{ what: 'strat', strat: k }} name={TRICKS[k][0]} say={TRICKS[k][1]} />)}{c.strat[c.me] && <p class="cq-note">You hold {TRICKS[c.strat[c.me]!][0].toLowerCase()}. One at a time.</p>}</div>
+        <div><h2>A stratagem for the next battle</h2>{(Object.keys(STRATS) as Strat[]).map((k) => <Row key={k} b={{ what: 'strat', strat: k }} name={TRICKS[k][0]} say={`${TRICKS[k][1]}${k === 'gate' && bribed(c, c.me) ? '; they watch now: dearer each time' : ''}`} />)}{c.strat[c.me] && <p class="cq-note">You hold {TRICKS[c.strat[c.me]!][0].toLowerCase()}. One at a time.</p>}</div>
         <div><h2>Officers</h2>{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}
           <h2>The state</h2>{war(c).lanes.length > 0 && <Row b={{ what: 'ships' }} name="A squadron" say={`you have ${c.ships[c.me]}, he has ${c.ships[other(c.me)]}`} />}
           {musters(c, c.me).slice(0, 2).map((k) => <Row key={k} b={{ what: 'army', at: k }} name={`An army at ${placeOf(c, k).name}`} say="two bands of foot, and a man to lead them" />)}

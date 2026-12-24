@@ -60,6 +60,6 @@ export const nextStep = (): Letter | undefined => { const h = read().off ? undef
 
 // —— with a war, as a file ——
 export const withHouse = (c: Conquest): Conquest => { const h = c.dux && houseOf(c.dux.house); return h ? { ...c, house: h } as Conquest : c; };
-export function fromFile(c: Conquest): Conquest { const x = c as Conquest & { house?: unknown }; if (good(x.house) && c.dux && !houseOf(c.dux.house)) putHouse(x.house); delete x.house; return c; }
+export function fromFile(c: Conquest): Conquest { const x = c as Conquest & { house?: unknown }; if (good(x.house) && c.dux && !houseOf(c.dux.house)) putHouse(x.house); delete x.house; delete c.due; return c; }
 /** For the tests. */
 export const forget = (): void => { shelf = undefined; again(); };
