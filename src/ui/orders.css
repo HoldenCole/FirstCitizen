@@ -1,0 +1,35 @@
+/* ——— The foot of a battle (R744, ui/orders.tsx): every order has its place, and the button that ends the turn stands still ——— */
+.fg-play:not(.fg-rank) .fg-foot { align-items: end; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 12rem; } .fg-play:not(.fg-rank) .fg-line { align-self: start; min-height: 2.6em; }
+.fg-play:not(.fg-rank) .fg-verbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 3px 20px; } .fg-gap { min-height: 46px; }
+.fg-play .fg-whom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; align-content: end; gap: 0 12px; min-height: 2.75em; } .fg-whom > b { font-weight: 400; } .fg-play .fg-whom small { margin: 0; }
+.fg-means { margin: 0; font: 400 1.05rem/1.3 var(--body); } .fg-means b { font-weight: 600; color: var(--fg-foe); } html[data-theme="dark"] .fg-means b { color: var(--ink); } .fg-means em { color: var(--rubric); font-style: normal; }
+.fg-play .fg-notes, .fg-play .fg-verbs > .fg-me { grid-column: 1 / -1; }
+/* what is chosen: the name in red, the bar thick and red, and a mark before it. What only this battle has: a double rule, in ink */
+.fg-verbs .fg-verb { position: relative; padding: 3px 0 4px; min-height: 46px; border-bottom-width: 1px; } .fg-verbs .fg-verb .v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .fg-verbs .fg-verb .v > i { margin-left: auto; font-style: normal; font-size: .88rem; color: var(--ink-2); } .fg .fg-verb .v .key { margin-right: -2px; } .fg-verbs .fg-verb .n { font-size: .92rem; line-height: 1.2; }
+.fg-verbs .fg-verb.on { border-color: var(--rubric); box-shadow: 0 3px 0 var(--rubric); color: var(--rubric); font-weight: 600; } .fg-verbs .fg-verb.on .v > i { font-weight: 400; } .fg-verbs .fg-verb.on .n { font-weight: 400; }
+.fg-verbs .fg-verb.fg-own:not(.on) { border-bottom: 4px double var(--ink); }
+/* the button that ends the turn is held by the bottom of the window: what is said about the orders left stands over it, and grows upward */
+.fg-play:not(.fg-rank) .fg-go { justify-content: flex-end; align-self: end; } .fg-play:not(.fg-rank) .fg-go > .fg-trumpet { width: 100%; margin: 0; padding-inline: 4px; } .fg-play:not(.fg-rank) .fg-go > .fg-left { order: -1; line-height: 1.25; }
+@media (max-width: 1400px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr) 11rem; } }
+@media (max-width: 1300px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 1fr) 11rem; } .fg-play:not(.fg-rank) .fg-line { grid-column: 1 / -1; min-height: 1.3em; } }
+@media (max-width: 720px) {
+  .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-bottom: 8px; } .fg-play:not(.fg-rank) .fg-line { min-height: 2.5em; line-height: 1.25; } .fg-play:not(.fg-rank) .fg-verbs { grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .fg-play .fg-whom { min-height: 3.9em; align-content: start; font-size: 1rem; } .fg-means { flex: 1 0 100%; font-size: .95rem; line-height: 1.25; } .fg-play .fg-whom small { font-size: .84rem; }
+  .fg-gap, .fg-verbs .fg-verb { min-height: 44px; } .fg-verbs .fg-verb .n { font-size: .82rem; } .fg-verbs .fg-verb .v > i { font-size: .78rem; } .fg-verbs .fg-verb .v { gap: 0 5px; }
+  .fg-play:not(.fg-rank) .fg-go { align-items: center; height: 50px; } .fg-play:not(.fg-rank) .fg-go > .fg-trumpet { order: -1; width: 11.5rem; flex: none; } .fg-play:not(.fg-rank) .fg-go > .fg-left { order: 0; max-width: none; flex: 1; font-size: .88rem; line-height: 1.15; }
+}
+@media (max-width: 720px) { .cq-fight .fg-head h2 { font-size: 1.1rem; } .cq-fight .fg-head { padding: 6px 12px 4px; column-gap: 7px; } .cq-fight .fg-head .cq-sign { min-width: 22px; padding: 0; } .cq-fight .fg-head :is(.linkish, .fg-turns) { font-size: .88rem; } .cq-fight .fg-head .cq-staff .linkish::after { font-size: .88rem; } .fg-sea .fg-tag.up { white-space: normal; width: 52px; } .fg-sea .fg-tag.up b.does { font-size: .72rem; line-height: 1; } }
+/* in the front rank too nothing moves: three lines of what was said, rows of one height, and what is too much for it goes above them */
+.fg-rank .fg-foot { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr) auto; min-height: 96px; } .fg-rank .fg-line { min-height: 3.9em; display: grid; align-content: center; }
+@media (max-width: 1100px) { .fg-rank .fg-foot { grid-template-columns: minmax(0, 1fr) auto; } }
+@media (max-width: 720px) { .fg-rank .fg-foot { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto auto; } .fg-rank .fg-line { min-height: 3.75em; line-height: 1.25; display: block; } .fg-rank .fg-verbs { gap: 0 14px; align-items: start; } .fg-rank .fg-verbs :is(.fg-verb, .fg-gap) { height: 53px; min-height: 0; padding: 3px 0; } .fg-rank .fg-verbs .fg-verb { font-size: .93rem; display: flex; flex-direction: column; justify-content: flex-start; } .fg-rank .fg-verbs .fg-verb .n { font-size: .8rem; line-height: 1.12; } .fg-rank .fg-verbs .fg-verb .v { flex-wrap: nowrap; white-space: nowrap; gap: 0 5px; } .fg-rank .fg-me { order: 1; min-height: 3.6em; align-content: end; } .fg-rank .fg-line { order: 0; } .fg-rank .fg-verbs { order: 2; } .fg-rank .fg-go { order: 3; } }
+@media (max-width: 720px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-rows: 1fr auto auto; } }
+html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe) 58%, #fff); }
+
+/* a row of orders is as high in every turn: one line for the order, one for what it is good against; what a great battle has of its own may take two */
+.fg-play:not(.fg-rank) .fg-verbs :is(.fg-verb, .fg-gap) { height: 48px; min-height: 0; } .fg-play:not(.fg-rank) .fg-verbs .fg-verb :is(.v, .n) { display: flex; flex-wrap: nowrap; white-space: nowrap; overflow: visible; } .fg-play:not(.fg-rank) .fg-verbs :is(.fg-own, .fg-gap.own) { height: 66px; } .fg-play:not(.fg-rank) .fg-verbs .fg-own .n { white-space: normal; line-height: 1.15; }
+.fg-play:not(.fg-rank) .fg-verbs .fg-verb .n > i { margin-left: .3em; }
+@media (max-width: 720px) { .fg-play:not(.fg-rank) .fg-verbs :is(.fg-verb, .fg-gap) { height: 44px; } .fg-play:not(.fg-rank) .fg-verbs :is(.fg-own, .fg-gap.own) { height: 58px; } .fg-play:not(.fg-rank) .fg-go { justify-content: flex-start; } }
+/* one press that waits on: in the line where it says how long */
+.fg-wait { margin: 0; padding: 0 2px; min-height: 0; font-size: 1rem; line-height: 1.2; } .fg-siege .fg-me { min-height: 1.5em; } .cq-waiton { font-size: .98rem; max-width: 12.5rem; line-height: 1.2; text-align: center; }
+@media (max-width: 720px) { .fg-siege .fg-me { min-height: 4.1em; align-content: start; } .fg-wait { min-height: 26px; } .cq-end:has(.cq-waiton) { flex-wrap: wrap; } .cq-waiton { flex: 1 0 100%; max-width: none; min-height: 30px; } }

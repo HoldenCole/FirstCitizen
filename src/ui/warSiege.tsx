@@ -12,6 +12,7 @@ import { n } from './titleScene';
 import { Flight, kitOf, sceneOf, type Horizon } from './warField';
 import { countryside, snowfall, tree, treesOf } from './warLand';
 import { block, leader, sign } from './warMen';
+import { GoIn, inside } from './warBreach';
 import type { OwnWords } from './fieldGame';
 import { useOwn, type Show } from './warPlay';
 import { burning, gate, stretch, tower, town, wallKind, type WallKind } from './warWalls';
@@ -117,6 +118,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far, own, op
       {!out && <g dangerouslySetInnerHTML={{ __html: `${towers}${wallAll.join('')}${inTown()}` }} />}
       {!out && signs && <g dangerouslySetInnerHTML={{ __html: signs }} />}
       {!out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 2].map((i) => burning(p.cx(i), L.top + 60, 1.9, i * 2)).join('') }} />}
+      {fell && (!show.now || show.now === 'part') && <g dangerouslySetInnerHTML={{ __html: [0, 1, 2].filter((i) => o.posts[i].wall <= BREACH).slice(0, 2).map((i) => inside(besiegers, p.cx(i), half, L.foot - L.up * 26, out)).join('') || inside(besiegers, p.cx(1), half, L.top + (out ? 2 : 8), out) }} />}
       {out && [0, 1, 2].map(works)}
       {out && shootersOut()}
       {out && [0, 1, 2].map(army)}
@@ -133,7 +135,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far, own, op
   );
   /** the engines stand between the army and the wall, by twos, where they have been set to throw */
   function shootersOut() { const at = new Set([...(w ? [...w.given, ...w.o.plan] : [...given, ...(open ? o.plan : [])])].filter((m) => m.act === 'shoot').map((m) => m.at)); return at.size && !o.over ? <g dangerouslySetInnerHTML={{ __html: [...at].flatMap((i) => [-0.55, 0.55].map((k) => `<g transform="translate(${n(p.cx(i) + k * half)} ${n(L.camp - L.up * 70)})">${thrower(L.up)}</g>`)).join('') }} /> : null; }
-  function laddersUp() { return <>{[...(storm ?? [])].map((i) => { const open = shut.posts[i].wall <= BREACH, y0 = out ? L.foot + 34 : L.foot - 26, y1 = out ? L.top + 2 : L.foot + 4; return open ? null : <g class="ws-ladders" key={`l${i}`}>{nearLadder(i).map(({ x, lean, j }) => <g key={j}><g dangerouslySetInnerHTML={{ __html: ladder(x, y0 - (out ? 0 : 62), y1, lean) }} />{[0, 1, 2].map((q) => <g class="ws-climb" key={q} style={{ '--ax': `${n(x)}px`, '--ay': `${n(out ? y0 : y0 - 50)}px`, '--bx': `${n(x + lean)}px`, '--by': `${n(out ? y1 + 12 : y1 + 6)}px`, animationDelay: `${q * 430 + j * 110}ms` }} dangerouslySetInnerHTML={{ __html: block({ kit: besiegers, w: 8, h: 8, str: 100, back: out, seed: j * 3 + q }) }} />)}</g>)}</g>; })}</>; }
+  function laddersUp() { return <>{[...(storm ?? [])].map((i) => { const open = shut.posts[i].wall <= BREACH, y0 = out ? L.foot + 34 : L.foot - 26, y1 = out ? L.top + 2 : L.foot + 4; return open ? <GoIn key={`l${i}`} x={p.cx(i)} half={half} from={L.foot + L.up * 40} to={L.foot - L.up * (out ? 44 : 30)} kit={besiegers} back={out} /> : <g class="ws-ladders" key={`l${i}`}>{nearLadder(i).map(({ x, lean, j }) => <g key={j}><g dangerouslySetInnerHTML={{ __html: ladder(x, y0 - (out ? 0 : 62), y1, lean) }} />{[0, 1, 2].map((q) => <g class="ws-climb" key={q} style={{ '--ax': `${n(x)}px`, '--ay': `${n(out ? y0 : y0 - 50)}px`, '--bx': `${n(x + lean)}px`, '--by': `${n(out ? y1 + 12 : y1 + 6)}px`, animationDelay: `${q * 430 + j * 110}ms` }} dangerouslySetInnerHTML={{ __html: block({ kit: besiegers, w: 8, h: 8, str: 100, back: out, seed: j * 3 + q }) }} />)}</g>)}</g>; })}</>; }
   /** what the defenders have at their backs: roofs, and the commander among them */
   function inTown(): string { const y = L.top + 66, r = series(31); let q = area(`M0 ${n(L.top + 16)}H${p.W}V${p.H}H0Z`, 'house', 0.9) + path(Array.from({ length: 46 }, () => { const a = x0 + r() * (x1 - x0), z = L.top + 28 + r() * 90; return `M${n(a)} ${n(z)}h${n(12 + r() * 26)}`; }).join(''), 'fold', 1.2); q += `<g transform="translate(${n(p.cx(1) - half * 0.86)} ${n(y - 4)}) scale(1.3)">${leader(holders, true)}</g><g transform="translate(${n(p.cx(1) + half * 0.8)} ${n(y - 6)})">${block({ kit: holders, w: 110, h: 40, str: 100, back: true, seed: 5 })}<g transform="translate(20 6)">${sign(holders, 'chief')}</g></g>`; return `${q}<g transform="translate(${n(p.cx(0) - half * 0.5)} ${n(y + 150)}) scale(1.5)">${town(kind, -210, 160, -30, 9, '', true)}</g><g transform="translate(${n(p.cx(2) + half * 0.55)} ${n(y + 150)}) scale(1.5)">${town(kind, -160, 210, -30, 12, '', true)}</g>`; }
 }

@@ -70,7 +70,7 @@ describe('what the map says and what happens', () => {
       const c = newConquest(w, me, 'even', 5), foe = me === 0 ? 1 : 0; if (c.towns[at].owner !== me) continue;
       const mine = armiesOf(c, me).filter((a) => a.at !== at), ate = mine.filter((a) => eats(c, a)); c.news = []; take(c, foe, at);
       const cut = ate.filter((a) => c.armies.includes(a) && !eats(c, a)), line = c.news.find((n) => n.kind === 'hunger' && n.good === false); expect(!!line, `${w} ${at}`).toBe(cut.length > 0);
-      if (line) { told++; expect(line.text).toMatch(/^No bread comes (from|through) .+ now: .+ (is|are) cut off$/); expect(line.text.split(/[:]/).every((x) => x.trim().split(' ').length <= 12)).toBe(true); } else calm++;
+      if (line) { told++; expect(line.text).toMatch(/^Bread came (from|through) .+: .+ (is|are) cut off$/); expect(line.text.split(' ').length, line.text).toBeLessThanOrEqual(12); } else calm++;
     }
     expect(told).toBeGreaterThan(3); expect(calm).toBeGreaterThan(10);
   });

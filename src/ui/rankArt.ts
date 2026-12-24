@@ -7,6 +7,7 @@ import * as F from './stageFigures';
 import { country, frontAt, posed } from './stageBattle';
 import { Cast } from './stageKit';
 import { DEFS, fill, line, n, series } from './titleScene';
+import { decks, opening } from './rankPlaces';
 
 export const RANK = { W: 1600, H: 620, core: [545, 176, 510, 444] as [number, number, number, number] };
 /** where they stand: the left-hand man is the one further off */
@@ -18,10 +19,10 @@ export const spot = (o: Ordo, what: 'left' | 'me' | 'right' | number): { x: numb
 export const STANDARD_AT = { x: 610, y: 470 };
 
 /** The country and the two armies far off: drawn once, and the armies move when the day does. */
-export function rankBack(v: StageView, key: string): string {
-  const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = country(l, r, c), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk);
+export function rankBack(v: StageView, key: string, at?: 'gate' | 'breach' | 'deck'): string {
+  const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = at === 'deck' ? decks() : at ? opening(l, at) : country(l, r, c), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk);
   const file = (foe: boolean): string => { let o = ''; for (const [y, k, gap] of [[318, 0.36, 17], [338, 0.44, 21]] as const) for (let i = 25; i >= 0; i--) { const m = foe ? them : us, p = i % Math.min(3, m.length), x = (foe ? 1 : -1) * (12 + i * gap); if (!foe && i % 9 === 4) o += c.put('std', l.us && l.us !== 'romans' ? F.banner : F.standard, x, y - 10, k); o += c.put(`${foe ? 'f' : 'u'}${p}`, () => F.warrior(i > 6 ? posed(m[p], 'wait') : m[p]), x, y + (r() - 0.5) * 5, k, foe); } return o; };
-  const walls = l.ground === 'walls' || l.ground === 'rampart' || l.ground === 'sea';
+  const walls = !!at || l.ground === 'walls' || l.ground === 'rampart' || l.ground === 'sea';
   const armies = walls ? '' : `<g class="fg-far">${file(false)}${file(true)}</g>`;
   return `<svg class="st-plate" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${land}${armies}</svg>`;
 }
@@ -48,7 +49,9 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
     return c.put(`rival${f.look}`, () => F.warrior({ ...big, plume: 'gold', cloak: 'gold', ...(k === 'captain' ? { helm: 'crested' as const } : {}) }), p.x + 4, p.y, p.k * (k === 'champion' ? 1.24 : 1.1), true);
   };
   const foe = (i: number): string => {
-    const f = o.foes[i], p = spot(o, i), look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
+    const f = o.foes[i], p0 = spot(o, i), p = f.kind === 'brute' && !f.rival && f.hp > 0 ? { ...p0, k: p0.k * 1.17 } : p0, look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
+    // in Conquest they are gone when it is said that they are: backs turned, shields thrown away, further off each (R744)
+    if (o.war && o.over === 'broke' && f.hp > 0) { const x = p.x + (96 + i * 26) * p.k; return lean(x, p.y, 9, c.put(`flee${i}`, () => F.warrior({ ...look, shield: 'none', arm: 'none', stride: 1.5 }), x, p.y - 10, p.k * 0.94)); }
     if (f.rival && f.hp > 0) return lean(p.x, p.y, f.look === 'raise' ? -5 : f.look === 'open' ? 6 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${rival(f.rival, f, p, look)}</g>`);
     if (f.hp <= 0) return c.put(`fdown${i}`, () => F.fallen(look.tunic ?? 'toga2', look.shield, look.paint), p.x + 22, p.y, p.k);
     const pose = f.look === 'raise' ? { ...look, arm: look.arm === 'spear' || look.arm === 'throw' ? 'throw' as const : 'sword' as const, stride: 1.3 } : f.look === 'open' ? { ...look, shield: 'none' as const, arm: 'none' as const, stride: 0.7 } : { ...look, stride: 0.6 };

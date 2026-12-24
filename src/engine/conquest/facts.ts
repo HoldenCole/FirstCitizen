@@ -6,6 +6,7 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, meant, type At, type Ordo } from '../ordo';
 import { isFirst, showsNext } from './first';
+import { firstDay } from './firstDay';
 import { canGo, canLevy, canStorm, musters, oddsAt, priceOf, watched } from './rules';
 import { short } from './read';
 import { hungerLine, ownLessons } from './ownFirsts';
@@ -63,13 +64,13 @@ export function fieldFacts(a: Field.Acies, down = false): Lesson[] {
   at('reserve', a.mine.findIndex((b) => b.up && b.nerve < 40), 'These are wavering: at no heart they run');
   at('free', a.mine.findIndex((b, i) => b.up && !a.foe[i].up), 'Nobody stands before these any more: they can wheel in');
   at('spent', a.foe.findIndex((b, i) => b.up && a.mine[i].up && b.tired > 40), 'The enemy here are tired: tired men strike weaker');
-  out.push(SCOUT); if (down && a.turn >= 3) tell('down', { verb: 'Down into the line' }, 'Once a battle you may fight in the rank yourself');
+  out.push(SCOUT); if (down && a.turn >= 3) tell('down', { verb: 'Down into the line' }, 'You can go down and fight in the rank yourself');
   return out;
 }
 /** In the front rank. */
 export function rankFacts(o: Ordo): Lesson[] {
   const [out, tell] = teller(); if (o.over) return out;
-  const l = deeds(o) as readonly string[], at = (id: LessonId, d: string, line: string) => { const i = l.indexOf(d); if (i >= 0) tell(id, { deed: i }, line); }, aims = (k: At): boolean => o.foes.some((f) => meant(f, k) > 0.4);
+  const l = deeds(o) as readonly string[], at = (id: LessonId, d: string, line: string) => { if (l.includes(d)) tell(id, { deed: d }, line); }, aims = (k: At): boolean => o.foes.some((f) => meant(f, k) > 0.4);
   if (aims('me')) at('shield', 'shield', 'He looks at you, arm up. A shield stops most');
   const open = o.foes.findIndex((f) => f.hp > 0 && f.look === 'open' && !f.lure); if (open >= 0) at('open', `foe${open}`, 'His guard is down: he is easier to hit now');
   for (const k of ['left', 'right'] as const) if (aims(k)) at('cover', k, `One of them looks at ${o[k].name}. You can cover him`);
@@ -101,7 +102,7 @@ export const mapHelp = (c: Conquest, a: Army | undefined, page?: 'levy'): Lesson
 export function fightHelp(c: Conquest, f: Fight, down = false): Lesson[] {
   const first = isFirst(c), shown = showsNext(c), x = f.x as (Siege.Obsidio & Sea.Navalia) | undefined;
   if (f.o) return first && shown ? rankLessons(f.o) : rankFacts(f.o);
-  if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
+  if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down, firstDay(c)) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
   if (!x) return first ? eveLessons(c) : eveFacts(c);
   return f.kind === 'sea' ? (first ? seaLessons(x, shown) : seaFacts(x)) : first ? siegeLessons(x, shown) : siegeFacts(x);
 }

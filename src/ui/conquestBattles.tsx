@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
 import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
-import type { Level, Who } from '../engine/conquest/state';
+import type { Conquest, Fight, Level, Who } from '../engine/conquest/state';
 import { doDeed } from '../engine/ordo';
 import type { Pugna } from '../engine/pugna';
 import type { StageView } from '../engine/stage';
@@ -14,6 +14,8 @@ import { wordsOf } from './conquestBattlesArt';
 import { dayOpinion } from '../engine/conquest/staff';
 import { Fig, LEVELS, pct } from './conquestKit';
 import { Staff } from './conquestStaff';
+import { Ask, AskKey } from './conquestAsk';
+import { aboutOf, causeLine, playField, playSea, playWall, taleOf } from '../engine/conquest/tale';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
@@ -136,23 +138,27 @@ function Fallen({ x, me, mine, foe }: { x: Battle; me: Who; mine?: number; foe?:
 }
 
 // —— one battle ——
+/** "What is this?" asks a war who is in it, and there is none round a great battle. */
+/** what the last of them was told by: it is not said twice running */
+let lastTale: string | undefined;
+const ALONE = { war: '', me: 0, tally: { won: 0, lost: 0 } } as unknown as Conquest;
 function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side: Who) => void }) {
   const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
-  const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
+  const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
   const redraw = () => { keep(g); tick(0); };
-  const close = (art?: string) => { const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art }); };
-  const settle = () => { settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join('')); };
+  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale }); };
+  const settle = () => { const left = chanceOf(g); settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join(''), left); };
   const finish = () => close([...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((y) => y.outerHTML).join(''));
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.defaultPrevented || typing(e) || e.repeat || document.querySelector('.modal')) return; if (e.key === 'Escape') { e.preventDefault(); leave(); } else if (step === 'end' && e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [step]);
   const cls = `fg fg-on-${look.ground} ${look.dry ? 'fg-dry' : ''} ${dark(g)}`;
   if (end) {
-    const a = accountOf(g), lines = tellings(g), turned = x.winner !== g.me;
+    const a = accountOf(g), lines = end.tale ? [tellings(g)[0], end.tale, ...tellings(g).slice(1)] : tellings(g), turned = x.winner !== g.me;
     return <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}><div class={`${cls} fg-over`} data-end={a.won ? 'won' : 'lost'}>
       {end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}
       <h2>{a.medal && <Wreath m={a.medal} big />}{a.won ? 'Victory' : 'Defeat'}</h2>
       <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
-      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? ' This time they did the same.' : ' This time they did something else.')}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
+      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? ` This time ${them.chief} did the same.` : ` This time ${them.chief} did something else.`)}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
       <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
     </div></div>;
   }
@@ -165,12 +171,14 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
           {step === 'field' && !at.over && <Staff key={at.turn} say={() => dayOpinion(g)} />}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
+          <AskKey />
         </div>
-        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
-        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
-        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} odds={chanceOf(g)} send={(o) => { playField(g, dice, g.a!, o, () => chanceOf(g), () => fieldTurn(g, o)); redraw(); }} said={causeLine(g, g.a.last?.says ?? [])} lied={g.lied} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playWall(g, dice, g.b!, l, () => chanceOf(g), () => wallTurn(g, l)); redraw(); }} waits said={causeLine(g, g.b.last?.says ?? [])} lied={g.lied} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playSea(g, dice, g.n!, l, () => chanceOf(g), () => seaTurn(g, l)); redraw(); }} said={causeLine(g, g.n.last?.says ?? [])} lied={g.lied} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
+      <Ask c={ALONE} now={chanceOf(g)} f={{ kind: x.kind, p: g.p, a: g.a, x: g.b ?? g.n, o: g.o } as Fight} />
     </div>
   );
 }

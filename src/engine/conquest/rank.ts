@@ -2,12 +2,12 @@
 // meanwhile, a turn of the battle to three of his, and what he does shows in the line where he stands as he does it. Somebody
 // comes for him who is worth the name, by the enemy's people. He can go up the wall with a storm, and over the side at sea.
 // The day is never decided by him alone: he moves the heart of one part of it, and the rest sees when a great man falls.
-import { giveOrder, takeTurn, type Acies } from '../acies';
-import { access, type Obsidio } from '../obsidio';
+import { giveOrder, ordersFor, takeTurn, worth as valued, type Acies, type Order } from '../acies';
+import { access, BREACH, type Obsidio } from '../obsidio';
 import type { Navalia } from '../navalia';
 import { newOrdo, type Ordo, type RivalKind } from '../ordo';
 import { clamp, rand } from '../rng';
-import { soundOrders } from '../consulta';
+import { mayBe, soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
@@ -34,7 +34,7 @@ export function join(c: Conquest, f: Fight, at: number): Ordo | undefined {
   const s = dice(c), me = chief(c, f)!, l = RANK[sideOf(c, c.me).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length), names = [...l.slice(i), ...l.slice(0, i)];
   const how = f.a ? (f.a.mine[at].nerve - f.a.foe[at].nerve) / 60 : f.kind === 'siege' ? 0 : ((f.x as Navalia).mine[at].men - (f.x as Navalia).foe[at].men) / 60;
   f.downs = (f.downs ?? 0) + 1; f.lane = at; if (f.a) { f.a.busy = true; f.a.lead = -1; f.a.rode++; }
-  f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}) } });
+  f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}), ...(f.kind === 'siege' && (f.x as Obsidio).posts[at].wall <= BREACH ? { open: at === 1 ? 'gate' as const : 'breach' as const } : {}) } });
   return stiff(c, f);
 }
 /** What he has done since it was last counted goes into the part of the battle where he stands. */
@@ -47,16 +47,23 @@ function tell(f: Fight, o: Ordo): void {
     if (fell) for (const x of f.a.foe) if (x.up) x.nerve = clamp(x.nerve - 6, 1, 100);
   }
 }
+/** The one order that the officers give while he fights: a plain and sound one, for somebody else than himself. He cannot ride, and nobody asks him for riders. */
+function officers(a: Acies, lane: number, own: readonly Order[]): Order[] {
+  const theirs = (x: Order): boolean => (x.lane !== lane || x.act === 'reserve') && x.act !== 'ride' && x.act !== 'scout', l = soundOrders(a, { looks: false, n: 6 }).filter(theirs).slice(0, 1); if (l.length) return l;
+  const days = mayBe(a, false, 6).map((plan) => ({ ...a, plan })), value = (q: readonly Order[]): number => days.reduce((n, d) => n + valued(d, q), 0) / days.length;
+  let best: Order | undefined, top = value(own) + 1e-9; for (const x of a.mine.flatMap((_b, i) => ordersFor(a, i)).filter(theirs)) { const v = value([...own, x]); if (v > top) { top = v; best = x; } }
+  return best ? [best] : [];
+}
 /** The battle goes on over his head: every third turn of his the officers move the line, and he feels it. True when it did. */
 export function amid(c: Conquest, f: Fight): boolean {
   const o = f.o, a = f.a; if (!o?.war || !a || f.lane === undefined || a.over) return false;
   if (o.over && o.over !== 'held' && o.over !== 'broke' || !o.over && o.turn - o.war.told < EVERY || o.over && o.war.told === o.turn) return false;
-  tell(f, o); o.war.told = o.turn;
+  const first = o.war.told === 1; tell(f, o); o.war.told = o.turn;
   const lane = f.lane; a.lead = -1; a.busy = false;
   // the officers do the sound thing, as far as they can see it from where they stand, and he sees to his own place
-  const orders = soundOrders(a, { looks: false, n: 6 }).filter((x) => x.lane !== lane || x.act === 'reserve').slice(0, 1), own = a.mine[lane].up && a.foe[lane].up ? [{ lane, act: o.line > 0 ? 'press' as const : 'hold' as const }] : [];
+  const own: Order[] = a.mine[lane].up && a.foe[lane].up ? [{ lane, act: o.line > 0 ? 'press' : 'hold' }] : [], orders = officers(a, lane, own);
   takeTurn(dice(c), a, own.reduce((l, x) => giveOrder(a, l, x), orders)); a.busy = true;
-  const says = (a.last?.says ?? []).slice(0, 2); o.says.push(...says);
+  const says = (a.last?.says ?? []).slice(0, first ? 1 : 2); if (first && !a.over) o.says.push('Your officers give the rest of the line its orders'); o.says.push(...says);
   if (!o.over) {
     if (a.over) { o.over = a.over === 'won' ? 'broke' : 'driven'; o.says.push(a.over === 'won' ? 'All along the line they are running' : 'The whole line is going back, and you with it'); } else if (!a.foe[lane].up) { o.over = 'broke'; o.says.push('There is nobody in front of you'); } else if (!a.mine[lane].up) { o.over = 'driven'; o.says.push('Your part of the line has gone'); }
   }

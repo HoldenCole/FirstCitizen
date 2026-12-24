@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { warOf } from '../data/conquest';
 import { beginMade, change, codeOf, dealOne, idOf, isReal, pairsOf, readCode, titleOf, type Factum } from '../engine/conquest/factum';
 import { LANDS, landsOf, MADE_AGES } from '../engine/conquest/factumMaps';
-import { newConquest, seatOf } from '../engine/conquest/rules';
+import { newConquest, seatOf, toWin } from '../engine/conquest/rules';
 import { unpack } from '../engine/conquest/save';
 import { other, placeOf, sideOf, type Conquest, type Level, type Who } from '../engine/conquest/state';
 import { twistOf } from '../engine/conquest/twists';
@@ -52,7 +52,7 @@ export function Make({ back, go, two, open }: { back: () => void; go: (c: Conque
       <div class="mk-say">
         <p><W name="Who begins" of={[sideOf(sample, 0).name, sideOf(sample, 1).name]} t={f.first} x={(n) => turn({ first: n })} /> {many ? 'move' : 'moves'} first. The chests are <W name="The silver" of={['thin', 'fair', 'full']} t={f.silver} x={(n) => turn({ silver: n })} />.</p>
         <p>The towns are <W name="The towns" of={['poor', 'sound', 'rich']} t={f.towns} x={(n) => turn({ towns: n })} />, and <W name="How they stand" of={[LANDS[f.land].real === f.age && !f.flip && !f.pair ? 'stand as they stood' : 'fairly halved', 'dealt by chance']} t={f.dealt} x={(n) => turn({ dealt: n })} />.</p>
-        <p><W name="How long" of={['Twelve', 'Eighteen', 'Twenty-four']} t={f.long} x={(n) => turn({ long: n })} /> turns. To win: <W name="What wins" of={[`take ${goal}`, `${goal}, and two places in three`, 'take every town']} t={f.win} x={(n) => turn({ win: n })} />.</p>
+        <p><W name="How long" of={['Twelve', 'Eighteen', 'Twenty-four']} t={f.long} x={(n) => turn({ long: n })} /> turns. To win: <W name="What wins" of={[`take ${goal}`, `take ${goal}, and hold ${toWin(sample)} of the ${Object.keys(sample.towns).length} places`, 'take every town']} t={f.win} x={(n) => turn({ win: n })} />.</p>
         <p>You see <W name="What is seen" of={['only what is near', 'everything']} t={f.clear} x={(n) => turn({ clear: n })} />. {he.name} {/^The /.test(he.name) ? 'play' : 'plays'} a <W name="The enemy" of={['weak', 'fair', 'hard']} t={['easy', 'even', 'hard'].indexOf(level)} x={(n) => put({ level: (['easy', 'even', 'hard'] as const)[n] })} /> game.</p>
         {own && <p class="mk-own">{own}</p>}
       </div>

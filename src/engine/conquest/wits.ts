@@ -26,7 +26,9 @@ export function wake(c: Conquest, f: Fight, x: Acies | Obsidio | Navalia, kind: 
   // on Hard the men behind a wall, or before it, are better too: there is less to read in a siege than on a field
   if (kind === 'siege' && c.level === 'hard') { const o = x as Obsidio; o[o.side === 'out' ? 'in' : 'out'].q *= 1.12; }
 }
-/** He has fought you, and will tell it. */
-export function told(c: Conquest, f: Fight): void { const x = f.a ?? (f.x as Obsidio | Navalia | undefined); if (x?.mind && x.turn > 1 && f.kind !== undefined) c.ways = taught(c.ways, f.a ? 'field' : f.kind, x); }
+/** Whether he is known for showing what is not so: he was caught at it today, or in a battle before (R744). */
+export const liar = (c: Conquest, f: Fight): boolean => !!f.lied || !!c.liars?.includes(chiefOf(c, f)?.chief.name ?? '');
+/** He has fought you, and will tell it; and what he was caught at is told of him. */
+export function told(c: Conquest, f: Fight): void { const he = f.lied && chiefOf(c, f)?.chief.name; if (he && !c.liars?.includes(he)) c.liars = [...(c.liars ?? []), he]; const x = f.a ?? (f.x as Obsidio | Navalia | undefined); if (x?.mind && x.turn > 1 && f.kind !== undefined) c.ways = taught(c.ways, f.a ? 'field' : f.kind, x); }
 export const stood = (c: Conquest): Shape[] => (c.ways?.stood as Shape[] | undefined) ?? c.habit ?? [];
 export const stands = (c: Conquest, x: Shape): void => { c.ways = { ...c.ways, stood: [...stood(c), x].slice(-8) }; delete c.habit; };

@@ -9,19 +9,21 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, givesStep, wiseDeed, type Ordo } from '../ordo';
 import { COST } from './proelium';
-import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, priceOf, seatOf, STRATS, watched, WOO, wooChance } from './rules';
+import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, oneMore, priceOf, seatOf, STRATS, watched, WOO, } from './rules';
 import { hungerLine } from './ownFirsts';
 import { showsNext } from './first';
-import { asSeen, reaches, short } from './read';
-import { carefulMoves } from './staff';
+import { asSeen, reaches, reachOf, short } from './read';
+import { fewOrders, WAVERS, wiseFew } from './firstDay';
+import { carefulMoves, fieldStaff } from './staff';
+import { fieldMeans } from '../signa';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
 export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
   | 'bread' | 'landing' | 'join' | 'legions' | 'quarry' | 'desert' | 'swear' | 'bribe' | 'ice' | 'bridge'
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple'
-  | 'alone' | 'reach' | 'staff' | 'scout' | 'wing' | 'did' | 'fresh';
+  | 'stay' | 'alone' | 'reach' | 'staff' | 'scout' | 'wing' | 'did' | 'fresh';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line or one of theirs, a deed in the front rank, a button by a word of its name, or a part of the screen. */
-export type Target = { place: string } | { verb: string } | { lane: number } | { foe: number } | { deed: number } | { like: string } | { at: string };
+export type Target = { place: string } | { verb: string } | { lane: number } | { foe: number } | { /** by its name: where its button stands is the page's affair */ deed: string } | { like: string } | { at: string };
 export interface Step { at: Target; line: string }
 export interface Lesson { id: LessonId; road: Step[]; /** only to be seen: it is over with the next press, whatever that is */ look?: true; /** it comes back every turn: the counsel in the battles of the first war */ stays?: true; /** it waits until he hesitates */ late?: true; /** only where there is such a button */ ifThere?: true }
 
@@ -64,7 +66,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   if (plan) { const x = c.armies.find((y) => y.id === plan.army)!; put('arrow', [{ at: { place: plan.to }, line: `The arrow is ${short(x.chief.name)}: he means to go to ${placeOf(c, plan.to).name}` }], true); }
   // the first battle is over: his next move is not shown any more, and what is seen of him has to do
   if (!shown) {
-    put('alone', [{ at: { place: him?.at ?? seatOf(c, he) }, line: 'From now on you must read him yourself: nobody knows his plans' }], true);
+    put('alone', [{ at: { place: him?.at ?? seatOf(c, he) }, line: 'No more arrows: where he marches next is his secret now' }], true);
     const to = him && reaches(c, him); if (him && to?.length) put('reach', [{ at: { place: him.at }, line: to.length > 2 ? `From ${placeOf(c, him.at).name} he can reach ${to.length} places in one turn` : `From ${placeOf(c, him.at).name} he can reach ${to.map((x) => x.name).join(' or ')} next` }], true);
     out.push(SCOUT);
   }
@@ -73,18 +75,21 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   // the first time that an army is beaten before walls: the day is won, and the town is not
   const news = c.news.filter((x) => x.at === a.at).pop(); if (before && a.camped && news?.kind === 'battle' && news.good) put('hold', [{ at: { place: a.at }, line: `You beat the army, not the town: ${t.garr} ${t.garr === 1 ? 'band holds' : 'bands hold'} the walls` }], true);
   if (before) { if (canStorm(c, a)) put('storm', [{ at: { verb: 'Storm the walls' }, line: `Storm at ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}, or wait ${turns(t.garr)}: hunger opens the gate` }]); else if (a.camped) put('ladders', [{ at: { at: ENDS }, line: 'Ladders take a turn, and inside they are eating. End it' }]); return out; }
-  const move = way('move'), take = way('take'), meet = ways.find((x) => x.way === 'field' && c.armies.some((y) => y.side === he && y.at === x.to)), sit = way('sit'), folk = near(c, a.at).find((x) => c.towns[x.to].owner === 2 && !c.armies.some((y) => y.at === x.to));
+  // the town whose fall loses the war is not left bare while he can reach it: nothing here sends him away from it, and it calls him back
+  const seatMine = oneMore(c, he), home = typeof seatMine === 'string' && !c.armies.some((x) => x !== a && x.side === c.me && x.at === seatMine) ? seatMine : undefined, near1 = home ? reachOf(c, home) : undefined, stay = !!near1;
+  if (near1 && home) { const back = a.at !== home && ways.find((x) => x.to === home && x.way === 'move'), H = placeOf(c, home).name, B = short(near1.chief.name); if (a.at === home) put('stay', [{ at: { place: home }, line: `${B} can reach ${H}. Stay: with it the war is lost` }], true); else if (back) put('stay', [{ at: { place: home }, line: `${B} can reach ${H}. Go back: with it the war is lost` }]); }
+  const free = (w: string) => (stay ? undefined : way(w)), move = free('move'), take = free('take'), meet = ways.find((x) => x.way === 'field' && c.armies.some((y) => y.side === he && y.at === x.to)), sit = free('sit'), folk = near(c, a.at).find((x) => c.towns[x.to].owner === 2 && !c.armies.some((y) => y.at === x.to));
   if (canLevy(c, a) && silver >= COST.foot && (a.units.length < CAP || missing(a) >= 45)) put('levy', [{ at: { verb: LEVY }, line: `${silver} silver, and men to be had here: open the levy` }]);
   shop();
-  if (folk && !c.sent[c.me] && silver >= WOO) { const p = placeOf(c, folk.to), who = p.folk ?? p.name; put('woo', [{ at: { place: folk.to }, line: `${who} ${/^The .*(i|s|ns)$/.test(who) ? 'serve' : 'serves'} nobody yet. Look at them` }, { at: { verb: 'Win them over' }, line: `Three silver, and ${pct(wooChance(c, c.me))}. Or fight them` }]); }
+  if (folk && !c.sent[c.me] && silver >= WOO) { const p = placeOf(c, folk.to), who = p.folk ?? p.name; put('woo', [{ at: { place: folk.to }, line: `${who} ${/^The .*(i|s|ns)$/.test(who) ? 'serve' : 'serves'} nobody yet. Look at them` }, { at: { verb: 'Win them over' }, line: 'They may say no. Then you can still fight them' }]); }
   // they would not come over, or he never asked: then they are fought for
-  const wild = folk && ways.find((x) => x.to === folk.to && x.way === 'field'), at = wild && oddsAt(c, a, wild.to); if (wild && c.sent[c.me] && at! >= 0.5) put('tribe', [{ at: { place: wild.to }, line: `They would not have you. You can still take them, at ${pct(at!)}` }, { at: { verb: 'Give battle' }, line: 'March in upon them, and it is a battle' }]);
+  const wild = folk && !stay ? ways.find((x) => x.to === folk.to && x.way === 'field') : undefined, at = wild && oddsAt(c, a, wild.to); if (wild && c.sent[c.me] && at! >= 0.5) put('tribe', [{ at: { place: wild.to }, line: `They would not have you. You can still take them, at ${pct(at!)}` }, { at: { verb: 'Give battle' }, line: 'March in upon them, and it is a battle' }]);
   const reach = meet && oddsAt(c, a, meet.to); if (meet && reach! >= 0.72) { const p = reach, x = c.armies.find((y) => y.side === he && y.at === meet.to)!; put('meet', [{ at: { place: meet.to }, line: `${short(x.chief.name)} is in reach: ${pct(p ?? 0)} is your chance` }, { at: { verb: 'Give battle' }, line: placeOf(c, meet.to).rank !== 'open' && c.towns[meet.to].owner === he ? `Beat him, and the walls still hold: ${bandsOf(c.towns[meet.to].garr)}` : 'You see his bands. March, and you fight him' }]); }
   if (take) put('take', [{ at: { place: take.to }, line: `${placeOf(c, take.to).name} has no walls. March in, and it is yours` }]);
   if (sit) put('walls', [{ at: { place: sit.to }, line: `${placeOf(c, sit.to).name} has walls, and ${bandsOf(c.towns[sit.to].garr)} on them` }, { at: { verb: 'March to its walls' }, line: 'Stand before it: then storm it, or starve it' }]);
   // where the war is won, and the next step on the way there
   const seat = seatOf(c, he), on = near(c, a.at).filter((x) => !x.sea).sort((x, y) => byLand(c, x.to, seat) - byLand(c, y.to, seat))[0];
-  if (a.steps > 0 && c.towns[seat].owner !== c.me && on && on.to !== seat && c.towns[on.to].owner === c.me) put('goal', [{ at: { place: on.to }, line: `${placeOf(c, seat).name} wins the war. March on, by ${placeOf(c, on.to).name}` }]);
+  if (!stay && a.steps > 0 && c.towns[seat].owner !== c.me && on && on.to !== seat && c.towns[on.to].owner === c.me) put('goal', [{ at: { place: on.to }, line: `${placeOf(c, seat).name} wins the war. March on, by ${placeOf(c, on.to).name}` }]);
   if (!shown) put('staff', [{ at: { at: STAFF }, line: 'Want an opinion? Ask the staff. They can be wrong' }], true);
   if (move) put('march', [{ at: { place: move.to }, line: `Press ${placeOf(c, move.to).name}: your army marches one place a turn` }]);
   const lane = near(c, a.at).find((x) => x.sea && c.towns[x.to].owner !== c.me); if (lane && a.steps > 0) put('fleet', [{ at: { place: lane.to }, line: !watched(c, c.me, lane.to) ? `Your ships are ${c.ships[c.me]} to ${c.ships[he]}: land where you like` : c.ships[c.me] < c.ships[he] ? 'He has more ships: you must fight before you land' : 'His ships watch this sea: you must fight before you land' }], true);
@@ -94,62 +99,70 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
 /** Before a battle. */
 export function eveLessons(c: Conquest): Lesson[] {
   const f = c.fight; if (!f || f.a || f.x) return [];
-  const s = c.strat[c.me], can = s && s !== 'night' && !f.used.length && (s === 'fresh' || s === 'omen' || (s === 'ambush' && f.kind === 'field') || (s === 'gate' && f.kind === 'siege' && f.attack));
+  const s = c.strat[c.me], can = s && s !== 'night' && f.p < 0.96 /* it can still rise */ && !f.used.length && (s === 'fresh' || s === 'omen' || (s === 'ambush' && f.kind === 'field') || (s === 'gate' && f.kind === 'siege' && f.attack));
   return [{ id: 'why', look: true, road: [{ at: { at: ODDS }, line: `Why ${pct(f.p)}? Point at the number, or press ?` }] }, ...(can ? [{ id: 'use' as const, road: [{ at: { at: '.cq-eve .cq-verbs .fg-verb:nth-child(3)' }, line: 'Your trick is ready. Use it, and the chance rises' }] }] : []), ...(f.kind === 'siege' ? [{ id: 'settle' as const, look: true as const, road: [{ at: { verb: 'Settle it' }, line: `Or let the staff do it: one throw, at ${pct(f.p)}` }] }] : [])];
 }
 
 const VERBS: Partial<Record<Field.Order['act'], string>> = { hold: 'Hold', press: 'Press', give: 'Give ground', volley: 'Shoot', loose: 'Loose the elephants', ride: 'Ride there yourself' };
 export const verbOfOrder = (a: Field.Acies, o: Field.Order): string => o.act === 'wheel' ? (o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : VERBS[o.act] ?? 'Hold';
-const bare = (a: Field.Acies, i: number): string => Field.laneName(a, i).replace(/^your /, 'the '), GO: Step = { at: { at: TRUMPET }, line: 'Your orders are given. Sound the trumpet' };
+const bare = (a: Field.Acies, i: number): string => Field.laneName(a, i).replace(/^your /, 'the ');
+/** which men are to be chosen, said so that nobody asks "the right what?" */
+const menAt = (a: Field.Acies, i: number): string => { const t = bare(a, i); return t === 'the middle' ? 'your men in the middle' : /^the horse/.test(t) ? t.replace('the', 'your') : /^the (left|right|far left|far right)$/.test(t) ? `your men on ${t}` : t; };
+const those = (a: Field.Acies, i: number): string => `Choose your ${a.mine[i].horse ? 'horse' : 'men'} there`;
+const GO: Step = { at: { at: TRUMPET }, line: 'Your orders are given. Sound the trumpet' };
 /** what can be seen without any arrow, and what answers it */
 function plain(a: Field.Acies, answer: (id: LessonId, lane: number, act: Field.Order['act'], what: string, how: string) => void): void {
-  const weak = a.mine.findIndex((b, i) => (!b.up || b.nerve < 40) && a.foe[i].up); if (weak >= 0 && a.reserve) answer('reserve', weak, 'reserve', `${Field.cap(bare(a, weak))} ${a.mine[weak].up ? 'is wavering' : 'is gone'}. Choose it`, 'You have one reserve. This is the hour for it');
-  const free = a.mine.findIndex((b, i) => b.up && !a.foe[i].up && Field.ordersFor(a, i).some((o) => o.act === 'wheel')); if (free >= 0) answer('free', free, 'wheel', `Nobody stands before ${bare(a, free)} now. Choose it`, 'Wheel in upon the side of the next');
+  const weak = a.mine.findIndex((b, i) => (!b.up || b.nerve < WAVERS) && a.foe[i].up); if (weak >= 0 && a.reserve) answer('reserve', weak, 'reserve', `${Field.cap(bare(a, weak))} ${a.mine[weak].up ? `is wavering. ${those(a, weak)}` : 'is gone. Choose the hole there'}`, 'You have one reserve. This is the hour for it');
+  const free = a.mine.findIndex((b, i) => b.up && !a.foe[i].up && Field.ordersFor(a, i).some((o) => o.act === 'wheel')); if (free >= 0) answer('free', free, 'wheel', `Nobody stands before ${menAt(a, free)} now. Choose them`, 'Wheel in upon the side of the next');
 }
-const DOWN: Lesson = { id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'Once a battle you may fight in the rank yourself' }] };
+const DOWN: Lesson = { id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'You can go down and fight in the rank yourself' }] };
 const answers = (a: Field.Acies, out: Lesson[]) => (id: LessonId, lane: number, act: Field.Order['act'], what: string, how: string): void => { const o = Field.ordersFor(a, lane).find((x) => x.act === act); if (o) out.push({ id, road: [{ at: { lane }, line: what }, { at: { verb: verbOfOrder(a, o) }, line: how }, GO] }); };
+/** why this order now: what it does to them and to him, where that speaks for it */
+const whyNow = (o: Field.Order, x: { foe: number; mine: number }, else_: string): string => (o.act === 'reserve' || o.act === 'ride' ? else_ : x.foe > x.mine ? `They lose ${x.foe} heart by it, and you ${x.mine}` : GOOD[o.act] ?? else_);
 /** On the field of the first battle: what they are about to do, and what answers it. */
-export function fieldLessons(a: Field.Acies, down = false): Lesson[] {
+export function fieldLessons(a: Field.Acies, down = false, few = false): Lesson[] {
   if (a.over || a.fate === 'lost') return [];
   const out: Lesson[] = [], n = a.mine.length, L = (i: number) => bare(a, i), answer = answers(a, out);
   const see = (act: Field.FoeAct, foot = false) => a.plan.findIndex((p, i) => p.act === act && a.foe[i].up && a.mine[i].up && Field.seesPlan(a, i) && !(foot && a.mine[i].horse));
-  const charge = see('charge', true); if (charge >= 0) answer('charge', charge, 'give', `They charge ${L(charge)}. Choose it`, 'Step back: the charge runs out, and they tire');
+  const charge = see('charge', true); if (charge >= 0) answer('charge', charge, 'give', `They charge ${L(charge)}. ${those(a, charge)}`, 'Step back: the charge runs out, and they tire');
   plain(a, answer);
-  const spent = see('rest'); if (spent >= 0) answer('spent', spent, 'press', `They are spent at ${L(spent)}. Choose it`, 'Press them now, before they have it back');
-  const lure = a.eye ? see('feign') : -1; if (lure >= 0) answer('lure', lure, 'hold', `They draw back at ${L(lure)}: a trick. Choose it`, 'Do not follow them. Hold, and get your breath');
-  const bows = see('shoot', true); if (bows >= 0) answer('arrows', bows, 'hold', `They shoot at ${L(bows)}. Choose it`, 'Shields up: hold. Horse could ride them down');
+  const spent = see('rest'); if (spent >= 0) answer('spent', spent, 'press', `They are spent. Choose ${menAt(a, spent)}`, 'Press them now, before they get their breath back');
+  const lure = a.eye ? see('feign') : -1; if (lure >= 0) answer('lure', lure, 'hold', `They draw back: a trick. Choose ${menAt(a, lure)}`, 'Do not follow them. Hold, and get your breath');
+  const bows = see('shoot', true); if (bows >= 0) answer('arrows', bows, 'hold', `They shoot at ${L(bows)}. ${those(a, bows)}`, 'Shields up: hold. Horse could ride them down');
   // the first turn: the best order there is, at a body that has to be chosen first (the middle is, from the start)
-  const mid = Math.floor(n / 2), good = Field.wiseOrders(a), w = good.find((o) => o.lane !== mid) ?? a.mine.flatMap((_b, i) => (i === mid ? [] : Field.ordersFor(a, i))).map((o) => ({ o, v: Field.worth(a, [o]) })).sort((x, y) => y.v - x.v)[0]?.o ?? good[0]; if (w && a.turn <= 2) { const x = Field.foresee(a, [], w); out.unshift({ id: 'orders', road: [{ at: { lane: w.lane }, line: `Today arrows show their next moves. Choose ${L(w.lane)}` }, { at: { verb: verbOfOrder(a, w) }, line: w.act === 'reserve' || w.act === 'ride' ? 'That is the best order now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }, { at: { at: TRUMPET }, line: a.lead >= 0 || n === 3 ? 'One order a turn. Sound the trumpet' : 'Two orders a turn. Give another, or sound the trumpet' }] }); }
+  const mid = Math.floor(n / 2), good = few ? wiseFew(a) : Field.wiseOrders(a), w = good.find((o) => o.lane !== mid) ?? a.mine.flatMap((_b, i) => (i === mid ? [] : few ? fewOrders(a, i) : Field.ordersFor(a, i))).map((o) => ({ o, v: Field.worth(a, [o]) })).sort((x, y) => y.v - x.v)[0]?.o ?? good[0]; if (w && a.turn <= 2) { const x = Field.foresee(a, [], w); out.unshift({ id: 'orders', road: [{ at: { lane: w.lane }, line: `${a.plan.some((p, i) => a.foe[i].up && p.act !== 'stand') ? 'The arrows are their next moves' : 'They all wait'}. Choose ${menAt(a, w.lane)}` }, { at: { verb: verbOfOrder(a, w) }, line: whyNow(w, x, 'That is the best order now') }, { at: { at: TRUMPET }, line: a.lead >= 0 || n === 3 ? 'One order a turn. Sound the trumpet' : 'Two orders a turn, no more. Then sound the trumpet' }] }); }
   if (down && a.turn >= 3) out.push(DOWN);
   // both of his orders, each with what it does
-  const l = good.slice(0, 2); if (l.length) out.push({ id: 'counsel', stays: true, road: [...l.flatMap((o, i): Step[] => { const x = Field.foresee(a, l.slice(0, i), o); return [{ at: { lane: o.lane }, line: `Now ${L(o.lane)}` }, { at: { verb: verbOfOrder(a, o) }, line: o.act === 'reserve' || o.act === 'ride' ? 'This does most for you now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }]; }), GO] });
+  const l = good.slice(0, 2); if (l.length) out.push({ id: 'counsel', stays: true, road: [...l.flatMap((o, i): Step[] => { const x = Field.foresee(a, l.slice(0, i), o); return [{ at: { lane: o.lane }, line: `Now ${menAt(a, o.lane)}` }, { at: { verb: verbOfOrder(a, o) }, line: whyNow(o, x, 'This does most for you now') }]; }), GO] });
   return out;
 }
-const GOOD: Partial<Record<Field.Order['act'], string>> = { press: 'Tired men break under it. It tires yours too', hold: 'They get their breath back behind their shields', wheel: 'It strikes the next of them in the side', reserve: 'Fresh men, once in a battle', volley: 'It thins them before they close', give: 'A charge would run out on it', ride: 'Men fight better where you are' };
+const GOOD: Partial<Record<Field.Order['act'], string>> = { press: 'Tired men break under it. It tires yours too', hold: 'They get their breath back behind their shields', wheel: 'It strikes the next of them in the side', reserve: 'Fresh men, once in a battle', volley: 'It thins them before they close', give: 'Your men step back, and a charge hits nothing', ride: 'Men fight better where you are' };
 /** what is to be read at one place of the line */
 function seenAt(a: Field.Acies, i: number): string {
   const b = a.mine[i], f = a.foe[i], L = bare(a, i); if (!b.up) return `There is a hole at ${L}`; if (!f.up) return `Nobody stands before ${L} now`;
-  return b.nerve < 40 ? `${Field.cap(L)} is shaken` : f.nerve < 45 ? `They are shaken before ${L}` : f.tired > 24 ? `They are tired before ${L}` : b.tired > 36 ? `${Field.cap(L)} is out of breath` : `Now ${L}`;
+  return b.nerve < 40 ? `${Field.cap(L)} is shaken` : f.nerve < 45 ? `They are shaken before ${L}` : f.tired > 24 ? `They are tired before ${L}` : b.tired > 36 ? `${Field.cap(L)} is out of breath` : `Now ${menAt(a, i)}`;
 }
 /** ...and of every battle after it, where there are no arrows: how he is read. `did`: what each of his did in the last turn (read.ts). `late`: he has
  *  had practice, and the hand comes only when he hesitates. */
 export function readLessons(a: Field.Acies, did: readonly string[] | undefined, down = false, late = false): Lesson[] {
   if (a.over || a.fate === 'lost') return [];
   const out: Lesson[] = [], up = (i: number): boolean => !!a.foe[i]?.up, tell = (id: LessonId, foe: number, line: string) => { if (foe >= 0) out.push({ id, look: true, road: [{ at: { foe }, line }] }); };
-  if (a.turn === 1) { tell('alone', Math.floor(a.foe.length / 2), 'No arrows now. From now on you must read him yourself'); tell('wing', a.foe.findIndex((b) => b.up && b.horse), 'His horse stands here, beside your wing: it can ride round it'); }
+  if (a.turn === 1) { tell('alone', Math.floor(a.foe.length / 2), 'No arrows now. The word over his men is your clue'); tell('wing', a.foe.findIndex((b) => b.up && b.horse), 'His horse stands here, beside your wing: it can ride round it'); }
   else if (did) {
-    tell('did', did.findIndex((d, i) => up(i) && (d === 'charge' || d === 'press')), 'What they did last turn stands here. Striking has tired them');
+    tell('did', did.findIndex((d, i) => up(i) && (d === 'charge' || d === 'press')), 'These came at you last turn, and it has tired them');
     const rested = a.foe.map((b, i) => ({ i, v: b.tired })).filter((x) => up(x.i)).sort((x, y) => x.v - y.v); if (rested.length > 1 && rested[rested.length - 1].v - rested[0].v >= 8) tell('fresh', rested[0].i, 'These are his freshest men: the next blow may come from here');
   }
   out.push(SCOUT); plain(a, answers(a, out)); if (down && a.turn >= 3) out.push(DOWN);
   // what is to be done about what is to be seen: the orders that hold good though nobody knows what comes, each with its reason
-  const l = Field.wiseOrders(asSeen(a)).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: GOOD[o.act] ?? 'This is good against most of what may come' }]), GO] });
+  // ...and none that goes against what the sign itself is said to be: nobody is sent into men who are coming on
+  const coming = (x: Field.Acies, i: number): boolean => fieldMeans(x, i).reduce((n, [y, v]) => n + (y === 'press' || y === 'charge' || y === 'flank' ? v : 0), 0) >= 0.5, fit = (x: Field.Acies, i: number): Field.Order[] => Field.ordersFor(x, i).filter((o) => o.act !== 'press' || !coming(x, i));
+  const sane = Field.wiseOrders(asSeen(a)).filter((o) => o.act !== 'press' || !coming(a, o.lane)), staff = sane.length ? undefined : fieldStaff(a, false, fit).o, l = (staff ? [staff] : sane).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: (o.act === 'press' && a.foe[o.lane].tired <= 36 && a.foe[o.lane].nerve >= 32 ? 'Men at rest are caught unready. It tires yours too' : GOOD[o.act]) ?? 'This is good against most of what may come' }]), GO] });
   return out;
 }
 /** In the front rank. */
 export function rankLessons(o: Ordo): Lesson[] {
   if (o.over) return [];
-  const l = deeds(o), out: Lesson[] = [], put = (id: LessonId, d: (typeof l)[number], line: string) => { const i = l.indexOf(d); if (i >= 0) out.push({ id, road: [{ at: { deed: i }, line }] }); };
+  const l = deeds(o), out: Lesson[] = [], put = (id: LessonId, d: (typeof l)[number], line: string) => { if (l.includes(d)) out.push({ id, road: [{ at: { deed: d }, line }] }); };
   const at = (k: string) => o.foes.some((f) => f.hp > 0 && f.look === 'raise' && f.at === k);
   if (at('me')) put('shield', 'shield', 'The red mark is on you: shield up, or strike him first');
   const open = o.foes.findIndex((f) => f.hp > 0 && f.look === 'open' && !f.lure); if (open >= 0 && !at('me')) put('open', `foe${open}` as 'foe0', 'He has dropped his guard. Strike');
@@ -163,13 +176,13 @@ const NOWHERE: readonly Siege.Move['act'][] = ['ring', 'herald', 'ration', 'trea
 /** why a siege wants this now */
 function reasonOf(o: Siege.Obsidio, m: Siege.Move): string {
   const P = Siege.postName(m.at);
-  return ({ ram: 'A ram is quick, and burns easily', tower: 'A tower is slow, and carries men over', mine: 'A mine is slowest, and brings the wall down', shoot: 'Engines keep their fire off your works', guard: 'Stand guard, or they burn what you have built', storm: o.posts[m.at]?.wall <= Siege.BREACH ? 'It is open. Go in: they build behind it' : 'Go in now', ring: `Dig the ring: their corn lasts ${turns(Siege.cornFor(o, o.ring + 1))}, not ${Siege.cornFor(o)}`, herald: `They may give it up: ${pct(Siege.yieldOdds(o))}`, sally: `Go out, and break what they build at ${P}`, fire: 'Wood burns: throw fire on it', counter: 'Dig to their mine, and spoil it', mend: 'Build the wall up again', man: 'Send men here from the other two', ration: 'Cut the bread early, and it lasts', treat: `They may give you time: ${pct(Siege.treatOdds(o))}` } as Record<Siege.Move['act'], string>)[m.act];
+  return ({ ram: 'A ram is quick, and burns easily', tower: 'A tower is slow, and carries men over', mine: 'A mine is slowest, and brings the wall down', shoot: o.posts[m.at]?.work ? 'Engines keep their fire off your works' : 'Engines thin the men who stand there', guard: o.posts[m.at]?.work ? 'Stand guard, or they burn what you have built' : 'Stand guard: they may come out here', storm: o.posts[m.at]?.wall <= Siege.BREACH ? 'It is open. Go in: they build behind it' : 'Go in now', ring: `Dig the ring: their corn lasts ${turns(Siege.cornFor(o, o.ring + 1))}, not ${Siege.cornFor(o)}`, herald: 'They are hungry and shaken: they may open the gate', sally: `Go out, and break what they build at ${P}`, fire: 'Wood burns: throw fire on it', counter: 'Dig to their mine, and spoil it', mend: 'Build the wall up again', man: 'Send men here from the other two', ration: 'Cut the bread early, and it lasts', treat: 'He may give you a turn, for nothing' } as Record<Siege.Move['act'], string>)[m.act];
 }
 /** Before the walls, and behind them. A wall is not opened by half of a plan: both orders are shown, turn by turn, each with its
  *  reason. Without the arrows they are those that are good against most of what may come. */
 export function siegeLessons(o: Siege.Obsidio, shown = true): Lesson[] {
   if (o.over || o.fate === 'lost') return [];
-  return [{ id: 'counsel', stays: true, road: [...(shown ? Siege.wiseMoves(o) : carefulMoves(o)).flatMap((m) => [...(NOWHERE.includes(m.act) ? [] : [{ at: { lane: m.at }, line: `Now ${Siege.postName(m.at)}` }]), { at: { verb: WORKS[m.act] }, line: reasonOf(o, m) }]), { at: { at: TRUMPET }, line: o.turn === 1 ? 'Two orders a turn. Then give the word' : 'Give the word' }] }];
+  return [{ id: 'counsel', stays: true, road: [...(shown ? Siege.wiseMoves(o) : carefulMoves(o)).flatMap((m) => [...(NOWHERE.includes(m.act) ? [] : [{ at: { lane: m.at }, line: `Now choose ${Siege.postName(m.at)}` }]), { at: { verb: WORKS[m.act] }, line: reasonOf(o, m) }]), { at: { at: TRUMPET }, line: o.turn === 1 ? 'Two orders a turn. Then give the word' : 'Give the word' }] }];
 }
 /** On the water. */
 export function seaLessons(real: Sea.Navalia, shown = true): Lesson[] {

@@ -3,7 +3,8 @@
 import { useState } from 'preact/hooks';
 import { AGES, FIRST, WARS, warOf, warsOf, type War } from '../data/conquest';
 import { best } from '../engine/conquest/save';
-import { sideOf, type Conquest, type Who } from '../engine/conquest/state';
+import { FIRM, firmOf, masters, seatOf, toWin } from '../engine/conquest/rules';
+import { other, placeOf, sideOf, type Conquest, type Who } from '../engine/conquest/state';
 import { TWISTS } from '../engine/conquest/twists';
 import { yearLabel } from '../engine/util';
 import type { laurels } from './conquestKeep';
@@ -34,5 +35,8 @@ export function WarList({ id, won, pick, old, go }: { id: War['id']; won: Won; p
   </div>;
 }
 /** What must be done to win, over the page; and the rule that only this war has, over its sides. */
-export const goalOf = (c: Conquest): string => `${TWISTS[c.war]?.goal?.(c, c.me) ?? 'Two sides, one map. Hold two places in three, and his seat'}.`;
+/** what wins it: how many places, and which of them by name */
+export const goalOf = (c: Conquest): string => `${TWISTS[c.war]?.goal?.(c, c.me) ?? `Hold ${toWin(c)} of the ${Object.keys(c.towns).length} places, with ${placeOf(c, seatOf(c, other(c.me))).name}${c.turn < firmOf(c) ? `, on turn ${FIRM} or later` : ''}`}.`;
+/** ...and once he has all of it before that turn, what is still wanted */
+export const almost = (c: Conquest): string | undefined => (c.turn < firmOf(c) && masters(c, c.me) ? `You have it. Hold it until turn ${FIRM}` : undefined);
 export const OwnRule = ({ c }: { c: Conquest }) => { const t = TWISTS[c.war]?.say; return t ? <p class="cq-own">{t}</p> : null; };

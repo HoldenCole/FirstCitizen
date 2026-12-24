@@ -199,7 +199,7 @@ export function take(c: Conquest, side: Who, at: string): void {
   if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
   // the bread that came through it comes no more, and that is told on the day and not when the first man falls down (R745)
   const starve = ate.filter((a) => c.armies.includes(a) && !eats(c, a) && (a.side === c.me || sees(c, a.at)));
-  if (starve.length) say(c, { at, by: side, kind: 'hunger', text: `No bread comes ${p.rank === 'seat' ? 'from' : 'through'} ${p.name} now: ${starve.length > 1 ? `${starve.length} ${was === c.me ? 'of your' : 'of his'} armies are` : `${starve[0].chief.name} is`} cut off`, good: side === c.me });
+  if (starve.length) say(c, { at, by: side, kind: 'hunger', text: `Bread came ${p.rank === 'seat' ? 'from' : 'through'} ${p.name.replace(/^The /, 'the ')}: ${starve.length > 1 ? `${starve.length} ${was === c.me ? 'of your' : 'of his'} armies are` : `${starve[0].chief.name} is`} cut off`, good: side === c.me });
   duxTook(c, side, at);
   TWISTS[c.war]?.took?.(c, side, at, was);
   if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map');
