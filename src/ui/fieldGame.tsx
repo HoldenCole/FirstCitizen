@@ -28,6 +28,7 @@ import { typing } from './keys';
 import { play } from './sound';
 import { store } from './store';
 import { withMe } from './stageMe';
+import { plays, type BattleKind } from './playing';
 
 /** A battle that is over, until it is read. */
 export interface FieldEnd extends PugnaEnd { game: GameState; art?: string; cls?: string }
@@ -216,7 +217,7 @@ export function inOneLine(e: PugnaEnd): string {
   return `${e.head ?? (e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled')}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
 }
 export function FieldWindow({ s }: { s: GameState }) {
-  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], quick = !!pe && (foregone(s) || (store.prefs.battles === 'settle' && !store.sample && !pugnaNow(s)));
+  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' ? 'field' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
   const settle = (line: boolean) => { const e = settlePugna(s); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
   useEffect(() => { if (quick) settle(foregone(s)); }, [pe]);
   const ask = pe && !quick && groundsNow(s).length > 1, g = pe && !quick && !ask ? beginPugna(s) : undefined;
