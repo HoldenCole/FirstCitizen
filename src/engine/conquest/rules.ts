@@ -7,6 +7,8 @@ import type { Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
 import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
 import { aidEdge, drawUp, lineEdge, remember } from './line';
+import { told, wake as wakeFoe } from './wits';
+import type { Obsidio } from '../obsidio';
 import { MODULES } from './seam';
 import { cheaper, giver, shutRoad } from './boons';
 import { closeAsks, morning } from './ask';
@@ -15,6 +17,7 @@ import { aftermath, before, type Honour } from './honours';
 import { hides, lying, POOR, sally } from './orders';
 import { blown, dawn, thin, tollOf } from './seasons';
 import { TWISTS } from './twists';
+import { duxAfter, duxFree, duxTook, duxWake } from './duxWar';
 import { befall, LEANS } from './begin';
 import { dashes } from './habits';
 import { isFirst } from './first';
@@ -48,8 +51,8 @@ export function newConquest(id: WarId, me: Who, level: Level, seed: number): Con
 }
 /** Who can be had now: three at a time, in an order that belongs to this war. */
 export function offered(c: Conquest, side: Who): Chief[] {
-  const rng = { rng: c.seed ^ (side + 17) } as never, y = yearAt(c);
-  return shuffle(rng, [...sideOf(c, side).chiefs]).filter((x) => !c.hired.includes(x.name) && (x.from === undefined || x.from <= y)).slice(0, 3);
+  const own = duxFree(c, side), rng = { rng: c.seed ^ (side + 17) } as never, y = yearAt(c);
+  return [...(own ? [own] : []), ...shuffle(rng, [...sideOf(c, side).chiefs]).filter((x) => !c.hired.includes(x.name) && (x.from === undefined || x.from <= y))].slice(0, 3);
 }
 
 // —— what silver buys ——
@@ -91,7 +94,7 @@ export function buy(c: Conquest, side: Who, b: Buy, a?: Army): boolean {
   else if (b.what === 'fill') for (const u of a!.units) { if (u.men < 45 && u.vet) u.vet--; u.men = 100; }
   else if (b.what === 'pick') best(a!)!.k = 'guard';
   else if (b.what === 'aide') { const x = offered(c, side).find((q) => q.name === b.name); if (!x) { c.silver[side] += 4; return false; } a!.aide = x; c.hired.push(x.name); if (x.gift === 'march' && a!.steps === 1) a!.steps = 2; }
-  else if (b.what === 'army') { const g = sideOf(c, side).general, old = (g.from ?? -999) <= yearAt(c) && !c.armies.some((x) => x.chief.name === g.name) && !c.hired.includes(`+${g.name}`), x = old ? g : offered(c, side)[0]; c.armies.push({ id: c.next++, side, at: b.at, units: [band('foot'), band('foot')], chief: { name: x?.name ?? sideOf(c, side).minor ?? 'a legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x) c.hired.push(x.name); }
+  else if (b.what === 'army') { const g = sideOf(c, side).general, old = !duxFree(c, side) && (g.from ?? -999) <= yearAt(c) && !c.armies.some((x) => x.chief.name === g.name) && !c.hired.includes(`+${g.name}`), x = old ? g : offered(c, side)[0]; c.armies.push({ id: c.next++, side, at: b.at, units: [band('foot'), band('foot')], chief: { name: x?.name ?? sideOf(c, side).minor ?? 'a legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x) c.hired.push(x.name); }
   else if (b.what === 'ships') c.ships[side]++;
   else if (b.what === 'strat') c.strat[side] = b.strat;
   else c.towns[b.at].garr++;
@@ -178,6 +181,7 @@ export function take(c: Conquest, side: Who, at: string): void {
   if (side === c.me) c.tally.taken++;
   say(c, { at, by: side, kind: 'take', text: `${side === c.me ? 'You take' : `${sideOf(c, side).name} ${sideOf(c, side).name.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
   if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
+  duxTook(c, side, at);
   TWISTS[c.war]?.took?.(c, side, at, was);
   if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map');
 }
@@ -209,14 +213,14 @@ function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): 
   if (third || (kind === 'sea' && !attack && !MODULES.sea)) settleFight(c);
 }
 /** Your chance, with what each has up his sleeve. */
-export function weigh(c: Conquest, f: Fight): number {
+export function weigh(c: Conquest, f: Fight, /** what it is, for one who knew his design: nobody is told */ really = false): number {
   if (f.kind === 'sea') { f.p = seaChance(c, c.me); return f.p; }
   const mine = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
   // the two lines, seen or half seen, and who is on the road to help (line.ts)
-  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, ps = lineEdge(c, f).map((e) => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
-    : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)));
-  f.p = ps.reduce((n, x) => n + x, 0) / ps.length;
-  if (f.night) f.p = 1 / (1 + Math.exp(-Math.log(f.p / (1 - f.p)) * NIGHT));
+  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, at = (e: number): number => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
+    : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)), day = (p: number): number => (f.night ? 1 / (1 + Math.exp(-Math.log(p / (1 - p)) * NIGHT)) : p);
+  if (really) return day(at(lineEdge(c, f, true)[0][0]));
+  f.p = day(lineEdge(c, f).reduce((n, [e, w]) => n + at(e) * w, 0));
   return f.p;
 }
 /** In the dark nobody is as strong as he was by day: a night attack brings any odds nearer to even. */
@@ -260,7 +264,7 @@ export function openFight(c: Conquest): void {
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
-  if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); f.a = weighFoe('field', f.p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }); f.t0 = foretold('field', f.a); }
+  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level === 'easy'); wakeFoe(c, f, f.a, 'field'); f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); if (f.used.length > n(true)) c.strat[c.me] = undefined; if (f.hisUsed.length > n(false)) c.strat[other(c.me)] = undefined; }
@@ -279,7 +283,8 @@ const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
   const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: foretold('field', f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
-  const d = (at.turn - 1) / at.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + logit(at.tide) - logit(f.t0 ?? 0.5) * (1 - d)))), 0.02, 0.98);
+  // one good or bad turn early in the day is not the day: it counts for more the later it is (tests/r743.test.ts: the odds stay true, and seldom move by more than 25 in a turn)
+  const d = (at.turn - 1) / at.of, k = 0.45 + 0.55 * d, was = logit(f.p); return clamp(1 / (1 + Math.exp(-(k * logit(at.tide) + (1 - k) * was - k * (1 - d) * (logit(f.t0 ?? 0.5) - was)))), 0.02, 0.98);
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;
@@ -297,13 +302,14 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   // strong ends close behind a beaten line, and men who were kept back are still there in the evening (line.ts)
   if (f.line?.shape === 'wings' && won && foe) foeCost = { mid: Math.min(1, foeCost.mid + 0.16), wing: Math.min(1, foeCost.wing + 0.16) };
   if (f.line?.shape === 'back') mineCost = { mid: mineCost.mid * 0.72, wing: mineCost.wing * 0.85 };
+  told(c, f);
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0, ...(me ? { mine: me.id } : {}), ...(foe ? { foe: foe.id } : {}), ...(f.night ? { night: true as const } : {}) };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
     r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
     else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) arrive(c, a, f.at); else drop(c, a); }
-    r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; return r;
+    r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; duxAfter(c, f, r, me, foe); return r;
   }
   // he against people of neither side: it is no battle of yours, whoever has the better of it
   const third = !f.attack && !me && ownerWas === 2;
@@ -330,6 +336,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   // an army that came out to meet him goes back to where it lay
   for (const a of [winner, loser]) if (a?.back) { if (a === winner && a.at === f.at && !armyAt(c, a.back)) a.at = a.back; delete a.back; }
   const h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h;
+  duxAfter(c, f, r, me, foe);
   armiesGone(c);
   return r;
 }
@@ -371,6 +378,7 @@ export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.pha
 // —— the turn ——
 /** What a side finds when its turn begins: silver, bread, new men on the walls, and hunger inside the walls it stands before. */
 export function wake(c: Conquest, side: Who): void {
+  duxWake(c, side);
   dawn(c, side, say); if (c.sailed) c.sailed[side] = false;
   TWISTS[c.war]?.wake?.(c, side);
   c.silver[side] += income(c, side) + (side !== c.me ? { easy: -1, even: 0, hard: 0 }[c.level] : 0); c.sent[side] = false;

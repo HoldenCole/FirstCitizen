@@ -9,9 +9,13 @@ import * as Wall from '../obsidio';
 import type { Obsidio } from '../obsidio';
 import * as Sea from '../navalia';
 import type { Navalia } from '../navalia';
+import { soundMoves, soundOrders, soundSignals } from '../consulta';
 import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
+import { dawn as dawnField, type Mind, type Temper, type Wits } from '../mens';
+import { dawn as dawnSea } from '../mensMaris';
+import { dawn as dawnWall } from '../mensMuri';
 import { costOfField, worthOfLine } from './proelium';
 import type { Level, Who } from './state';
 
@@ -27,6 +31,8 @@ const own = (l: readonly Order[]): Order | undefined => l.find((o) => o.act === 
 const wheels = (l: readonly Order[], i: number, to: number): boolean => l.some((o) => o.lane === i && o.act === 'wheel' && o.to === to);
 const k = (a: { mark?: Record<string, number> }, x: string): number => a.mark?.[x] ?? 0;
 const put = (a: { mark?: Record<string, number> }, x: string, v: number): void => { (a.mark ??= {})[x] = v; };
+/** whether he does today what he did then; it is drawn at dawn, and is about as likely as not (R743) */
+const asThen = (a: { mark?: Record<string, number> }): boolean => a.mark?.hist !== 0;
 const up = (l: readonly { up: boolean }[], i: number): boolean => !!l[i]?.up;
 const FOOT = [1, 2, 3], MOVES: FoeAct[] = ['press', 'charge', 'flank', 'close'];
 const plan = (a: Acies, i: number, what: FoeAct, to?: number): void => { if (up(a.foe, i)) a.plan[i] = { act: what, ...(to !== undefined ? { to } : {}) }; };
@@ -47,7 +53,7 @@ Field.OWN.cannae1 = {
     for (const i of [1, 3]) { out.mine[i] *= 1 - 0.1 * d; if (up(a.mine, i) && wheels(l, i, 2)) out.foe[2] += 7.5 * d * die(); }
     out.mine[2] *= 1 - 0.09 * d;
   },
-  plan(_s, a) { if (a.turn <= 5 && a.foe[2].tired < 78) plan(a, 2, 'press'); },
+  plan(_s, a) { if (asThen(a) && a.turn <= 5 && a.foe[2].tired < 78) plan(a, 2, 'press'); },
   after(_s, a, _l, says) { if (hollow(a) >= 2 && !k(a, 'told')) { put(a, 'told', 1); says.push('They are packed into the hollow, and cannot lift their arms'); } },
   worth: (a, l) => (a.turn <= 3 && act(l, 2) === 'give' ? 9 : 0),
 };
@@ -69,14 +75,14 @@ const rolls = (l: readonly { up: boolean }[], from: number, by: number): number 
 Field.OWN.metaurus0 = {
   clash(a, _l, out, die) {
     if (!k(a, 'cross')) parted(a, out, 4);
-    if (k(a, 'left') && a.turn >= k(a, 'left') + 2) { const t = rolls(a.foe, 0, 1); if (t >= 0 && t < 4) { out.foe[t] += 15 * die(); out.tiredFoe[t] += 4; } }
+    if (k(a, 'left') && a.turn >= k(a, 'left') + 2) { const t = rolls(a.foe, 0, 1); if (t >= 0 && t < 4) { out.foe[t] += 23 * die(); out.tiredFoe[t] += 4; } }
   },
   orders(a, i, l) {
     if (k(a, 'cross')) return l;
     if (i === 4) return k(a, 'left') ? [] : [order(4)];
     return l.filter((o) => !(o.act === 'wheel' && o.to === 4));
   },
-  plan(_s, a) { if (a.turn === 1) plan(a, 1, 'beasts'); if (!k(a, 'cross')) plan(a, 4, 'stand'); if (!k(a, 'cross') && a.plan[3]?.to === 4) plan(a, 3, 'stand'); },
+  plan(_s, a) { if (asThen(a) && a.turn === 1) plan(a, 1, 'beasts'); if (!k(a, 'cross')) plan(a, 4, 'stand'); if (!k(a, 'cross') && a.plan[3]?.to === 4) plan(a, 3, 'stand'); },
   after(_s, a, l, says) {
     if (own(l)) { put(a, 'left', a.turn); a.mine[4].str = 34; a.mine[4].nerve = 52; says.push('Nero leaves his fires burning, and marches round'); return; }
     if (k(a, 'left') && a.turn === k(a, 'left') + 1) says.push('Nero is round, and falls on their flank');
@@ -95,7 +101,7 @@ Field.OWN.metaurus1 = {
     return l.filter((o) => !(o.act === 'wheel' && o.to === 0));
   },
   plan(s, a) {
-    if (!k(a, 'left') && a.turn >= 2 && (a.turn >= 3 || rand(s) < 0.5)) { put(a, 'left', a.turn); a.foe[0].str = 34; a.foe[0].nerve = 50; }
+    if (!k(a, 'left') && (asThen(a) ? a.turn >= 2 && (a.turn >= 3 || rand(s) < 0.5) : a.turn === 4)) { put(a, 'left', a.turn); a.foe[0].str = 34; a.foe[0].nerve = 50; }
     if (!k(a, 'cross')) plan(a, 0, 'stand'); if (!k(a, 'cross') && a.plan[1]?.to === 0) plan(a, 1, 'stand');
   },
   after(_s, a, l, says) {
@@ -107,10 +113,11 @@ Field.OWN.metaurus1 = {
 
 // —— Zama ——
 Field.OWN.zama0 = {
-  clash(a, l, out, die) { if (!own(l)) return; for (const i of FOOT) if (a.plan[i]?.act === 'beasts' && up(a.foe, i)) out.mine[i] = 5 * die(); if (up(a.foe, 0)) out.foe[0] += 5 * die(); },
-  orders: (a, i, l) => (up(a.mine, i) && a.plan.some((p, j) => p.act === 'beasts' && up(a.foe, j)) ? [order(i), ...l] : l),
-  plan(s, a) { if (a.turn === 1) for (const i of FOOT) plan(a, i, 'beasts'); if (a.turn === 2) { const q = FOOT.filter((i) => up(a.foe, i)); if (q.length) plan(a, q[Math.floor(rand(s) * q.length)], 'beasts'); } },
-  after(_s, a, l, says) { if (own(l)) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
+  clash(a, l, out, die) { if (!own(l)) return; for (const i of FOOT) if (a.plan[i]?.act === 'beasts' && up(a.foe, i)) out.mine[i] = 5 * die(); else if (MOVES.includes(a.plan[i]?.act)) out.mine[i] *= 1.18; if (!a.plan.some((q) => q.act === 'beasts')) return; if (up(a.foe, 0)) out.foe[0] += 5 * die(); },
+  // the lanes may be opened for as long as he has elephants: whether they come is his secret, and open lanes are thin against swords
+  orders: (a, i, l) => (up(a.mine, i) && a.beasts ? [order(i), ...l] : l),
+  plan(s, a) { if (!asThen(a)) return; if (a.turn === 1) for (const i of FOOT) plan(a, i, 'beasts'); if (a.turn === 2) { const q = FOOT.filter((i) => up(a.foe, i)); if (q.length) plan(a, q[Math.floor(rand(s) * q.length)], 'beasts'); } },
+  after(_s, a, l, says) { if (asThen(a) && a.turn === 1) { a.beasts = true; delete a.mind?.wide; } if (own(l) && a.plan.some((q) => q.act === 'beasts')) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
 };
 /** elephants go through men who stand with lanes between them, and over men who are on the move */
 export const crushes = (a: Acies, i: number): boolean => MOVES.includes(a.plan[i]?.act);
@@ -141,7 +148,7 @@ Field.OWN.cynoscephalae1 = {
     if (k(a, 'rear') === a.turn && up(a.mine, 3)) out.mine[3] += 28 * die();
   },
   plan(_s, a) {
-    if (a.turn === 2) plan(a, 1, 'beasts');
+    if (asThen(a) && a.turn === 2) plan(a, 1, 'beasts');
     if (!up(a.mine, 1) && !k(a, 'rear') && a.turn > 1) put(a, 'rear', a.turn + 1);
   },
   after(_s, a, l, says) {
@@ -166,7 +173,7 @@ Field.OWN.aquae1 = {
     const t = k(a, 'wood') === a.turn ? k(a, 'at') : -1; if (t > 0 && up(a.mine, t)) out.mine[t] += outOfTheWood(a.mine[t]) * (own(l) ? 0.2 : 1.25) * die();
   },
   orders: (a, i, l) => (k(a, 'wood') === a.turn && up(a.mine, i) ? [order(i), ...l] : l),
-  plan(s, a) { if (!k(a, 'wood') && a.turn >= 3 && (a.turn >= 5 || rand(s) < 0.45)) { const t = FOOT.filter((i) => up(a.mine, i)).sort((x, y) => a.mine[y].tired - a.mine[x].tired)[0]; if (t) { put(a, 'wood', a.turn); put(a, 'at', t); } } },
+  plan(s, a) { if (!k(a, 'wood') && (asThen(a) ? a.turn >= 3 && (a.turn >= 5 || rand(s) < 0.45) : a.turn === 2 || (a.turn >= 5 && rand(s) < 0.6))) { const t = FOOT.filter((i) => up(a.mine, i)).sort((x, y) => a.mine[y].tired - a.mine[x].tired)[0]; if (t) { put(a, 'wood', a.turn); put(a, 'at', t); } } },
   after(_s, a, l, says) { if (k(a, 'wood') === a.turn) says.unshift(own(l) ? 'Your rear ranks meet them at the edge of the wood' : 'Three thousand men strike you from behind'); },
 };
 
@@ -175,11 +182,12 @@ Field.OWN.aquae1 = {
 export const publius = (a: Acies): number => { const b = a.mine[0], e = a.foe[0]; return b.up ? clamp(0.12 + 0.26 * b.nerve / 100 + (!e.up ? 0.4 : a.plan[0]?.act === 'flank' ? 0.26 : 0) + e.tired * 0.0022, 0.08, 0.88) : 0; };
 Field.OWN.carrhae0 = {
   clash(a, l, out) {
-    for (const i of FOOT) { const p = a.plan[i]?.act; if (act(l, i) === 'hold') out.mine[i] *= p === 'shoot' ? 0.72 : p === 'charge' ? 1.3 : 1; if (up(a.foe, i) && p === 'shoot') out.tiredFoe[i] -= 5; }
+    const dry = !k(a, 'camels') && a.turn > k(a, 'dry'); // men who came to shoot, and have nothing left to shoot with
+    for (const i of FOOT) { const p = a.plan[i]?.act; if (dry) out.mine[i] *= 0.84; if (act(l, i) === 'hold') out.mine[i] *= p === 'shoot' ? 0.72 : p === 'charge' ? 1.3 : 1; if (up(a.foe, i) && p === 'shoot') out.tiredFoe[i] -= 5; }
   },
   orders: (a, i, l) => (i === 0 && k(a, 'camels') && up(a.mine, 0) ? [order(0), ...l] : l),
   plan(s, a) {
-    const arrows = k(a, 'camels') || a.turn <= k(a, 'dry');
+    const arrows = k(a, 'camels') || a.turn <= k(a, 'dry'); if (!asThen(a)) { if (!arrows) a.plan.forEach((p, i) => { if (p.act === 'shoot') plan(a, i, 'rest'); }); return; }
     for (const i of FOOT) if (up(a.foe, i)) plan(a, i, up(a.mine, i) && arrows ? 'shoot' : rand(s) < 0.5 ? 'press' : 'rest');
     if (a.turn % 3 === 0) { const t = FOOT.filter((i) => up(a.mine, i) && up(a.foe, i)).sort((x, y) => a.mine[x].nerve - a.mine[y].nerve)[0]; if (t) plan(a, t, 'charge'); }
     if (up(a.mine, 1)) plan(a, 0, rand(s) < 0.55 ? 'flank' : 'feign', 1); if (up(a.mine, 3)) plan(a, 4, rand(s) < 0.45 ? 'flank' : 'press', 3);
@@ -201,7 +209,7 @@ Field.OWN.carrhae1 = {
     }
   },
   orders: (a, i, l) => (k(a, 'camels') && k(a, 'arrows') <= 3 && up(a.mine, i) ? [order(i), ...l] : l),
-  plan(_s, a) { if (a.turn === 3) plan(a, 4, 'charge'); },
+  plan(_s, a) { if (asThen(a) && a.turn === 3) plan(a, 4, 'charge'); },
   after(_s, a, l, says) {
     const shot = l.filter((o) => o.act === 'hold' || o.act === 'give').length; put(a, 'arrows', Math.max(0, k(a, 'arrows') - shot));
     if (own(l)) { put(a, 'arrows', k(a, 'arrows') + 6); put(a, 'camels', k(a, 'camels') - 1); says.unshift('The camels come up with arrows'); } else if (!k(a, 'arrows') && shot) says.push('The quivers are empty');
@@ -216,7 +224,7 @@ Field.OWN.pharsalus0 = {
     if (k(a, 'round') && !up(a.foe, 4) && up(a.foe, 3)) out.foe[3] += 10 * die();
   },
   orders: (a, i, l) => (i === 4 && !k(a, 'used') && up(a.foe, 4) ? [order(4), ...l] : l),
-  plan(_s, a) { if (up(a.foe, 4)) plan(a, 4, a.turn === 1 ? 'press' : a.foe[4].tired > 84 ? 'rest' : up(a.mine, 3) ? 'flank' : 'press', a.turn > 1 && a.foe[4].tired <= 84 && up(a.mine, 3) ? 3 : undefined); },
+  plan(_s, a) { if (asThen(a) && up(a.foe, 4)) plan(a, 4, a.turn === 1 ? 'press' : a.foe[4].tired > 84 ? 'rest' : up(a.mine, 3) ? 'flank' : 'press', a.turn > 1 && a.foe[4].tired <= 84 && up(a.mine, 3) ? 3 : undefined); },
   after(_s, a, l, says) {
     if (own(l)) { put(a, 'used', 1); says.unshift(a.plan[4]?.act === 'flank' ? 'Six cohorts rise up, and strike at the riders\' faces' : 'Six cohorts rise up, and the horse keeps its distance'); }
     if (k(a, 'used') && !up(a.foe, 4) && !k(a, 'round')) { put(a, 'round', 1); if (up(a.foe, 3)) says.push('The cohorts go on, round the end of their line'); }
@@ -315,7 +323,7 @@ Field.OWN.immae0 = {
       if (his === 'rest') { out.tiredFoe[i] = -9; if (p === 'press') out.foe[i] *= 1.55; }
     }
   },
-  plan(_s, a) { for (const i of [0, 4]) if (up(a.foe, i)) { if (!up(a.mine, i)) plan(a, i, 'flank', i ? 3 : 1); else plan(a, i, a.foe[i].tired >= SPENT ? 'rest' : 'charge'); } },
+  plan(_s, a) { if (asThen(a)) for (const i of [0, 4]) if (up(a.foe, i)) { if (!up(a.mine, i)) plan(a, i, 'flank', i ? 3 : 1); else plan(a, i, a.foe[i].tired >= SPENT ? 'rest' : 'charge'); } },
   worth: (a, l) => [0, 4].reduce((n, i) => n + (act(l, i) === 'give' && a.plan[i]?.act === 'charge' ? 7 : 0), 0),
 };
 Field.OWN.immae1 = {
@@ -326,7 +334,7 @@ Field.OWN.immae1 = {
     }
   },
   plan(_s, a) {
-    for (const i of [0, 4]) { if (!up(a.foe, i) || !up(a.mine, i)) continue; const t = a.mine[i].tired; plan(a, i, t >= SPENT ? 'charge' : a.foe[i].pos <= -3 ? 'stand' : k(a, `came${i}`) ? 'press' : 'feign'); }
+    if (asThen(a)) for (const i of [0, 4]) { if (!up(a.foe, i) || !up(a.mine, i)) continue; const t = a.mine[i].tired; plan(a, i, t >= SPENT ? 'charge' : a.foe[i].pos <= -3 ? 'stand' : k(a, `came${i}`) ? 'press' : 'feign'); }
   },
   after(_s, a, l, says) {
     let back = false;
@@ -340,7 +348,7 @@ const roomy = (l: readonly { up: boolean; pos: number }[]): boolean => FOOT.filt
 /** the river is close behind until the foot has won a step in every place */
 export const drowns = (a: Acies, mine: boolean): boolean => !roomy(mine ? a.mine : a.foe);
 Field.OWN.milvius0 = {
-  plan(s, a) { a.plan.forEach((p, i) => { if (p.act === 'rest' || p.act === 'feign') plan(a, i, 'stand'); }); if (a.turn <= 2) { const t = FOOT.filter((i) => up(a.foe, i)); if (t.length) plan(a, t[Math.floor(rand(s) * t.length)], 'press'); } },
+  plan(s, a) { a.plan.forEach((p, i) => { if (p.act === 'rest' || p.act === 'feign') plan(a, i, 'stand'); }); if (asThen(a) && a.turn <= 2) { const t = FOOT.filter((i) => up(a.foe, i)); if (t.length) plan(a, t[Math.floor(rand(s) * t.length)], 'press'); } },
   after(_s, a, _l, says) { if (a.over) return; const f = fallen(a, 'foe'); if (!f.length || !drowns(a, false)) return; for (const i of f) for (const j of [i - 1, i + 1]) if (up(a.foe, j)) a.foe[j].nerve = Math.max(1, a.foe[j].nerve - 20); says.push('They run for the bridge of boats, over their own men'); },
 };
 Field.OWN.milvius1 = {
@@ -350,7 +358,7 @@ Field.OWN.milvius1 = {
     const f = fallen(a, 'mine'); if (a.over || !f.length || k(a, 'room')) return;
     for (const i of f) for (const j of [i - 1, i + 1]) if (up(a.mine, j)) a.mine[j].nerve = Math.max(1, a.mine[j].nerve - 18); says.push('They run for the bridge of boats, and take others with them');
   },
-  worth: (a, l) => (k(a, 'room') ? 0 : FOOT.reduce((n, i) => n + (up(a.mine, i) && a.mine[i].pos < 1 && act(l, i) === 'press' && !MOVES.includes(a.plan[i]?.act) ? 3 : 0), 0)),
+  worth: (a, l) => (k(a, 'room') ? 0 : FOOT.reduce((n, i) => n + (up(a.mine, i) && a.mine[i].pos < 1 && act(l, i) === 'press' && !MOVES.includes(a.plan[i]?.act) ? 0.8 : 0), 0)),
 };
 
 // —— Lilybaeum ——
@@ -364,7 +372,7 @@ const gale: Wall.OwnRule = {
     for (const i of POSTS) if (doing(ins, i, 'fire')) { const g = doing(outs, i, 'guard') ? 0.35 : 1; if (o.posts[i].work) Wall.hurt(o, i, 66 * g * die(), b); for (const j of [i - 1, i + 1]) if (o.posts[j]?.work) Wall.hurt(o, j, 42 * (doing(outs, j, 'guard') ? 0.35 : 1) * die(), b); }
   },
   plan(s, o) {
-    if (!k(o, 'gale')) return; const w = nearest(o); if (w < 0) return;
+    if (!k(o, 'gale')) return; const w = nearest(o); if (w < 0 || (!asThen(o) && rand(s) < 0.5)) return;
     if (o.side === 'out') o.plan = [{ at: w, act: 'fire' }, o.plan.find((m) => !Wall.same(m, { at: w, act: 'fire' })) ?? { at: w, act: 'man' }];
     else if (rand(s) < 0.45) o.plan = [{ at: w, act: 'guard' }, o.plan.find((m) => m.at !== w || m.act === 'shoot') ?? { at: w, act: 'shoot' }];
   },
@@ -382,7 +390,7 @@ Wall.OWN.syracusae0 = {
   },
   plan(s, o) {
     if (o.turn === k(o, 'feast')) { put(o, 'aim', -1); for (const p of o.posts) p.men = Math.round(p.men * 0.5); return; }
-    const w = nearest(o); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
+    const w = nearest(o); put(o, 'aimed', o.turn > 1 ? k(o, 'aim') : -1); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
   },
   after(_s, o, _m, b) { if (o.turn === k(o, 'feast') && !o.over) { for (const p of o.posts) p.men = Math.round(p.men / 0.64); b.says.push('The feast is over, and the wall is manned again'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight they keep the feast of Artemis, and drink'); },
 };
@@ -393,7 +401,7 @@ Wall.OWN.syracusae1 = {
     if (o.turn === k(o, 'feast') && doing(ins, -1, 'own')) o.in.heart -= 12;
   },
   moves: (o, at, side, l) => { if (side !== 'in') return l; const q = l.filter((m) => m.act !== 'treat'); return [...(k(o, `spun${at}`) === o.turn - 1 && o.turn > 1 ? [] : [{ at, act: 'own' as const }]), ...(o.turn === k(o, 'feast') ? [{ at: -1, act: 'own' as const }] : []), ...q]; },
-  plan(s, o) { if (o.turn === k(o, 'feast')) { const t = POSTS.slice().sort((x, y) => o.posts[x].men - o.posts[y].men)[0]; o.plan = [{ at: t, act: 'storm' }, rand(s) < 0.5 ? { at: t, act: 'shoot' } : { at: (t + 1) % 3, act: 'storm' }]; } },
+  plan(s, o) { if (o.turn === k(o, 'feast') && (asThen(o) || rand(s) < 0.35)) { const t = POSTS.slice().sort((x, y) => o.posts[x].men - o.posts[y].men)[0]; o.plan = [{ at: t, act: 'storm' }, rand(s) < 0.5 ? { at: t, act: 'shoot' } : { at: (t + 1) % 3, act: 'storm' }]; } },
   after(_s, o, m, b) { for (const x of m) if (x.act === 'own') { if (x.at >= 0) { put(o, `spun${x.at}`, o.turn); b.says.push('The engines of Archimedes throw'); } else b.says.push('There is no feast, and they grumble'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight is the feast of Artemis'); },
 };
 
@@ -410,7 +418,7 @@ Wall.OWN.alesia0 = {
   moves: (o, at, side, l) => (side === 'out' ? l : [...(k(o, 'horse') && o.turn >= 3 ? [{ at, act: 'own' as const }] : []), ...l.filter((m) => m.act === 'man' || m.act === 'sally' || m.act === 'mend')]),
   plan(s, o) {
     const weak = POSTS.slice().sort((x, y) => o.posts[x].men + o.posts[x].wall * 0.4 - o.posts[y].men - o.posts[y].wall * 0.4)[0], v = o.turn < 2 ? -1 : rand(s) < 0.6 ? weak : Math.floor(rand(s) * 3); put(o, 'town', v);
-    const at = v >= 0 && rand(s) < 0.55 ? v : weak; o.plan = [{ at, act: 'storm' }, rand(s) < 0.45 ? { at, act: 'shoot' } : { at: (at + 1 + Math.floor(rand(s) * 2)) % 3, act: 'storm' }];
+    const at = v >= 0 && rand(s) < (asThen(o) ? 0.55 : 0.2) ? v : asThen(o) || rand(s) < 0.4 ? weak : Math.floor(rand(s) * 3); o.plan = [{ at, act: 'storm' }, rand(s) < 0.45 ? { at, act: 'shoot' } : { at: (at + 1 + Math.floor(rand(s) * 2)) % 3, act: 'storm' }];
   },
   after(_s, o, m, b) { const v = k(o, 'town'); if (m.some((x) => x.act === 'own')) put(o, 'horse', 0); if (v >= 0) put(o, 'men', Math.max(20, k(o, 'men') - 9)); if (o.turn === 1) b.says.push('Vercingetorix comes out of the town behind you'); },
   worth: (o, m) => (m.some((x) => x.act === 'own') ? -16 * (1 - o.turn / o.of) : 0),
@@ -433,7 +441,7 @@ Wall.OWN.alesia1 = {
 Sea.OWN.mylae0 = {
   // men who learnt to row on benches on the shore: they are no match at the ram, and they are soldiers once they are across
   clash(n, l, out) { for (const o of l) { if (o.act === 'ram' || o.act === 'round') { const t = o.to ?? o.lane; out.hull[1][t] *= 0.5; } if (o.act === 'shear') out.oars[1][o.lane] *= 0.6; if (o.act === 'board' || n.locked[o.lane]) out.men[1][o.lane] *= 1.4; } },
-  plan(_s, n) { if (n.turn === 1) n.plan = [{ lane: 1, act: 'ram' }, { lane: 3, act: 'ram' }]; },
+  plan(_s, n) { if (asThen(n) && n.turn === 1) n.plan = [{ lane: 1, act: 'ram' }, { lane: 3, act: 'ram' }]; },
 };
 Sea.OWN.mylae1 = { clash(n, l, out, die) { for (const o of l) if (o.act === 'round' && o.to !== undefined && n.foe[o.to]?.up) out.hull[1][o.to] += 7 * die(); } };
 export const NOON = 5;
@@ -460,6 +468,14 @@ const logit = (p: number): number => Math.log(p / (1 - p));
 const from = (x: number): number => 1 / (1 + Math.exp(-x));
 /** The staff's odds for a side, before it begins. */
 export const oddsOf = (x: Battle, me: Who, level: Level): number => clamp(from(logit(x.odds[me]) + SHIFT[level]), 0.05, 0.95);
+/** What the man on the other side did then, as a plan (engine/mens.ts), and who he was. */
+export const DID: Record<string, [Temper, string, number?]> = {
+  mylae0: ['bold', 'ram'], mylae1: ['careful', 'decks'], lilybaeum0: ['bold', 'burn'], lilybaeum1: ['stubborn', 'towers'], cannae0: ['cunning', 'envelop'], cannae1: ['bold', 'through', 2], syracusae0: ['careful', 'fast'], syracusae1: ['bold', 'night'],
+  metaurus0: ['stubborn', 'heavy', 0], metaurus1: ['bold', 'wings'], zama0: ['cunning', 'hidden', 2], zama1: ['careful', 'horse'], cynoscephalae0: ['stubborn', 'heavy', 0], cynoscephalae1: ['careful', 'hidden', 1], aquae0: ['bold', 'rush'], aquae1: ['careful', 'wait'],
+  carrhae0: ['cunning', 'shoot'], carrhae1: ['stubborn', 'wait'], alesia0: ['bold', 'false'], alesia1: ['bold', 'fast'], pharsalus0: ['careful', 'horse'], pharsalus1: ['cunning', 'hidden', 3], actium0: ['stubborn', 'knot'], actium1: ['careful', 'round'],
+  teutoburg0: ['cunning', 'flight'], teutoburg1: ['careful', 'wait'], cremona0: ['stubborn', 'through', 2], cremona1: ['bold', 'through', 2], immae0: ['bold', 'horse'], immae1: ['cunning', 'flight', 2], milvius0: ['stubborn', 'wait'], milvius1: ['bold', 'horse'],
+};
+const WITS: Record<Level, Wits> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1.6, lie: 0.3 } };
 const MARKS: Record<string, Record<string, number>> = {
   zama1: { herd: 3 }, cynoscephalae0: { raw2: 2, raw3: 3 }, cynoscephalae1: { raw1: 1, raw2: 1 }, carrhae0: { camels: 1 }, carrhae1: { arrows: 4, camels: 2 }, pharsalus1: { cohorts: 2 }, cremona0: { engine: 1 }, cremona1: { engine: 1 },
   teutoburg1: { hid0: 1, hid1: 1, hid2: 1, hid3: 1, hid4: 1 }, lilybaeum0: { gale: 0, next: 0 }, lilybaeum1: { gale: 0, next: 1 }, syracusae0: { aim: 1, feast: 6 }, syracusae1: { feast: 5 }, alesia0: { town: -1, men: 100, horse: 1 }, alesia1: { men: 100, riders: -1, last: -1 }, actium0: { queen: 1 },
@@ -467,7 +483,10 @@ const MARKS: Record<string, Record<string, number>> = {
 /** One battle, ready to be fought. `edge` is for the scripts that measure it. */
 export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge?: number): Great {
   const x = battleOf(id)!, us = x.hosts[me], he = x.hosts[other(me)], rule = `${id}${me}`, q = (edge ?? x.edge[me]) * HARD[level], eye = level !== 'hard', mark = { ...(MARKS[rule] ?? {}) };
-  const g: Great = { v: 1, id, me, level, seed, rng: (seed * 2654435761 + 97) >>> 0, p: oddsOf(x, me, level), t0: 0.5, health: 100 }, s = dice(g);
+  const g: Great = { v: 1, id, me, level, seed, rng: (seed * 2654435761 + 97) >>> 0, p: oddsOf(x, me, level), t0: 0.5, health: 100 }, s = dice(g), then = rand(s) < 0.5, did = DID[rule], wits: Wits = { ...WITS[level], t: did[0], ...(then ? { plan: did[1], ...(did[2] !== undefined ? { at: did[2] } : {}) } : {}) };
+  mark.hist = then ? 1 : 0;
+  // on the other days he does something else: what he did then is the last thing that he would think of
+  const other1 = <T extends { mind?: Mind }>(b: T, again: () => void): void => { for (let i = 0; i < 6 && !then && b.mind!.plan === did[1]; i++) again(); };
   if (x.kind === 'field') {
     const lands = x.lands && (id === 'aquae' && me ? undefined : me ? [...x.lands].reverse() : x.lands), wing = (l: Host['line'], i: number) => l[i];
     const a = Field.newAcies(s, { p: 0.5, style: he.style, ground: x.ground, lands: lands ?? ['open', 'open', 'open', 'open', 'open'], eye, voice: us.voice ?? 12, who: us.line.map((l) => l.who) });
@@ -482,17 +501,17 @@ export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge
     if (id === 'cremona') a.blind = true;
     if (id === 'milvius') { a.reserve = false; a.foeReserve = false; }
     if (id === 'immae' && me === 1) a.volleys = 2;
-    Field.planFoe(s, a); g.a = a; g.t0 = Field.tide(a);
+    if (rule === 'zama0') a.beasts = true; if (a.shots) delete a.shots; dawnField(s, a, wits); other1(a, () => { dawnField(s, a, wits); }); if (rule === 'zama0') a.mind!.wide = true; Field.planFoe(s, a); g.a = a; g.t0 = Field.tide(a);
   } else if (x.kind === 'siege') {
     const side: Wall.Side = id === 'lilybaeum' || id === 'syracusae' ? (me === 0 ? 'out' : 'in') : me === 0 ? 'in' : 'out';
     const o = Wall.newObsidio(s, { p: 0.5, side, way: he.wall ?? 'romans', site: id === 'alesia' ? 'plain' : 'harbour', food: id === 'alesia' ? 14 : id === 'lilybaeum' ? 9 : 8, of: id === 'alesia' ? 8 : 10, eye, voice: us.voice ?? 12, });
     (side === 'out' ? o.in : o.out).q *= q; if (id === 'alesia') { o.posts[1].wall = 58; o.names = us.line.map((l) => l.long); }
     o.rule = rule; o.mark = mark; if (id === 'syracusae') o.mark.feast = 5 + Math.floor(rand(s) * 2);
-    Wall.planFoe(s, o); g.b = o; g.t0 = Wall.tide(o);
+    dawnWall(s, o, wits); other1(o, () => { dawnWall(s, o, wits); }); Wall.planFoe(s, o); g.b = o; g.t0 = Wall.tide(o);
   } else {
     const n = Sea.newNavalia(s, { p: 0.5, way: he.sea ?? 'rowers', shallows: false, eye, ...(id === 'mylae' ? (me ? { foeCrow: true, pots: 0, foePots: 0 } : { crow: true, pots: 0, foePots: 0 }) : {}), ...(us.sea === 'tall' ? { mine: ['heavy', 'heavy', 'heavy', 'heavy', 'heavy'] as Sea.Kind[], pots: 1 } : us.sea === 'raiders' ? { mine: ['light', 'light', 'light', 'light', 'light'] as Sea.Kind[], pots: 3 } : {}) });
     for (const b of n.foe) b.q *= q; if (id === 'actium' && me === 0) n.foeReserve = false; if (id === 'actium') n.wind = n.next = 'still';
-    n.rule = rule; n.mark = mark; Sea.planFoe(s, n); g.n = n; g.t0 = Sea.tide(n);
+    n.rule = rule; n.mark = mark; dawnSea(s, n, wits); other1(n, () => { dawnSea(s, n, wits); }); Sea.planFoe(s, n); g.n = n; g.t0 = Sea.tide(n);
   }
   return g;
 }
@@ -502,7 +521,9 @@ export const partOf = (g: Great): Acies | Obsidio | Navalia => (g.a ?? g.b ?? g.
 export const overOf = (g: Great): 'won' | 'lost' | undefined => (g.settled ? (g.settled.won ? 'won' : 'lost') : partOf(g).over);
 export const tideOf = (g: Great): number => (g.a ? Field.tide(g.a) : g.b ? Wall.tide(g.b) : Sea.tide(g.n!));
 /** What the staff would give for it now: these are the odds that settling it rolls. */
-export function chanceOf(g: Great): number { const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d)), 0.02, 0.98); }
+export function chanceOf(g: Great): number { const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+/** how much the state of a day says of its end: a wall or a fleet can be turned later than a line on a field (measured: tests/r743.test.ts) */
+const TELLING: Record<Battle['kind'], number> = { field: 0.92, siege: 0.45, sea: 0.5 };
 export const fieldTurn = (g: Great, l: Order[]): void => { if (g.id === 'carrhae' && g.me === 0) put(g.a!, 'chance', publius(g.a!)); Field.takeTurn(dice(g), g.a!, l); };
 export const wallTurn = (g: Great, l: Wall.Move[]): void => { Wall.takeTurn(dice(g), g.b!, l); };
 export const seaTurn = (g: Great, l: Sea.Signal[]): void => { Sea.takeTurn(dice(g), g.n!, l); };
@@ -568,11 +589,12 @@ export const recordOf = (g: Great): Record1 | undefined => { const a = accountOf
 export const bestOf = (all: readonly Record1[], id: BattleId, me: Who): Record1 | undefined => all.filter((r) => r.id === id && r.me === me).sort((p, q) => MEDALS.indexOf(q.medal) - MEDALS.indexOf(p.medal) || LEVELS.indexOf(q.level) - LEVELS.indexOf(p.level) || p.share - q.share)[0];
 
 /** A sound general fights it to the end, and one who does not look: for the scripts. `blind`: he fights it like any other battle, and knows nothing of the one thing. */
-export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' = 'wise'): Great {
+/** `wise` goes by the signs and by the ground, and does not know what the other means to do; `blind` fights it like any other battle; `seer` knows it all. */
+export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' | 'seer' = 'wise'): Great {
   const s = dice(g), any = <T extends { rule?: string }>(x: T): T => (head === 'blind' ? { ...x, rule: undefined } : x);
   for (let n = 0; n < 40 && !overOf(g); n++) {
-    if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : Field.wiseOrders(any(g.a)));
-    else if (g.b) wallTurn(g, head === 'rash' ? Wall.rashMoves(s, g.b) : Wall.wiseMoves(any(g.b))); else seaTurn(g, head === 'rash' ? Sea.rashSignals(s, g.n!) : Sea.wiseSignals(any(g.n!)));
+    if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : head === 'seer' ? Field.wiseOrders(g.a) : soundOrders(any(g.a), { scouts: true }));
+    else if (g.b) wallTurn(g, head === 'rash' ? Wall.rashMoves(s, g.b) : head === 'seer' ? Wall.wiseMoves(g.b) : soundMoves(any(g.b), { scouts: true })); else seaTurn(g, head === 'rash' ? Sea.rashSignals(s, g.n!) : head === 'seer' ? Sea.wiseSignals(g.n!) : soundSignals(any(g.n!), { scouts: true }));
   }
   return g;
 }

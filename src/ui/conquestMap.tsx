@@ -1,4 +1,5 @@
 // Conquest: the map with its towns, roads and armies. Everything that can be pressed on it is a button that lies over the picture.
+import { duxTag } from './conquestDux';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { seatCounts } from '../engine/conquest/ownFirsts';
 import { canGo, oddsAt, seatOf, type Way } from '../engine/conquest/rules';
@@ -54,7 +55,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   const size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, at.k ? 1.12 / at.k : 0.11 * s.u)), figure = size * 0.37;
   // the names and the armies, each where it covers nothing (ui/warMap.ts)
   const small = at.vw < 700, px = (k: string): [number, number] => [(s.at[k][0] - s.box[0]) * at.k, (s.at[k][1] - s.box[1]) * at.k], fig = figure * at.k, stout = (a: Army) => 0.1 + Math.ceil(Math.min(8, a.units.length) / 2);
-  const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${nameIn(c, a)} ${a.units.length}${a.side !== c.me && a.watch ? ', out of sight' : a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
+  const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${nameIn(c, a)}${duxTag(c, a)} ${a.units.length}${a.side !== c.me && a.watch ? ', out of sight' : a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
   const [, again] = useState(0); useEffect(() => { let on = true; void document.fonts?.ready.then(() => { if (on) again(1); }); return () => { on = false; }; }, []);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, says = (a: Army) => broad(whoSays(a), `600 ${(small ? 0.9 : 0.95) * rem}px Spectral`, 7.6) + 4, called = (t: string) => broad(t, `${(small ? 0.95 : quiet ? 0.9 : 1.02) * rem}px Marcellus`, small || quiet ? 7.5 : 8.4) + 4;
   const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: called(p.name) + (wreath.has(k) ? 22 : 0) + (odds(k) !== undefined ? broad(` ${pct(odds(k)!)}`, `600 ${(small ? 0.9 : 1) * rem}px Spectral`, 9) : 0) + (marks?.filter((m) => m.at === k).length ?? 0) * 15, tag: p.tag, half: size * at.k * 25, ...signRoom(p, px(k)[0], px(k)[1], size * at.k), ...(!quiet && besieged(c, k) && sees(c, k) ? { smoke: true } : {}) }));

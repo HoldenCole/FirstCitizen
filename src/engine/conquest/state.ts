@@ -10,6 +10,8 @@ import type { Habits } from './habits';
 import type { Glimpse } from './sight';
 import type { Bent } from './strategy';
 import type { FoeLine, Line, Shape } from './line';
+import type { DuxIn } from './duxWar';
+import type { Fame } from '../consuetudo';
 import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
@@ -38,12 +40,13 @@ export interface Conquest {
   v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number;
   towns: Record<string, Town>; armies: Army[]; next: number; silver: [number, number]; ships: [number, number]; strat: [Strat | undefined, Strat | undefined];
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
-  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts) */ habit?: Shape[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
+  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts); wars begun since R743 keep it in `ways` */ habit?: Shape[]; /** what he has heard of how you fight (wits.ts) */ ways?: Fame; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
   asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
   /** since R743: what each side has set out to do (strategy.ts); how the peoples of neither side lean, and what is coming that nobody looks for (begin.ts); what you are known for (habits.ts); where his armies were seen last, and where riders are now (sight.ts) */
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
+  /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */

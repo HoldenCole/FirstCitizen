@@ -4,7 +4,7 @@
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
-import { deeds, type Ordo } from '../ordo';
+import { deeds, meant, type At, type Ordo } from '../ordo';
 import { isFirst, showsNext } from './first';
 import { canGo, canLevy, canStorm, musters, oddsAt, priceOf, watched } from './rules';
 import { short } from './read';
@@ -69,10 +69,10 @@ export function fieldFacts(a: Field.Acies, down = false): Lesson[] {
 /** In the front rank. */
 export function rankFacts(o: Ordo): Lesson[] {
   const [out, tell] = teller(); if (o.over) return out;
-  const l = deeds(o) as readonly string[], at = (id: LessonId, d: string, line: string) => { const i = l.indexOf(d); if (i >= 0) tell(id, { deed: i }, line); }, aims = (k: string): boolean => o.foes.some((f) => f.hp > 0 && f.look === 'raise' && f.at === k);
-  if (aims('me')) at('shield', 'shield', 'A red mark is on you. A raised shield stops most');
+  const l = deeds(o) as readonly string[], at = (id: LessonId, d: string, line: string) => { const i = l.indexOf(d); if (i >= 0) tell(id, { deed: i }, line); }, aims = (k: At): boolean => o.foes.some((f) => meant(f, k) > 0.4);
+  if (aims('me')) at('shield', 'shield', 'He looks at you, arm up. A shield stops most');
   const open = o.foes.findIndex((f) => f.hp > 0 && f.look === 'open' && !f.lure); if (open >= 0) at('open', `foe${open}`, 'His guard is down: he is easier to hit now');
-  for (const k of ['left', 'right'] as const) if (aims(k)) at('cover', k, `They go for ${o[k].name}. Whoever is covered is seldom hit`);
+  for (const k of ['left', 'right'] as const) if (aims(k)) at('cover', k, `One of them looks at ${o[k].name}. You can cover him`);
   if (o.press) at('lean', 'shove', 'They lean on the rank: it may be pushed a step back');
   return out;
 }
@@ -100,7 +100,7 @@ export const mapHelp = (c: Conquest, a: Army | undefined, page?: 'levy'): Lesson
 /** ...and in a battle, wherever it is in it. */
 export function fightHelp(c: Conquest, f: Fight, down = false): Lesson[] {
   const first = isFirst(c), shown = showsNext(c), x = f.x as (Siege.Obsidio & Sea.Navalia) | undefined;
-  if (f.o) return first ? rankLessons(f.o) : rankFacts(f.o);
+  if (f.o) return first && shown ? rankLessons(f.o) : rankFacts(f.o);
   if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
   if (!x) return first ? eveLessons(c) : eveFacts(c);
   return f.kind === 'sea' ? (first ? seaLessons(x, shown) : seaFacts(x)) : first ? siegeLessons(x, shown) : siegeFacts(x);

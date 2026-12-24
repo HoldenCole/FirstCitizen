@@ -13,7 +13,7 @@ import { store } from './store';
 export const pct = (p: number): string => `${Math.round(p * 100)}%`;
 export const still = (): boolean => document.documentElement.dataset.still !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The settings say whether his next move is shown, on the map and in every battle. */
-export const heed = (): void => { NEXT.always = store.prefs.nextMove; };
+export const heed = (): void => { NEXT.always = store.prefs.nextMove === true; };
 export const colours = (w: War, me: Who): Record<string, string> => { const a = w.sides[me], b = w.sides[me === 0 ? 1 : 0]; return { '--cq-us': a.colour, '--cq-us-dark': a.dark, '--cq-him': b.colour, '--cq-him-dark': b.dark }; };
 export const GIFTS: Record<Gift, string> = { horse: 'better horse', foot: 'better foot', walls: 'walls count for little', march: 'marches two places', store: 'is never hungry', voice: 'a voice that men follow' };
 export const TRICKS: Record<Strat, [string, string]> = { ambush: ['An ambush', 'they begin tired and shaken'], night: ['A night march', 'one army moves again'], gate: ['A bribed gate', 'storm at once, as if there were no wall'], fresh: ['Fresh reserves', 'a second reserve in the battle'], omen: ['A good omen', 'every heart is higher'] };

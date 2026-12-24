@@ -10,6 +10,8 @@ import { other, sideOf, type Conquest, type Fight } from './state';
 
 /** A turn that could have gone better, or went well: what it was worth, and the line that tells it. */
 export interface Slip { turn: number; gain: number; say: string; good?: true }
+/** the line has twelve words: the longest names go in short */
+const brief = (t: string): string => t.replace('the horse on the left', 'the left horse').replace('the horse on the right', 'the right horse');
 const r = Math.round, keep = (f: Fight, s: Slip): void => { const same = f.slips?.find((x) => !!x.good === !!s.good); if (!same) (f.slips ??= []).push(s); else if (s.gain > same.gain) Object.assign(same, s); };
 /** the one order that would have done most, beside the rest that was given */
 function missed<O>(best: readonly O[], given: readonly O[], same: (x: O, y: O) => boolean, worth: (l: readonly O[]) => number, add: (l: readonly O[], o: O) => O[]): { o: O; gain: number } | undefined {
@@ -24,7 +26,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   const x = missed(Field.wiseOrders(a), given, sameOrder, (l) => Field.worth(a, l), (l, o) => Field.giveOrder(a, l, o)), T = `Turn ${a.turn}`;
   const at = (o: Field.Order, l: readonly Field.Order[]) => { const c = Field.clash(a, l, true); return { me: r(c.mine[o.lane]), he: r(c.foe[o.to ?? o.lane]) }; };
   const words = (o: Field.Order): string | undefined => {
-    const L = Field.laneName(a, o.lane), his = a.plan[o.lane]?.act, was = at(o, given), now = at(o, Field.giveOrder(a, given, o));
+    const L = brief(Field.laneName(a, o.lane)), his = a.plan[o.lane]?.act, was = at(o, given), now = at(o, Field.giveOrder(a, given, o));
     switch (o.act) {
       case 'give': return now.me < was.me ? `${T}, ${L}: a step back saves ${was.me - now.me}` : undefined;
       case 'hold': return his === 'feign' ? `${T}, ${L}: a trick. Holding costs ${now.me}` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me}, not ${was.me}` : undefined;
@@ -40,7 +42,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   if (x) { const say = words(x.o); if (say) keep(f, { turn: a.turn, gain: x.gain, say }); }
   // ...and the order that did most of what was done
   const paid = given.map((o) => ({ o, gain: Field.worth(a, given) - Field.worth(a, given.filter((q) => q !== o)) })).sort((p, q) => q.gain - p.gain)[0];
-  if (paid && paid.gain > 6) { const o = paid.o, L = Field.laneName(a, o.lane), n = at(o, given), W = `Well done, turn ${a.turn}:`, say = o.act === 'press' || o.act === 'wheel' ? `${W} ${L} took ${n.he}` : o.act === 'give' ? `${W} ${L} lost only ${n.me}` : o.act === 'reserve' ? `${W} the reserve came in time` : o.act === 'volley' ? `${W} the volley took ${n.he}` : undefined; if (say) keep(f, { turn: a.turn, gain: paid.gain, say, good: true }); }
+  if (paid && paid.gain > 6) { const o = paid.o, L = brief(Field.laneName(a, o.lane)), n = at(o, given), W = `Well done, turn ${a.turn}:`, say = o.act === 'press' || o.act === 'wheel' ? `${W} ${L} took ${n.he}` : o.act === 'give' ? `${W} ${L} lost only ${n.me}` : o.act === 'reserve' ? `${W} the reserve came in time` : o.act === 'volley' ? `${W} the volley took ${n.he}` : undefined; if (say) keep(f, { turn: a.turn, gain: paid.gain, say, good: true }); }
 }
 /** ...of a siege. */
 export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Move[]): void {
@@ -51,7 +53,7 @@ export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Mov
     ram: () => `On turn ${o.turn}, a ram to ${P}: ready in ${ready('ram')}`, tower: () => `A tower takes ${ready('tower')} turns. Begin it on turn ${o.turn}`, mine: () => `A mine takes ${ready('mine')} turns. Begin it on turn ${o.turn}`,
     storm: () => `${T}: a storm at ${P} takes ${see().them} of them`, shoot: () => `${T}: engines at ${P} keep fire off your works`, guard: () => `${T}: a guard at ${P} meets them outside`,
     ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} turns, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)}%`,
-    sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire on the work at ${P} takes ${see().work} of it`, counter: () => `${T}: digging back at ${P} spoils their mine`,
+    sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire at ${P} takes ${see().work} of their work`, counter: () => `${T}: digging back at ${P} spoils their mine`,
     mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One turn more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)}%`,
   } as Record<Siege.OutAct | Siege.InAct, () => string>)[m.act]();
   keep(f, { turn: o.turn, gain: x.gain, say });

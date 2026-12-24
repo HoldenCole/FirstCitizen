@@ -78,3 +78,6 @@ html[data-still] :is(.fg-fire, .fg-ram) { animation: none !important; }
 .fg-sea .fg-board { background: var(--fg-water); } .fg-sea .fg-tag { text-shadow: 0 0 3px var(--fg-glint), 0 0 3px var(--fg-glint), 0 0 5px var(--fg-glint), 0 0 7px var(--fg-glint); } html[data-theme="dark"] .fg-sea .fg-tag { text-shadow: 0 0 3px var(--fg-water), 0 0 3px var(--fg-water), 0 0 5px var(--fg-water), 0 0 7px var(--fg-water); }
 .fg-wind { animation: fg-wind 3.2s linear infinite; } .fg-wind.theirs { animation-name: fg-wind2; } @keyframes fg-wind { from { transform: translateY(40px); opacity: 0; } 30%, 70% { opacity: .8; } to { transform: translateY(-40px); opacity: 0; } } @keyframes fg-wind2 { from { transform: translateY(-40px); opacity: 0; } 30%, 70% { opacity: .8; } to { transform: translateY(40px); opacity: 0; } }
 html[data-still] .fg-wind { animation: none !important; }
+/* what can be seen of the other side (R743): the sign under the body, how it stands, and what it did, beside the name of the place */
+.fg-whom small { margin-left: 8px; font: 400 .98rem var(--body); color: var(--ink-2); } .fg-why { display: block; font-size: 1rem; color: var(--ink-2); } .fg-tag b.does.sure { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-width: 720px) { .fg-play:not(.fg-siege) .fg-tag.up b.does { font-size: .72rem; } }

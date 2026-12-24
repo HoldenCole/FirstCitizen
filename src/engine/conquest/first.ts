@@ -2,6 +2,7 @@
 // what is laid on top of it: he has one army at a time and never a large one, he leaves you two turns to look about, and then he
 // comes to you, so that there is a battle to be fought before the walls. Every other war is played without this file.
 import { FIRST, type Kind } from '../../data/conquest';
+import { grudge } from './duxWar';
 import { missing, musters, seatOf, whyNot, buy, type Buy } from './rules';
 import { armiesOf, armyAt, near, other, type Army, type Conquest, type Who } from './state';
 
@@ -10,7 +11,7 @@ export const isFirst = (c: Conquest): boolean => c.war === FIRST.id;
 export const WAKES = 3;
 /** What he would rather do in this war than his head tells him: a sum added to what a step is worth to him. */
 export function urge(c: Conquest, a: Army, to: string | undefined): number {
-  if (!isFirst(c) || a.side === c.me) return 0;
+  if (!isFirst(c) || a.side === c.me) return grudge(c, a, to);
   if (c.turn < WAKES) return to ? -30 : 0;
   // while you stand on the road to New Carthage he throws himself into it: there is an army to be beaten before the walls, and
   // the walls are still there when it is beaten (lesson.ts 'hold')
@@ -33,6 +34,6 @@ export function spendLittle(c: Conquest, side: Who): boolean {
 /** the army of the other side, for the words of the lessons */
 export const hisArmy = (c: Conquest): Army | undefined => armiesOf(c, other(c.me))[0];
 /** "Show the enemy's next move": off, on the map and in every battle. The one place that a setting has to turn (R743). */
-export const NEXT = { always: false };
+export const NEXT = { always: false }; // the setting (ui/playTable.tsx) sets it, when a war is opened
 /** Is his next move on the page? In the small war until the first battle is over; then never again, in any war. */
 export const showsNext = (c: Conquest): boolean => NEXT.always || (isFirst(c) && c.tally.won + c.tally.lost === 0);

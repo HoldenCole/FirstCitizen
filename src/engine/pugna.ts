@@ -32,6 +32,8 @@ import { absMonth } from './courts';
 import { player, shortName, stat } from './util';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, rand, randInt } from './rng';
+import { famed, taught } from './consuetudo';
+import type { Wits } from './mens';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -95,6 +97,8 @@ export function groundsNow(s: GameState): { id: Ground; name: string; p: number 
   return b.grounds.map((g) => ({ id: g as Ground, name: GROUNDS[g as Ground].name, p: bestTactic(s, g as Ground)[1] }));
 }
 
+/** What the man on the other side has heard of this commander. */
+const wits = (s: GameState, kind: 'field' | 'siege' | 'sea'): Wits => { const ways = famed(s.sflags.ways, s.playerId)?.[kind]; return { w: 0.6, lie: 0.04, ...(ways ? { ways } : {}) }; };
 const STYLE: Record<FoeLook, Style> = { tribes: 'host', dacians: 'host', riders: 'riders', mailed: 'mailed', pikes: 'pikes', punic: 'punic', romans: 'romans', hillmen: 'hillmen', slaves: 'slaves' };
 const PLAY: Partial<Record<BattleGround, Setup['ground']>> = { plain: 'plain', desert: 'plain', hills: 'hills', pass: 'hills', river: 'river', marsh: 'river', forest: 'forest', lake: 'hills' };
 const LANDS: Partial<Record<BattleGround, Land[]>> = { lake: ['ford', 'ford', 'open', 'rise', 'crag'], pass: ['crag', 'open', 'open', 'open', 'rise'] };
@@ -114,11 +118,11 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
   const look = stageView(s, pe)?.look, g: BattleGround = kind === 'sea' ? 'sea' : id === 'hwc_numantia_wall' ? 'walls' : (b?.ground as Ground | undefined) ?? look?.ground ?? 'plain', foe = c.day === 'actium' ? 'romans' : look?.foe ?? 'tribes', sky = look?.sky;
   const out: Pugna = { ev: id, on: absMonth(s), ...(c.war !== undefined ? { war: String(c.war) } : {}), kind, look: { ground: g, foe, year: s.year, ...(look?.winter ? { winter: true } : {}), ...(look?.dry ? { dry: true } : {}) }, ...(b?.ground ? { ground: b.ground } : {}) };
   if (kind === 'ranks') out.o = rankSetup(s, id, c);
-  else if (kind === 'sea') out.n = Sea.newNavalia(s, seaSetup(s, c, id === 'classis_pugna' ? classisOdds(s) : bestTactic(s, b?.ground as Ground | undefined)[1]));
-  else if (kind === 'siege') out.b = newObsidio(s, siegeSetup(s, id, g, foe));
+  else if (kind === 'sea') out.n = Sea.newNavalia(s, { ...seaSetup(s, c, id === 'classis_pugna' ? classisOdds(s) : bestTactic(s, b?.ground as Ground | undefined)[1]), mind: wits(s, 'sea') });
+  else if (kind === 'siege') out.b = newObsidio(s, { ...siegeSetup(s, id, g, foe), mind: wits(s, 'siege') });
   else {
     const weather = { ...(sky === 'sleet' || sky === 'storm' ? { wet: true } : {}), ...(sky === 'snow' || look?.dry || look?.winter ? { hard: true } : {}), ...(sky === 'fog' || sky === 'dust' || sky === 'night' ? { blind: true } : {}) };
-    const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}) };
+    const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}), mind: wits(s, 'field') };
     if (kind === 'cohorts') out.a = newAcies(s, { ...base, p: staffOdds(s, 8), small: true });
     else {
       const legate = flankLegate(s), young = id === 'battle' || id === 'battle_deploy' ? priceMan(s) : undefined, at = chapterOf(id);
@@ -199,7 +203,8 @@ const living = (s: GameState): Set<string> => new Set(Object.values(s.people).fi
 export function endPugna(s: GameState): PugnaEnd | undefined {
   const g = pugnaNow(s), pe = s.pending[0];
   if (!g || !pugnaOver(g)) return undefined;
-  const title = EVENTS[pe.eventId].title(s, pe.ctx), o = g.o, a = g.a;
+  const title = EVENTS[pe.eventId].title(s, pe.ctx), o = g.o, a = g.a, x = g.a ?? g.b ?? g.n;
+  if (x?.mind && !(g.a?.small)) s.sflags.ways = JSON.stringify({ of: s.playerId, ...taught(famed(s.sflags.ways, s.playerId), g.a ? 'field' : g.b ? 'siege' : 'sea', x) });
   const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
   const won = o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : (a?.over ?? g.b?.over ?? g.n!.over)!;
   const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
