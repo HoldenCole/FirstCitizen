@@ -12,7 +12,7 @@ import { Ask, AskKey } from './conquestAsk';
 import { Teach, unlearn } from './conquestLearn';
 import { Staff } from './conquestStaff';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
-import { canGo, canStorm, FIRM, firmOf, march, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
+import { canGo, canStorm, FIRM, firmOf, march, masters, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
 import { armiesOf, armyAt, eats, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -140,10 +140,10 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   /** what his turn has done, for the one who comes back to the map: the towns that are gone first, then hunger and the rest, and how near the end is */
   const before = useRef<Set<News>>(new Set()), warned = useRef('');
   const report = () => {
-    const l = c.news.filter((n) => !before.current.has(n)), weight = (n: News) => (n.good === false ? (n.kind === 'take' ? 4 : n.kind === 'hunger' ? 3 : 2) : 1), top = l.slice().sort((x, y) => weight(y) - weight(x)).slice(0, 2), his = oneMore(c, he), mine = oneMore(c, c.me);
+    const l = c.news.filter((n) => !before.current.has(n)), weight = (n: News) => (n.good === false ? (n.kind === 'take' ? 4 : n.kind === 'hunger' ? 3 : 2) : 1), top = l.slice().sort((x, y) => weight(y) - weight(x)).slice(0, 2), done = masters(c, he), his = done || oneMore(c, he), mine = !masters(c, c.me) && oneMore(c, c.me); // who has it all already needs no more, only turn 7: the bar says so of you
     // no war is over before turn 7: until then what is taken must also be held
     const soon = c.turn < firmOf(c);
-    const last = his ? (his === true ? (soon ? `One more place, held until turn ${FIRM}, and he has won.` : 'One more place, and he has won.') : soon ? `If ${placeOf(c, his).name} falls, and is his on turn ${FIRM}, he has won.` : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? (soon ? `One more place, held until turn ${FIRM}, and the war is won.` : 'One more place, and the war is won.') : soon ? `Take ${placeOf(c, mine).name}, hold it until turn ${FIRM}, and the war is won.` : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
+    const last = done && soon ? `He has all he needs. Take a place back before turn ${FIRM}.` : his ? (his === true ? (soon ? `If he takes one more place, and holds it until turn ${FIRM}, he has won.` : 'If he takes one more place, he has won.') : soon ? `If ${placeOf(c, his).name} falls, and is his on turn ${FIRM}, he has won.` : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? (soon ? `One more place, held until turn ${FIRM}, and the war is won.` : 'One more place, and the war is won.') : soon ? `Take ${placeOf(c, mine).name}, hold it until turn ${FIRM}, and the war is won.` : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
     // the same warning is not given turn after turn, unless he is on his way there
     const at = typeof his === 'string' ? his : undefined, close = !!at && (showsNext(c) ? c.plan.some((p) => p.to === at) : !!reachOf(c, at)), key = `${last}${close ? '!' : ''}`, say = last !== warned.current.replace('!', '') || (close && !warned.current.endsWith('!')) ? last : ''; warned.current = key;
     if (top.length || say) setLine({ t: [...l.filter((n) => top.includes(n)).map((n) => `${n.text}.`), say].filter(Boolean).join(' '), bad: (!!say && !!his) || top[0]?.good === false, at: top[0]?.at }); else setLine(undefined);
