@@ -7,7 +7,7 @@ import { pct, surname } from './conquestKit';
 
 export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean }
 export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
-  const w = war(c), s = useMemo(() => sheetOf(w), [w]), box = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0, vw: 0 });
+  const w = war(c), s = useMemo(() => sheetOf(w), [w]), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0, vw: 0 });
   const chosen = c.armies.find((a) => a.id === sel), look = aim ?? chosen?.at ?? armiesOf(c, c.me)[0]?.at;
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
@@ -24,10 +24,16 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   const country = useMemo(() => countryArt(w), [w]), [head, rest] = country.split('<!--cells-->'), kept = Object.values(c.towns).map((t) => t.owner).join(''), cells = useMemo(() => heldArt(c), [w, kept, c.me]);
   const go = chosen && !c.fight && c.phase === 'mine' ? canGo(c, chosen) : [], ways = new Map<string, Way>(go.map((g) => [g.to, g.way]));
   const pos = (k: string) => ({ left: `${((s.at[k][0] - s.box[0]) / s.box[2]) * 100}%`, top: `${((s.at[k][1] - s.box[1]) / s.box[3]) * 100}%` });
+  // where armies stand close together the buttons lie over each other: a press on a town itself is that town's, whoever's name is on top
+  const under = (e: MouseEvent, k: string): string => {
+    const r = sheet.current?.getBoundingClientRect(); if (!e.detail || !r) return k;
+    const far = (q: string) => Math.hypot(r.left + ((s.at[q][0] - s.box[0]) / s.box[2]) * r.width - e.clientX, r.top + ((s.at[q][1] - s.box[1]) / s.box[3]) * r.height - 10 - e.clientY), n = Object.keys(w.places).sort((a, b) => far(a) - far(b))[0];
+    return far(n) < 20 ? n : k;
+  };
   const size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, at.k ? 1.12 / at.k : 0.11 * s.u)), figure = size * 0.37;
   return (
     <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={(e) => { if (!quiet) drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false }; }} onPointerMove={moved} onPointerUp={() => { setTimeout(() => { drag.current = undefined; }, 0); }} onPointerLeave={() => { drag.current = undefined; }}>
-      {at.k > 0 && <div class="cq-sheet" style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: `translate(${at.x}px, ${at.y}px)` }}>
+      {at.k > 0 && <div class="cq-sheet" ref={sheet} style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: `translate(${at.x}px, ${at.y}px)` }}>
         <svg viewBox={s.box.join(' ')} aria-hidden="true" focusable="false">
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: rest }} />
           {!quiet && c.phase === 'mine' && c.plan.map((p) => { const a = c.armies.find((x) => x.id === p.army); return a && a.at !== p.to ? <g key={`p${p.army}`} dangerouslySetInnerHTML={{ __html: marchArt(w, a.at, p.to, 'cq-plan') }} /> : null; })}
@@ -38,7 +44,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
         {Object.entries(w.places).map(([k, p]) => {
           const t = c.towns[k], mine = armyAt(c, k, c.me), his = armyAt(c, k, other(c.me)), way = ways.get(k), odds = way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined;
           const whose = t.owner === 2 ? 'of neither side' : t.owner === c.me ? 'yours' : sideOf(c, other(c.me)).name;
-          return <button key={k} class={`cq-at tag-${(mine || his) && !quiet && (p.tag ?? 'b') === 'b' ? 't' : p.tag ?? 'b'} ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={() => { if (!drag.current?.on) onPlace?.(k); }}
+          return <button key={k} class={`cq-at tag-${(mine || his) && !quiet && (p.tag ?? 'b') === 'b' ? 't' : p.tag ?? 'b'} ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={(e) => { if (!drag.current?.on) onPlace?.(under(e, k)); }}
             aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
             <span class="cq-name">{p.name}{odds !== undefined && <b> {pct(odds)}</b>}</span>
             {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
