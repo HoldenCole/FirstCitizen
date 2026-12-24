@@ -3,7 +3,8 @@
 // for a battle and left alone; what stands nearer than the men is a sheet of its own. Plain inputs only.
 import type { Land } from '../engine/acies';
 import { area, path, series, type Plan } from './fieldArt';
-import { n } from './titleScene';
+import { H, W } from './stageKit';
+import { DEFS, n } from './titleScene';
 
 export type Clime = 'south' | 'north' | 'east';
 /** what kind of country it is; `far`: something that stands on the horizon (a town, ui/warWalls.ts), about 0,0 */
@@ -95,3 +96,7 @@ export function snowfall(W: number, H: number): string {
   const sheet = (seed: number, count: number, w: number): string => { const r = series(seed); let d = ''; for (let i = 0; i < count; i++) d += `M${n(r() * W)} ${n(r() * H)}h.1`; return path(d, 'white', w) + `<g transform="translate(0 ${-H})">${path(d, 'white', w)}</g>`; };
   return `<g class="wl-snow" style="--h:${H}px">${sheet(3, 90, 4)}</g><g class="wl-snow far" style="--h:${H}px">${sheet(8, 130, 2.6)}</g>`;
 }
+
+/** A sheet in the style of the stage's plates, to be laid over the whole width of a page; and one of those plates made into one. */
+export const plate = (cls: string, body: string): string => `<svg class="ws-plate st-plate ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${body}</svg>`;
+export const asPlate = (svg: string): string => svg.replace('class="st-plate', 'class="ws-plate st-plate').replace('xMidYMid slice', 'xMidYMax slice');

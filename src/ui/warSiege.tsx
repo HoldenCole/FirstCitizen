@@ -39,7 +39,7 @@ export function rollingTower(front: boolean, char: boolean, men: string, bridge:
 }
 /** the ram in its shed; the wall is above it, or below */
 export function ram(up: 1 | -1, char: boolean, swings: boolean): string {
-  const log = `<g class="${swings ? 'fg-ram' : ''}">${path('M0 6V-46', 'line', 15)}${path('M0 6V-42', 'beam', 11)}${ink('M-9 -40q9 -22 18 0v13h-18z', 'rock')}${path('M-9 -33h18', 'line', 1.6)}</g>`;
+  const log = `<g${swings ? ' class="fg-ram"' : ''}>${path('M0 6V-46', 'line', 15)}${path('M0 6V-42', 'beam', 11)}${ink('M-9 -40q9 -22 18 0v13h-18z', 'rock')}${path('M-9 -33h18', 'line', 1.6)}</g>`;
   return `<path d="M-60 44q60 -12 120 0q-60 18 -120 0z" fill="var(--fg-shade)" opacity=".5"/>${up > 0 ? log : `<g transform="translate(0 26) scale(1 -1)">${log}</g>`}${wheel(-34, 40)}${wheel(34, 40)}${ink('M-50 38L-38 -22H38L50 38Z', char ? 'char' : 'hide', 2.2)}${ink('M-38 -22L-28 -34H28L38 -22Z', char ? 'char' : 'beam', 1.8)}${path('M0 -34V38M-19 -28L-25 38M19 -28L25 38M-43 6H43', 'line', 1.7)}`;
 }
 /** an engine that throws, with its two arms bent back */
@@ -100,14 +100,14 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far }: Siege
   const moves = o.over || show.now ? '' : movesArt(g, o, o.plan.filter((m) => m.act !== 'mine' || o.eye || out), 'foe') + movesArt(g, o, given, 'us'), nearLadder = (i: number) => [-0.62, -0.3, 0.3, 0.62].map((k, j) => ({ x: p.cx(i) + k * half * 0.9, lean: k * 12, j }));
   const fell = o.over && (o.how === 'stormed'), b = beat ? o.last : undefined;
   return (
-    <svg class={`fg-svg wm-svg ${show.now ? 'wm-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg class={`fg-svg ${show.now ? 'wm-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <g dangerouslySetInnerHTML={{ __html: land.q }} />
       {!out && <><g dangerouslySetInnerHTML={{ __html: ring }} />{[0, 1, 2].map(army)}{[0, 1, 2].map(works)}</>}
       {!out && shootersOut()}
       {!out && storm && laddersUp()}
       {out && <g dangerouslySetInnerHTML={{ __html: wallAll.join('') + towers }} />}
       {out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 1, 2].map((i) => burning(p.cx(i) + 26, L.top - 16 - (i % 2) * 30, 1.7, i * 2)).join('') }} />}
-      <g class="wm-signs" dangerouslySetInnerHTML={{ __html: out ? moves : `<g transform="translate(0 ${L.S}) scale(1 -1)">${moves}</g>` }} />
+      <g dangerouslySetInnerHTML={{ __html: out ? moves : `<g transform="translate(0 ${L.S}) scale(1 -1)">${moves}</g>` }} />
       {out && storm && laddersUp()}
       {!out && <g dangerouslySetInnerHTML={{ __html: `${towers}${wallAll.join('')}${inTown()}` }} />}
       {!out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 2].map((i) => burning(p.cx(i), L.top + 60, 1.9, i * 2)).join('') }} />}

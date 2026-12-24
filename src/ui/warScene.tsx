@@ -12,7 +12,8 @@ import { blaze, camp, country, sign, type LookOf } from './stageBattle';
 import * as F from './stageFigures';
 import { Cast, falling, H, W } from './stageKit';
 import { store } from './store';
-import { DEFS, drawn, fill, hatch, line, n, series } from './titleScene';
+import { drawn, fill, hatch, line, n, series } from './titleScene';
+import { plate } from './warLand';
 import { fallen, type Kit } from './warMen';
 import { burning, farTown, gate, stretch, tower, town, wallKind, type WallKind } from './warWalls';
 
@@ -68,7 +69,7 @@ export function muster(m: MusterView): string {
   if (!m.end) o += (m.wall === 'us' ? '' : lead(m.us, 'u', mid - 176, false)) + (m.wall === 'them' ? '' : lead(m.them, 't', mid + 176, true));
   else o += lostUs ? (m.wall === 'us' ? '' : lead(m.us, 'u', mid - 420, true, 1.3, 560)) + lead(m.them, 't', mid + 30, true, 1.8) : (m.wall === 'them' ? '' : lead(m.them, 't', mid + 420, false, 1.3, 560)) + lead(m.us, 'u', mid - 30, false, 1.8);
   let grass = ''; if (!m.look.winter) for (let i = 0; i < 40; i++) { const x = r() * W; grass += `M${n(x)} 622q-4 -18 -11 -28M${n(x)} 622q0 -20 3 -34M${n(x)} 622q6 -14 14 -21`; }
-  return `<svg class="ws-plate st-plate st-sky-${m.look.winter ? 'snow' : m.end ? 'dusk' : 'clear'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${o}${line(grass, 2.2, 0.9, 'near')}${m.look.winter ? falling('snow') : ''}</svg>`;
+  return plate(`st-sky-${m.look.winter ? 'snow' : m.end ? 'dusk' : 'clear'}`, `${c.defs()}${o}${line(grass, 2.2, 0.9, 'near')}${m.look.winter ? falling('snow') : ''}`);
 }
 
 /** A warship on the water line, a hundred and twenty paces of her to the picture: the ram and the eye, two banks of oars, shields along the rail, men on deck, and the small sail that stays aboard on the day of a battle. */
@@ -91,7 +92,7 @@ function fleets(m: MusterView, sea: { ships: [number, number]; lost: [number, nu
       row[q] += `<g transform="translate(${n(x)} ${n(y)})">${lost ? `<g transform="scale(${k}) scale(${d} 1) translate(-6 34) rotate(-24)">${c.put(id, art, 0, 0, 1)}</g>${`<g transform="scale(${k})">${fill('M-190 30q30 -12 60 0t60 0t60 0t60 0t60 0t60 0V70Q0 110 -190 60Z', 'water')}${line('M-190 30q30 -12 60 0t60 0t60 0t60 0t60 0t60 0', 4)}${line('M-190 30q30 -12 60 0t60 0t60 0t60 0t60 0t60 0', 2.4, 1, 'toga')}</g>`}${blaze(40 * k * -d, -20 * k, 0.8 * k)}` : `<g class="wv-swell" style="--i:${i + s * 2}"><g transform="scale(${k * (went ? -d : d)} ${k})">${c.put(id, art, 0, 0, 1)}</g></g>${line(`M${n(-150 * k)} ${n(12 * k)}q${n(38 * k)} ${n(-9 * k)} ${n(76 * k)} 0t${n(76 * k)} 0t${n(76 * k)} 0t${n(76 * k)} 0`, 5 * k)}${line(`M${n(-150 * k)} ${n(12 * k)}q${n(38 * k)} ${n(-9 * k)} ${n(76 * k)} 0t${n(76 * k)} 0t${n(76 * k)} 0t${n(76 * k)} 0`, 3 * k, 1, 'toga')}`}</g>`; } }
   w = wave(hz + 8, hz + 60, 90) + row[0] + wave(hz + 60, hz + 150, 70) + row[1] + wave(hz + 150, H, 60) + row[2] + wave(H - 40, H, 20);
   if (m.end) { let f = ''; for (let i = 0; i < 26; i++) { const x = W * 0.22 + r() * W * 0.56, y = 430 + r() * 170; f += `M${n(x)} ${n(y)}l${n(14 + r() * 22)} ${n(r() * 8 - 4)}`; } w += line(f, 5) + line(f, 2.6, 1, 'roof'); }
-  return `<svg class="ws-plate ws-sea st-plate st-sky-${m.end ? 'dusk' : 'clear'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${o}${w}</svg>`;
+  return plate(`ws-sea st-sky-${m.end ? 'dusk' : 'clear'}`, `${c.defs()}${o}${w}`);
 }
 
 const hash = (t: string): number => { let h = 2166136261; for (const x of t) h = Math.imul(h ^ x.charCodeAt(0), 16777619); return h >>> 0; };
