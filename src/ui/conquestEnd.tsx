@@ -12,7 +12,7 @@ import { nextWar } from './conquestDeeds';
 export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
   return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
-    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>The side with fewer ships must fight for every landing.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></ol>
+    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>The side with fewer ships must fight for every landing.</li><li>Winter shuts the passes, and a march then costs one man in ten.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></ol>
     <button class="btn primary" data-first onClick={shut}>Go on</button>
     <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
     <button class="btn" onClick={settings}>Settings</button>
