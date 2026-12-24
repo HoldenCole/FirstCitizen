@@ -104,14 +104,14 @@ const hash = (text: string): number => { let h = 2166136261; for (let i = 0; i <
 const diceOf = (h: number, k: number): GameState => { let x = Math.imul(h ^ Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return { rng: (x ^ (x >>> 16)) | 0 } as unknown as GameState; };
 /** The staff's man is rough: a fair general, who looks at the signs and answers them, does so much better from the first turn on
  *  (in log odds, measured: tests/r743.test.ts). The odds that are said are the fair general's, before the battle and in it, and by them it is settled too. */
-export const FAIR: Record<Kind, number> = { field: 1.8, siege: 1.25, sea: 1.8 };
-/** On Easy they say what their own rough man would do, so that whoever is still learning wins at least as often as they say. */
+export const FAIR: Record<Kind, number> = { field: 1.8, siege: 1.25, sea: 1.65 };
+/** On Easy they are modest: they say what their own rough man would do, so that whoever is still learning wins at least as often as they say. */
 const MODEST = 0;
 const lift = (p: number, by: number): number => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)), e = q / (1 - q) * Math.exp(by); return e / (1 + e); };
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
 /** Of so many ends that this battle can come to, how many are his. */
-export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 64 : 96): number {
+export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72): number {
   if (x.over) return x.over === 'won' ? 1 : 0;
   const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + text, h = hash(text); let won = 0;
   if (said?.key === key) return said.p;
@@ -122,7 +122,7 @@ export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 64 : 96): numb
  *  a little better or a little worse, by less and less, and what counts is where that settles: no try is wasted. */
 export function weighFoe<T extends Any>(kind: Kind, say: number, make: (q: number) => T, easy = false): T {
   const p = Math.min(0.97, Math.max(0.03, lift(say, -FAIR[kind] * (easy ? MODEST : 1))));
-  const lo = Math.log(0.3), hi = Math.log(3.6), n = kind === 'sea' ? 260 : 380, h = hash(JSON.stringify(make(1))), gain = (kind === 'siege' ? 2.6 : 1.4) / (9.5 * p * (1 - p)); let at = 0, sum = 0, m = 0;
+  const lo = Math.log(0.3), hi = Math.log(3.6), n = kind === 'sea' ? 150 : 180, h = hash(JSON.stringify(make(1))), gain = (kind === 'siege' ? 2.6 : 1.4) / (9.5 * p * (1 - p)); let at = 0, sum = 0, m = 0;
   for (let k = 0; k < n; k++) { at = Math.max(lo, Math.min(hi, at + (gain / (k + 4)) * ((playPlain(kind, make(Math.exp(at)), diceOf(h, k)) ? 1 : 0) - p))); if (k >= n * 0.5) { sum += at; m++; } }
   return make(Math.exp(sum / m));
 }

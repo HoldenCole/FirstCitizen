@@ -240,7 +240,7 @@ export interface Setup {
 /** What the enemy's way of war is worth to him in the hands of this game, beside a plain fight: the scales are set by it, with the men of
  *  sense of engine/consulta.ts, who do not know his plan (R743). */
 export const EVEN: Record<Style, number> = { punic: 1.12, host: 1.18, riders: 1.29, mailed: 1.12, pikes: 1.36, hillmen: 1.34, romans: 1.24, slaves: 1.08 };
-export const EVEN_SMALL: Record<Style, number> = { punic: 1.06, host: 1.02, riders: 0.87, mailed: 0.88, pikes: 1.27, hillmen: 0.98, romans: 1.08, slaves: 0.82 };
+export const EVEN_SMALL: Record<Style, number> = { punic: 1.06, host: 1.02, riders: 0.95, mailed: 0.96, pikes: 1.27, hillmen: 0.98, romans: 1.08, slaves: 0.82 };
 const SLOPE = 0.105;
 const SHOTS: Partial<Record<Style, number>> = { hillmen: 4, punic: 3, slaves: 1 };
 const LANDS: Record<Setup['ground'], (s: GameState, n: number) => Land[]> = {
@@ -323,7 +323,7 @@ export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat
   const shake = (l: Body[], i: number, d: number) => { for (const j of [i - 1, i + 1]) if (l[j]?.up) l[j].nerve = clamp(l[j].nerve + d, 1, 100); };
   fell.forEach((f, i) => { if (!f) return; shake(a.mine, i, -7); shake(a.foe, i, 4); says.push(`${cap(laneName(a, i))} ${has(laneName(a, i))} broken`); if (a.lead === i) a.lead = -1; });
   ran.forEach((f, i) => { if (!f) return; shake(a.foe, i, -7); shake(a.mine, i, 4); says.push(`They are running, over against ${laneName(a, i)}`); });
-  x.drawn.forEach((i) => { if (a.mine[i].up) says.push(x.mine[i] > x.foe[i] ? `It was a trick: ${laneName(a, i)} ${has(laneName(a, i))} followed too far` : `${cap(laneName(a, i))} ${has(laneName(a, i))} caught them as they drew back`); });
+  x.drawn.forEach((i) => { if (a.mine[i].up) says.push(x.mine[i] > x.foe[i] ? `A trick: ${laneName(a, i)} ${has(laneName(a, i))} followed too far` : `${cap(laneName(a, i))} ${has(laneName(a, i))} caught them as they drew back`); });
   if (a.second !== undefined) { if (a.foeReserve) { join(a.foe[a.second]); a.foeReserve = false; says.push(`Their second line is in, against ${laneName(a, a.second)}`); } a.second = undefined; }
   if (x.danger && rand(s) < x.danger) { a.hits++; if (a.lead >= 0) { for (const b of a.mine) if (b.up) b.nerve = clamp(b.nerve - 6, 1, 100); a.lead = -1; } says.push('You are hit, and carried back'); }
   if (a.prize || a.aid) fieldAfter(a, says, join);

@@ -46,14 +46,16 @@ function choose<T extends { act: string }>(all: T[], value: (l: readonly T[]) =>
   if (top[0]?.[0] > v) { v = top[0][0]; best = [top[0][1]]; } const single = v; top.forEach(([, x], i) => { for (const [, y] of top.slice(i + 1)) { const two = add([x], y); if (two.length < 2) continue; const w = value(two); if (w > v + 1e-9) { v = w; best = two; } } });
   return { best, v, single, one };
 }
+/** Who takes his time over it (`n` above the common 7) thinks of three times as many things that the signs may stand for. */
+const days = (n?: number): number => ((n ?? 7) > 7 ? 90 : 28);
 export function soundMoves(o: Obsidio, u: { looks?: boolean; scouts?: boolean; n?: number } = {}): Move[] {
-  const views = sieges(own(o.turn, o.in.heart + o.out.men + o.posts[0].men), o, 28, u.looks ?? true, u.n ?? 7).map((plan) => ({ ...o, plan }));
+  const views = sieges(own(o.turn, o.in.heart + o.out.men + o.posts[0].men), o, days(u.n), u.looks ?? true, u.n ?? 7).map((plan) => ({ ...o, plan }));
   const all = [0, 1, 2].flatMap((i) => Wall.movesFor(o, i)).filter((x, i, l) => x.act !== 'scout' && l.findIndex((y) => Wall.same(x, y)) === i), r = choose(all, (l) => views.reduce((n, v) => n + Wall.worth(v, l), 0) / views.length, Wall.giveMove);
   if (u.scouts && o.mind && !o.mind.look && r.v - r.single < 4) return Wall.giveMove(r.one.length ? [r.one[0][1]] : [], { at: -1, act: 'scout' });
   return r.best;
 }
 export function soundSignals(v: Navalia, u: { looks?: boolean; scouts?: boolean; n?: number } = {}): Signal[] {
-  const views = seas(own(v.turn, v.mine[2].hull + v.foe[1].men + v.foe[3].hull), v, 28, u.looks ?? true, u.n ?? 7).map((plan) => ({ ...v, plan }));
+  const views = seas(own(v.turn, v.mine[2].hull + v.foe[1].men + v.foe[3].hull), v, days(u.n), u.looks ?? true, u.n ?? 7).map((plan) => ({ ...v, plan }));
   const all = v.mine.flatMap((_b, i) => Sea.signalsFor(v, i)).filter((x) => x.act !== 'scout'), r = choose(all, (l) => views.reduce((n, w) => n + Sea.worth(w, l), 0) / views.length, Sea.giveSignal);
   if (u.scouts && v.mind && !v.mind.look && r.v - r.single < 5) { const o = [2, 1, 3].flatMap((i) => Sea.signalsFor(v, i)).find((x) => x.act === 'scout'); if (o) return Sea.giveSignal(r.one.length ? [r.one[0][1]] : [], o); }
   return r.best;

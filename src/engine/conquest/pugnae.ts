@@ -182,7 +182,8 @@ Field.OWN.aquae1 = {
 export const publius = (a: Acies): number => { const b = a.mine[0], e = a.foe[0]; return b.up ? clamp(0.12 + 0.26 * b.nerve / 100 + (!e.up ? 0.4 : a.plan[0]?.act === 'flank' ? 0.26 : 0) + e.tired * 0.0022, 0.08, 0.88) : 0; };
 Field.OWN.carrhae0 = {
   clash(a, l, out) {
-    for (const i of FOOT) { const p = a.plan[i]?.act; if (act(l, i) === 'hold') out.mine[i] *= p === 'shoot' ? 0.72 : p === 'charge' ? 1.3 : 1; if (up(a.foe, i) && p === 'shoot') out.tiredFoe[i] -= 5; }
+    const dry = !k(a, 'camels') && a.turn > k(a, 'dry'); // men who came to shoot, and have nothing left to shoot with
+    for (const i of FOOT) { const p = a.plan[i]?.act; if (dry) out.mine[i] *= 0.84; if (act(l, i) === 'hold') out.mine[i] *= p === 'shoot' ? 0.72 : p === 'charge' ? 1.3 : 1; if (up(a.foe, i) && p === 'shoot') out.tiredFoe[i] -= 5; }
   },
   orders: (a, i, l) => (i === 0 && k(a, 'camels') && up(a.mine, 0) ? [order(0), ...l] : l),
   plan(s, a) {

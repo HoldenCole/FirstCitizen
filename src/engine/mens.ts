@@ -113,6 +113,7 @@ export function wish(a: Acies, plan: Scheme, at: number, i: number): Bag<FoeAct>
   if (!arrows(a)) delete w.shoot;
   if (deep.length && !ride && plan !== 'ditch' && plan !== 'shoot') w.close = plan === 'flight' || plan === 'envelop' ? 6 : 1.5;
   if (elephantsAt(a, i)) w.beasts = a.turn <= 3 ? 3 : 6;
+  if (mounted(a) && !ride && b.tired > 14 && b.tired <= 62) w.rest = (w.rest ?? 0) + 1.2; // they who all ride let their horses blow, out of reach
   if (ride && !a.mine[into]?.up) delete w.flank;
   const t = b.tired, k = (x: FoeAct, v: number) => { if (w[x]) w[x]! *= v; };
   if (t > 62) { w.rest = (w.rest ?? 0) + (last ? 0.6 : 5); k('charge', 0.08); k('press', 0.16); k('flank', 0.25); } else if (t > 40) { w.rest = (w.rest ?? 0) + 0.9; k('charge', 0.5); }

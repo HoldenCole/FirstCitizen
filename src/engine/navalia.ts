@@ -133,7 +133,7 @@ export function signalsFor(n: Navalia, lane: number, side: 0 | 1 = 0): Signal[] 
     for (const to of [lane - 1, lane + 1]) if (them[to]?.up) out.push({ lane, act: 'round', to });
   }
   if (side ? n.foeReserve : n.reserve) out.push({ lane, act: 'reserve' });
-  if (!side && n.mind && b.up && e.up && !(n.mind.look && n.mind.look.until > n.turn)) out.push({ lane, act: 'scout' });
+  if (!side && n.mind && b.up && e.up && !n.locked[lane] && !(n.mind.look && n.mind.look.until > n.turn)) out.push({ lane, act: 'scout' });
   if (n.rule && !side) return OWN[n.rule]?.signals?.(n, lane, out) ?? out;
   return out;
 }
