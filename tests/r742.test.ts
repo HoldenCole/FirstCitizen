@@ -12,6 +12,7 @@ import { act, handOver, spendWell } from '../src/engine/conquest/foe';
 import { seatOf, settleFight, toWin } from '../src/engine/conquest/rules';
 import { armiesOf, held, near, type Conquest } from '../src/engine/conquest/state';
 import { finishWar, hisTurn, hostSize, leaveRest, mapKind, offered, openMap, openWar, passMonths, PER, SEND_ALL, SEND_TURN, sendSilver, settleUp, standing, terms, turnOver, whyNoMap, whyNoSilver, type Vita } from '../src/engine/conquest/vita';
+import { twistOf } from '../src/engine/conquest/twists';
 import { THEATRES, theatreFor } from '../src/data/conquest/theatres';
 import { PROVINCES } from '../src/data/world';
 import { WARS } from '../src/data/conquest';
@@ -30,6 +31,7 @@ function man(k: Case, seed = 5): GameState {
   cmd.war = 'wx'; cmd.untilYear = s.year + (k.years ?? 1); return s;
 }
 const SCORDISCI: Case = { prov: 'macedonia', foe: 'the Scordisci' }, MITH: Case = { prov: 'asia', foe: 'Mithridates of Pontus', str: 78, sev: 3, legions: 6, hist: 'mithridates', scenario: 'social', year: -88 };
+const DACIA: Case = { prov: 'moesia', foe: 'King Decebalus of Dacia', str: 72, sev: 3, legions: 6, hist: 'dacia', scenario: 'trajan', year: 101 };
 const warOf = (s: GameState) => s.world.wars.find((w) => w.id === 'wx');
 /** answers whatever comes, with the first answer that is open */
 function answer(s: GameState): void { cleanPending(s); for (let g = 0; s.pending.length && g < 25 && !s.gameOver; g++) { const pe = s.pending[0], ev = EVENTS[pe.eventId], i = ev.options.findIndex((o) => !o.blocked?.(s, pe.ctx)); resolveEvent(s, Math.max(0, i)); if (s.pending[0] === pe) s.pending.shift(); cleanPending(s); } }
@@ -103,6 +105,12 @@ describe('the way back', () => {
     const s = man(MITH), v = openWar(s)!; expect(v.map.places.sinope).toBeTruthy(); win(v.c); v.c.phase = 'over'; v.c.won = 0; v.c.how = 'map'; finishWar(s);
     const w = warOf(s)!; expect(w).toBeTruthy(); expect(w.progress).toBe(90); expect(w.chapter).toBe(3); expect(s.sflags.hwc_mithridates_athens).toBeUndefined(); expect(s.player.command!.campaign!.wins).toBeGreaterThanOrEqual(2);
     const t = man(MITH), u = openWar(t)!; u.c.phase = 'over'; u.c.won = 1; u.c.how = 'army'; finishWar(t); expect(warOf(t)!.progress).toBe(-90); expect(t.vita).toBeUndefined();
+  });
+  it('Dacia keeps the rule of the Danube in a life, and after a save', () => {
+    const s = man(DACIA); expect(mapKind(s, warOf(s))).toBe('great'); const v = openWar(s)!, reach = (c: Conquest) => near(c, 'ratiaria').map((x) => x.to), c = v.c;
+    expect(warOf(s)!.hist).toBe('dacia'); const summer = () => { c.turn = 1; while ((v.map.season + c.turn - 1) % 4 === 3) c.turn++; }; summer(); expect(reach(c)).not.toContain('drobeta'); c.turn = 1 + ((3 - v.map.season + 4) % 4); expect(reach(c)).toContain('drobeta'); summer();
+    const t = importSave(exportSave(s).slice()); t.vita!.map.id = t.vita!.c.war = `${v.map.id}b` as never; openMap(t); expect(reach(t.vita!.c)).not.toContain('drobeta'); expect(twistOf(t.vita!.c)).toBe(twistOf(c));
+    fight(s, 4); expect(s.gameOver || s.vita || warOf(s) || s.sflags.lastWonWar).toBeTruthy();
   });
   it('the map of a great war is his copy: Conquest\'s own stays as it was', () => { const was = JSON.stringify(WARS), s = man(MITH); openWar(s); fight(s, 3); expect(JSON.stringify(WARS)).toBe(was); });
   it('ground lost and won again pays nothing: only what was never his before', () => {

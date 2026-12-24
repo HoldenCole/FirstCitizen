@@ -8,6 +8,7 @@
 // numbers come from the same odds that the battle scene would show (tests/r742.test.ts measures both ways of one war).
 //
 // The state is GameState.vita, plain and optional: no bot and no older save has it, and nothing here is called without it.
+import { TWISTS } from './twists';
 import { lendWar, warOf, WARS, type Chief, type Gift, type Kind, type Place, type Side, type War as WarMap, type WarId } from '../../data/conquest';
 import { theatreFor, type Theatre } from '../../data/conquest/theatres';
 import type { GameState, Legion, Person, War } from '../types';
@@ -63,9 +64,11 @@ export const DENARII = 8_000, SEND_TURN = 5, SEND_ALL = 20;
 
 // —— which wars have a map ——
 /** The great wars that Conquest has, and the side he is on. The civil wars are fought in engine/eraEvents.ts, without a War. */
-const GREAT: Record<string, WarId> = { hannibal: 'hannibal', gaul: 'gaul', mithridates: 'mithridates' };
+const GREAT: Record<string, WarId> = { hannibal: 'hannibal', gaul: 'gaul', mithridates: 'mithridates', dacia: 'dacia' };
 const NAMED: { foe: RegExp; id: WarId }[] = [{ foe: /palmyren/i, id: 'aurelian' }];
 const bigMap = (w: War): WarMap | undefined => { const id = w.hist ? GREAT[w.hist] : NAMED.find((x) => x.foe.test(w.name))?.id; return id ? WARS.find((x) => x.id === id) : undefined; };
+/** Puts his map where the rules look for it, with the one rule of its own that the great war has (twists.ts): the Danube in Dacia. */
+function lend(map: WarMap, w?: War): void { lendWar(map); const id = w?.hist ? GREAT[w.hist] : undefined, own = id && TWISTS[id]; if (own) TWISTS[map.id] = own; }
 /** The map this war would be fought on: one of the great ones, or a small one of its own country. */
 export const mapKind = (s: GameState, w: War | undefined): 'great' | 'small' | undefined => (!w ? undefined : bigMap(w) ? 'great' : theatreFor(w.province, w.name, s.year) ? 'small' : undefined);
 export const warOfMine = (s: GameState): War | undefined => { const c = s.player.command; return c?.war && c.legions > 0 ? s.world.wars.find((w) => w.id === c.war) : undefined; };
@@ -151,10 +154,10 @@ export function openWar(s: GameState): Vita | undefined {
   const us: Side = { name: 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: shortName(me), gift: giftOf(me) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };
   const regular = ['romans', 'pikes', 'punic', 'mailed'].includes(look);
   const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: { name: regular ? 'The commander' : 'The war leader', gift: 'voice' }, chiefs: regular ? HIS_OFFICERS : HIS_CHIEFS, armies: [], units: FOES[look], say: '' };
-  const map: WarMap = { id: `vita:${s.seed}:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, sides: [us, them] };
+  const map: WarMap = { id: `vita:${s.seed}:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, ...(base?.crossings ? { crossings: base.crossings } : {}), sides: [us, them] };
   for (const [q, p] of Object.entries(map.places)) if (NOW[p.name] && s.year >= NOW[p.name][0]) map.places[q] = { ...p, name: NOW[p.name][1] };
   if (!base) map.places[Object.keys(map.places).find((q) => map.places[q].of === 0 && map.places[q].rank !== 'seat') ?? seat(0, map)].feeds = 0;
-  lendWar(map);
+  lend(map, w);
   // the armies: he leads the first, his best officer the second, where Rome's armies stood on this map
   const c = newConquest(map.id, 0, 'even', Math.floor(rand(s) * 2 ** 31)), army = bandsOf(roster, CAP * 3);
   c.silver = [us.silver, them.silver]; c.of = map.of;
@@ -184,7 +187,7 @@ function tilt(c: Conquest, progress: number): void {
 const lead = (v: Vita): void => { v.led = Object.fromEntries(armiesOf(v.c, 0).map((a) => [String(a.id), a.chief.name])); };
 
 /** The map that is open, ready to be read: everything that touches `vita.c` goes through here, also after a save was opened. */
-export function openMap(s: GameState): Vita | undefined { const v = s.vita; if (v && warOf(v.c.war) !== v.map) lendWar(v.map); return v; }
+export function openMap(s: GameState): Vita | undefined { const v = s.vita; if (v && warOf(v.c.war) !== v.map) lend(v.map, s.world.wars.find((w) => w.id === v.war)); return v; }
 
 // —— the way back ——
 /** How the war stands on the map, from −1 (all is his) to 1 (all is yours), reckoned from how it stood at the start. */
