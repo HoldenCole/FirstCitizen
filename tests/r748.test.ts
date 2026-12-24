@@ -5,7 +5,9 @@ import { FIRST, warOf, WARS, type WarId } from '../src/data/conquest';
 import '../src/engine/conquest/modules';
 import { createNewGame, endMonth, type GameState } from '../src/engine/game';
 import { raiseRoster } from '../src/engine/campaign';
+import { beginBattle } from '../src/engine/battle';
 import { giveCommand } from '../src/engine/military';
+import { beginPugna, begunPugna, deedPugna, orderPugna, settlePugna } from '../src/engine/pugna';
 import { cleanPending, EVENTS, resolveEvent } from '../src/engine/events';
 import { aftermath, choicesAfter, chased, nightfall, outcome, overnight } from '../src/engine/conquest/after';
 import { answer, defOf } from '../src/engine/conquest/ask';
@@ -17,7 +19,7 @@ import { beginMade, dealOne } from '../src/engine/conquest/factum';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { join, split } from '../src/engine/conquest/orders';
 import { join as goDown, quitRank } from '../src/engine/conquest/rank';
-import { buy, end, newConquest, openFight, settleFight, sweep, wake, whyNot, type Result } from '../src/engine/conquest/rules';
+import { bribed, buy, end, newConquest, openFight, priceOf, settleFight, storm, STRATS, sweep, wake, whyNot, type Result } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { armiesOf, armyAt, has, other, type Army, type Conquest, type Fight, type Unit } from '../src/engine/conquest/state';
 import { leaveRest, openWar, vitaMonthly } from '../src/engine/conquest/vita';
@@ -91,6 +93,11 @@ describe('nothing comes out of nothing', () => {
       expect(buy(c, 0, { what: 'aide', name: guide.name }, a)).toBe(true); expect(a.steps).toBe(gift === 'march' ? 1 : 2);
     }
   });
+  it('a gate that opens for silver costs two more each time it has been used, to either side, and no more than ten', () => {
+    const c = newConquest('hannibal', 0, 'even', 3); c.turn = 9; const a = armiesOf(c, 0)[0], at = Object.keys(c.towns).find((k) => c.towns[k].owner === 1 && c.towns[k].garr > 1 && !armyAt(c, k))!, price = (side: 0 | 1): number => priceOf(c, { what: 'strat', strat: 'gate' }, undefined, side), seen = [price(0)]; a.units = men(8);
+    for (let i = 0; i < 5; i++) { const x = c.towns[at]; x.owner = 1; x.garr = 2; a.at = at; delete a.struck; a.camped = true; c.strat[0] = 'gate'; expect(storm(c, a)).toBe(true); expect(c.fight!.used).toContain('gate'); settleFight(c); if (c.phase === 'over') break; a.units = men(8); if (!c.armies.includes(a)) c.armies.push(a); seen.push(price(0)); }
+    expect(seen).toEqual([4, 6, 8, 10, 10, 10]); expect(price(1)).toBe(4); expect(bribed(c, 1)).toBe(0); expect(priceOf(c, { what: 'strat', strat: 'omen' })).toBe(STRATS.omen);
+  });
   it('nothing is bought while the enemy moves', () => {
     const c = newConquest('hannibal', 0, 'even', 3); c.silver = [40, 40]; expect(whyNot(c, 0, { what: 'strat', strat: 'ambush' })).toBeUndefined(); handOver(c); expect(c.phase).toBe('his'); const was = c.silver[0]; expect(whyNot(c, 0, { what: 'strat', strat: 'ambush' })).toBeTruthy(); expect(buy(c, 0, { what: 'strat', strat: 'ambush' })).toBe(false); expect(c.silver[0]).toBe(was);
   });
@@ -126,6 +133,34 @@ describe('the map of a life', () => {
   it('the officers who are left with a battle do not give him his life back', () => {
     const s = man(), v = openWar(s)!, c = v.c, a = armiesOf(c, 0).find((x) => x.chief.general)!, b = armiesOf(c, 1)[0]; c.fight = { kind: 'field', at: b.at, from: a.at, mine: a.id, foe: b.id, attack: true, p: 0.9, used: [], hisUsed: [] } as never; openFight(c);
     const lane = [0, 1, 2, 3, 4].find((k) => goDown(c, c.fight!, k)); expect(lane).toBeDefined(); (c.fight as Fight | undefined)!.o!.over = 'dead'; const he = s.playerId; leaveRest(s); expect(s.people[he].alive).toBe(false);
+  });
+});
+
+describe('a battle of a life that is left half fought', () => {
+  /** a consul before the Cimbri, who are weak: the old dice nearly always give him the day */
+  const field = (seed: number): GameState => { const s = createNewGame({ praenomen: 'Gaius', nomen: 'Valerius', cognomen: 'Varro', background: 'nobilis', seed, scenario: 'gracchi' } as never), pc = s.people[s.playerId]; pc.birthYear = s.year - 40; pc.stats.martial = 12; s.world.wars = [{ id: 'wx', name: 'the Cimbri', province: 'gallia_transalpina', enemyStrength: 40, startedYear: s.year, progress: 0, severity: 2 }] as never; s.pending = []; giveCommand(s, 'consul', 'gallia_transalpina', { years: 3 }); s.pending = []; s.player.command!.war = 'wx'; s.player.command!.campaign!.advance = 60; beginBattle(s); return s; };
+  it('goes on from where it stands, and is not rolled afresh', () => {
+    let fresh = 0;
+    for (let k = 2; k < 14; k++) {
+      const s = field(k), g = beginPugna(s)!; expect(begunPugna(s)).toBe(false); if (settlePugna(cp(s))!.won === 'won') fresh++;
+      orderPugna(s, []); g.a!.reserve = false; g.a!.mine.forEach((b, i) => { b.nerve = 8; b.str = 30; b.up = i > 1; }); expect(begunPugna(s)).toBe(true);
+      expect(settlePugna(s)!.won).toBe('lost'); expect(s.pugna).toBeUndefined();
+    }
+    expect(fresh).toBeGreaterThan(8);
+  });
+  it('a day that history lost has its one roll when the field is set, whoever fights it', () => {
+    let lost = 0, won = 0;
+    for (let k = 2; k < 26; k++) {
+      const s = field(k); s.year = -216; s.world.wars = [{ id: 'wx', name: 'Hannibal of Carthage', province: 'gallia_transalpina', enemyStrength: 80, startedYear: -218, progress: 0, severity: 3, hist: 'hannibal', chapter: 0 }] as never; s.pending = [{ eventId: 'hwc_hannibal_cannae', ctx: { war: 'wx' } }];
+      const g = beginPugna(s)!, fate = g.a!.fate; if (fate) lost++; else won++; expect(settlePugna(s)!.won).toBe(fate ? 'lost' : 'won');
+    }
+    expect(lost).toBeGreaterThan(5); expect(won).toBeGreaterThan(1);
+  });
+  it('a man in the ranks keeps the wounds that he has', () => {
+    for (let k = 2; k < 8; k++) {
+      const s = createNewGame({ praenomen: 'Gaius', nomen: 'Valerius', cognomen: 'Varro', background: 'miles', startAge: 19, seed: k, scenario: 'gracchi' } as never); s.world.wars = [{ id: 'w1', name: 'the Celtiberians', province: s.player.soldier!.province, enemyStrength: 50, progress: 10, severity: 2, startedYear: s.year }] as never; s.pending = [{ eventId: 'soldier_fight', ctx: { war: 'w1', scene: 5, say: 0 } }];
+      const g = beginPugna(s)!, he = s.playerId, was = s.people[he].health; deedPugna(s, 'shield'); g.o!.hurt = 25; settlePugna(s); expect(s.people[he].alive ? was - s.people[he].health : 99).toBeGreaterThanOrEqual(25);
+    }
   });
 });
 

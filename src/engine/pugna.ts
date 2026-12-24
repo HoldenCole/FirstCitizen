@@ -20,9 +20,10 @@ import { purpleFought } from './purple';
 import { comrade, comradeOdds, fightPlayed, forwardOdds, isWall, leadOdds, stanceKind } from './soldier';
 import { dayFor, staffOdds, staffPlayed, stormDone, stormOdds } from './provinces';
 import { nickOf } from './soldierState';
+import { plainMoves, plainOrders, plainSignals } from './conquest/augur';
 import { isBattleChapter, stageView, type BattleGround, type FoeLook } from './stage';
 import { inTheRank, tentFallen, tentHurt } from './papilio';
-import { aimMet, doDeed, newOrdo, talkOf, type Deed, type Ordo } from './ordo';
+import { aimMet, doDeed, fallen, newOrdo, talkOf, type Deed, type Ordo } from './ordo';
 import { alive, newAcies, takeTurn, tide, type Acies, type Land, type Order, type Setup, type Style } from './acies';
 import { GROUNDS, type Ground } from '../data/warfare';
 import { HIST_BY_ID } from '../data/histwars';
@@ -142,10 +143,12 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
   s.flags.pugnaAt = absMonth(s);
   return out;
 }
+/** a day that history lost */
+const onceLost = (id: string): boolean => { const at = chapterOf(id); return !!at && HIST_BY_ID[at[0]].chapters.find((x) => x.id === at[1])?.history === 'lost'; };
 /** The chance of a day of a great war, and whether it is lost before it begins: what history lost stays lost as often as it did when it was a roll. */
 function chapterFate(s: GameState, hw: string, ch: string): { p: number; fate?: 'lost' } {
   const p = chapterBest(s, hw, ch).p;
-  if (HIST_BY_ID[hw].chapters.find((x) => x.id === ch)?.history !== 'lost') return { p };
+  if (!onceLost(`hwc_${hw}_${ch}`)) return { p };
   return rand(s) >= p ? { p, fate: 'lost' } : { p: 0.75 };
 }
 /** how a people holds its town, and how it goes at another's */
@@ -300,9 +303,26 @@ export function plainAnswer(s: GameState, pe: PendingEvent): number {
       : id === 'staff_battle' || id === 'cw_battle' ? 1 : id === 'purple_battle' ? (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t, i) => [battleOdds(s, t), i]).sort((x, y) => y[0] - x[0])[0][1] : 0;
   return can(want) ? want : Math.max(0, ev.options.findIndex((_o, i) => can(i)));
 }
-/** "Settle it quickly": the whole battle at once, by the old dice. */
+/** Has the day had its luck already? After the first blow it has, and so has a day that history lost, from the hour the field was set. */
+export function begunPugna(s: GameState): boolean {
+  const g = pugnaNow(s), x = g?.a ?? g?.b ?? g?.n ?? g?.o; return !!g && !!x && (x.turn > 1 || !!x.over || onceLost(g.ev));
+}
+/** nobody's hero in the ranks: he carries the man who fell, and else he covers himself and pushes when the others push */
+const plainDeed = (o: Ordo): Deed => (fallen(o) ? 'drag' : o.turn % 2 || o.breath <= 1 ? 'shield' : 'shove');
+/** The rest of a battle that was begun: it goes on from where it stands, by the orders of a man of plain sense. It was rolled afresh, so that whoever was
+ *  losing asked the dice a second time, and whoever had been told that the day was lost could still win it (R748). */
+function runOn(s: GameState, g: Pugna): void {
+  const x = g.a ?? g.b ?? g.n, set = !!x && x.turn === 1 && !x.over && onceLost(g.ev) && !x.fate;
+  if (g.a) while (!g.a.over) takeTurn(s, g.a, plainOrders(g.a).filter((o) => o.act !== 'ride'));
+  if (g.b) while (!g.b.over) siegeTurn(s, g.b, plainMoves(g.b));
+  if (g.n) while (!g.n.over) Sea.takeTurn(s, g.n, plainSignals(g.n));
+  if (g.o) while (!g.o.over) doDeed(s, g.o, plainDeed(g.o));
+  if (set) x.over = 'won'; // the one roll of such a day was made when the field was set: it is won as often as it was
+}
+/** "Settle it quickly": the whole battle at once, by the old dice, or what is left of it. */
 export function settlePugna(s: GameState): PugnaEnd | undefined {
   cleanPending(s);
+  if (begunPugna(s)) { runOn(s, s.pugna!); return endPugna(s); }
   const pe = s.pending[0];
   if (!pe) return undefined;
   delete s.pugna;
