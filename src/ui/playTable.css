@@ -1,0 +1,10 @@
+/* What is played and what is settled (ui/playTable.tsx): lines of text, no boxes */
+.pw { margin: 2px 0 6px; }
+.pw-row { display: grid; grid-template-columns: minmax(0, 46%) 1fr 1fr; align-items: baseline; padding: 5px 0; }
+.pw-row > span:first-child { padding-left: 16px; } .pw-row i { color: var(--ink-2); font-size: .92rem; }
+.pw-all { border-top: 1px solid color-mix(in srgb, var(--ink-2) 22%, transparent); padding-top: 9px; } .pw-row + .pw-all { margin-top: 5px; }
+.pw-head { padding-bottom: 6px; } .pw-head b { font-weight: 400; color: var(--ink-2); }
+.pw-two button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 3px 1px; margin-right: 18px; min-height: 30px; color: var(--ink-2); font: inherit; cursor: pointer; }
+.pw-two button:hover { color: var(--ink); } .pw-two button.on { color: var(--ink); border-bottom-color: var(--rubric); }
+.pw-two button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 720px) { .pw-row { grid-template-columns: minmax(0, 38%) 1fr 1fr; } .pw-row > span:first-child { padding-left: 8px; } .pw-two button { margin-right: 11px; min-height: 40px; } }

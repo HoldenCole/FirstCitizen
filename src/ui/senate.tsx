@@ -26,6 +26,7 @@ import { isFreedman } from '../engine/libertusState';
 import { humbleRung } from '../engine/humiles';
 import { praeturaLine } from '../engine/praetura';
 import { followers } from '../engine/followingState';
+import { plays } from './playing';
 
 function stanceWord(v: number): string {
   return v > 0.6 ? 'strongly for' : v > 0.2 ? 'for' : v > -0.2 ? 'divided' : v > -0.6 ? 'against' : 'strongly against';
@@ -148,11 +149,11 @@ export function Senate({ s }: { s: GameState }) {
                 <button class={`btn small ${stance === 'against' ? 'primary' : ''}`} onClick={() => setStance('against')}>Against</button>
                 <span class="small muted">Rank {rankOf(s, pc)}. Senior men are asked sooner, and carry more weight.</span>
               </div>
-              {store.prefs.games === 'play' && (() => {
+              {plays('senate') && (() => {
                 const why = cannotRise(s) ?? (s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : null);
                 return <p class="row"><button class="btn primary" disabled={!!why} onClick={() => { if (!openCuria(s, stance)) return; s.player.actionsLeft--; store.vote = stance; store.commit(); }}>{stance === 'for' ? 'Rise and speak for it' : 'Rise and speak against it'}</button><span class="small muted">{why ?? '1 action'}</span></p>;
               })()}
-              <details open={store.prefs.games !== 'play'}>
+              <details open={!plays('senate')}>
                 <summary class="small">Settle it quickly, with one argument</summary>
               <div class="grid2">
                 {(Object.keys(ARGUMENTS) as Argument[]).map((a) => {
