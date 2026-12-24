@@ -1,0 +1,42 @@
+// Conquest: the small things that all its pages use (words for a gift or a trick, a figure in its frame, one thing to do).
+import type { ComponentChildren } from 'preact';
+import type { Gift, Kind, War } from '../data/conquest';
+import type { Praise } from '../engine/conquest/save';
+import { sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
+import { manArt } from './conquestArt';
+
+export const pct = (p: number): string => `${Math.round(p * 100)}%`;
+export const still = (): boolean => document.documentElement.dataset.still !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const colours = (w: War, me: Who): Record<string, string> => { const a = w.sides[me], b = w.sides[me === 0 ? 1 : 0]; return { '--cq-us': a.colour, '--cq-us-dark': a.dark, '--cq-him': b.colour, '--cq-him-dark': b.dark }; };
+export const GIFTS: Record<Gift, string> = { horse: 'better horse', foot: 'better foot', walls: 'walls count for little', march: 'marches two places', store: 'is never hungry', voice: 'a voice that men follow' };
+export const TRICKS: Record<Strat, [string, string]> = { ambush: ['An ambush', 'they begin tired and shaken'], night: ['A night march', 'one army moves again'], gate: ['A bribed gate', 'storm at once, as if there were no wall'], fresh: ['Fresh reserves', 'a second reserve in the battle'], omen: ['A good omen', 'every heart is higher'] };
+export const LEVELS: Record<Level, [string, string]> = { easy: ['Easy', 'he is slow, and forgets his silver'], even: ['Middle', 'he plays as well as you do'], hard: ['Hard', 'he has two silver more a turn, and lies'] };
+export const KINDS: Record<Kind, string> = { foot: 'holds the middle of the line', guard: 'the best foot there is', horse: 'the two ends of the line', light: 'one volley a battle', beasts: 'one charge a battle, at a risk' };
+export const surname = (t: string): string => (/^(The|A) /.test(t) ? t : t.replace(/ the (Great|Frank)$/, '').split(' ').pop()!);
+export const PRAISE: Record<Praise, string> = { swift: 'swiftly', sparing: 'at small cost', weaker: 'as the weaker side' };
+
+/** A figure in a frame of its own size. */
+export function Fig({ art, w = 64, h = 112, x = -32, y = -106, cls = '' }: { art: string; w?: number; h?: number; x?: number; y?: number; cls?: string }) {
+  return <svg class={`cq-fig ${cls}`} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />;
+}
+export const wideKind = (k: Kind): boolean => k === 'horse' || k === 'beasts';
+export const Man = ({ c, side, u }: { c: Conquest; side: Who; u: { k: Kind; name?: string } }) => <Fig art={manArt(c, side, u.k, u.name)} {...(wideKind(u.k) ? { w: 150, h: 160, x: -76, y: -152 } : { w: 84, h: 124, x: -38, y: -118 })} />;
+/** One thing to do, and what it is worth or costs. */
+export function Verb({ name, say, onClick, why, on }: { name: ComponentChildren; say?: ComponentChildren; onClick: () => void; why?: string; on?: boolean }) {
+  return <button class={`fg-verb ${on ? 'on' : ''}`} disabled={!!why} onClick={onClick}><span class="v">{name}</span><span class="n">{why ?? say}</span></button>;
+}
+export function Roster({ c, a, foe }: { c: Conquest; a: Army; foe?: boolean }) {
+  return <div class={`cq-roster ${foe ? 'foe' : ''}`} aria-label={`${a.chief.name}: ${a.units.length} of ${CAP} bands`}>{a.units.map((u, i) => <span key={i} data-tip={`${bandName(c, a.side, u)}: ${u.men} men in a hundred${u.vet ? `, ${VET[Math.min(2, u.vet)]}` : ''}`}><Man c={c} side={a.side} u={u} /><i class="cq-men"><i style={{ width: `${u.men}%` }} /></i>{u.vet > 0 && <b>{'I'.repeat(Math.min(2, u.vet))}</b>}</span>)}</div>;
+}
+export const VET = ['', 'have won a battle', 'veterans'];
+export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string }): string => u.name ?? sideOf(c, side).units[u.k] ?? '';
+
+/** What he is seen to be about, at a place, or with an army of his. */
+export function threat(c: Conquest, at: string): string | undefined {
+  const p = c.plan.find((x) => x.to === at), a = p && c.armies.find((x) => x.id === p.army); if (!a || !p) return undefined;
+  const name = surname(a.chief.name), here = a.at === at, odds = p.p !== undefined ? `: your chance ${pct(p.p)}` : '';
+  return here ? `${name} means to storm it${odds}.` : `${name} means to come here${odds}.`;
+}
+/** the same, as a place where men fight */
+export const ON = { plain: 'on open ground', hills: 'in the hills', river: 'across a river', forest: 'in the forest' } as const;
+export const GROUND = { plain: 'open ground', hills: 'hills', river: 'a river', forest: 'forest' } as const;

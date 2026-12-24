@@ -1,0 +1,36 @@
+import { c, type War } from './shape';
+
+export const AURELIAN: War = {
+  id: 'aurelian', name: 'Aurelian\'s divided empire', year: 270, season: 2, of: 24, frame: [1.6, 30.2, 40.2, 50.7], age: 'late', weaker: 1, third: 'Gaul, the Rhine and Egypt',
+  sides: [
+    { name: 'Aurelian', people: 'Aurelian\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 7, ships: 2, general: c('Aurelian', 'foot'),
+      chiefs: [c('Probus', 'march'), c('Placidianus', 'walls'), c('Pompeianus the Frank', 'horse'), c('Marcellinus', 'store'), c('Mucapor', 'voice')],
+      armies: [{ at: 'sirmium', chief: 'Aurelian', units: [['guard', 1], ['foot', 3], ['horse', 2]] }, { at: 'mediolanum', or: 'byzantium', chief: 'Probus', units: [['foot', 3], ['light', 1]] }],
+      units: { foot: 'Legionaries', guard: 'The Praetorians', horse: 'Dalmatian horse', light: 'Moorish javelins' }, say: 'The middle of the world, with an enemy at each end.' },
+    { name: 'Palmyra', people: 'Palmyrene', colour: '#5c3f86', dark: '#9d7fd0', look: 'mailed', style: 'mailed', silver: 11, ships: 2, general: c('Zabdas', 'horse'),
+      chiefs: [c('Zabbai', 'horse'), c('Timagenes', 'store'), c('Septimius Antiochus', 'voice'), c('Apsaeus', 'walls')],
+      armies: [{ at: 'antiochia', or: 'emesa', chief: 'Zabdas', units: [['horse', 3], ['foot', 2], ['light', 2]] }, { at: 'bostra', or: 'palmyra', chief: 'Zabbai', units: [['horse', 1], ['foot', 3], ['light', 1]] }],
+      units: { foot: 'Syrian legionaries', guard: 'Temple guards of Bel', horse: 'Mailed horse', light: 'Palmyrene archers' }, say: 'Zenobia\'s horse and archers, and Egypt within reach.' },
+  ],
+  places: {
+    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
+    mediolanum: { name: 'Mediolanum', at: [9.19, 45.46], rank: 'walls', worth: 2, ground: 'plain', of: 0, tag: 'b' },
+    aquileia: { name: 'Aquileia', at: [13.37, 45.77], rank: 'open', worth: 1, ground: 'river', of: 0, tag: 't' },
+    sirmium: { name: 'Sirmium', at: [19.61, 44.97], rank: 'walls', worth: 2, ground: 'river', of: 0, feeds: 0, tag: 't' },
+    serdica: { name: 'Serdica', at: [23.32, 42.7], rank: 'open', worth: 1, ground: 'hills', of: 0, tag: 't' },
+    thessalonica: { name: 'Thessalonica', at: [22.94, 40.64], rank: 'open', worth: 1, ground: 'plain', of: 0, port: true, tag: 'b' },
+    byzantium: { name: 'Byzantium', at: [28.95, 41.02], rank: 'walls', worth: 2, ground: 'hills', of: 0, port: true, tag: 't' },
+    ancyra: { name: 'Ancyra', at: [32.86, 39.93], rank: 'open', worth: 1, ground: 'hills', of: 1, tag: 't' },
+    tyana: { name: 'Tyana', at: [34.6, 37.85], rank: 'walls', worth: 1, ground: 'hills', of: 1, tag: 'l' },
+    antiochia: { name: 'Antiochia', at: [36.16, 36.2], rank: 'walls', worth: 3, ground: 'river', of: 1, port: true, tag: 'l' },
+    emesa: { name: 'Emesa', at: [36.71, 34.73], rank: 'open', worth: 1, ground: 'plain', of: 1, dry: true, tag: 'l' },
+    palmyra: { name: 'Palmyra', at: [38.27, 34.55], rank: 'seat', worth: 3, ground: 'plain', of: 1, dry: true, tag: 'b' },
+    bostra: { name: 'Bostra', at: [36.48, 32.52], rank: 'open', worth: 1, ground: 'plain', of: 1, dry: true, tag: 'r' },
+    alexandria: { name: 'Alexandria', at: [29.9, 31.2], rank: 'walls', worth: 3, ground: 'plain', of: 2, port: true, dry: true, folk: 'Egypt', sends: ['light', 'Egyptian bowmen'], look: 'romans', style: 'romans', tag: 'l' },
+    lugdunum: { name: 'Lugdunum', at: [4.83, 45.76], rank: 'open', worth: 2, ground: 'river', of: 2, folk: 'The cities of Gaul', sends: ['foot', 'Legions of the Rhine'], look: 'romans', style: 'romans', tag: 'l' },
+    treveri: { name: 'Treveri', at: [6.64, 49.76], rank: 'walls', worth: 2, ground: 'river', of: 2, folk: 'The Rhine army', sends: ['guard', 'The Rhine guard'], look: 'romans', style: 'romans', tag: 'r' },
+  },
+  roads: [['roma', 'mediolanum'], ['roma', 'aquileia'], ['mediolanum', 'aquileia'], ['mediolanum', 'lugdunum'], ['lugdunum', 'treveri'], ['aquileia', 'sirmium'], ['sirmium', 'serdica'], ['serdica', 'thessalonica'], ['serdica', 'byzantium'], ['thessalonica', 'byzantium'], ['byzantium', 'ancyra'], ['ancyra', 'tyana'], ['tyana', 'antiochia'], ['antiochia', 'emesa'], ['emesa', 'palmyra'], ['emesa', 'bostra'], ['bostra', 'palmyra'], ['bostra', 'alexandria']],
+  lanes: [['roma', 'alexandria'], ['thessalonica', 'antiochia'], ['alexandria', 'antiochia'], ['roma', 'thessalonica']],
+  bare: [[-2, 46], [0, 50], [10, 50.5], [15, 50], [22, 48.5], [28, 46.5], [35, 47], [40, 40.5], [42, 36], [33, 29], [24, 30], [13, 31], [6, 34], [0, 34], [-2, 40]],
+};

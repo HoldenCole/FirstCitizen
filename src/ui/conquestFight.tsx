@@ -14,7 +14,7 @@ import type { Pugna } from '../engine/pugna';
 import { Facts } from './factList';
 import type { Fact } from './facts';
 import { chiefArt, manArt } from './conquestArt';
-import { colours, GIFTS, wideKind, ON, pct, surname, TRICKS, Verb } from './conquest';
+import { colours, GIFTS, wideKind, ON, pct, surname, TRICKS, Verb } from './conquestKit';
 import { Field, Rank } from './fieldGame';
 import { moveFocus, typing } from './keys';
 import { play } from './sound';

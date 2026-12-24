@@ -1,0 +1,36 @@
+import { c, type War } from './shape';
+
+export const HANNIBAL: War = {
+  id: 'hannibal', name: 'Hannibal\'s war', year: -218, season: 2, of: 24, frame: [-7.6, 35.2, 19.2, 46], age: 'manipular', weaker: 1, third: 'Syracuse and the Numidians',
+  sides: [
+    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 3, general: c('Publius Scipio', 'foot'),
+      chiefs: [c('Sempronius Longus', 'voice'), c('Marcellus', 'walls'), c('Fabius Maximus', 'store'), c('Claudius Nero', 'march'), c('Gnaeus Scipio', 'horse'), c('Livius Salinator', 'foot'), c('Gaius Laelius', 'horse', -210)],
+      armies: [{ at: 'placentia', chief: 'Publius Scipio', units: [['foot', 4], ['horse', 1], ['light', 1]] }, { at: 'lilybaeum', or: 'capua', chief: 'Sempronius Longus', units: [['foot', 3], ['horse', 1]] }],
+      units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'More towns, more silver, and Hannibal already over the Alps.' },
+    { name: 'Carthage', people: 'Punic', colour: '#5c3f86', dark: '#9d7fd0', look: 'punic', style: 'punic', silver: 9, ships: 2, general: c('Hannibal', 'voice'),
+      chiefs: [c('Hasdrubal Barca', 'march'), c('Maharbal', 'horse'), c('Mago Barca', 'foot'), c('Hanno', 'horse'), c('Himilco', 'walls'), c('Hasdrubal Gisco', 'store', -214)],
+      armies: [{ at: 'taurini', chief: 'Hannibal', units: [['guard', 2], ['foot', 3], ['horse', 2], ['beasts', 1]] }, { at: 'carthago_nova', or: 'saguntum', chief: 'Hasdrubal Barca', units: [['foot', 3], ['horse', 1], ['light', 1]] }, { at: 'carthago', chief: 'Hanno', units: [['foot', 2]] }],
+      units: { foot: 'Spaniards and Gauls', guard: 'Libyan foot', horse: 'Numidian horse', light: 'Balearic slingers', beasts: 'Elephants' }, say: 'Fewer towns, and the best army in the world.' },
+  ],
+  places: {
+    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
+    capua: { name: 'Capua', at: [14.25, 41.1], rank: 'walls', worth: 2, ground: 'plain', of: 0, tag: 'b' },
+    cannae: { name: 'Cannae', at: [16.15, 41.3], rank: 'open', worth: 1, ground: 'plain', of: 0, tag: 't' },
+    tarentum: { name: 'Tarentum', at: [17.24, 40.47], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 'r' },
+    arretium: { name: 'Arretium', at: [11.88, 43.46], rank: 'open', worth: 1, ground: 'hills', of: 0, tag: 'r' },
+    placentia: { name: 'Placentia', at: [9.7, 45.05], rank: 'walls', worth: 1, ground: 'river', of: 0, tag: 't' },
+    lilybaeum: { name: 'Lilybaeum', at: [12.44, 37.8], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 't' },
+    carales: { name: 'Carales', at: [9.11, 39.25], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'r' },
+    massilia: { name: 'Massilia', at: [5.37, 43.3], rank: 'walls', worth: 1, ground: 'hills', of: 0, port: true, tag: 't' },
+    taurini: { name: 'Taurini', at: [7.7, 45.05], rank: 'open', worth: 1, ground: 'hills', of: 1, feeds: 1, tag: 't' },
+    saguntum: { name: 'Saguntum', at: [-0.28, 39.68], rank: 'walls', worth: 1, ground: 'hills', of: 1, port: true, tag: 'l' },
+    carthago_nova: { name: 'New Carthage', at: [-0.98, 37.6], rank: 'walls', worth: 3, ground: 'hills', of: 1, port: true, feeds: 1, tag: 'l' },
+    gades: { name: 'Gades', at: [-6.1, 36.6], rank: 'open', worth: 2, ground: 'plain', of: 1, port: true, tag: 'r' },
+    carthago: { name: 'Carthago', at: [10.25, 36.8], rank: 'seat', worth: 3, ground: 'plain', of: 1, port: true, tag: 'b' },
+    cirta: { name: 'Cirta', at: [6.6, 36.35], rank: 'open', worth: 1, ground: 'hills', of: 2, port: true, folk: 'The Numidians', sends: ['horse', 'Numidian horse'], look: 'riders', style: 'riders', dry: true, tag: 'b' },
+    syracusae: { name: 'Syracusae', at: [15.2, 37.1], rank: 'walls', worth: 2, ground: 'hills', of: 2, port: true, folk: 'Syracuse', sends: ['light', 'Cretan archers'], look: 'pikes', style: 'pikes', tag: 'r' },
+  },
+  roads: [['roma', 'capua'], ['capua', 'cannae'], ['cannae', 'tarentum'], ['capua', 'tarentum'], ['roma', 'arretium'], ['arretium', 'placentia'], ['placentia', 'taurini'], ['taurini', 'massilia'], ['massilia', 'saguntum'], ['saguntum', 'carthago_nova'], ['carthago_nova', 'gades'], ['lilybaeum', 'syracusae'], ['carthago', 'cirta'], ['roma', 'cannae']],
+  lanes: [['lilybaeum', 'carthago'], ['carales', 'roma'], ['carales', 'carthago'], ['syracusae', 'tarentum'], ['massilia', 'roma'], ['carthago_nova', 'cirta'], ['lilybaeum', 'roma'], ['gades', 'cirta']],
+  bare: [[8.5, 47.2], [13.5, 46.6], [15.5, 44.6], [19, 43.5], [20.5, 41], [2, 45.6], [-5, 43], [-6.5, 40.2], [-2.5, 41.6], [2.5, 34.6], [-3, 34.3], [12, 33.6], [9.1, 42.1]],
+};

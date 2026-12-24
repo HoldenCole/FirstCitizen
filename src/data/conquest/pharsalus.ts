@@ -1,0 +1,36 @@
+import { c, type War } from './shape';
+
+export const PHARSALUS: War = {
+  id: 'pharsalus', name: 'Caesar and Pompey', year: -49, season: 0, of: 24, frame: [-6.8, 30.2, 38.2, 46.6], age: 'cohort', weaker: 0, third: 'Egypt, Greece, Asia and Massilia',
+  sides: [
+    { name: 'Caesar', people: 'Caesar\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 11, ships: 3, general: c('Julius Caesar', 'march'),
+      chiefs: [c('Gaius Curio', 'voice'), c('Mark Antony', 'horse'), c('Gaius Trebonius', 'walls'), c('Decimus Brutus', 'store'), c('Domitius Calvinus', 'foot'), c('Publius Sulla', 'foot', -48)],
+      armies: [{ at: 'roma', chief: 'Julius Caesar', units: [['guard', 3], ['foot', 2], ['horse', 1], ['light', 1]] }, { at: 'narbo', chief: 'Gaius Trebonius', units: [['guard', 1], ['foot', 3], ['horse', 1]] }, { at: 'brundisium', or: 'carales', chief: 'Gaius Curio', units: [['foot', 4], ['horse', 1]] }],
+      units: { foot: 'Legionaries', guard: 'The Tenth', horse: 'Gallic horse', light: 'Archers' }, say: 'Veterans, speed, and no ships to speak of.' },
+    { name: 'Pompey', people: 'Pompey\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 6, ships: 4, general: c('Pompey the Great', 'store'),
+      chiefs: [c('Lucius Afranius', 'foot'), c('Titus Labienus', 'horse'), c('Marcus Petreius', 'foot'), c('Metellus Scipio', 'voice'), c('Domitius Ahenobarbus', 'walls'), c('Attius Varus', 'march')],
+      armies: [{ at: 'thessalonica', or: 'dyrrachium', chief: 'Pompey the Great', units: [['foot', 4], ['horse', 1]] }, { at: 'ilerda', chief: 'Lucius Afranius', units: [['foot', 3], ['horse', 1]] }],
+      units: { foot: 'Legionaries', guard: 'Recalled veterans', horse: 'Noble horse', light: 'Cretan archers' }, say: 'The sea, the East and its silver, and green legions.' },
+  ],
+  places: {
+    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 't' },
+    ravenna: { name: 'Ravenna', at: [12.2, 44.42], rank: 'open', worth: 1, ground: 'river', of: 0, tag: 'r' },
+    brundisium: { name: 'Brundisium', at: [17.94, 40.63], rank: 'walls', worth: 1, ground: 'plain', of: 0, port: true, tag: 't' },
+    narbo: { name: 'Narbo', at: [3.0, 43.18], rank: 'open', worth: 2, ground: 'plain', of: 0, port: true, feeds: 0, tag: 't' },
+    carales: { name: 'Carales', at: [9.11, 39.25], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 't' },
+    massilia: { name: 'Massilia', at: [5.37, 43.3], rank: 'walls', worth: 2, ground: 'hills', of: 2, port: true, folk: 'Massilia', sends: ['light', 'Massiliot bowmen'], look: 'pikes', style: 'pikes', tag: 'r' },
+    ilerda: { name: 'Ilerda', at: [0.62, 41.61], rank: 'walls', worth: 1, ground: 'river', of: 1, feeds: 1, tag: 'l' },
+    corduba: { name: 'Corduba', at: [-4.78, 37.88], rank: 'open', worth: 2, ground: 'river', of: 1, port: true, tag: 'r' },
+    utica: { name: 'Utica', at: [10.06, 37.05], rank: 'walls', worth: 2, ground: 'plain', of: 1, port: true, dry: true, tag: 'b' },
+    dyrrachium: { name: 'Dyrrachium', at: [19.45, 41.32], rank: 'walls', worth: 1, ground: 'hills', of: 1, port: true, tag: 't' },
+    pharsalus: { name: 'Pharsalus', at: [22.38, 39.3], rank: 'open', worth: 1, ground: 'plain', of: 1, tag: 'l' },
+    athenae: { name: 'Athenae', at: [23.73, 37.98], rank: 'open', worth: 1, ground: 'hills', of: 2, port: true, folk: 'Achaea', sends: ['foot', 'Greek foot'], look: 'pikes', style: 'pikes', tag: 'l' },
+    thessalonica: { name: 'Thessalonica', at: [22.94, 40.64], rank: 'seat', worth: 3, ground: 'plain', of: 1, port: true, tag: 't' },
+    ephesus: { name: 'Ephesus', at: [27.34, 37.94], rank: 'open', worth: 2, ground: 'hills', of: 2, port: true, folk: 'Asia', sends: ['light', 'Asian slingers'], look: 'pikes', style: 'pikes', tag: 't' },
+    antiochia: { name: 'Antiochia', at: [36.16, 36.2], rank: 'walls', worth: 2, ground: 'river', of: 1, port: true, tag: 't' },
+    alexandria: { name: 'Alexandria', at: [29.9, 31.2], rank: 'walls', worth: 3, ground: 'plain', of: 2, port: true, dry: true, folk: 'Egypt', sends: ['foot', 'Gabinius\' old soldiers'], look: 'pikes', style: 'pikes', tag: 'b' },
+  },
+  roads: [['roma', 'ravenna'], ['roma', 'brundisium'], ['ravenna', 'massilia'], ['massilia', 'narbo'], ['narbo', 'ilerda'], ['ilerda', 'corduba'], ['dyrrachium', 'thessalonica'], ['dyrrachium', 'pharsalus'], ['pharsalus', 'thessalonica'], ['pharsalus', 'athenae'], ['thessalonica', 'ephesus'], ['ephesus', 'antiochia'], ['antiochia', 'alexandria'], ['ravenna', 'dyrrachium']],
+  lanes: [['brundisium', 'dyrrachium'], ['roma', 'carales'], ['carales', 'utica'], ['corduba', 'utica'], ['athenae', 'ephesus'], ['utica', 'athenae'], ['ephesus', 'alexandria'], ['utica', 'alexandria'], ['brundisium', 'athenae'], ['carales', 'narbo']],
+  bare: [[-3, 45], [2, 47], [9, 47.5], [15, 47], [21, 45], [27, 45], [28, 42.2], [35, 45], [34, 41.8], [38, 40], [40, 33], [35, 30], [22, 29.5], [12, 30.5], [3, 33], [-4, 33.4], [-7, 41.5], [16, 44]],
+};

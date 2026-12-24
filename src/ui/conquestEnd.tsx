@@ -1,0 +1,35 @@
+// Conquest: the menu of a war, and its end.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { seatOf, toWin } from '../engine/conquest/rules';
+import { praises, unpack } from '../engine/conquest/save';
+import { held, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
+import { Modal } from './common';
+import { toFile } from './conquestKeep';
+import { colours, PRAISE } from './conquestKit';
+import { WarMap } from './conquestMap';
+
+export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
+  const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
+  return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
+    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>The side with fewer ships must fight for every landing.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></ol>
+    <button class="btn primary" data-first onClick={shut}>Go on</button>
+    <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
+    <button class="btn" onClick={settings}>Settings</button>
+    <button class="btn" onClick={leave}>Leave the war</button>
+    <button class="btn" onClick={() => file.current?.click()}>Open a file</button><input ref={file} type="file" hidden accept=".txt,text/plain" onChange={(e) => { void (e.target as HTMLInputElement).files?.[0]?.text().then((t) => { const x = unpack(t); if (x) open(x); else setBad(true); }); }} />
+    <label class="cq-code"><span>Or paste a war</span><input value={code} placeholder="CONQUEST1:" onInput={(e) => { const t = (e.target as HTMLInputElement).value; setCode(t); const x = t.length > 40 ? unpack(t) : undefined; if (x) open(x); }} /></label>
+    {bad && <p class="bad">That is not a war of Conquest.</p>}
+  </div></Modal>;
+}
+export function End({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
+  const won = c.won === c.me, t = c.tally, l = { war: c.war, me: c.me, level: c.level, turns: t.turns, bands: t.bands }, he = sideOf(c, other(c.me)).name;
+  const top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
+  return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}>
+    <WarMap c={c} quiet />
+    <div class="cq-last"><h1>{won ? 'The war is won' : 'The war is lost'}</h1>
+      <p>{c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`}</p>
+      <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
+      <div class="row"><button class="btn primary" data-first onClick={again}>Fight it again</button><button class="btn" data-back onClick={leave}>Another war</button></div></div>
+  </div>;
+}
