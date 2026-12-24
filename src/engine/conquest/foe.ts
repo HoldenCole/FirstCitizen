@@ -10,6 +10,7 @@ import { WANTED } from './boons';
 import { daring, deeds, doDeed, fleetTurn, learns, pushOn, tastes, wary } from './mind';
 import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
+import { think } from './search';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
@@ -120,7 +121,7 @@ export function hisStep(c: Conquest): boolean {
 }
 /** One thing done with an army, by either side's head. False if it stays where it is. */
 export function act(c: Conquest, a: Army, lvl: Level, keep?: string): boolean {
-  const x = choose(c, a, lvl, keep);
+  const x = lvl === 'hard' && a.side !== c.me ? think(c, a, keep) : choose(c, a, lvl, keep);
   if (x.storm) return storm(c, a) && false;
   if (x.deed) return doDeed(c, a, x.deed, x.to) && x.deed === 'split' && a.steps > 0;
   if (!x.to) return false;

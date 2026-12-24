@@ -13,8 +13,10 @@ import { armiesOf, armyAt, CAP, dice, held, near, often, other, placeOf, type Ar
 export const mannerOf = (a: Army): Manner => MANNERS[a.chief.name]?.[0] ?? (a.chief.gift ? BY_GIFT[a.chief.gift] : 'bold');
 /** The one line that is told of him. */
 export const lineOf = (a: Army): string => { const m = MANNERS[a.chief.name]; return m?.[1] ?? LINES[mannerOf(a)].replace('#', a.chief.name.replace(/ the (Great|Frank)$/, '').split(' ').pop()!); };
+/** ...and it rules only the other side: what your men do is for you to say, and the scripts that play for you are nobody in particular. */
+const ways = (c: Conquest, a: Army): Manner | undefined => (a.side === c.me ? undefined : mannerOf(a));
 /** How much more, or less, he asks of the odds. */
-export const daring = (_c: Conquest, a: Army): number => ({ shadow: 0.12, bold: -0.05, storm: -0.03, rock: 0.03 } as Partial<Record<Manner, number>>)[mannerOf(a)] ?? 0;
+export const daring = (c: Conquest, a: Army): number => ({ shadow: 0.1, bold: -0.03, storm: -0.02, rock: 0.02 } as Partial<Record<Manner, number>>)[ways(c, a) ?? 'speed'] ?? 0;
 /** An army of the other side that did not march has gone out of sight: it may lie anywhere near. Whoever has been caught once looks at the road first. */
 export const unseen = (c: Conquest, side: Who): Army[] => armiesOf(c, other(side)).filter((a) => a.watch);
 export function wary(c: Conquest, a: Army, to: string, lvl: Level): number {
@@ -25,7 +27,7 @@ export function wary(c: Conquest, a: Army, to: string, lvl: Level): number {
 export interface Scales { /** what it is worth to stay */ stay: number; S: number; seat: string; danger: (at: string) => number; threat: (at: string, me: Army | undefined) => number; value: (at: string) => number; /** where he thinks that an army of the other side will go */ guess: (e: Army) => string | undefined }
 /** What else he could do, on the same scales as the marches. */
 export function deeds(c: Conquest, a: Army, lvl: Level, h: Scales): Choice[] {
-  const out: Choice[] = [], m = mannerOf(a), side = a.side, easy = lvl === 'easy', roads = near(c, a.at).filter((n) => !n.sea), foes = roads.map((n) => armyAt(c, n.to, other(side))).filter((x): x is Army => !!x);
+  const out: Choice[] = [], m = ways(c, a), side = a.side, easy = lvl === 'easy', roads = near(c, a.at).filter((n) => !n.sea), foes = roads.map((n) => armyAt(c, n.to, other(side))).filter((x): x is Army => !!x);
   const d0 = h.danger(a.at), T0 = h.threat(a.at, a), long = 0.3 * Math.min(6, a.sat ?? 0) * (a.at === h.seat ? 0.4 : 1);
   if (canDig(c, a) && T0 > 0.12) { a.dug = true; const d1 = h.danger(a.at), T1 = h.threat(a.at, a); delete a.dug; out.push({ deed: 'dig', v: h.stay - long + (d0 - d1) + (T0 - T1) * (a.at === h.seat ? 7 : placeOf(c, a.at).worth + 1) + (m === 'rock' || m === 'shadow' ? 0.7 : 0.1) }); }
   for (const n of roads) {
@@ -58,12 +60,12 @@ export function doDeed(c: Conquest, a: Army, d: Deed, to?: string): boolean {
 export function pushOn(c: Conquest, a: Army, choices: () => Choice[]): void {
   if (!canForce(c, a)) return;
   a.steps = 1; a.tired = true; const l = choices(), stay = l[0].v, best = l.filter((x) => x.to && !x.deed && c.towns[x.to].owner !== a.side).sort((x, y) => y.v - x.v)[0]; a.steps = 0; delete a.tired;
-  if (best && best.v > stay + (mannerOf(a) === 'speed' ? 1.4 : 2.6) && force(c, a)) march(c, a, best.to!);
+  if (best && best.v > stay + (ways(c, a) === 'speed' ? 1.4 : 2.6) && force(c, a)) march(c, a, best.to!);
 }
 
 /** What he wants for his silver beyond what anybody would: by his manner, and by what you do most. */
 export function tastes(c: Conquest, side: Who, wants: { b: Buy; a?: Army; v: number }[]): void {
-  const men = armiesOf(c, side).map(mannerOf), he = other(side), much = (x: string, n: number): boolean => often(c, he, x) >= n;
+  const men = armiesOf(c, side).map((a) => ways(c, a)), he = other(side), much = (x: string, n: number): boolean => often(c, he, x) >= n;
   for (const w of wants) {
     const { b } = w;
     if (b.what === 'ships' && men.includes('ships')) w.v += 1.1;
@@ -85,7 +87,7 @@ export function learns(c: Conquest): void {
 export function fleetTurn(c: Conquest, side: Who, lvl: Level): void {
   if (lvl === 'easy' && c.turn % 2) return;
   const ports = Object.keys(c.towns).map((k) => ({ k, way: sailTo(c, side, k) })).filter((x) => x.way && c.towns[x.k].owner !== 2); if (!ports.length) return;
-  const keen = armiesOf(c, side).some((a) => mannerOf(a) === 'ships'), p = seaChance(c, side), best = ports.sort((x, y) => placeOf(c, y.k).worth - placeOf(c, x.k).worth || Number(x.k > y.k) - 0.5)[0], guards = armiesOf(c, other(side)).some((a) => near(c, a.at).some((n) => n.sea && c.towns[n.to].owner === side && !armyAt(c, n.to)));
+  const keen = armiesOf(c, side).some((a) => ways(c, a) === 'ships'), p = seaChance(c, side), best = ports.sort((x, y) => placeOf(c, y.k).worth - placeOf(c, x.k).worth || Number(x.k > y.k) - 0.5)[0], guards = armiesOf(c, other(side)).some((a) => near(c, a.at).some((n) => n.sea && c.towns[n.to].owner === side && !armyAt(c, n.to)));
   if (best.way === 'raid' ? rand(dice(c)) < (guards && !keen ? 0.35 : 0.75) : p >= (keen ? 0.38 : 0.49) && c.ships[side] >= 2 && rand(dice(c)) < (keen ? 0.6 : 0.3)) sail(c, side, best.k, say);
 }
 
