@@ -29,22 +29,11 @@ export const didWord = (f: Fight, i: number): string => (f.kind === 'sea' && f.d
 /** ...and how a body on the field stands now */
 export const nowWord = (b: Field.Body): string => (!b.up ? '' : b.nerve < 32 ? 'shaken' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tired' : '');
 
-/** What an order is for: not what it will do, for that hangs on him. */
-export const FOR: Record<string, string> = {
-  hold: 'against a charge; gets breath back', press: 'against tired men; tires your own', give: 'a charge runs out on it', wheel: 'into the side of the next', volley: 'before they close',
-  storm: 'where the wall is open', shoot: 'thins them, and covers the works', guard: 'against a sally or fire', sally: 'burns the work, and costs men', fire: 'burns what is of wood', counter: 'against a mine',
-  ram: 'breaks hulls that cannot turn', shear: 'without oars they cannot turn', board: 'where you have more men', back: 'out of reach of a ram', round: 'into the side of the next', cut: 'away, before their men come over', scout: 'signs that are not false, for a while',
-};
 /** What they are, as they stand over against you: not what they mean to do, and not what to do about it. */
 export const LOOKS: Record<Field.Style, string> = {
   punic: 'Strong horse on both wings, and many peoples between them.', host: 'A great crowd, with long swords and little armour.', riders: 'Nearly all of them ride, and all of them shoot.', mailed: 'Bowmen on horses, and lances in mail behind them.',
   pikes: 'A hedge of long pikes, strong in front and slow to turn.', hillmen: 'Light men, who know this country.', romans: 'Legions: first the javelin, then the short sword.', slaves: 'Runaways, who will not be taken alive.',
 };
-const AT_SEA: Record<string, (n: Sea.Navalia) => string> = { fire: (n) => (n.wind === 'theirs' ? `against the wind it blows back; ${n.pots} left` : n.wind === 'ours' ? `it flies with the wind; ${n.pots} left` : `no wind to carry it; ${n.pots} left`) };
-export function forWhat(f: Fight, act: string): string | undefined {
-  if (f.kind === 'sea' && AT_SEA[act]) return AT_SEA[act](f.x as Sea.Navalia); if (f.kind === 'siege' && ['ram', 'mine'].includes(act)) return undefined;
-  return FOR[act] && (act === 'volley' && f.a ? `${FOR[act]}; ${f.a.volleys} left` : FOR[act]);
-}
 /** a man by the name he goes by */
 export const short = (t: string): string => (/^(The|A) /.test(t) ? t : t.replace(/ the .*$/, '').split(' ').pop()!);
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */

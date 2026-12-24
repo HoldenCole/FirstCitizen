@@ -11,7 +11,10 @@ import { chanceNow, seatOf, toWin, type Buy } from '../engine/conquest/rules';
 import { whyAt, whyBuy, whyFight, whyPlan, whyWoo, type Reason, type Why } from '../engine/conquest/why';
 import { seatCounts } from '../engine/conquest/ownFirsts';
 import { showsNext } from '../engine/conquest/first';
-import { forWhat, reachOf } from '../engine/conquest/read';
+import { reachOf } from '../engine/conquest/read';
+import { goodFor, reasonOf } from '../engine/signa';
+import { meansField, meansSea, meansWall } from './foeSigns';
+import { slotOf } from './orderSlots';
 import { seenAt } from '../engine/conquest/sight';
 import { twistOf } from '../engine/conquest/twists';
 import { held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
@@ -21,7 +24,7 @@ import { typing } from './keys';
 import './conquestLearn.css';
 
 export interface Answer { head: string; /** a second line, if there is something to add */ more?: string; why?: Why }
-interface Of { c: Conquest; a?: Army; aim?: string; f?: Fight }
+interface Of { c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number }
 const up = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const bands = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`, r = Math.round;
 const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
@@ -38,7 +41,7 @@ const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.qu
 /** What each part of a screen answers, the finer parts first. */
 const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f); return { head: oddsLine(w, 'Your chance'), why: w }; }],
-  ['.fg-quick', (_e, { c, f }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
+  ['.fg-quick:not([data-back])', (_e, { c, f, now }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(now ?? chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', () => ({ head: 'When the turns are gone, whoever has more left holds it' })],
   ['.cq-threat', (_e, { c, a, aim }) => { const at = aim ?? a?.at, h = at ? reachOf(c, at) : undefined, p = c.plan.find((x) => x.to === at) ?? (at && h ? { army: h.id, to: at } : undefined), w = p && whyPlan(c, p); return w ? { head: oddsLine(w, 'If he comes'), why: w } : { head: 'Bread comes only through towns of yours that touch' }; }],
   ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x ? { head: `Against ${x.who} it would be ${pct(x.to.p)}, not ${pct(x.from.p)}`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
@@ -49,15 +52,14 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-roster > span', () => undefined],
   ['.cq-men', () => ({ head: 'How many men in a hundred are left in this band' })],
   ['.fg-verb', (e, o) => {
-    const t = e.textContent ?? '', { c, a, aim, f } = o, act = f?.a, lane = act ? Number(document.querySelector('.fg-at.ours.on')?.getAttribute('data-lane') ?? -1) : -1;
-    if (act && lane >= 0 && !act.over) {
-      const i = [...e.parentElement!.querySelectorAll('.fg-verb')].indexOf(e), ord = Field.ordersFor(act, lane)[i]; if (!ord) return { head: 'You leave your horse, and fight in the rank', more: 'What you do there tells on this part of the line.' };
-      if (!showsNext(c)) { const t = forWhat(f, ord.act); return { head: ord.act === 'ride' ? 'Men fight better where their general is' : ord.act === 'reserve' ? 'Fresh men behind a tired line, once in a battle' : t ? up(t.replace(/; .*/, '')) : 'What comes of it hangs on what they do', more: 'What it does hangs on what they do now, and that you must read.' }; }
-      const x = Field.clash(act, [ord], act.eye), y = Field.foresee(act, [], ord), tire = r(x.tiredMine[lane]);
-      return { head: ord.act === 'ride' ? 'Men fight better where their general is' : ord.act === 'reserve' ? 'Fresh men behind a tired line, once in a battle' : `They lose ${y.foe} heart by it, and you lose ${y.mine}`, more: tire > 0 ? `It tires them by ${tire}.` : tire < 0 ? `They get back ${-tire} of their breath.` : undefined };
+    const t = e.textContent ?? '', { c, a, aim, f } = o, fa = f?.a, to = e.dataset.act, kind = fa ? 'field' : f?.kind === 'sea' ? 'sea' : 'siege';
+    // an order: what its own button says it is good against, and why (engine/signa.ts); in the first battle, whose arrows are shown, what it will do
+    if (to && f && !f.o && (fa || f.x)) {
+      const lane = Number(document.querySelector('.fg-at.ours.on')?.getAttribute('data-lane') ?? -1), ord = fa && lane >= 0 && !fa.over ? Field.ordersFor(fa, lane).find((x) => slotOf(x) === e.dataset.slot) : undefined;
+      if (fa && ord && showsNext(c) && !['ride', 'reserve', 'scout', 'own'].includes(to)) { const x = Field.clash(fa, [ord], fa.eye), y = Field.foresee(fa, [], ord), tire = r(x.tiredMine[lane]); return { head: `They lose ${y.foe} heart by it, and you lose ${y.mine}`, more: tire > 0 ? `It tires them by ${tire}.` : tire < 0 ? `They get back ${-tire} of their breath.` : undefined }; }
+      const why = reasonOf(kind, to), said = goodFor(kind, to) ?? e.querySelector('.n')?.textContent ?? ''; return { head: up(said || why || ''), more: said && why ? `${why}.` : undefined };
     }
     if (f?.o) return { head: 'The number is the chance that it comes off' };
-    if (f?.a || f?.x) return showsNext(c) ? { head: 'What they lose by it, and what you lose' } : { head: 'What it is good for. The rest hangs on what they do' };
     if (/Win them over/.test(t) && aim) { const w = whyWoo(c); return { head: `${placeOf(c, aim).folk ?? 'They'}: anybody has 40 in a hundred, and then this`, why: w }; }
     if (/Give battle|March to its walls|Fight at sea/.test(t) && a && aim) return place(o, aim);
     if (/Storm the walls/.test(t) && a) { const w = whyAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []); return w && { head: oddsLine(w, 'Over the wall'), why: w }; }
@@ -69,10 +71,12 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
     if (/Levy/.test(t)) return { head: 'Men, officers, ships and tricks, for silver' };
     return undefined;
   }],
-  ['.fg-at', (e, { f }) => {
+  ['.fg-at', (e, o) => { const { f } = o;
     const ours = e.classList.contains('ours'), i = ours ? Number(e.dataset.lane) : nth(e, '.fg-at:not(.ours)'), fa = f?.a, x = f?.x as (Obsidio | Sea.Navalia) | undefined;
+    const means = ours || !f || showsNext(o.c) ? '' : fa ? meansField(fa, i) : x && 'posts' in x ? '' : x ? meansSea(x as Sea.Navalia, i) : '';
+    if (means) { const b = (fa ? fa.foe : (x as Sea.Navalia).foe)[i]; return { head: means.replace(/\.$/, ''), more: 'nerve' in b ? `Heart ${r(b.nerve)} of 100.${b.tired >= 5 ? ` Tired ${r(b.tired)}.` : ''}` : `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100.` }; }
     if (fa) { const b = (ours ? fa.mine : fa.foe)[i]; return b && (b.up ? { head: `Heart ${r(b.nerve)} of 100. At none, they run`, more: bodyWords(b) } : { head: 'They have run. Whoever faces them is free' }); }
-    if (x && 'posts' in x) { const p = x.posts[i]; return p && { head: `The wall ${r(p.wall)} of 100. At 25 it is open`, more: `${r(p.men)} of 100 men stand on it.` }; }
+    if (x && 'posts' in x) { const p = x.posts[i]; const m = showsNext(o.c) ? '' : meansWall(x, i), wall = `The wall ${r(p.wall)} of 100, open at 25. ${r(p.men)} of 100 men stand on it`; return p && (m ? { head: m.replace(/\.$/, ''), more: `${wall}.` } : { head: wall }); }
     if (x && 'wind' in x) { const b = (ours ? x.mine : x.foe)[i]; return b && { head: `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100`, more: b.kind === 'heavy' ? 'Heavy ships: slow, and strong when they board.' : 'Light ships: quick, and weak when they are boarded.' }; }
     return undefined;
   }],

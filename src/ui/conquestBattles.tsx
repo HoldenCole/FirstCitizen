@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
 import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
-import type { Level, Who } from '../engine/conquest/state';
+import type { Conquest, Fight, Level, Who } from '../engine/conquest/state';
 import { doDeed } from '../engine/ordo';
 import type { Pugna } from '../engine/pugna';
 import type { StageView } from '../engine/stage';
@@ -14,6 +14,7 @@ import { wordsOf } from './conquestBattlesArt';
 import { dayOpinion } from '../engine/conquest/staff';
 import { Fig, LEVELS, pct } from './conquestKit';
 import { Staff } from './conquestStaff';
+import { Ask, AskKey } from './conquestAsk';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
@@ -136,6 +137,8 @@ function Fallen({ x, me, mine, foe }: { x: Battle; me: Who; mine?: number; foe?:
 }
 
 // —— one battle ——
+/** "What is this?" asks a war who is in it, and there is none round a great battle. */
+const ALONE = { war: '', me: 0, tally: { won: 0, lost: 0 } } as unknown as Conquest;
 function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side: Who) => void }) {
   const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
@@ -165,12 +168,14 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
           {step === 'field' && !at.over && <Staff key={at.turn} say={() => dayOpinion(g)} />}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
+          <AskKey />
         </div>
         {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
         {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
         {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
+      <Ask c={ALONE} now={chanceOf(g)} f={{ kind: x.kind, p: g.p, a: g.a, x: g.b ?? g.n, o: g.o } as Fight} />
     </div>
   );
 }
