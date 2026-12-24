@@ -21,8 +21,8 @@ const WAY: Record<Way, string> = {
   bold: 'They come out at night and burn the works.', stubborn: 'They build behind every breach.', cunning: 'They listen for mines, and throw fire.', many: 'The wall is full of men, and they eat.',
   romans: 'They dig a ring, and guard what they build.', host: 'They come with ladders, all at once.', punic: 'They dig under the wall.',
 };
-const DOES: Record<OutAct | InAct, string> = { ram: 'bringing up a ram', tower: 'building a tower', mine: 'digging', shoot: 'shooting here', guard: 'on guard', storm: 'coming over', ring: 'digging the ring', herald: '', sally: 'coming out', fire: 'throwing fire', counter: 'digging back', mend: 'building it up', man: 'crowding here', ration: 'cutting the bread', treat: '', own: '' };
-const VERB: Record<OutAct | InAct, string> = { ram: 'Bring up a ram', tower: 'Build a tower', mine: 'Dig a mine', shoot: 'Shoot at the wall', guard: 'Stand guard', storm: 'Storm it', ring: 'Dig the ring', herald: 'Offer terms', sally: 'Sally out', fire: 'Throw fire', counter: 'Dig to the mine', mend: 'Mend the wall', man: 'Send men here', ration: 'Cut the bread', treat: 'Ask for a truce', own: '' };
+const DOES: Record<OutAct | InAct, string> = { ram: 'bringing up a ram', tower: 'building a tower', mine: 'digging', shoot: 'shooting here', guard: 'on guard', storm: 'coming over', ring: 'digging the ring', herald: '', sally: 'coming out', fire: 'throwing fire', counter: 'digging back', mend: 'building it up', man: 'crowding here', ration: 'cutting the bread', treat: '', scout: '', own: '' };
+const VERB: Record<OutAct | InAct, string> = { ram: 'Bring up a ram', tower: 'Build a tower', mine: 'Dig a mine', shoot: 'Shoot at the wall', guard: 'Stand guard', storm: 'Storm it', ring: 'Dig the ring', herald: 'Offer terms', sally: 'Sally out', fire: 'Throw fire', counter: 'Dig to the mine', mend: 'Mend the wall', man: 'Send men here', ration: 'Cut the bread', treat: 'Ask for a truce', scout: 'Send a spy', own: '' };
 const WORK: Record<Work, string> = { ram: 'ram', tower: 'tower', mine: 'mine' };
 
 function costOf(o: Obsidio, given: readonly Move[], m: Move): string {

@@ -1,6 +1,7 @@
 // A battle at sea, played (R732): two lines of five squadrons, bows to bows, seen from a height, and two signals in a turn. The
 // admiral rams, shears the enemy's oars, grapples and boards, throws fire, backs water, or falls on the side of the ship next
-// door. What the enemy is about to do is shown first, and so is the wind that will blow. This file is the game alone: it wants
+// door. Neither knows what the other is about to do (engine/mensMaris.ts
+// has the other's mind); the wind that will blow is shown. This file is the game alone: it wants
 // nothing of GameState but the dice (`rng`), and knows nothing of careers or wars. engine/pugna.ts sets it up from a life; the
 // screen is ui/seaGame.tsx.
 //
@@ -8,6 +9,8 @@
 // or rounds, or throws, shows his side. Without oars a ship can neither turn nor flee. To grapple is to stop, for both. Big
 // ships stand and board; light ones run and shear, and may row where the big ones go aground. Fire goes with the wind, and
 // against it comes home (tests/r732b.test.ts).
+import { answers, dawn, noted, report, show, think, weigh, type Plan } from './mensMaris';
+import { pick, type Mind, type Wits } from './mens';
 import { clamp, rand } from './rng';
 
 export type Dice = { rng: number };
@@ -18,7 +21,7 @@ export type Wind = 'ours' | 'theirs' | 'still';
 /** the enemy's way at sea: tall ships that stand and board, light ones that shear and burn, rowers who ram, or Romans */
 export type Way = 'tall' | 'raiders' | 'rowers' | 'romans';
 export interface Squad { /** what is left of the ships, of the men on deck and of the oars, 100 each */ hull: number; men: number; oars: number; kind: Kind; q: number; up: boolean; /** how it was lost */ taken?: boolean; pos: number; burning?: boolean; who?: string }
-export interface Signal { lane: number; act: ShipAct | 'reserve'; /** round: the ships it falls on */ to?: number }
+export interface Signal { lane: number; act: ShipAct | 'reserve' | 'scout'; /** round: the ships it falls on */ to?: number }
 export interface Beat { mine: number[]; foe: number[]; /** oars broken */ mineOars: number[]; foeOars: number[]; says: string[] }
 export interface Navalia {
   turn: number; of: number; way: Way; mine: Squad[]; foe: Squad[];
@@ -29,7 +32,9 @@ export interface Navalia {
   /** the bridge with the spike: Roman ships only, in the first war with Carthage */
   crow?: boolean; foeCrow?: boolean;
   pots: number; foePots: number; reserve: boolean; foeReserve: boolean; second?: number;
-  plan: Signal[]; eye: boolean; fate?: 'lost'; done: Partial<Record<ShipAct | 'reserve', number>>;
+  plan: Signal[]; eye: boolean; fate?: 'lost'; done: Partial<Record<Signal['act'], number>>;
+  /** who the other one is, what he means to do, and what can be seen of it (R743, engine/mensMaris.ts) */
+  mind?: Mind;
   last?: Beat; over?: 'won' | 'lost'; how?: 'broke' | 'dusk';
   /** Conquest's great battles (R738): the one thing that this battle has of its own, and what it counts */
   rule?: string; mark?: Record<string, number>;
@@ -52,7 +57,7 @@ export interface Blow { hull: [number[], number[]]; men: [number[], number[]]; o
 export function clash(n: Navalia, signals: readonly Signal[], die: () => number = () => 1): Blow {
   const z = () => Array<number>(LANES).fill(0), f = () => Array<boolean>(LANES).fill(false);
   const out: Blow = { hull: [z(), z()], men: [z(), z()], oars: [z(), z()], lock: f(), free: f(), blaze: [f(), f()], ashore: [f(), f()], pos: [z(), z()] };
-  const all = [n.mine, n.foe], act = [signals, n.plan].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'own') ?? { lane: i, act: 'stand' }));
+  const all = [n.mine, n.foe], act = [signals, n.plan].map((l) => Array.from({ length: LANES }, (_x, i): Signal => l.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'scout' && o.act !== 'own') ?? { lane: i, act: 'stand' }));
   const now = (side: number, i: number): ShipAct => { const a = act[side][i].act as ShipAct; return n.locked[i] ? (a === 'board' || a === 'cut' ? a : 'stand') : a === 'cut' ? 'stand' : a; };
   const wind = (side: number): number => (n.wind === 'still' ? 0 : (n.wind === 'ours') === (side === 0) ? 1 : -1);
   const shows = (side: number, i: number): number => { const b = all[side][i]; return (n.locked[i] ? 1.6 : SHOWS[now(side, i)] * (b.kind === 'heavy' && now(side, i) === 'stand' ? 0.82 : 1)) * (b.oars < 35 ? 1.55 : 1); };
@@ -128,6 +133,7 @@ export function signalsFor(n: Navalia, lane: number, side: 0 | 1 = 0): Signal[] 
     for (const to of [lane - 1, lane + 1]) if (them[to]?.up) out.push({ lane, act: 'round', to });
   }
   if (side ? n.foeReserve : n.reserve) out.push({ lane, act: 'reserve' });
+  if (!side && n.mind && b.up && e.up && !(n.mind.look && n.mind.look.until > n.turn)) out.push({ lane, act: 'scout' });
   if (n.rule && !side) return OWN[n.rule]?.signals?.(n, lane, out) ?? out;
   return out;
 }
@@ -135,7 +141,7 @@ export const same = (x: Signal, y: Signal): boolean => x.lane === y.lane && x.ac
 export const signalsLeft = (given: readonly Signal[]): number => SIGNALS - given.length;
 /** Adds a signal in the place of another to the same squadron; the oldest is dropped when there are too many. */
 export function giveSignal(given: readonly Signal[], o: Signal): Signal[] {
-  const kind = (x: Signal) => (x.act === 'reserve' || x.act === 'own' ? x.act : `s${x.lane}`), rest = given.filter((x) => kind(x) !== kind(o));
+  const kind = (x: Signal) => (x.act === 'reserve' || x.act === 'scout' || x.act === 'own' ? x.act : `s${x.lane}`), rest = given.filter((x) => kind(x) !== kind(o));
   while (rest.length >= SIGNALS) rest.shift();
   return [...rest, o];
 }
@@ -157,9 +163,11 @@ export interface Setup {
   /** how whole the ships come to it, 100 a full squadron */
   hull?: number; foeHull?: number;
   who?: (string | undefined)[]; eye?: boolean; fate?: 'lost';
+  /** what is known of the other one, and what he knows of you */
+  mind?: Wits;
 }
 /** What the enemy's way is worth in the hands of this game: the scales are set by it. */
-export const EVEN: Record<Way, number> = { tall: 1.06, raiders: 1.35, rowers: 1.25, romans: 1.12 };
+export const EVEN: Record<Way, number> = { tall: 1.26, raiders: 2.13, rowers: 1.55, romans: 1.31 };
 const SLOPE = 0.13;
 const FLEETS: Record<Way, Kind[]> = { tall: ['heavy', 'heavy', 'heavy', 'heavy', 'heavy'], raiders: ['light', 'light', 'light', 'light', 'light'], rowers: ['light', 'heavy', 'heavy', 'heavy', 'light'], romans: ['light', 'heavy', 'heavy', 'heavy', 'light'] };
 const WINDS: Wind[] = ['ours', 'theirs', 'still'];
@@ -172,24 +180,18 @@ export function newNavalia(s: Dice, u: Setup): Navalia {
     pots: u.pots ?? 2, foePots: u.foePots ?? (u.way === 'raiders' ? 2 : 1), reserve: u.reserve ?? true, foeReserve: u.foeReserve ?? u.way !== 'raiders', plan: [], eye: !!u.eye, done: {},
     ...(u.crow ? { crow: true } : {}), ...(u.foeCrow ? { foeCrow: true } : {}), ...(u.fate ? { fate: u.fate } : {}),
   };
-  planFoe(s, n);
+  dawn(s, n, u.mind); planFoe(s, n);
   return n;
 }
 
 // —— the enemy ——
-const pickBy = <T>(s: Dice, list: readonly T[], w: (x: T) => number): T | undefined => {
-  const all = list.reduce((x, i) => x + Math.max(0, w(i)), 0); if (all <= 0) return undefined;
-  let r = rand(s) * all;
-  for (const i of list) { r -= Math.max(0, w(i)); if (r <= 0) return i; }
-  return list[list.length - 1];
-};
 const LIKES: Record<Way, Partial<Record<ShipAct, number>>> = {
   tall: { board: 1.6, ram: 0.7, shear: 0.2, fire: 0.8, back: 0.3, round: 0.3 }, raiders: { board: 0.5, ram: 0.7, shear: 1.6, fire: 1.4, back: 1, round: 1.3 },
   rowers: { board: 0.4, ram: 1.4, shear: 1.2, fire: 0.5, back: 0.7, round: 1.1 }, romans: { board: 1.4, ram: 1, shear: 0.6, fire: 0.5, back: 0.4, round: 0.7 },
 };
-/** What the enemy will do next turn, each fleet in its own way. It is shown before the signals are made. */
-export function planFoe(s: Dice, n: Navalia): void {
-  const all = n.foe.flatMap((_b, i) => signalsFor(n, i, 1)).filter((x) => x.act !== 'reserve'), plan: Signal[] = [], like = LIKES[n.way];
+/** Two signals of his, by his plan, by what he makes of you and by the dice: `mind` is left out for a man who has only his people's way. */
+export function planBy(s: Dice, n: Navalia, scheme: Plan, at: number, mind?: Mind): Signal[] {
+  const all: Signal[] = [...n.foe.flatMap((_b, i) => signalsFor(n, i, 1)).filter((x) => x.act !== 'reserve'), ...n.foe.flatMap((b, i): Signal[] => (b.up && !n.locked[i] ? [{ lane: i, act: 'stand' }] : []))], plan: Signal[] = [], like = LIKES[n.way];
   const want = (m: Signal): number => {
     const o = n.foe[m.lane], e = n.mine[m.lane], v = speed(n, m.lane, o), had = plan.some((x) => x.lane === m.lane || (m.to !== undefined && x.to === m.to)); if (had) return 0;
     const base = like[m.act as ShipAct] ?? 0.5;
@@ -201,13 +203,21 @@ export function planFoe(s: Dice, n: Navalia): void {
       case 'back': return base * (o.hull < 45 ? 0.9 : 0.25) * (o.kind === 'light' ? 1 : 0.5) * (o.pos < -1 ? 0.1 : 1);
       case 'round': return base * v * (n.locked[m.to!] ? 2.4 : 0.7) * (e.up ? 0.8 : 3) * (n.mine[m.to!].oars < 40 ? 1.6 : 1);
       case 'cut': return o.men < e.men * 0.6 ? 1 : 0.05;
+      case 'stand': return 0.35 * (o.kind === 'heavy' ? 1.2 : 0.8);
       default: return 0;
     }
   };
-  for (let k = 0; k < SIGNALS; k++) { const m = pickBy(s, all, (x) => { const v = want(x); return v * v; }); if (m) plan.push(m); }
-  if (n.foeReserve && n.second === undefined && (n.turn >= 3 || n.foe.some((b) => !b.up || b.hull < 40))) n.second = n.foe.map((_b, i) => i).sort((x, y) => (n.foe[x].up ? n.foe[x].hull + n.foe[x].men * 0.5 : 5) - (n.foe[y].up ? n.foe[y].hull + n.foe[y].men * 0.5 : 5))[0];
+  for (let k = 0; k < SIGNALS; k++) { const bag: Record<string, number> = {}; all.forEach((x, i) => { const v = want(x); bag[i] = v <= 0 ? 0 : v ** 1.7 * weigh(n, x, scheme, at) * (mind ? answers(n, mind, x) : 1); }); const i = pick(s, bag); if (i !== undefined) plan.push(all[Number(i)]); }
+  return plan;
+}
+/** What the enemy will do next turn. It is made before your signals, and is not shown: only what can be seen of it is. */
+export function planFoe(s: Dice, n: Navalia): void {
+  const m = n.mind ?? dawn(s, n); think(s, n, m, 1 - tide(n));
+  const plan = planBy(s, n, m.plan as Plan, m.at, m).filter((x) => x.act !== 'stand');
+  if (n.foeReserve && n.second === undefined && rand(s) < (n.foe.some((b) => !b.up || b.hull < 40) ? 0.7 : n.turn >= n.of - 2 ? 0.7 : n.turn >= 3 ? 0.3 : 0)) n.second = n.foe.map((_b, i) => i).sort((x, y) => (n.foe[x].up ? n.foe[x].hull + n.foe[x].men * 0.5 : 5) - (n.foe[y].up ? n.foe[y].hull + n.foe[y].men * 0.5 : 5))[0];
   n.plan = plan;
   if (n.rule) OWN[n.rule]?.plan?.(s, n);
+  show(s, n, m);
 }
 /** what fresh ships give to the squadron they join */
 export const FRESH = { hull: 34, men: 36, oars: 40 };
@@ -218,6 +228,7 @@ function join(n: Navalia, side: 0 | 1, i: number): void {
 
 /** One turn: the signals are obeyed, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat {
+  const m0 = n.mind; if (m0) noted(n, m0, signals);
   const given = signals.slice(0, SIGNALS), says: string[] = [], send = given.find((o) => o.act === 'reserve');
   for (const o of given) n.done[o.act] = (n.done[o.act] ?? 0) + 1;
   if (send && n.reserve) { const was = n.mine[send.lane].up; join(n, 0, send.lane); n.reserve = false; says.push(was ? `The second line comes up to ${laneName(n, send.lane)}` : 'The second line closes the gap'); }
@@ -241,7 +252,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
   n.last = { mine: x.hull[0].map((h, i) => r(h + x.men[0][i] * 0.6)), foe: x.hull[1].map((h, i) => r(h + x.men[1][i] * 0.6)), mineOars: x.oars[0].map(r), foeOars: x.oars[1].map(r), says };
   settle(n);
   if (n.rule) OWN[n.rule]?.after?.(s, n, given, says);
-  if (!n.over) { n.turn++; if (n.wind !== n.next) says.push(n.next === 'still' ? 'The wind drops' : n.next === 'ours' ? 'The wind goes round behind you' : 'The wind goes round behind them'); n.wind = n.next; n.next = rand(s) < 0.5 ? n.wind : WINDS[Math.floor(rand(s) * 3)]; planFoe(s, n); }
+  if (!n.over) { n.turn++; if (n.wind !== n.next) says.push(n.next === 'still' ? 'The wind drops' : n.next === 'ours' ? 'The wind goes round behind you' : 'The wind goes round behind them'); n.wind = n.next; n.next = rand(s) < 0.5 ? n.wind : WINDS[Math.floor(rand(s) * 3)]; const look = given.find((o) => o.act === 'scout'); if (m0) { if (look) m0.look = { at: look.lane, until: n.turn + 1 }; else if (m0.look && m0.look.until < n.turn) delete m0.look; delete m0.hear; } planFoe(s, n); if (m0 && look) says.unshift(m0.hear = report(n, m0, (i) => laneName(n, i))); }
   return n.last;
 }
 /** Writes a turn into the squadrons; says who was lost by it. */

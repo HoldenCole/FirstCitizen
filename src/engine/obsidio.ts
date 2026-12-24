@@ -1,7 +1,8 @@
 // A siege played at the wall (R732): three places on it, the wall to the left, the gate and the wall to the right, and two
 // orders in a turn. A turn is some days. The general outside brings up rams, towers and mines, closes the ring, keeps their
 // heads down with his engines, storms, or sends a herald; the captain inside sallies, throws fire, digs against the mine, builds
-// behind the breach and crowds the threatened place. Either can be the player. What the other side means to do is shown first.
+// behind the breach and crowds the threatened place. Either can be the player. Neither knows what the other means to do
+// (engine/mensMuri.ts has the other's mind).
 // This file is the game alone: it wants nothing of GameState but the dice (`rng`), and knows nothing of careers or wars.
 // engine/pugna.ts sets it up from a life; the screen is ui/siegeGame.tsx.
 //
@@ -9,13 +10,15 @@
 // and lets men walk over. A mine is slower and throws a whole wall down, if they do not find it. Ladders are at hand and cost
 // blood. Hunger costs nothing but time, and time is what the man outside has not got. Every work wants guarding, and there are
 // two orders for all of it (tests/r732.test.ts).
+import { dawn, noted, report, show, think, weigh, answers, type InPlan, type OutPlan } from './mensMuri';
+import { pick, type Mind, type Wits } from './mens';
 import { clamp, rand } from './rng';
 
 export type Dice = Parameters<typeof rand>[0];
 export type Side = 'out' | 'in';
 export type Work = 'ram' | 'tower' | 'mine';
-export type OutAct = Work | 'shoot' | 'guard' | 'storm' | 'ring' | 'herald' | 'own';
-export type InAct = 'sally' | 'fire' | 'counter' | 'mend' | 'man' | 'ration' | 'treat' | 'own';
+export type OutAct = Work | 'shoot' | 'guard' | 'storm' | 'ring' | 'herald' | 'scout' | 'own';
+export type InAct = 'sally' | 'fire' | 'counter' | 'mend' | 'man' | 'ration' | 'treat' | 'scout' | 'own';
 /** An order: `at` is the place on the wall, or -1 for what concerns the whole town. */
 export interface Move { at: number; act: OutAct | InAct }
 export interface Post { /** what is left of the wall */ wall: number; /** the men on it */ men: number; work?: { kind: Work; done: number; hp: number }; /** the wall has come down here once */ fell?: boolean }
@@ -44,6 +47,8 @@ export interface Obsidio {
   done: Partial<Record<OutAct | InAct, number>>;
   last?: Beat;
   over?: 'won' | 'lost'; how?: 'stormed' | 'terms' | 'yielded' | 'broke' | 'time';
+  /** who the other one is, what he means to do, and what can be seen of it (R743, engine/mensMuri.ts) */
+  mind?: Mind;
   /** Conquest's great battles (R738): the one thing that this siege has of its own, what it counts, and what its places are called */
   rule?: string; mark?: Record<string, number>; names?: string[];
 }
@@ -174,6 +179,7 @@ export function movesFor(o: Obsidio, at: number, side: Side = o.side): Move[] {
     out.push({ at: -1, act: 'ration' });
     if (!o.treated) out.push({ at: -1, act: 'treat' });
   }
+  if (side === o.side && o.mind && !(o.mind.look && o.mind.look.until > o.turn)) out.push({ at: -1, act: 'scout' });
   if (o.rule) return OWN[o.rule]?.moves?.(o, at, side, out) ?? out;
   return out;
 }
@@ -203,6 +209,8 @@ export interface Setup {
   /** the ring is dug already, in part */
   ring?: number;
   eye?: boolean; voice?: number; fate?: 'lost';
+  /** what is known of the other one, and what he knows of you */
+  mind?: Wits;
 }
 /** What each way of war and each site is worth in the hands of this game, beside a plain siege: the scales are set by it. */
 export const EVEN: Record<Side, Record<Site, number>> = { out: { plain: 1.65, rock: 1.42, harbour: 1.6 }, in: { plain: 1.6, rock: 1.75, harbour: 1.72 } };
@@ -224,26 +232,28 @@ export function newObsidio(s: Dice, u: Setup): Obsidio {
   if (u.bribed) { const x = o.posts[1]; x.wall = 12; x.fell = true; x.men = Math.round(x.men * 0.6); }
   if (u.way === 'many') { o.food = Math.max(2, o.food - 1); for (const x of o.posts) x.men = Math.round(x.men * 1.14); }
   if (o.surprise && u.side === 'out') for (const x of o.posts) x.men = Math.round(x.men * 0.8);
-  planFoe(s, o);
+  dawn(s, o, u.mind); planFoe(s, o);
   return o;
 }
 
 // —— the other side ——
-const pickBy = <T>(s: Dice, list: readonly T[], w: (x: T) => number): T | undefined => {
-  const all = list.reduce((x, i) => x + Math.max(0, w(i)), 0); if (all <= 0) return undefined;
-  let r = rand(s) * all;
-  for (const i of list) { r -= Math.max(0, w(i)); if (r <= 0) return i; }
-  return list[list.length - 1];
-};
-/** What the other side will do next turn, each in his own way. It is shown before the orders are given. */
-export function planFoe(s: Dice, o: Obsidio): void {
-  const side = other(o.side), all = dedupe([0, 1, 2].flatMap((i) => movesFor(o, i, side))), plan: Move[] = [];
+/** Two orders of his, by his plan, by what he makes of you and by the dice: `m` is left out for a man who has only his people's way. */
+export function planBy(s: Dice, o: Obsidio, plan: OutPlan | InPlan, at: number, on: number, m?: Mind): Move[] {
+  const side = other(o.side), all = dedupe([0, 1, 2].flatMap((i) => movesFor(o, i, side))), out: Move[] = [];
   for (let k = 0; k < ORDERS; k++) {
-    const m = pickBy(s, all.filter((x) => !plan.some((y) => same(x, y) || (x.at === y.at && x.at >= 0 && side === 'out' && !(pair(x, y) || pair(y, x))))), (x) => { const v = side === 'in' ? wishIn(o, x, plan) : wishOut(o, x, plan); return v <= 0 ? 0 : v * v; });
-    if (m) plan.push(m);
+    const can = all.filter((x) => !out.some((y) => same(x, y) || (x.at === y.at && x.at >= 0 && side === 'out' && !(pair(x, y) || pair(y, x))))), bag: Record<string, number> = {};
+    can.forEach((x, i) => { const v = side === 'in' ? wishIn(o, x, out) : wishOut(o, x, out); bag[i] = v <= 0 ? 0 : v ** 1.7 * weigh(o, x, plan, at, on) * (m ? answers(o, m, x) : 1); });
+    const i = pick(s, bag); if (i !== undefined) out.push(can[Number(i)]);
   }
-  o.plan = plan;
+  return out;
+}
+/** What the other side will do next turn. It is made before your orders, and is not shown: only what can be seen of it is. */
+export function planFoe(s: Dice, o: Obsidio): void {
+  const m = o.mind ?? dawn(s, o);
+  think(s, o, m, 1 - tide(o));
+  o.plan = planBy(s, o, m.plan as OutPlan | InPlan, m.at, m.on, m);
   if (o.rule) OWN[o.rule]?.plan?.(s, o);
+  show(s, o, m);
 }
 /** what can be done at one place in one turn by the men outside: the engines cover a storm, or a watch over a work */
 const pair = (x: Move, y: Move): boolean => x.act === 'shoot' && (y.act === 'storm' || y.act === 'guard');
@@ -279,6 +289,7 @@ function wishOut(o: Obsidio, m: Move, had: readonly Move[]): number {
 
 /** One turn. */
 export function takeTurn(s: Dice, o: Obsidio, moves: readonly Move[]): Beat {
+  const m0 = o.mind; if (m0) noted(o, m0, moves);
   const given = moves.slice(0, ORDERS), die = () => 0.72 + rand(s) * 0.56, first: string[] = [];
   for (const m of given) o.done[m.act] = (o.done[m.act] ?? 0) + 1;
   if (given.some((m) => m.act === 'treat') && !o.treated) { o.treated = true; o.truce = rand(s) < treatOdds(o); if (!o.truce) first.push('He sends your envoys back unheard'); }
@@ -292,7 +303,8 @@ export function takeTurn(s: Dice, o: Obsidio, moves: readonly Move[]): Beat {
     o.asked = o.turn;
     if (o.fate !== 'lost' && rand(s) < p) { o.over = 'won'; o.how = 'terms'; b.says.push('They open the gate to your herald'); } else { o.refused++; o.in.heart = Math.min(100, o.in.heart + 3); b.says.push('They laugh at your herald from the wall'); }
   }
-  if (!o.over) { o.turn++; planFoe(s, o); }
+  if (m0) { if (given.some((m) => m.act === 'scout')) m0.look = { at: -1, until: o.turn + 2 }; else if (m0.look && m0.look.until <= o.turn) delete m0.look; delete m0.hear; }
+  if (!o.over) { o.turn++; planFoe(s, o); if (m0 && given.some((m) => m.act === 'scout')) b.says.unshift(m0.hear = report(o, m0)); }
   return b;
 }
 function settle(o: Obsidio): void {
