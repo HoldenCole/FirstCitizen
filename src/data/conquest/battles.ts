@@ -58,7 +58,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Terentius Varro', men: 'about 86,000 men', line: [h('Allied horse', 'the allied horse', 0.95, 'Varro'), b('Left', 'the left', 1.08), b('Middle', 'the middle', 1.3, 'Servilius'), b('Right', 'the right', 1.08), h('Roman horse', 'the Roman horse', 0.78, 'Paullus')], say: 'Far more foot, weaker horse, and a narrow plain.', did: 'Varro pressed the middle until he was closed in.', lost: 48_000, cost: 'Rome lost about 48,000 men.' },
       { ...punic, chief: 'Hannibal', men: 'about 50,000 men', line: [h('Spanish horse', 'the Spanish horse', 1.3, 'Hasdrubal'), b('Libyans', 'the Libyans on the left', 1.12), b('Gauls', 'the Gauls in the middle', 0.82, 'Hannibal'), b('Libyans', 'the Libyans on the right', 1.12), h('Numidians', 'the Numidian horse', 1.1, 'Hanno')], say: 'Fewer foot, better horse, and the Gauls in the middle.', did: 'Hannibal let the Gauls give way, and wheeled the Libyans in.', lost: 6000, army: 50_000, cost: 'Hannibal lost about 6,000 men.', voice: 15 },
     ],
-    then: 'Rome raised new legions, and did not ask for peace.', edge: [1.00, 1.07], odds: [0.34, 0.62], wear: [0.53, 0.27] },
+    then: 'Rome raised new legions, and did not ask for peace.', edge: [0.9912, 1.0488], odds: [0.34, 0.62], wear: [0.53, 0.27] },
   {
     id: 'syracusae', name: 'Syracuse', year: -213, when: '213 to 212 BC', place: 'on the east coast of Sicily', kind: 'siege', ground: 'hills', age: 'manipular', winner: 0, unit: 'men', war: 'hannibal',
     hosts: [
@@ -72,35 +72,35 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Claudius Nero', men: 'about 40,000 men', line: [h('Horse', 'the horse', 1), b('Left', 'the left', 1, 'Livius'), b('Middle', 'the middle', 1, 'Porcius'), b('Right', 'the right', 1), b('Nero', 'Nero\'s wing', 1.2, 'Claudius Nero')], say: 'Between Nero and the Gauls lies a ravine nobody can cross.', did: 'Nero left his place, marched round, and struck their flank.', lost: 2000, army: 40_000, cost: 'Rome lost about 2,000 men.' },
       { ...punic, chief: 'Hasdrubal Barca', men: 'about 30,000 men and ten elephants', line: [b('Gauls', 'the Gauls on the hill', 1), b('Ligurians', 'the Ligurians on the left', 0.98), b('Ligurians', 'the Ligurians in the middle', 1), b('Spaniards', 'the Spaniards', 1.25, 'Hasdrubal'), h('Horse', 'the horse', 0.95)], say: 'Gauls asleep on a hill, and Spaniards at the other end.', did: 'Hasdrubal attacked with his right. Nero came from behind.', lost: 10_000, cost: 'Carthage lost about 10,000 men.' },
     ],
-    then: 'Hasdrubal rode into the enemy and was killed. Hannibal waited for him in vain.', edge: [1.09, 1.35], odds: [0.62, 0.34], wear: [0.36, 0.52] },
+    then: 'Hasdrubal rode into the enemy and was killed. Hannibal waited for him in vain.', edge: [1.0804, 1.3233], odds: [0.62, 0.34], wear: [0.36, 0.52] },
   {
     id: 'zama', name: 'Zama', year: -202, place: 'five days inland from Carthage', kind: 'field', ground: 'plain', age: 'manipular', winner: 0, unit: 'men', war: 'hannibal', first: true, dry: true,
     hosts: [
       { ...romans, chief: 'Scipio', men: 'about 35,000 men', line: [h('Italian horse', 'the Italian horse', 1.15, 'Laelius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Scipio'), b('Right', 'the right'), h('Numidians', 'the Numidian horse', 1.2, 'Masinissa')], say: 'Eighty elephants face you, and your horse is the better.', did: 'Scipio left lanes in his line, and the elephants ran through.', lost: 1500, army: 35_000, cost: 'Scipio lost about 1,500 men.', voice: 14 },
       { ...punic, chief: 'Hannibal', men: 'about 40,000 men and 80 elephants', style: 'romans', line: [h('Numidians', 'the Numidian horse', 0.86, 'Tychaeus'), b('Left', 'the left', 1), b('Middle', 'the middle', 1.05, 'Hannibal'), b('Right', 'the right', 1), h('Punic horse', 'the Punic horse', 0.84)], say: 'Eighty elephants, half trained, and poor horse at both ends.', did: 'Hannibal sent the elephants first, and kept his veterans back.', lost: 20_000, cost: 'Carthage lost about 20,000 men.', voice: 15 },
     ],
-    then: 'Carthage gave up its fleet and elephants, and paid for fifty years.', edge: [1.08, 1.14], odds: [0.64, 0.34], wear: [0.28, 0.50] },
+    then: 'Carthage gave up its fleet and elephants, and paid for fifty years.', edge: [1.0586, 1.1175], odds: [0.64, 0.34], wear: [0.28, 0.50] },
   {
     id: 'cynoscephalae', name: 'Cynoscephalae', year: -197, place: 'on a ridge in Thessaly', kind: 'field', ground: 'hills', lands: ['open', 'open', 'crag', 'crag', 'open'], age: 'manipular', winner: 0, unit: 'men',
     hosts: [
       { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Horse', 'the horse on the right', 1)], say: 'A rough ridge, and his left is still climbing it.', did: 'A tribune took twenty maniples into the backs of the pikes.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
       { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Horse', 'the horse on the right', 1)], say: 'Your right has formed. Your left is still climbing.', did: 'Philip charged with the right before the left had formed.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
     ],
-    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.17, 1.14], odds: [0.62, 0.34], wear: [0.31, 0.54] },
+    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.1175], odds: [0.62, 0.34], wear: [0.31, 0.54] },
   {
     id: 'aquae', name: 'Aquae Sextiae', year: -102, place: 'in the south of Gaul', kind: 'field', ground: 'hills', lands: ['open', 'rise', 'rise', 'rise', 'open'], age: 'cohort', winner: 0, unit: 'men',
     hosts: [
       { ...romans, chief: 'Gaius Marius', men: 'about 35,000 men', line: [WINGS[0], b('Left', 'the left'), b('Middle', 'the middle', 1, 'Marius'), b('Right', 'the right'), WINGS[1]], say: 'You have the slope, and 3,000 men in a wood.', did: 'Marius held the slope, and Marcellus came out behind them.', cost: 'What it cost Marius is not known.', voice: 14 },
       { name: 'The Teutones', ...GREEN, look: 'tribes', folk: 'germans', style: 'host', chief: 'Teutobod', men: 'a whole people on the march', line: [WINGS[0], b('Left', 'the left', 1.05), b('Middle', 'the middle', 1.1, 'Teutobod'), b('Right', 'the right', 1.05), WINGS[1]], say: 'They have the slope. Nobody has searched the wood.', did: 'Teutobod ran uphill, was held, and was struck from behind.', lost: 100_000, cost: 'About 100,000 Teutones were killed or taken.' },
     ],
-    then: 'Teutobod was taken alive. The Cimbri were still to come.', edge: [1.03, 1.15], odds: [0.62, 0.34], wear: [0.28, 0.50] },
+    then: 'Teutobod was taken alive. The Cimbri were still to come.', edge: [1.0045, 1.1272], odds: [0.62, 0.34], wear: [0.28, 0.50] },
   {
     id: 'carrhae', name: 'Carrhae', year: -53, place: 'in the plain of Mesopotamia', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 1, unit: 'men', dry: true,
     hosts: [
       { ...romans, chief: 'Licinius Crassus', men: 'about 40,000 men', line: [h('Gallic horse', 'Publius and the Gauls', 1.1, 'Publius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Crassus'), b('Right', 'the right', 1, 'Cassius'), h('Horse', 'the horse on the right', 0.9)], say: 'An open plain, no water, and riders on every side.', did: 'Crassus stood in a square, and sent Publius out to his death.', lost: 20_000, cost: 'Rome lost 20,000 dead and 10,000 taken.', voice: 7 },
       { name: 'Parthia', ...PURPLE, look: 'riders', folk: 'parthians', style: 'riders', chief: 'Surena', men: 'about 10,000 riders', line: [h('Archers', 'the archers on the left', 0.9), h('Archers', 'the archers left of you', 0.9), h('Lancers', 'the mailed lancers', 1.35, 'Surena'), h('Archers', 'the archers right of you', 0.9), h('Archers', 'the archers on the right', 0.9)], say: 'All of yours ride. A thousand camels carry the arrows.', did: 'Surena shot all day, and drew Publius away from the rest.', cost: 'What it cost Surena is not known.', voice: 14 },
     ],
-    then: 'Crassus was killed at a parley. The eagles stayed in Parthia for thirty-three years.', edge: [0.93, 1.07], odds: [0.32, 0.64], wear: [0.48, 0.29] },
+    then: 'Crassus was killed at a parley. The eagles stayed in Parthia for thirty-three years.', edge: [0.8987, 1.0488], odds: [0.32, 0.64], wear: [0.48, 0.29] },
   {
     id: 'alesia', name: 'Alesia', year: -52, place: 'on a hill in Gaul', kind: 'siege', ground: 'plain', age: 'cohort', winner: 0, unit: 'men', war: 'gaul',
     hosts: [
@@ -114,7 +114,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Caesar', chief: 'Julius Caesar', men: '22,000 foot and 1,000 horse', line: [b('River', 'the men by the river', 1.12), b('Left', 'the left', 1.14, 'Antony'), b('Middle', 'the middle', 1.14, 'Domitius'), b('Right', 'the right', 1.18, 'Sulla'), h('Horse', 'the horse', 0.8)], say: 'Half his men, a seventh of his horse, and six hidden cohorts.', did: 'Caesar kept the six cohorts hidden until the horse rode round.', lost: 230, army: 23_000, cost: 'Caesar lost 230 men, by his own count.', voice: 16 },
       { name: 'Pompey', ...BLUE, look: 'romans', style: 'romans', chief: 'Pompey the Great', men: '45,000 foot and 7,000 horse', line: [h('Horse', 'the horse', 1.75, 'Labienus'), b('Left', 'the left', 1.04), b('Middle', 'the middle', 1, 'Scipio'), b('Right', 'the right', 0.98), b('River', 'the men by the river', 0.95)], say: 'Seven times his horse. Something stands behind his.', did: 'Labienus rode round, met the hidden line, and fled.', lost: 15_000, cost: 'Pompey lost about 15,000 men.', voice: 11 },
     ],
-    then: 'Pompey fled to Egypt, and was killed as he stepped ashore.', edge: [0.99, 1.08], odds: [0.62, 0.34], wear: [0.26, 0.51] },
+    then: 'Pompey fled to Egypt, and was killed as he stepped ashore.', edge: [0.9704, 1.0586], odds: [0.62, 0.34], wear: [0.26, 0.51] },
   {
     id: 'actium', name: 'Actium', year: -31, place: 'off the west coast of Greece', kind: 'sea', ground: 'plain', age: 'cohort', winner: 0, unit: 'men',
     hosts: [
@@ -128,27 +128,27 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Quinctilius Varus', men: 'three legions, strung out on the march', line: [h('Horse', 'the horse', 0.8, 'Vala'), b('XVII', 'the Seventeenth'), b('XVIII', 'the Eighteenth', 1, 'Varus'), b('XIX', 'the Nineteenth'), b('Rear', 'the rear', 0.9)], say: 'A wet road through a wood, and no room to form.', did: 'Varus marched on for three days, and never got out.', lost: 15_000, cost: 'Varus lost about 15,000 men, and three eagles.', voice: 7 },
       { name: 'The Germans', ...GREEN, look: 'tribes', folk: 'germans', style: 'hillmen', chief: 'Arminius', men: 'four peoples in the trees', line: [b('Bructeri', 'the Bructeri'), b('Marsi', 'the Marsi'), b('Cherusci', 'the Cherusci', 1.1, 'Arminius'), b('Cherusci', 'the men of Segimer', 1, 'Segimer'), b('Chatti', 'the Chatti')], say: 'They are strung out on a road that you chose.', did: 'Arminius struck from the trees, and never let them form.', cost: 'What it cost Arminius is not known.', voice: 14 },
     ],
-    then: 'Varus fell on his sword. Those three legion numbers were never used again.', edge: [0.96, 2.60], odds: [0.32, 0.64], wear: [0.47, 0.25] },
+    then: 'Varus fell on his sword. Those three legion numbers were never used again.', edge: [0.9322, 2.5486], odds: [0.32, 0.64], wear: [0.47, 0.25] },
   {
     id: 'cremona', name: 'Cremona by night', year: 69, place: 'on the road from Bedriacum', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 0, unit: 'men',
     hosts: [
       { ...romans, name: 'Vespasian', chief: 'Antonius Primus', men: 'five legions', line: [WINGS[0], b('VII', 'the Seventh'), b('XIII', 'the Thirteenth on the road', 1.02, 'Antonius'), b('VIII', 'the Eighth'), WINGS[1]], say: 'It is dark. The moon will rise behind you.', did: 'Antonius held until moonrise. Two men cut the engine\'s ropes.', lost: 4500, army: 25_000, cost: 'Antonius lost about 4,500 men.', voice: 14 },
       { name: 'Vitellius', ...BLUE, look: 'romans', style: 'romans', chief: 'nobody in command', men: 'eight legions or parts of them', line: [WINGS[0], b('XVI', 'the Sixteenth', 1.03), b('XV', 'the Fifteenth', 1.05), b('IV', 'the Fourth', 1.03), WINGS[1]], say: 'It is dark. The moon will rise in your eyes.', did: 'They came tired from the road, and fought without a commander.', lost: 30_000, cost: 'Vitellius lost about 30,000 men.', voice: 0 },
     ],
-    then: 'Cremona burnt for four days. Vespasian was emperor before the year was out.', edge: [1.00, 0.88], odds: [0.62, 0.34], wear: [0.29, 0.43] },
+    then: 'Cremona burnt for four days. Vespasian was emperor before the year was out.', edge: [0.9802, 0.8626], odds: [0.62, 0.34], wear: [0.29, 0.43] },
   {
     id: 'immae', name: 'Immae', year: 272, place: 'on the road to Antioch', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'late', winner: 0, unit: 'men', war: 'aurelian', dry: true,
     hosts: [
       { ...romans, name: 'Aurelian', chief: 'Aurelian', men: 'the army of the Danube', line: [h('Dalmatians', 'the Dalmatian horse', 0.92), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.05, 'Aurelian'), b('Right', 'the right', 1.03), h('Moors', 'the Moorish horse', 0.92)], say: 'Their horse wears mail, and the day is hot.', did: 'Aurelian\'s horse ran before theirs until the mail wore it out.', cost: 'What it cost Aurelian is not known.', voice: 14 },
       { name: 'Palmyra', ...PURPLE, look: 'mailed', style: 'mailed', chief: 'Zabdas', men: 'the army of Queen Zenobia', line: [h('Mailed horse', 'the mailed horse on the left', 1.5), b('Archers', 'the archers on the left', 0.96), b('Foot', 'the foot', 0.96, 'Zabdas'), b('Archers', 'the archers on the right', 0.96), h('Mailed horse', 'the mailed horse on the right', 1.5)], say: 'Your horse wears mail, and the day is hot.', did: 'Zabdas chased them for miles, until his horses failed.', cost: 'What it cost Zabdas is not known.' },
     ],
-    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [0.83, 1.27], odds: [0.62, 0.34], wear: [0.23, 0.47] },
+    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [0.7980, 1.2449], odds: [0.62, 0.34], wear: [0.23, 0.47] },
   {
     id: 'milvius', name: 'The Milvian Bridge', year: 312, place: 'on the Tiber, north of Rome', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'late', winner: 0, unit: 'men',
     hosts: [
       { ...romans, name: 'Constantine', chief: 'Constantine', men: 'under 40,000 men', line: [h('Horse', 'the horse on the left', 1.08), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.03), b('Right', 'the right', 1.03), h('Horse', 'the horse on the right', 1.12, 'Constantine')], say: 'The river runs close behind their line.', did: 'Constantine led his own horse at theirs, and broke it.', cost: 'What it cost Constantine is not known.', voice: 15 },
       { name: 'Maxentius', ...BLUE, look: 'romans', style: 'romans', chief: 'Maxentius', men: 'many more than that', line: [h('Horse', 'the horse on the left', 0.96), b('Left', 'the left', 0.98), b('Praetorians', 'the Praetorians', 1.25), b('Right', 'the right', 0.98), h('Horse', 'the horse on the right', 0.96, 'Maxentius')], say: 'The river runs close behind you, with one bridge of boats.', did: 'Maxentius fought with the river at his back, and drowned in it.', cost: 'What it cost Maxentius is not known.' },
     ],
-    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [0.99, 0.93], odds: [0.62, 0.34], wear: [0.28, 0.49] },
+    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [0.9704, 0.9117], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
 export const battleOf = (id: string): Battle | undefined => BATTLES.find((x) => x.id === id);
