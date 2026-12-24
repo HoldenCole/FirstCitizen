@@ -135,9 +135,9 @@ const PHARSALUS: War = {
 const MITHRIDATES: War = {
   id: 'mithridates', name: 'Rome and Mithridates', year: -88, season: 1, of: 24, frame: [18.2, 34.6, 40.6, 44.2], age: 'manipular', weaker: 0, third: 'Rhodes, Bithynia, Galatia, Cappadocia and Boeotia',
   sides: [
-    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 11, ships: 3, general: c('Cornelius Sulla', 'walls'),
+    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 14, ships: 3, general: c('Cornelius Sulla', 'walls'),
       chiefs: [c('Bruttius Sura', 'march'), c('Lucius Lucullus', 'store'), c('Licinius Murena', 'foot'), c('Lucius Hortensius', 'horse'), c('Servius Galba', 'foot'), c('Flavius Fimbria', 'voice', -86)],
-      armies: [{ at: 'dyrrachium', chief: 'Cornelius Sulla', units: [['guard', 2], ['foot', 4], ['horse', 1]] }, { at: 'thessalonica', or: 'delphi', chief: 'Bruttius Sura', units: [['guard', 1], ['foot', 3], ['light', 1], ['horse', 1]] }],
+      armies: [{ at: 'dyrrachium', chief: 'Cornelius Sulla', units: [['guard', 2], ['foot', 4], ['horse', 1]] }, { at: 'thessalonica', or: 'delphi', chief: 'Bruttius Sura', units: [['guard', 1], ['foot', 4], ['light', 1], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'Veterans of the Social War', horse: 'Thracian horse', light: 'Slingers' }, say: 'Five legions, an empty chest, and all Asia lost.' },
     { name: 'Pontus', people: 'Pontic', colour: '#6d5614', dark: '#c9a052', look: 'pikes', style: 'pikes', silver: 5, ships: 3, general: c('Mithridates', 'store'),
       chiefs: [c('Archelaus', 'walls'), c('Neoptolemus', 'horse'), c('Arcathias', 'march'), c('Taxiles', 'foot', -87), c('Dorylaus', 'horse', -86), c('Metrophanes', 'voice')],
