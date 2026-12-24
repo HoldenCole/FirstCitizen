@@ -142,7 +142,7 @@ export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72): numb
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true, easy ? ROUGH[kind] : 0)) won++;
   // what a fair general is better by is spread over the turns that are left
-  const p = (won + 0.5) / (n + 1), left = (x.of - x.turn + 1) / x.of, by = better(kind, x), out = kind === 'siege' && (x as Obsidio).side === 'out';
+  const p = (won + 0.5) / (n + 1), rest0 = (x.of - x.turn + 1) / x.of, left = kind === 'sea' ? rest0 * (1.8 - 0.8 * rest0) /* a fleet is turned late: in the middle of the day the staff made too little of what is still to come (R747) */ : rest0, by = better(kind, x), out = kind === 'siege' && (x as Obsidio).side === 'out';
   // whoever is still before a whole wall on the last round is not saved by being clever: a siege that was failing could be left to the staff at ten in a hundred more than it had (R747)
   if (out) { const rest = Math.max(0, (x.of - x.turn) / (x.of - 1)); said = { key, p: easy ? p : from(by.level * rest - LAST * (1 - rest) ** 2 + (1 + (by.slope - 1) * rest) * logit(p)) }; return said.p; }
   said = { key, p: easy ? p : from(by.level * left + (1 + (by.slope - 1) * left) * logit(p)) }; return said.p;

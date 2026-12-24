@@ -6,6 +6,7 @@ import { WARS } from '../src/data/conquest';
 import { officers, FEW, giveMove, movesFor, newObsidio, rounds, takeTurn as siegeTurn, watched, type Move, type Obsidio, type Side, type Way as Host } from '../src/engine/obsidio';
 import { giveSignal, hulls, left, newNavalia, signalsFor, spare, takeTurn as seaTurn, weight, type Kind, type Navalia, type Signal, type Way as Fleet } from '../src/engine/navalia';
 import { watch } from '../src/engine/conquest/abide';
+import { foretold, plainMoves } from '../src/engine/conquest/augur';
 import { chanceOf, newGreat, overOf, seaTurn as greatSea } from '../src/engine/conquest/pugnae';
 import { newConquest, openFight, weigh } from '../src/engine/conquest/rules';
 import { battle } from '../src/engine/conquest/factumWard';
@@ -39,6 +40,17 @@ describe('a habit that reads nothing', () => {
   it.each(['ram ram', 'board board', 'back back', 'round ram', 'fire ram', 'reserve board ram', 'scout ram', 'shear ram'])('nor to win the water: %s', (list) => {
     const say = byFlags(list), r = gapOf(180, (k) => { const { n, p, tag } = water(k), s = dice(k + 5000); while (!n.over) seaTurn(s, n, say(n)); return { p, tag, won: n.over === 'won' }; });
     expect(r.all).toBeLessThan(0.08); expect(r.worst).toBeLessThan(0.15);
+  });
+});
+
+describe('a siege that is failing', () => {
+  it('is not worth more to the staff on the last round than to the man who fights it: nobody plays badly for seven rounds and settles the eighth', () => {
+    let told = 0, won = 0, m = 0; const N = 16;
+    for (let k = 0; k < 150; k++) {
+      const o = wall('out', k).o, s = dice(k + 900); o.of = 8; while (!o.over && o.turn < o.of) siegeTurn(s, o, plainMoves(o)); if (o.over) continue; m++; told += foretold('siege', o);
+      for (let i = 0; i < N; i++) { const y = structuredClone(o), g = dice(k * 97 + i); while (!y.over) siegeTurn(g, y, plainMoves(y)); if (y.over === 'won') won += 1 / N; }
+    }
+    if (process.env.SHOW) console.log('last round', m, told / m, won / m); expect(m).toBeGreaterThan(30); expect((told - won) / m).toBeLessThan(0.05); // it was nine in a hundred over in a war
   });
 });
 

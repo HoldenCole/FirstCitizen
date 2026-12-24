@@ -121,7 +121,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Octavian', chief: 'Agrippa', men: 'about 400 light ships', sea: 'raiders', line: [], say: 'Your ships are light, his tall. At noon the wind rises.', did: 'Agrippa drew his line out wide, and gaps opened in theirs.', cost: 'What it cost Octavian is not known.', voice: 14 },
       { name: 'Antony', ...PURPLE, look: 'romans', style: 'romans', chief: 'Mark Antony', men: 'about 230 tall ships, 60 of them Cleopatra\'s', sea: 'tall', line: [], say: 'Your ships are tall, your crews sick. At noon it blows south.', did: 'Cleopatra sailed through a gap at noon, and Antony followed.', lost: 5000, cost: 'Antony lost about 5,000 men.', voice: 12 },
     ],
-    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.39, 0.96], odds: [0.62, 0.34], wear: [0.52, 0.69] },
+    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.34, 0.96], odds: [0.62, 0.34], wear: [0.52, 0.69] },
   {
     id: 'teutoburg', name: 'The Teutoburg Forest', year: 9, place: 'between the Ems and the Weser', kind: 'field', ground: 'forest', lands: ['wood', 'wood', 'wood', 'wood', 'wood'], age: 'cohort', winner: 1, unit: 'men',
     hosts: [

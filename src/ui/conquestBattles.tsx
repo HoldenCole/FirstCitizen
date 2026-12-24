@@ -105,7 +105,7 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
       <div class="cq-top"><h1>Great battles</h1><span class="cq-say">One day by itself, from either side.</span>{open && <button class="linkish pb-all" onClick={() => setOpen(false)}>All battles</button>}<button class="linkish pb-war" data-back onClick={onBack}>A whole war</button><button class="linkish pb-out" onClick={leave}>Back to the title</button></div>
       <div class="cq-pick">
         <div class="ng-list cq-wars pb-list" role="group" aria-label="The battle">
-          {old && !overOf(old) && <button class="cq-old" onClick={() => { setLevel(old.level); setG(old); }}><b>Go on with {battleOf(old.id)!.name.replace(/^The /, 'the ')}</b><span>{hostOf(old).name}, turn {partOf(old).turn}</span></button>}
+          {old && !overOf(old) && <button class="cq-old" onClick={() => { setLevel(old.level); setG(old); }}><b>Go on with {battleOf(old.id)!.name.replace(/^The /, 'the ')}</b><span>{hostOf(old).name}, {old.b ? 'round' : 'turn'} {partOf(old).turn}</span></button>}
           {AGES.map(([age, of]) => <div class="pb-age" key={age}><h2>{age}</h2>{BATTLES.filter((y) => of(y.year)).map((y) => { const best = ([0, 1] as const).map((k) => bestOf(won, y.id, k)); return (
             <button key={y.id} class={`pb-row ${y.id === id ? 'sel' : ''}`} aria-pressed={y.id === id} onClick={() => take(y)}><Sign k={y.kind} /><b>{y.name}</b>{y.first && !won.length ? <em>begin here</em> : <i>{best.map((r, k) => r && <Wreath key={k} m={r.medal} />)}</i>}<span>{yearLabel(y.year)}</span></button>); })}</div>)}
         </div>

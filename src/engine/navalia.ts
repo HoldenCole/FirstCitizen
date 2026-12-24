@@ -255,7 +255,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
     if (x.ashore[0][i]) says.push('Your big ships are on the rocks'); else if (x.ashore[1][i]) says.push('Their big ships are on the rocks');
     if (x.blaze[0][i] && given.some((o) => o.lane === i && o.act === 'fire')) once('The wind blows the fire back on you');
     if (x.oars[1][i] > 25 && n.foe[i].up) once('Their oars snap like straw');
-    if (x.oars[0][i] > 25 && n.mine[i].up) says.push(`${cap(laneName(n, i))} ${many(i) ? 'have' : 'has'} lost ${many(i) ? 'their' : 'its'} oars`);
+    if (x.oars[0][i] > 25 && n.mine[i].up) says.push(`${cap(laneName(n, i))} ${many(i) ? 'have' : 'has'} lost ${n.mine[i].oars < 35 ? '' : 'some of '}${many(i) ? 'their' : 'its'} oars`);
   }
   if (n.second !== undefined) { if (n.foeReserve) { join(n, 1, n.second); n.foeReserve = false; says.push('Their second line is in'); } n.second = undefined; }
   const r = Math.round;
