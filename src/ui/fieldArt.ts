@@ -10,9 +10,9 @@ export function series(seed: number): () => number { let a = (seed * 2654435761)
 
 export interface Plan { W: number; H: number; /** what must be seen: left, top, width, height */ core: [number, number, number, number]; bw: number; bh: number; fy: number; my: number; ry: number; sy: number; step: number; cx: (i: number, foe?: boolean) => number }
 export function planOf(lanes: number, tall: boolean): Plan {
-  const pitch = tall ? (lanes === 3 ? 180 : 116) : lanes === 3 ? 330 : 252, W = tall ? 1200 : 2200, H = tall ? 1040 : 820, mid = (lanes - 1) / 2;
-  const cw = pitch * lanes + (tall ? 8 : 60), h = tall ? 700 : 620;
-  return { W, H, core: [W / 2 - cw / 2, tall ? 130 : 96, cw, h], bw: tall ? (lanes === 3 ? 140 : 96) : lanes === 3 ? 230 : 186, bh: tall ? 78 : 74, fy: tall ? 330 : 270, my: tall ? 590 : 500, ry: tall ? 760 : 652, sy: tall ? 180 : 138, step: tall ? 24 : 22, cx: (i, foe) => W / 2 + (i - mid) * pitch * (foe ? 0.94 : 1) };
+  const pitch = tall ? (lanes === 3 ? 180 : 116) : lanes === 3 ? 392 : 284, W = tall ? 1200 : 2200, H = tall ? 1040 : 820, mid = (lanes - 1) / 2;
+  const cw = pitch * lanes + (tall ? 8 : 60), h = tall ? 700 : 652;
+  return { W, H, core: [W / 2 - cw / 2, tall ? 130 : 64, cw, h], bw: tall ? (lanes === 3 ? 140 : 96) : lanes === 3 ? 290 : 216, bh: tall ? 78 : 74, fy: tall ? 330 : 270, my: tall ? 590 : 500, ry: tall ? 760 : 652, sy: tall ? 180 : 138, step: tall ? 24 : 22, cx: (i, foe) => W / 2 + (i - mid) * pitch * (foe ? 0.94 : 1) };
 }
 export const path = (d: string, c: string, w: number, cls = ''): string => `<path d="${d}" fill="none" stroke="var(--fg-${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''}/>`;
 export const area = (d: string, c: string, o = 1): string => `<path d="${d}" fill="var(--fg-${c})"${o < 1 ? ` opacity="${o}"` : ''}/>`;
@@ -81,7 +81,6 @@ export function arrow(x0: number, y0: number, x1: number, y1: number, c: string,
   return path(`M ${n(x0)} ${n(y0)} Q ${n(mx)} ${n(my)} ${n(x1 - dx / l * k * 0.8)} ${n(y1 - dy / l * k * 0.8)}`, c, w, cls) + area(tip(x1, y1, dx, dy, k), c);
 }
 export const puffs = (x: number, y: number, w: number, seed: number): string => { const r = series(seed); let d = ''; for (let i = 0; i < 9; i++) { const a = x - w / 2 + (i / 8) * w, b = y + (r() - 0.5) * 12, k = 9 + r() * 9; d += `M ${n(a - k)} ${n(b)} a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(k * 2)} 0 a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(-k * 2)} 0 Z `; } return `<path d="${d}" fill="var(--fg-dust)" opacity=".75" class="fg-dust"/>`; };
-const beast = (x: number, y: number): string => `<g transform="translate(${n(x)} ${n(y)})"><path d="M -15 6 c -5 -18 6 -26 16 -25 c 12 0 18 9 16 25 l -7 3 h -18 Z" fill="var(--fg-beast)" stroke="var(--fg-line)" stroke-width="1.6"/><path d="M -8 8 c 0 10 14 10 15 0 l -3 14 c -2 6 -7 6 -6 0 Z M -14 0 c -9 2 -8 14 0 13 Z M 14 0 c 9 2 8 14 0 13 Z" fill="var(--fg-beast)" stroke="var(--fg-line)" stroke-width="1.5"/><path d="M -7 -20 h 15 v -11 h -15 Z" fill="var(--fg-their)" stroke="var(--fg-line)" stroke-width="1.4"/></g>`;
 
 /** What the enemy is about to do, as far as it can be seen. */
 export function theirArt(p: Plan, a: Acies, sees: (i: number) => boolean): string {
@@ -96,7 +95,7 @@ export function theirArt(p: Plan, a: Acies, sees: (i: number) => boolean): strin
     if (q.act === 'shoot') for (const k of [-0.36, -0.12, 0.12, 0.36]) o += path(`M ${n(x + p.bw * k)} ${n(y0(i))} Q ${n(t + p.bw * k + 12)} ${n(y0(i) + 10)} ${n(t + p.bw * k)} ${n(y1(i))}`, 'foe', 2.4, 'fg-shot');
     if (q.act === 'feign' || q.act === 'rest') o += arrow(x, p.fy + a.foe[i].pos * p.step - p.bh / 2 + 4, x, p.fy + a.foe[i].pos * p.step - p.bh / 2 - 34, 'foe', 5);
     if ((q.act === 'flank' || q.act === 'close') && q.to !== undefined && a.mine[q.to]?.up) { const s = q.to < i ? 1 : -1, tx = p.cx(q.to) + s * p.bw * (q.act === 'flank' ? 0.52 : 0.3); o += q.act === 'flank' ? path(`M ${n(x)} ${n(y0(i))} C ${n(p.cx(i) + s * p.bw * 0.5)} ${n(p.my - 70)} ${n(p.cx(i) + s * p.bw * 0.3)} ${n(p.my + 66)} ${n(tx + 20 * s)} ${n(p.my + 34)}`, 'foe', 7) + area(tip(tx, p.my + 26, -s, -0.3, 20), 'foe') : arrow(x, y0(i), tx, y1(q.to), 'foe', 9); }
-    if (q.act === 'beasts') for (const k of [-0.32, 0, 0.32]) o += beast(x + p.bw * k, y0(i) + 24);
+    if (q.act === 'beasts') o += arrow(x, y0(i) + 44, t, y1(i), 'foe', 12);
   });
   if (a.second !== undefined && a.foeReserve) o += path(`M ${n(p.W / 2)} ${n(p.sy + 20)} L ${n(p.cx(a.second, true))} ${n(p.fy - p.bh / 2 - 16)}`, 'foe', 5, 'fg-dots') + area(tip(p.cx(a.second, true), p.fy - p.bh / 2 - 10, p.cx(a.second, true) - p.W / 2, p.fy - p.sy - p.bh / 2, 16), 'foe');
   return o;
@@ -112,7 +111,7 @@ export function ourArt(p: Plan, a: Acies, orders: readonly Order[], from: number
     if (q.act === 'wheel' && q.to !== undefined) o += arrow(x, top, p.cx(q.to, true) + (q.to > q.lane ? -1 : 1) * p.bw * 0.3, p.fy + p.bh / 2 + 10, 'us', 9, (q.to > q.lane ? -1 : 1) * 40);
     if (q.act === 'reserve') o += arrow(p.W / 2, p.ry - 30, x, y + p.bh / 2 + 8, 'us', 9);
     if (q.act === 'volley') for (const k of [-0.36, -0.12, 0.12, 0.36]) o += path(`M ${n(x + p.bw * k)} ${n(top)} Q ${n(x + p.bw * k - 12)} ${n(p.fy)} ${n(p.cx(q.lane, true) + p.bw * k)} ${n(p.fy + p.bh / 2)}`, 'us', 2.6, 'fg-shot');
-    if (q.act === 'loose') for (const k of [-0.24, 0.24]) o += `<g transform="translate(0 ${n(2 * top - 16)}) scale(1 -1)">${beast(x + p.bw * k, top + 8)}</g>`;
+    if (q.act === 'loose') o += arrow(p.W / 2 - p.bw * 1.1, p.ry - 60, x, top - 60, 'us', 12, 30);
     if (q.act === 'ride') o += arrow(from, p.ry - 24, x + p.bw * 0.2, y + p.bh / 2 + 8, 'us', 4, 24);
   }
   return o;

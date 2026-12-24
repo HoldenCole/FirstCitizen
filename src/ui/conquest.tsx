@@ -15,6 +15,7 @@ import { crown, keepWar, keptWar, laurels } from './conquestKeep';
 import { moveFocus, typing } from './keys';
 import { SettingsWindow } from './settings';
 import { play } from './sound';
+import { cue } from './warSound';
 import { store } from './store';
 import { still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
 import { Battles, battlesLine, BattlesOf } from './conquestBattles';
@@ -39,7 +40,7 @@ function WarPage({ onBack, go: battle }: { onBack: () => void; go: (id?: BattleI
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c]);
   if (c) return <Campaign c={c} leave={() => setC(undefined)} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
-  const start = () => { const go = () => { const n = newConquest(id, me, level, seed); foretell(n); keepWar(n); play('battle'); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
+  const start = () => { const go = () => { const n = newConquest(id, me, level, seed); foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
@@ -105,7 +106,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
   useEffect(() => { if (c.phase === 'over' && !wasOver.current && !busy) { wasOver.current = true; crown(c); keepWar(c); play(c.won === c.me ? 'victory' : 'defeat'); } });
 
   const act = (f: () => void, sound: Parameters<typeof play>[0] = 'click') => { const from = seen(); f(); tell(from); play(sound); done(); };
-  const go = (to: string) => { if (!a) return; act(() => march(c, a, to), c.towns[to].owner === c.me ? 'click' : 'coin'); setAim(undefined); if (!c.fight && a.steps <= 0) { const n = armiesOf(c, c.me).find((x) => x.steps > 0); if (n) setTimeout(() => setSel((o) => (o === a.id && c.phase === 'mine' && !canStorm(c, a) ? n.id : o)), 700); } };
+  const go = (to: string) => { if (!a) return; act(() => march(c, a, to), c.towns[to].owner === c.me ? 'click' : 'coin'); cue('march'); setAim(undefined); if (!c.fight && a.steps <= 0) { const n = armiesOf(c, c.me).find((x) => x.steps > 0); if (n) setTimeout(() => setSel((o) => (o === a.id && c.phase === 'mine' && !canStorm(c, a) ? n.id : o)), 700); } };
   const onPlace = (k: string) => {
     if (c.phase !== 'mine' || c.fight) return;
     const mine = armyAt(c, k, c.me), way = a && canGo(c, a).find((x) => x.to === k)?.way;

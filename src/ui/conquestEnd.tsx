@@ -8,6 +8,8 @@ import { Modal } from './common';
 import { toFile } from './conquestKeep';
 import { colours, PRAISE } from './conquestKit';
 import { WarMap } from './conquestMap';
+import { EndScene, Story } from './warEnd';
+import { deedsOf } from './warStory';
 
 export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
@@ -26,11 +28,12 @@ export function End({ c, leave, again }: { c: Conquest; leave: () => void; again
   const won = c.won === c.me, t = c.tally, l = { war: c.war, me: c.me, level: c.level, turns: t.turns, bands: t.bands }, he = sideOf(c, other(c.me)).name;
   const top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}>
-    <WarMap c={c} quiet />
+    <EndScene c={c} />
     <div class="cq-last"><h1>{won ? 'The war is won' : 'The war is lost'}</h1>
       <p>{twistOf(c)?.told?.(c) ?? (c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`)}</p>
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
       <div class="row"><button class="btn primary" data-first onClick={again}>Fight it again</button><button class="btn" data-back onClick={leave}>Another war</button></div></div>
+    <div class="ws-after"><WarMap c={c} quiet marks={deedsOf(c).map((d) => ({ at: d.at, won: d.won }))} /><Story c={c} /></div>
   </div>;
 }

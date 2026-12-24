@@ -16,12 +16,17 @@ import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
-import { groundMore, PRIZE, prizeAt, prizeFlag } from './conquestGround';
-import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt, type Plan } from './fieldArt';
+import { PRIZE, prizeAt } from './conquestGround';
+import { planOf, type Plan } from './fieldArt';
+import './war.css';
+import { called, FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
+import { fieldLand } from './warLand';
+import { before, useShow, type Before, moves } from './warPlay';
+import { useHeard } from './warSound';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
-import { typing } from './keys';
+import { lastBy, typing } from './keys';
 import { play } from './sound';
 import { store } from './store';
 import { withMe } from './stageMe';
@@ -74,6 +79,12 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
   return { them: `they −${x.foe}`, you: `you −${x.mine}` };
 }
 
+/** Enter gives the word from anywhere on the field, and from the body that is chosen too: the arrows leave the focus there. On another body it chooses that one. */
+export const givesWord = (e: KeyboardEvent, pick: number): boolean => { if (e.key !== 'Enter') return false; const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('button'); return !b || b.dataset.lane === String(pick); };
+/** A body pressed. The controller's button on the one that is chosen goes on to its orders, or gives the word if some are given. */
+export function pressed(i: number, pick: number, given: number, choose: (i: number) => void, sound: () => void): void {
+  if (i !== pick || lastBy() !== 'pad') choose(i); else if (given) sound(); else document.querySelector<HTMLElement>('.fg-verb')?.focus({ preventScroll: true });
+}
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
 export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
@@ -82,19 +93,20 @@ export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ??
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
 /** Another window lies over the battle: in a life the battle is in one itself, in Conquest it is not. */
 export const covered = (): boolean => document.querySelectorAll('.modal').length > (document.querySelector('.fg-play')?.closest('.modal') ? 1 : 0);
-export function Field({ a, look, send, done, down, downs, own, way = own?.line ?? WAY[a.style] }: { a: Acies; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; /** how often he may still go down today */ downs?: number; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; own?: OwnWords }) {
+export function Field({ a, look, send, done, down, far, bands, downs, own, way = own?.line ?? WAY[a.style] }: { a: Acies; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; /** how often he may still go down today */ downs?: number; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon; /** Conquest: the bands of both armies, as they stand */ bands?: [Ranked, Ranked]; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(own?.at ?? Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
-  const land = useMemo(() => landArt(p, a.land, look) + groundMore(p, a.land, a.prize), [p, a, look]);
+  const show = useShow<Before>();
+  useHeard(show, { close: () => ['march', 'call'], fight: () => (show.was?.plan.some((q) => q.act === 'shoot') || show.was?.orders.some((o) => o.act === 'volley') ? ['shoot', 'clash'] : ['clash']) }, look.us ?? 'romans', a.over);
   const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
-  const sound = () => { if (a.over) { done(); return; } send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (typing(e) || e.repeat || covered()) return;
       const c = act.current;
-      if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(a.mine.length - 1, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.sound(); }
+      if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(a.mine.length - 1, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (givesWord(e, c.pick)) { e.preventDefault(); c.sound(); }
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [a]);
@@ -102,20 +114,7 @@ export function Field({ a, look, send, done, down, downs, own, way = own?.line ?
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
   /** a click on one of theirs is an order to the body that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
-  const art = (
-    <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: land }} />{a.prize?.by && <g dangerouslySetInnerHTML={{ __html: prizeFlag(p, a) }} />}
-      {own?.under && <g dangerouslySetInnerHTML={{ __html: own.under(p) }} />}
-      {a.foeReserve && <g transform={`translate(${p.W / 2} ${p.sy}) scale(.8)`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true) }} />}
-      {a.reserve && <g transform={`translate(${p.W / 2} ${p.ry})`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true) }} />}
-      {a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(i, true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, look) }} />)}
-      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(i, false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, false, look) }} />)}
-      <g dangerouslySetInnerHTML={{ __html: a.over ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
-      <g class="fg-body" style={{ transform: a.lead >= 0 ? `translate(${p.cx(a.lead) + p.bw * 0.3}px, ${y(a.lead, false) + p.bh / 2 + 6}px)` : `translate(${home}px, ${p.ry}px)` }} dangerouslySetInnerHTML={{ __html: generalArt() }} />
-      {own?.over && <g dangerouslySetInnerHTML={{ __html: own.over(p, given) }} />}
-      {beat && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
-    </svg>
-  );
+  const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} own={own} />;
   const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.design && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? foeWord(a, i), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
@@ -123,8 +122,8 @@ export function Field({ a, look, send, done, down, downs, own, way = own?.line ?
       <Board w={p.W} h={p.H} core={p.core} art={art} label="The field">
         {a.foe.map((b, i) => <button class="fg-at" key={`f${i}`} style={hit(i, true)} disabled={!b.up || !!a.over} onClick={() => at(i)} aria-label={`Theirs, against ${laneName(a, i)}: ${does(i) || 'standing'}. Heart ${Math.round(b.nerve)}`}>
           <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{does(i)}</b></> : <b>broken</b>}</span></button>)}
-        {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${state(i) || 'steady'}`}>
-          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
+        {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${state(i) || 'steady'}`}>
+          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{tall ? `${bands[0].lanes[i]} ${bands[0].lanes[i] === 1 ? 'band' : 'bands'}` : called(bands[0].who[i]).map(([t, old], q) => <>{q > 0 && ', '}{old ? <em>{t}</em> : t}</>)}</small>}</span></button>)}
         {a.prize && <span class="fg-tag fg-prize" data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
@@ -222,7 +221,7 @@ function Grounds({ s, pick }: { s: GameState; pick: (g?: Ground) => void }) {
   return (
     <div class="fg-grounds"><p class="fg-line">Where will you meet them?</p><div class="fg-lands">
       {list.map((g, i) => <button class="fg-land" key={g.id} data-first={i === 0 ? true : undefined} onClick={() => pick(g.id)}>
-        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: landArt(p, LAND[g.id], { ground: g.id, foe: view?.foe ?? 'tribes', year: s.year }) }} />
+        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: fieldLand(p, LAND[g.id], sceneOf({ ground: g.id, foe: view?.foe ?? 'tribes', year: s.year, ...(view?.winter ? { winter: true } : {}), ...(view?.dry ? { dry: true } : {}) })).back }} />
         <span class="v"><kbd class="key">{i + 1}</kbd>{g.name}</span><span class="n">your chance {pct(g.p)}</span></button>)}
     </div></div>
   );
