@@ -2,7 +2,10 @@
 import type { ComponentChildren } from 'preact';
 import type { Gift, Kind, War } from '../data/conquest';
 import type { Praise } from '../engine/conquest/save';
-import { sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
+import { showsNext } from '../engine/conquest/first';
+import { reachOf } from '../engine/conquest/read';
+import { oddsAt } from '../engine/conquest/rules';
+import { armyAt, sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
 import { manArt } from './conquestArt';
 
 export const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -31,9 +34,14 @@ export function Roster({ c, a, foe }: { c: Conquest; a: Army; foe?: boolean }) {
 export const VET = ['', 'have won a battle', 'veterans'];
 export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string }): string => u.name ?? sideOf(c, side).units[u.k] ?? '';
 
+/** Where his next move is not shown: that he could be here next turn, and what it would come to. It is a danger, and not a plan. */
+function near(c: Conquest, at: string): string | undefined {
+  const a = c.towns[at].owner === c.me || armyAt(c, at, c.me) ? reachOf(c, at) : undefined; if (!a) return undefined; const p = oddsAt(c, a, at);
+  return `${surname(a.chief.name)} is one march away: ${p === undefined ? 'nobody could stop him' : `${pct(1 - p)} is your chance if he comes`}.`;
+}
 /** What he is seen to be about, at a place, or with an army of his. */
 export function threat(c: Conquest, at: string): string | undefined {
-  const p = c.plan.find((x) => x.to === at), a = p && c.armies.find((x) => x.id === p.army); if (!a || !p) return undefined;
+  const p = c.plan.find((x) => x.to === at), a = p && c.armies.find((x) => x.id === p.army); if (!a || !p) return showsNext(c) ? undefined : near(c, at);
   const name = surname(a.chief.name), here = a.at === at, odds = p.p !== undefined ? `: your chance ${pct(p.p)}` : '';
   return here ? `${name} means to storm it${odds}.` : `${name} means to come here${odds}.`;
 }

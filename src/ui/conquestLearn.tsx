@@ -24,6 +24,8 @@ export function find(t: Target): HTMLElement | undefined {
   const top = [...document.querySelectorAll('.modal')].pop() ?? document, all = (q: string) => [...top.querySelectorAll(q)].filter(shown);
   if ('place' in t) return all(`.cq-map:not(.cq-quiet) [data-place="${t.place}"]`)[0];
   if ('lane' in t) return all(`.fg-at.ours[data-lane="${t.lane}"], .fg-at[data-lane="${t.lane}"]`)[0];
+  if ('foe' in t) return all('.fg-at:not(.ours)')[t.foe];
+  if ('like' in t) return all('.cq-verbs .fg-verb, .fg-verbs .fg-verb').find((b) => words(b).toLowerCase().includes(t.like) && !(b as HTMLButtonElement).disabled);
   if ('deed' in t) return all('.fg-rank .fg-deed, .fg-rank .fg-verbs .fg-verb')[t.deed];
   if ('verb' in t) return all('.cq-verbs .fg-verb, .fg-verbs .fg-verb, .cq-buy').find((b) => words(b) === t.verb && !(b as HTMLButtonElement).disabled);
   return all(t.at)[0];
@@ -35,16 +37,24 @@ const HAND = `<svg viewBox="-2 0 68 42" aria-hidden="true"><path d="M0 7L15 5.50
 const asSaid = (t: string): string => `${t.replace('Point at the number, or press ?', store.pad ? 'Press Y and point at the number' : matchMedia('(hover: none)').matches ? 'Hold a finger on the number' : 'Point at the number, or press ?')}.`.replace('?.', '?');
 /** Lays the first lesson that is not learnt on the screen. `turn`: which turn of what it is, for only one new thing is shown in
  *  each, unless `many`. */
-export function Teach({ lessons, turn, many }: { lessons: Lesson[]; turn: string; many?: boolean }) {
+export function Teach({ lessons: all, turn, many }: { lessons: Lesson[]; turn: string; many?: boolean }) {
+  const lessons = all.filter((x) => !x.ifThere || find(x.road[0].at));
   const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
   const on = store.prefs.showHow, over = (id: LessonId) => { if (!at.stays) learn(id); at.done++; at.id = undefined; };
   // a turn has gone by: what was looked at is known, and what was passed over twice is not wanted
   if (at.turn !== turn) { if (at.id && !at.stays) { const l = at.missed.get(at.id) ?? 0, last = at.pressed.size > 0 || l >= (many ? 2 : 0); if (last) learn(at.id); else at.missed.set(at.id, l + 1); } at.id = undefined; at.turn = turn; at.done = 0; }
   let now: Lesson | undefined = on ? lessons.find((x) => x.id === at.id && !learnt().has(x.id)) : undefined;
   if (on && !now) { if (at.id && !lessons.some((x) => x.id === at.id)) over(at.id); at.id = undefined; if (many || !at.done) now = lessonNow(lessons, learnt()); if (now) { at.id = now.id; at.stays = !!now.stays; at.step = 0; at.pressed = new Set(); at.since = Date.now(); } }
-  /** a step is behind him when its button is down, or was pressed where it does not stay down */
-  const past = (s: Step, i: number): boolean => { const el = find(s.at), down = el?.getAttribute('aria-pressed'); return down !== null && down !== undefined ? down === 'true' : !!el?.classList.contains('aim') || at.pressed.has(i) || (!el && !!now && !!now.road[i + 1] && !!find(now.road[i + 1].at)); };
-  const stepOf = (l: Lesson): number => { let i = 0; while (i < l.road.length - 1 && past(l.road[i], i)) i++; return i; };
+  /** A step is behind him when its button is down, or was pressed where it does not stay down. A body is behind him as soon as its
+   *  order is given: the next body is chosen after it, and that lets the first one go. */
+  const past = (road: Step[], i: number): boolean => {
+    const s = road[i], next = road[i + 1], el = find(s.at), down = el?.getAttribute('aria-pressed') ?? undefined;
+    if ('lane' in s.at && next && 'verb' in next.at) return at.pressed.has(i + 1) || down === 'true';
+    if ('verb' in s.at && down === 'true') at.pressed.add(i);
+    if (down !== undefined && !('verb' in s.at)) return down === 'true';
+    return !!el?.classList.contains('aim') || at.pressed.has(i) || (!el && !!next && !!find(next.at));
+  };
+  const stepOf = (l: Lesson): number => { let i = 0; while (i < l.road.length - 1 && past(l.road, i)) i++; return i; };
   const live = useRef(now); live.current = now;
   useEffect(() => {
     const press = (e: Event) => {
@@ -66,7 +76,7 @@ export function Teach({ lessons, turn, many }: { lessons: Lesson[]; turn: string
       if (t && r && t.matches('.cq-buy') && brought !== s.line && (r.top < 90 || r.bottom > innerHeight - 90)) { brought = s.line; t.scrollIntoView({ block: 'center' }); return; }
       if (!r || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight || document.querySelector('.cq-ask') || (l.late && Date.now() - at.since < 6000)) { el.style.visibility = 'hidden'; was = ''; return; }
       const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = asSaid(s.line); was = ''; }
-      const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at, top = town ? r.top - 14 : t!.matches('.cq-buy') ? r.top + 18 : r.top, foot = lane ? r.bottom + 26 : r.bottom;
+      const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at || 'foe' in s.at, top = town ? r.top - 14 : t!.matches('.cq-buy') ? r.top + 18 : r.top, foot = lane ? r.bottom + 26 : r.bottom;
       // the line stands behind the hand; where that would cover the head of the page, it stands beside it, or the hand comes from below
       const head = document.querySelector('.cq-top, .fg-head')?.getBoundingClientRect().bottom ?? 0, tight = top - 64 - h < (town || lane ? head + 4 : 4), right = x + 26 + w <= innerWidth - 8, beside = tight && town && (right || x - 26 - w >= 8), eve = 'verb' in s.at && !!document.querySelector('.cq-odds') && innerWidth < 721, up = (eve || tight) && !beside && innerHeight - foot > h + 78, tip = up ? foot + 4 : top - 4, back = up ? 60 : -60 - h;
       const key = [x, tip, up, w, innerWidth].map(String).join(); if (key === was) return; was = key;
