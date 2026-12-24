@@ -86,6 +86,9 @@ const same = (x: Order, y: Order): boolean => x.lane === y.lane && x.act === y.a
 const between = ([lo, hi]: [number, number]): string => (pct(lo) === pct(hi) ? pct(hi) : `${pct(lo).replace('%', '')} to ${pct(hi)}`);
 /** What it is good for, and what it costs you for certain: what it will do to him hangs on what he does. */
 function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string } {
+  // what there is one of goes to one place: a second order takes it from the first, and says so before it does (R756)
+  const there = ['reserve', 'ride', 'volley', 'loose', 'scout'].includes(o.act) ? given.find((x) => x.act === o.act && x.lane !== o.lane) : undefined;
+  if (there) return { them: `here, and not at ${laneName(a, there.lane)}`, you: '' };
   if (o.act === 'wheel' && Math.abs(o.to! - o.lane) > 1) return { them: `their backs, at ${laneName(a, o.to!)}`, you: `breath −${10 + ROUND.tire}` };
   const said = orderField(o); if (said) return { them: said[0], you: said[1] };
   if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart, ${a.turn >= a.of ? 'now' : 'once'}`, you: '' };

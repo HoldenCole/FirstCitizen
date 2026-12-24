@@ -42,6 +42,14 @@ const placeSays = (o: Of, k: string): Answer => {
 const bodyWords = (b: Field.Body): string => `${b.tired >= 5 ? `Tired ${r(b.tired)}: it strikes ${r(b.tired / 2)}% weaker. ` : ''}${b.str < 96 ? `${r(b.str)} men in a hundred stand.` : 'Its ranks are full.'}`;
 const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.querySelectorAll(q) ?? [])].indexOf(el);
 /** What each part of a screen answers, the finer parts first. */
+/** the figures beside a siege, a fight at sea and the front rank, in the words that stand before them (R756: each its own, and none by default) */
+export const FIGURES: readonly [RegExp, Answer][] = [
+  [/army/, { head: '100 is a full army. At 35 it is broken', more: 'At no heart it goes home, however many are left.' }], [/heart/i, { head: 'At no heart the siege is over' }],
+  [/corn/i, { head: 'When the corn is gone, hearts fall each turn' }], [/^You must go/, { head: 'After this you must march away, and the town holds' }], [/^Help comes/, { head: 'Hold until then, and the town is saved' }],
+  [/^Wind/, { head: 'Fire flies with the wind, and burns you against it' }], [/hulls/, { head: 'Hulls, men and oars, each of 100', more: 'Few oars make them slow, and easy to ram.' }],
+  [/Breath/, { head: 'Without breath you miss. Shield up brings it back' }], [/Shield/, { head: 'A split shield stops fewer blows' }], [/Health/, { head: 'Below 35 a wound may kill you' }],
+  [/^The line/, { head: 'Two steps forward, and their line breaks' }], [/theirs/, { head: 'The heart of your men there, and of theirs' }],
+];
 const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f.a || showsNext(c) ? f : evenly(c, f)); return { head: oddsLine(w, 'Your chance'), why: w }; }],
   ['.fg-quick:not([data-back])', (_e, { c, f, now }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(now ?? chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
@@ -83,7 +91,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
     if (x && 'wind' in x) { const b = (ours ? x.mine : x.foe)[i]; return b && { head: `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100`, more: b.kind === 'heavy' ? 'Heavy ships: slow, and strong when they board.' : 'Light ships: quick, and weak when they are boarded.' }; }
     return undefined;
   }],
-  ['.fg-me > span', (e) => ({ head: /corn/i.test(e.textContent ?? '') ? 'When the corn is gone, hearts fall each turn' : /heart/i.test(e.textContent ?? '') ? 'At no heart the siege is over' : /Wind/.test(e.textContent ?? '') ? 'Fire flies with the wind, and burns you against it' : /Breath/.test(e.textContent ?? '') ? 'Without breath you miss. Shield up brings it back' : /Shield/.test(e.textContent ?? '') ? 'A split shield stops fewer blows' : /Health/.test(e.textContent ?? '') ? 'Below 35 a wound may kill you' : 'Two steps forward, and their line breaks' })],
+  ['.fg-me > span', (e) => { const t = e.textContent ?? ''; return FIGURES.find(([q]) => q.test(t))?.[1]; }],
   ['.cq-chief', (_e, { a }) => (a ? { head: `${a.chief.name}: at no health he is dead`, more: `He has ${r(a.chief.health)} of 100.` } : undefined)],
   ['.cq-about .cq-fig, .cq-band', () => ({ head: 'A band: about a legion\'s tenth part, or a tribe' })],
   ['.cq-at', (e, o) => (e.dataset.place && !e.closest('.cq-quiet') ? place(o, e.dataset.place) : undefined)],

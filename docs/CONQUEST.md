@@ -40,3 +40,7 @@ The player's own wish: draw a line for what a body is to do. It works on every f
 - **A longer line is a plan** of up to three turns: "Give ground, then press". The rest stays on the field as a dotted line with the number of the turn. When the turn comes it is ordered, and can still be changed before the trumpet. It costs what the keys cost, waits when no order is left, and ends when it cannot be done.
 - Drawing never gives an order that the keys do not give. In the first battle, in Practice and with two players a line speaks only of this turn.
 - **Ride round behind**, a new order in Conquest's battles on open ground and for Hannibal at Cannae (`Acies.sweep`): horse whose own opponents have run may fall on any body of theirs from behind. A little weaker than the wheel next door, and 16 breath instead of 10. 450 battles by one who sees everything: 81.1% won without it, 81.3% with it. Lives do not have it.
+
+## R756: small words
+- A thing there is one of (the elephants, the reserve, the general, the slingers, the riders) goes to one place in a turn. When it is ordered already, the key says "here, and not at the left".
+- Each figure beside a siege, a fight at sea and the front rank has its own words behind the ? ("Your army 105": 100 is a full army, at 35 it is broken).
