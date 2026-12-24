@@ -98,8 +98,8 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
   return { them: '', you: '' };
 }
 
-/** Enter gives the word from anywhere on the field, and from the body that is chosen too: the arrows leave the focus there. On another body it chooses that one. */
-export const givesWord = (e: KeyboardEvent, pick: number): boolean => { if (e.key !== 'Enter') return false; const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('button'); return !b || b.dataset.lane === String(pick); };
+/** Enter gives the word from anywhere on the field, and from the body that is chosen too: the arrows leave the focus there. On another body it chooses that one. An order that was just clicked still has the focus: Enter then gives the word too, and does not take the order back. */
+export const givesWord = (e: KeyboardEvent, pick: number): boolean => { if (e.key !== 'Enter') return false; const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('button'); return !b || b.dataset.lane === String(pick) || (lastBy() === 'pointer' && !!b.matches?.('.fg-verb.on')); };
 /** A body pressed. The controller's button on the one that is chosen goes on to its orders, or gives the word if some are given. */
 export function pressed(i: number, pick: number, given: number, choose: (i: number) => void, sound: () => void): void {
   if (i !== pick || lastBy() !== 'pad') choose(i); else if (given) sound(); else document.querySelector<HTMLElement>('.fg-verb')?.focus({ preventScroll: true });

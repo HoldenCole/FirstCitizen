@@ -3,14 +3,17 @@
 // done before there were honours counts too. An id is also the Steam achievement's name (honourApi): it never changes once shipped.
 import { AGES, FIRST, WARS, warsOf } from '../../data/conquest';
 import { BATTLES, battleOf } from '../../data/conquest/battles';
+import { ERAS } from '../../data/conquest/orbis';
 import type { House, Past } from './dux';
 import type { Record1 } from './pugnae';
 import { praises, type Laurel } from './save';
 import type { Level } from './state';
 
-export interface Kept { won: readonly Laurel[]; days: readonly Record1[]; /** wars won on each of the best roads */ roads: readonly number[]; houses: readonly House[]; /** lessons done to the end */ lessons: number }
-export type Shelf = 'war' | 'day' | 'road' | 'man';
-export const SHELVES: readonly { id: Shelf; name: string }[] = [{ id: 'war', name: 'The great wars' }, { id: 'day', name: 'The great battles' }, { id: 'road', name: 'War after war, and practice' }, { id: 'man', name: 'Your own commander' }];
+export interface Kept { won: readonly Laurel[]; days: readonly Record1[]; /** wars won on each of the best roads */ roads: readonly number[]; houses: readonly House[]; /** lessons done to the end */ lessons: number; /** the known worlds that were won (engine/conquest/orbis.ts) */ worlds?: readonly WorldWon[] }
+/** A known world that was won: the year, the power, how hard, and in how many turns. */
+export interface WorldWon { era: string; me: number; level: Level; turns: number }
+export type Shelf = 'war' | 'world' | 'day' | 'road' | 'man';
+export const SHELVES: readonly { id: Shelf; name: string }[] = [{ id: 'war', name: 'The great wars' }, { id: 'world', name: 'The known world' }, { id: 'day', name: 'The great battles' }, { id: 'road', name: 'War after war, and practice' }, { id: 'man', name: 'Your own commander' }];
 export interface Honour { id: string; on: Shelf; name: string; say: string; /** how many are wanted, where it is more than one */ of?: number; /** how many there are */ n: (k: Kept) => number }
 
 const one = (b: boolean): number => (b ? 1 : 0), firm = (l: { level: Level }): boolean => l.level !== 'easy';
@@ -33,6 +36,9 @@ export const HONOURS: readonly Honour[] = [
   age(0, 'cq_republic', 'Mistress of the sea'), age(1, 'cq_civil', 'The Republic ends'), age(2, 'cq_emperors', 'For the emperors'),
   { id: 'cq_all_wars', on: 'war', name: 'From Sicily to Palmyra', say: 'Win every great war.', of: WARS.length, n: (k) => wars(k) },
   { id: 'cq_all_sides', on: 'war', name: 'Every side of every war', say: 'Win every great war from both sides.', of: WARS.length * 2, n: (k) => sides(great(k), (l: Laurel) => l.war) },
+  { id: 'cq_world', on: 'world', name: 'Nobody left to fight', say: 'Win the known world.', n: (k) => one((k.worlds ?? []).length > 0) },
+  { id: 'cq_ages', on: 'world', name: 'Three times the world', say: 'Win the known world from each of its years.', of: ERAS.length, n: (k) => ERAS.filter((e) => k.worlds?.some((x) => x.era === e.id)).length },
+  { id: 'cq_stranger', on: 'world', name: 'All roads lead elsewhere', say: 'Win it with no Roman in command, not on easy.', n: (k) => one((k.worlds ?? []).some((x) => firm(x) && ERAS.some((e) => e.id === x.era && !!e.powers[x.me] && e.powers[x.me].look !== 'romans'))) },
   { id: 'cq_day', on: 'day', name: 'The day is ours', say: 'Win a great battle.', n: (k) => one(k.days.length > 0) },
   { id: 'cq_three', on: 'day', name: 'Field, wall and water', say: 'Win a field battle, a siege and a sea fight.', of: 3, n: kinds },
   { id: 'cq_better', on: 'day', name: 'Better than it was', say: 'Win what they won then, and lose fewer men, yourself.', n: (k) => one(k.days.some((r) => r.medal === 'better' && !r.staff)) },

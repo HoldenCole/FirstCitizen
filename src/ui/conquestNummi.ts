@@ -5,7 +5,7 @@
 import { honourOf, type Shelf } from '../engine/conquest/praemia';
 
 type P = { lo: string; mid: string; hi: string; ink: string };
-const METAL: Record<Shelf, P> = { war: { lo: '#8a6512', mid: '#c9a032', hi: '#f6dc86', ink: '#4d360a' }, day: { lo: '#6b7076', mid: '#aeb3b8', hi: '#f0f2f4', ink: '#3b3f44' }, road: { lo: '#5f3a17', mid: '#a5703a', hi: '#dcab6c', ink: '#3a220a' }, man: { lo: '#5f3a17', mid: '#a5703a', hi: '#dcab6c', ink: '#3a220a' } };
+const METAL: Record<Shelf, P> = { war: { lo: '#8a6512', mid: '#c9a032', hi: '#f6dc86', ink: '#4d360a' }, world: { lo: '#8a6512', mid: '#c9a032', hi: '#f6dc86', ink: '#4d360a' }, day: { lo: '#6b7076', mid: '#aeb3b8', hi: '#f0f2f4', ink: '#3b3f44' }, road: { lo: '#5f3a17', mid: '#a5703a', hi: '#dcab6c', ink: '#3a220a' }, man: { lo: '#5f3a17', mid: '#a5703a', hi: '#dcab6c', ink: '#3a220a' } };
 const DULL: P = { lo: '#77736a', mid: '#97938a', hi: '#b9b5ab', ink: '#5c5950' };
 
 /** F is raised metal with an edge, L a cut line, K a hollow. */
@@ -42,6 +42,12 @@ const DEVICE: Record<string, string> = {
   cq_all_wars: F('M47.4 78C49 64 48.6 54 48 44H52.6C52 56 53 66 53.6 78Z') + L('M48.6 52H52.4M48.8 59H52.6M48.6 66H53M48 72H53.4') + flip(F('M50 44C44 30 32 26 20 36C32 34 40 38 50 44Z') + F('M50 44C40 38 26 42 21 56C31 47 40 45 50 44Z') + F('M50 44C48 30 42 20 32 17C38 26 42 34 50 44Z')) + F('M50 44C46 34 46 24 50 13C54 24 54 34 50 44Z') + O(45, 48, 3.2) + O(55, 48, 3.2) + GROUND,
   // the doors of Janus, shut: peace by land and sea
   cq_all_sides: F('M20 36L50 18L80 36V41H20Z') + F('M23 41H77V76H23Z') + F('M18 76H82V81H18Z') + F('M40 48A10 10 0 0 1 60 48V76H40Z') + L('M50 38V76M40 56H60M40 66H60') + O(47, 61, 1.3, 'd') + O(53, 61, 1.3, 'd') + F('M27 45H32V76H27ZM68 45H73V76H68Z') + L('M34 41V76M66 41V76') + O(50, 30.6, 3.4),
+  // the globe of the heavens, that stood under the foot of whoever had the world
+  cq_world: O(50, 46, 26) + L('M27 34C40 44 62 58 74 56M73 34C60 44 38 58 26 56M50 20V72M24.6 46H75.4') + O(38, 34, 1.5, 'd') + O(62, 32, 1.5, 'd') + O(57, 63, 1.5, 'd') + O(41, 62, 1.5, 'd') + flip(leaf(47, 85, -74) + leaf(34, 81, -58) + leaf(24, 72, -40)),
+  // three spheres on one stand
+  cq_ages: O(50, 28, 14) + O(32, 55, 14) + O(68, 55, 14) + L('M37 24C44 32 56 32 63 24M50 14V42M19 51C26 59 38 59 45 51M32 41V69M55 51C62 59 74 59 81 51M68 41V69') + F('M24 72H76L72 82H28Z') + L('M28 77H72'),
+  // the moon and the star of the kings of the East
+  cq_stranger: F('M26 34C22 62 38 80 56 78C72 76 82 62 80 44C74 58 64 66 52 64C38 62 30 50 26 34Z') + L('M31 48C36 66 52 76 70 65') + F('M52 14L55.6 25.6L67 22L59.6 31.4L68 40L56 38.6L52 50L48 38.6L36 40L44.4 31.4L37 22L48.4 25.6Z') + O(52, 32, 3.2) + [0, 1, 2].map((i) => O(20 + i * 5, 74 + i * 6, 1.8)).join(''),
   cq_day: F('M48.6 16H51.4V84H48.6Z') + F('M50 6L54 15H46Z') + F('M29 22H71V26H29Z') + F('M31 26H69V56C62 60 56 53 50 57C44 53 38 60 31 56Z') + L('M31 32H69') + `<text x="50" y="47.6" class="t" font-size="11.5">VIC</text>` + flip(leaf(47, 82, -66) + leaf(40, 73, -40)),
   cq_three: L('M50 48V11M50 48L15 70M50 48L85 70') + G(sword, 'translate(30 35) rotate(30) scale(.66) translate(-50 -46)') + tower(69, 51, 0.82) + G(F('M-1.8 -14H1.8V14H-1.8Z') + F('M-14 4C-10 15 -5 18 0 20C5 18 10 15 14 4L8.6 7C7 12 4 14 0 14.6C-4 14 -7 12 -8.6 7Z') + O(0, -17, 3.6) + F('M-7 -11H7V-8H-7Z'), 'translate(50 74) scale(.98)'),
   cq_better: F('M46 84C52 60 58 36 70 14L72.6 15.4C62 38 56 62 50 85Z') + [0, 1, 2, 3, 4, 5].map((i) => leaf(52 + i * 3.4, 66 - i * 8.6, -34, 1.05) + leaf(54.6 + i * 3.4, 66 - i * 8.6, 74, 0.95)).join('') + F('M20 74C28 78 40 79 50 76L48 82C38 85 28 84 19 80Z'),

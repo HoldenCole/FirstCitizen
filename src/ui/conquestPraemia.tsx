@@ -7,6 +7,7 @@ import { records } from './conquestBattles';
 import { houses } from './conquestDuxKeep';
 import { laurels } from './conquestKeep';
 import { keptRun, marks } from './conquestRun';
+import { worlds } from './conquestOrbisKeep';
 import { nummus } from './conquestNummi';
 import { typing } from './keys';
 import { practised } from './practiceKeep';
@@ -15,7 +16,7 @@ import './conquestPraemia.css';
 const KEY = 'first-citizen-conquest-honours';
 /** the ids that were won: what a desktop build sends to Steam (docs/CONQUEST_HONOURS.md) */
 export function honoured(): string[] { try { const l: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && !!honourOf(x)) : []; } catch { return []; } }
-export function keptAll(): Kept { const r = keptRun(); return { won: laurels(), days: records().filter((x) => BATTLES.some((b) => b.id === x.id)), roads: [...marks().map((m) => m.wars), r?.wars ?? 0], houses: r ? [...houses(), r.house] : houses(), lessons: Object.keys(practised().done).length }; }
+export function keptAll(): Kept { const r = keptRun(); return { won: laurels(), days: records().filter((x) => BATTLES.some((b) => b.id === x.id)), roads: [...marks().map((m) => m.wars), r?.wars ?? 0], houses: r ? [...houses(), r.house] : houses(), lessons: Object.keys(practised().done).length, worlds: worlds() }; }
 /** Those that this moment has won; they are written down at once. */
 export function claim(): Honour[] { const had = honoured(), l = newly(keptAll(), had); if (l.length) try { localStorage.setItem(KEY, JSON.stringify([...had, ...l.map((h) => h.id)])); } catch { /* they are won again next time */ } return l; }
 export const honoursLine = (): string => `${honoured().length} of ${HONOURS.length}`;

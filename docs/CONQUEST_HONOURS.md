@@ -1,6 +1,6 @@
 # The honours of Conquest (R758)
 
-Conquest has 27 of its own, defined in `src/engine/conquest/praemia.ts` and tested in `tests/r758.test.ts`. They belong to the player and not to a life: each is read from what Conquest keeps anyway (wars and battles won, roads, the commanders' houses, lessons), so what was done before R758 counts too. The ids that were won are kept in the browser's storage under `first-citizen-conquest-honours`; `honoured()` in `src/ui/conquestPraemia.tsx` reads them. A desktop build sends `honourApi(id)` for each at the start, and again whenever `claim()` returns any. What the staff fought ("Settle it") wins the plain ones and none of the four hard battle honours.
+Conquest has 30 of its own, defined in `src/engine/conquest/praemia.ts` and tested in `tests/r758.test.ts`. They belong to the player and not to a life: each is read from what Conquest keeps anyway (wars, worlds and battles won, roads, the commanders' houses, lessons), so what was done before R758 counts too. The ids that were won are kept in the browser's storage under `first-citizen-conquest-honours`; `honoured()` in `src/ui/conquestPraemia.tsx` reads them. A desktop build sends `honourApi(id)` for each at the start, and again whenever `claim()` returns any. What the staff fought ("Settle it") wins the plain ones and none of the four hard battle honours.
 
 | Steam API name | Name | Description | Shelf |
 |---|---|---|---|
@@ -16,6 +16,9 @@ Conquest has 27 of its own, defined in `src/engine/conquest/praemia.ts` and test
 | `FC_CQ_EMPERORS` | For the emperors | Win every war of the emperors. | The great wars |
 | `FC_CQ_ALL_WARS` | From Sicily to Palmyra | Win every great war. | The great wars |
 | `FC_CQ_ALL_SIDES` | Every side of every war | Win every great war from both sides. | The great wars |
+| `FC_CQ_WORLD` | Nobody left to fight | Win the known world. | The known world |
+| `FC_CQ_AGES` | Three times the world | Win the known world from each of its years. | The known world |
+| `FC_CQ_STRANGER` | All roads lead elsewhere | Win it with no Roman in command, not on easy. | The known world |
 | `FC_CQ_DAY` | The day is ours | Win a great battle. | The great battles |
 | `FC_CQ_THREE` | Field, wall and water | Win a field battle, a siege and a sea fight. | The great battles |
 | `FC_CQ_BETTER` | Better than it was | Win what they won then, and lose fewer men, yourself. | The great battles |
@@ -34,4 +37,4 @@ Conquest has 27 of its own, defined in `src/engine/conquest/praemia.ts` and test
 
 ## Pictures
 
-Each honour is struck as a coin (`src/ui/conquestNummi.ts`, R762): gold for a war, silver for a great battle, bronze for the road and the commander. Steam asks for two pictures of 256 by 256 for each: they are in `docs/steam/honours/` as `<API name>.jpg` and `<API name>_locked.jpg`, and `node scripts/steam-honours.mjs` makes them again after a change.
+Each honour is struck as a coin (`src/ui/conquestNummi.ts`, R762): gold for a war or a world, silver for a great battle, bronze for the road and the commander. Steam asks for two pictures of 256 by 256 for each: they are in `docs/steam/honours/` as `<API name>.jpg` and `<API name>_locked.jpg`, and `node scripts/steam-honours.mjs` makes them again after a change.

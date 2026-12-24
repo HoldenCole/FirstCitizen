@@ -49,7 +49,7 @@ The player's own wish: draw a line for what a body is to do. It works on every f
 The same hand (`ui/ink.tsx`) draws at sea; what a line means there is `readSea` in `ui/drawnOrder.ts`, tested in `tests/r757.test.ts`. Into them is Ram, past their side to the open water behind them is Shear their oars, into them and back again is Grapple and board, into the next of theirs is Fall on the left or right, back is Back water, from the second line is Second line here. Of two that are grappled, over is Over the side and back is Cut loose. Fire and the boat that looks have keys only. A line at sea speaks of this turn only.
 
 ## R758: honours of its own
-Twenty-seven honours (`engine/conquest/praemia.ts`, page and line in `ui/conquestPraemia.tsx`), read from what Conquest keeps anyway; the table and the Steam names are in docs/CONQUEST_HONOURS.md. One that is won is said once, under the battle, war, road or lesson that won it. The hard battle honours are not won by the staff (`Record1.staff`).
+Thirty honours (`engine/conquest/praemia.ts`, page and line in `ui/conquestPraemia.tsx`), read from what Conquest keeps anyway; the table and the Steam names are in docs/CONQUEST_HONOURS.md. One that is won is said once, under the battle, war, road or lesson that won it. The hard battle honours are not won by the staff (`Record1.staff`).
 
 ## R759: music of its own
 All of Conquest used to play to the quiet bed of a life at peace. `bedOf` (`ui/warSound.ts`) makes a bed for whoever you lead, in that people's scale and with pieces of its tune: a slow march on the map, a drum that quickens with the turns of a battle, the stroke of the oars at sea, something lower before a wall, and an end that is bright or slow. How fast the drum goes says how late it is and nothing else: never how the day stands, nor what he will do. `useBed` holds it as long as a page is open; a fight lies over the map and an end over both; nothing of it left gives the music back to the mood of the house. The battles of a life have it too. Loudness (65 seconds of each, rendered): -23 to -26 dB, defeat -29; the old beds are -24 and -27.
@@ -58,7 +58,7 @@ All of Conquest used to play to the quiet bed of a life at peace. `bedOf` (`ui/w
 A press on a town of your own sends the army there at once. The march can be taken back (the link under "End the turn", or Z) while it has cost nothing and shown nothing: no dice, no battle, no news, no place in sight that was not in sight before (`engine/conquest/regret.ts`). Nobody scouts with it.
 
 ## R762: honours struck as coins
-Each of the twenty-seven honours has a coin of its own (`ui/conquestNummi.ts`), on the page and as two pictures for Steam (`docs/steam/honours`, made by `scripts/steam-honours.mjs`).
+Each of the honours has a coin of its own (`ui/conquestNummi.ts`), on the page and as two pictures for Steam (`docs/steam/honours`, made by `scripts/steam-honours.mjs`).
 
 ## R763: the known world
 A light mode beside the wars: thirty-four countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. Whoever takes a power's seat ends that power: its other countries go free, and half its silver is his. Lose your own seat and it is over.

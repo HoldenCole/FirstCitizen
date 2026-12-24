@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIRST, WARS } from '../src/data/conquest';
 import { BATTLES } from '../src/data/conquest/battles';
+import { ERAS } from '../src/data/conquest/orbis';
 import { ACHIEVEMENTS, steamApiName } from '../src/engine/achievements';
 import type { House, Past } from '../src/engine/conquest/dux';
 import { HONOURS, SHELVES, farOf, honourApi, honourOf, isWon, newly, type Kept } from '../src/engine/conquest/praemia';
@@ -9,7 +10,7 @@ import { bestOf, type Record1 } from '../src/engine/conquest/pugnae';
 import type { Laurel } from '../src/engine/conquest/save';
 
 // Every id is a Steam achievement's name and is kept by players: add to this list, never rename or remove one.
-const SHIPPED = ['cq_all_days', 'cq_all_sides', 'cq_all_wars', 'cq_better', 'cq_both', 'cq_cannae', 'cq_civil', 'cq_day', 'cq_duel', 'cq_emperors', 'cq_father', 'cq_first', 'cq_gates', 'cq_hard', 'cq_heir', 'cq_long_road', 'cq_republic', 'cq_road', 'cq_school', 'cq_sparing', 'cq_swift', 'cq_three', 'cq_turned', 'cq_varus', 'cq_veteran', 'cq_war', 'cq_weaker'];
+const SHIPPED = ['cq_ages', 'cq_all_days', 'cq_all_sides', 'cq_all_wars', 'cq_better', 'cq_both', 'cq_cannae', 'cq_civil', 'cq_day', 'cq_duel', 'cq_emperors', 'cq_father', 'cq_first', 'cq_gates', 'cq_hard', 'cq_heir', 'cq_long_road', 'cq_republic', 'cq_road', 'cq_school', 'cq_sparing', 'cq_stranger', 'cq_swift', 'cq_three', 'cq_turned', 'cq_varus', 'cq_veteran', 'cq_war', 'cq_weaker', 'cq_world'];
 const NONE: Kept = { won: [], days: [], roads: [], houses: [], lessons: 0 };
 const laurel = (war: string, me: 0 | 1 = 0, more: Partial<Laurel> = {}): Laurel => ({ war: war as Laurel['war'], me, level: 'even', turns: 20, bands: 12, ...more });
 const day = (id: string, me: 0 | 1, more: Partial<Record1> = {}): Record1 => ({ id: id as Record1['id'], me, level: 'even', medal: 'was', turn: 6, share: 0.3, ...more });
@@ -31,7 +32,8 @@ describe('R758: the honours of Conquest', () => {
     expect(ids({})).toEqual([]);
     const won = [laurel(FIRST.id), ...WARS.flatMap((w) => [laurel(w.id, 0, { level: 'hard', turns: 6, bands: 2 }), laurel(w.id, 1, { level: 'hard', turns: 6, bands: 2 })])];
     const days = BATTLES.flatMap((b) => ([0, 1] as const).map((k) => day(b.id, k, { medal: b.winner === k ? 'better' : 'turned' })));
-    const all = { won, days, roads: [6], houses: [house(2, [past({ duels: 1 }), past({ gates: 1 }), past({}), past({ man: 1, paid: true })])], lessons: 5 };
+    const all = { won, days, roads: [6], houses: [house(2, [past({ duels: 1 }), past({ gates: 1 }), past({}), past({ man: 1, paid: true })])], lessons: 5, worlds: ERAS.map((e) => ({ era: e.id, me: e.powers.findIndex((q) => q.look !== 'romans'), level: 'hard' as const, turns: 30 })) };
+    expect(ids({ worlds: [{ era: 'heirs', me: 0, level: 'easy', turns: 20 }] })).toEqual(['cq_world']);
     expect(ids(all)).toEqual(SHIPPED); expect(newly({ ...NONE, ...all }, SHIPPED)).toEqual([]);
     for (const h of HONOURS) expect(farOf(h, { ...NONE, ...all })).toBe(h.of ?? 1);
   });

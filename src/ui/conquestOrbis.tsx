@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import type { Kind } from '../data/conquest';
 import { ERAS, eraOf } from '../data/conquest/orbis';
 import '../engine/conquest/modules';
-import { alive, bandsOf, buy, decided, endTurn, evening, fullAt, go, goodOrbis, hostAt, hostsOf, income, KEPT, KEYS, land, landsOf, ladders, many, midOf, nameOf, newOrbis, oddsOf, over, power, priceOf, seasonOf, townOf, TRICKS as HELD, wayTo, waysOf, whyNot, yearOf, type Buy, type Host, type Orbis, type Told } from '../engine/conquest/orbis';
+import { alive, bandsOf, buy, decided, endTurn, evening, fullAt, go, hostAt, hostsOf, income, KEPT, KEYS, land, landsOf, ladders, many, midOf, nameOf, newOrbis, oddsOf, over, power, priceOf, seasonOf, townOf, TRICKS as HELD, wayTo, waysOf, whyNot, yearOf, type Buy, type Host, type Orbis, type Told } from '../engine/conquest/orbis';
 import { step } from '../engine/conquest/orbisMind';
 import type { Army, Fight as FightState, Level } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -13,7 +13,9 @@ import { Modal } from './common';
 import { chiefArt } from './conquestArt';
 import { Fight } from './conquestFight';
 import { Fig, GIFTS, GROUND, heed, KINDS, LEVELS, Man, pct, Roster, still, surname, TRICKS, Verb, VET } from './conquestKit';
+import { crown, keep, keptWorld, worlds } from './conquestOrbisKeep';
 import { flagOf, WorldMap } from './conquestOrbisMap';
+import { Earned } from './conquestPraemia';
 import { moveFocus, typing } from './keys';
 import { SettingsWindow } from './settings';
 import { play } from './sound';
@@ -21,12 +23,7 @@ import { store } from './store';
 import { cue, useBed } from './warSound';
 import './conquestOrbis.css';
 
-const KEY = 'first-citizen-conquest-world', BEST = 'first-citizen-conquest-worlds', fresh = (): number => Math.floor(Math.random() * 2 ** 31);
-export interface WorldWon { era: string; me: number; level: Level; turns: number }
-export function keptWorld(): Orbis | undefined { try { const o = JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown; return goodOrbis(o) ? o : undefined; } catch { return undefined; } }
-const keep = (o: Orbis | undefined): void => { try { if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch { /* it lasts as long as the page is open */ } };
-export function worlds(): WorldWon[] { try { const l = JSON.parse(localStorage.getItem(BEST) ?? '[]') as WorldWon[]; return Array.isArray(l) ? l.filter((x) => x && typeof x.era === 'string' && Number.isInteger(x.me)) : []; } catch { return []; } }
-const crown = (o: Orbis): void => { if (o.won) try { localStorage.setItem(BEST, JSON.stringify([...worlds(), { era: o.era, me: o.me, level: o.level, turns: o.turn }].slice(-40))); } catch { /* unremembered */ } };
+const fresh = (): number => Math.floor(Math.random() * 2 ** 31);
 /** Every power's colour, for the light page and the dark one (conquestOrbis.css orb-p…). */
 const paints = (id: string): Record<string, string> => Object.fromEntries(eraOf(id).powers.flatMap((q, i) => [[`--p${i}`, q.colour], [`--p${i}d`, q.dark]]));
 const us = (o: { era: string; me: number }): Record<string, string> => { const q = eraOf(o.era).powers[o.me]; return { ...paints(o.era), '--cq-us': q.colour, '--cq-us-dark': q.dark, '--cq-him': '#6b6255', '--cq-him-dark': '#b7ab98' }; };
@@ -167,7 +164,7 @@ function End({ o, leave }: { o: Orbis; leave: () => void }) {
     <div class="orb-mid"><WorldMap o={o} quiet show={power(o, o.me).seat} /></div>
     <div class="cq-last"><h1>{o.won ? 'Nobody is left to fight' : `${nameOf(o, o.me)} ${many(nameOf(o, o.me)) ? 'have' : 'has'} fallen`}</h1><p>{o.won ? `${n} of the ${KEYS.length} countries are ${midOf(o, o.me)}'${/s$/.test(nameOf(o, o.me)) ? '' : 's'}, and no other seat stands.` : by ? `${nameOf(o, by.by)} took ${townOf(land(o, power(o, o.me).seat))} on turn ${by.turn}.` : `It was given up on turn ${o.turn}.`}</p>
       <dl class="cq-sum">{([['Turns', o.turn], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Countries taken', t.taken], ['Seats taken', t.seats]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {o.won && <Earned />}
       <div class="row"><button class="btn primary" data-first onClick={leave}>{o.won ? 'Another world' : 'Try again'}</button></div></div>
   </div>;
 }
-export const worldBusy = (): boolean => { const o = keptWorld(); return !!o && o.phase !== 'over'; };
