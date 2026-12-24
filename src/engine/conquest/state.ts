@@ -43,7 +43,7 @@ export interface Ask { id: string; at?: string; army?: number; who?: string; n?:
 export interface News { at: string; by: 0 | 1 | 2; kind: 'take' | 'battle' | 'hold' | 'hunger' | 'join' | 'refuse' | 'landing' | 'starve' | 'raid' | 'snow' | 'name' | 'taken' | 'word'; text: string; good?: boolean; from?: string }
 export interface Tally { turns: number; won: number; lost: number; bands: number; hisBands: number; taken: number; line: number }
 export interface Conquest {
-  v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number;
+  v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number; /** the how-manieth war of a road it is (iter.ts, R753) */ run?: number;
   towns: Record<string, Town>; armies: Army[]; next: number; silver: [number, number]; ships: [number, number]; strat: [Strat | undefined, Strat | undefined];
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
   phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts); wars begun since R743 keep it in `ways` */ habit?: Shape[]; /** what he has heard of how you fight (wits.ts) */ ways?: Fame; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;

@@ -47,6 +47,8 @@ import { openWar } from '../engine/conquest/begin';
 import { look, sees, trickSeen } from '../engine/conquest/sight';
 import { beginMade, factumOf, homeOf, isMade } from '../engine/conquest/factum';
 import { Make } from './conquestMake';
+import { Road } from './conquestRun';
+import { plus } from '../engine/conquest/dux';
 import { Duo, twoAt } from './conquestDuo';
 
 // —— the page of choosing ——
@@ -61,12 +63,13 @@ const begin = (id: War['id'], me: Who, level: Level, seed: number): Conquest => 
 /** Another war is begun: the one that is being fought must be given up for it. */
 function giveUp(go: () => void): void { const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.${inEarnest(old) ? ` ${old.dux!.name} goes home beaten.` : ''}`, yes: 'Begin', run: () => { forsake(old); go(); } }); else go(); }
 function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; onLive: (w: War) => void; go: (id?: BattleId) => void; /** the lessons (ui/practice.tsx) */ drill: () => void }) {
-  const [c, setC] = useState<Conquest | undefined>(), [hall, setHall] = useState(false), [make, setMake] = useState(false), [kept] = useState(() => { const k = keptWar(); if (k) writeDown(k); return k; });
+  const [c, setC] = useState<Conquest | undefined>(), [hall, setHall] = useState(false), [make, setMake] = useState(false), [road, setRoad] = useState(false), [kept] = useState(() => { const k = keptWar(); if (k) writeDown(k); return k; });
   const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' && !isMade(kept.war) ? kept.war : nextStep()?.war ?? (laurels().length ? 'hannibal' : FIRST.id)), [me, setMe] = useState<Who>(kept && kept.phase !== 'over' ? 0 : nextStep()?.me ?? 0), [level, setLevel] = useState<Level>('even');
   const w = warOf(id), first = id === FIRST.id, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
-  useEffect(() => { if (c || hall || make) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c, hall, make]);
+  useEffect(() => { if (c || hall || make || road) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c, hall, make, road]);
   if (hall && !c) return <Hall back={() => setHall(false)} go={(x, k) => { setId(x); setMe(k); setHall(false); }} battle={battle} />;
+  if (road && !c) return <Road back={() => setRoad(false)} Campaign={Campaign} />;
   /** a war that was made on its own page (ui/conquestMake.tsx) */
   const mine = (n: Conquest) => giveUp(() => { if (n.phase === 'mine' && !n.plan.length && !n.two) foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); });
   if (make && !c) return <Make back={() => setMake(false)} go={mine} two={(f, k, letter) => mine(twoAt(f, k, letter))} open={(x) => { const n = fromFile(x), is = letterIs(n); if (is === 'old') return 'You have answered that letter already.'; if (is === 'same') setC(keptWar()); else if (n.two?.letter && keptWar()?.seed === n.seed) { keepWar(n); setC(n); } else mine(n); return undefined; }} />;
@@ -76,7 +79,7 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
-      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">{goalOf(sample)}</span><button class="linkish pb-door" onClick={() => battle()}>Great battles</button><span class="cq-say">{battlesLine()}</span><button class="linkish pb-door" onClick={() => setMake(true)}>A war of your own</button><button class="linkish pb-door pr-door" onClick={drill}>Practice</button>{houses().length > 0 && <button class="linkish pb-door dx-door" onClick={() => setHall(true)}>The hall</button>}<button class="linkish pb-out" data-back onClick={onBack}>Back to the title</button></div>
+      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">{goalOf(sample)}</span><button class="linkish pb-door" onClick={() => battle()}>Great battles</button><span class="cq-say">{battlesLine()}</span><button class="linkish pb-door" onClick={() => setRoad(true)}>War after war</button><button class="linkish pb-door" onClick={() => setMake(true)}>A war of your own</button><button class="linkish pb-door pr-door" onClick={drill}>Practice</button>{houses().length > 0 && <button class="linkish pb-door dx-door" onClick={() => setHall(true)}>The hall</button>}<button class="linkish pb-out" data-back onClick={onBack}>Back to the title</button></div>
       <div class="cq-pick">
         <WarList id={id} won={won} pick={(x) => { setId(x); if (x === FIRST.id) setMe(0); }} old={old && old.phase !== 'over' ? old : undefined} go={() => setC(old)} />
         <div class="cq-tell">
@@ -103,7 +106,7 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
 
 // —— the war ——
 /** The same war as a part of a life (ui/vitaWar.tsx, R742): what it is kept by, and what stands in place of the turn's number, the menu and the end. */
-export interface InLife { keep: () => void; left: string; bar: ComponentChildren; say?: string; menu: (shut: () => void, settings: () => void) => ComponentChildren; end: ComponentChildren }
+export interface InLife { /** not a life, but one war of a road (ui/conquestRun.tsx, R753) */ road?: true; keep: () => void; left: string; bar: ComponentChildren; say?: string; menu: (shut: () => void, settings: () => void) => ComponentChildren; end: ComponentChildren }
 /** Two at one war (R741, ui/conquestDuo.tsx): the end of a turn, the battles, and what has happened since one sat here last. */
 export interface Turns { end: () => void; Fight: typeof Fight; line?: string }
 export function Campaign({ c, leave, again, live: toLife = () => {}, life, road, two, go: another }: { /** a war for two, out of a file: it has its own table (ui/conquestDuo.tsx) */ go?: (c: Conquest) => void; two?: Turns; /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
@@ -182,14 +185,14 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { if (x.two) { setPage(undefined); another?.(x); return; } Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   const Battle = two?.Fight ?? Fight;
   if (field.current) watch.current = undefined;
-  if (field.current) return <><Battle key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
+  if (field.current) return <><Battle key={nth.current} life={!!life && !life.road} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} road={road} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
-  const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life ? undefined : hungerIn(c, a);
+  const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life && !life.road ? undefined : hungerIn(c, a);
   return (
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">
-        <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small>{life ? `, ${life.left}` : ` turn ${c.turn} of ${c.of}`}</small></span>
+        <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(plus(yearAt(c), (c.run ?? 1) - 1))}<small>{life && !life.road ? `, ${life.left}` : ` turn ${c.turn} of ${c.of}`}</small></span>
         {almost(c) ? <span class="cq-count">{almost(c)}</span> : twistOf(c)?.goal ? <span class="cq-count">{twistOf(c)!.goal!(c, c.me)}</span> : <><span class="cq-count"><b>{places}</b> {places === 1 ? 'place' : 'places'}. To win: {toWin(c)}{c.towns[seatOf(c, he)].owner !== c.me && `, with ${placeOf(c, seatOf(c, he)).name}`}</span>
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span></>}
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me, c.turn + 1)} a turn</span>

@@ -19,7 +19,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     const land = a && way === 'sea' ? ashore(c, a, aim, foe, gate ? ['gate'] : []) : undefined;
     const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
     return <>
-      <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} bands` : ''}.{leanSay(c, aim)}</p>{!foe && <Gives c={c} at={aim} />}{foe && <Roster c={c} a={foe} foe />}</div>
+      <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'}` : ''}.{leanSay(c, aim)}</p>{!foe && <Gives c={c} at={aim} />}{foe && <Roster c={c} a={foe} foe />}</div>
       <div class="cq-verbs" role="group" aria-label={p.name}>
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}.<Manner a={foe} /> {stanceOf(c, foe)}</b>}
         <Unseen c={c} at={aim} />

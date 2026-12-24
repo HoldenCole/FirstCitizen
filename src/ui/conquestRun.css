@@ -1,0 +1,16 @@
+/* ——— Conquest: war after war (R753, ui/conquestRun.tsx): the man on the left, the next war's map beside him, one question under it ——— */
+.rn-mid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 21rem minmax(0, 1fr); }
+.rn-man { display: flex; flex-direction: column; align-items: center; min-height: 0; overflow-y: auto; padding: 14px 20px 12px; border-right: 1px solid var(--rule); text-align: center; }
+.rn-man > .dx-face { flex: 0 1 auto; min-height: 120px; height: min(38vh, 300px); } .rn-man h2 { margin: 8px 0 2px; font: 400 1.6rem/1.12 var(--head); } .rn-man p { margin: 0 0 6px; font-size: 1.05rem; line-height: 1.35; color: var(--ink-2); } .rn-man .cq-roster { justify-content: center; width: 100%; } .rn-man .cq-roster > span { flex: 0 1 44px; min-width: 0; }
+.rn-map { position: relative; display: flex; min-width: 0; min-height: 0; }
+.rn-foot { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 34px; min-height: 104px; padding: 10px 24px 14px; border-top: 1px solid var(--rule); } .rn-foot h3 { margin: 0; font: 400 1.35rem/1.2 var(--head); } .rn-foot .cq-go { min-width: 11rem; }
+.rn-three { display: flex; flex-wrap: wrap; gap: 8px 30px; } .rn-three .fg-verb { width: 15.5rem; }
+.rn-two { display: flex; gap: 8px 30px; } .rn-two .mk-side { display: block; width: 19rem; padding: 4px 4px 6px; } .rn-two .mk-side :is(i, em) { font-style: normal; color: var(--ink-2); } .rn-two .mk-side.on { border-bottom-color: var(--rubric); }
+.rn-best { flex: 1 0 100%; margin: 0; text-align: center; color: var(--ink-2); }
+.rn-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; overflow-y: auto; padding: 20px 24px; } .rn-over h2 { margin: 0; font: 400 2.6rem/1.1 var(--head); } .rn-over h3 { margin: 12px 0 0; font: 400 1.3rem/1.2 var(--head); }
+.rn-marks { list-style: none; margin: 0; padding: 0; min-width: min(30rem, 100%); } .rn-marks li { display: flex; justify-content: space-between; gap: 24px; padding: 6px 4px; border-bottom: 1px solid var(--rule); } .rn-marks b { font: 400 1.12rem/1.3 var(--head); } .rn-marks span { color: var(--ink-2); } .rn-marks .on b { color: var(--rubric); }
+@media (max-width: 720px) {
+  .cq.rn { overflow-y: auto; } .rn-mid { display: flex; flex-direction: column; flex: 1 0 auto; } .rn-man { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; border-right: 0; border-bottom: 1px solid var(--rule); text-align: left; overflow: visible; justify-items: start; align-items: start; padding: 10px 14px 8px; }
+  .rn-man > .dx-face { grid-row: 1 / span 6; height: 112px; min-height: 0; } .rn-man h2 { margin: 0; text-align: left; font-size: 1.25rem; } .rn-man > :not(.dx-face) { grid-column: 2; } .rn-map { flex: 1 0 230px; } .rn-map .mk-title { left: 12px; top: 6px; }
+  .rn-foot { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 16px; } .rn-foot h3 { text-align: center; } .rn-three, .rn-two { flex-direction: column; gap: 6px; } .rn-three .fg-verb, .rn-two .mk-side { width: auto; min-height: 44px; } .rn-foot .btn { min-height: 48px; } .rn-over h2 { font-size: 1.9rem; }
+}

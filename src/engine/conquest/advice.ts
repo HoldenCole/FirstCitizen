@@ -63,7 +63,7 @@ export function weighSea(f: Fight, n: Sea.Navalia, given: readonly Sea.Signal[])
   if (n.over || n.fate === 'lost') return;
   const x = missed(Sea.wiseSignals(n), given, Sea.same, (l) => Sea.worth(n, l), (l, o) => Sea.giveSignal(l, o)); if (!x) return;
   const o = x.o, L = Sea.laneName(n, o.lane).replace(/^the ships /, ''), v = Sea.foresee(n, given, o), T = `Turn ${n.turn}`;
-  const say = o.act === 'ram' ? `${T}, ${L}: the ram takes ${v.foe}, and costs ${v.mine}` : o.act === 'shear' ? `${T}, ${L}: go for their oars, ${v.oars} of them` : o.act === 'board' ? `${T}, ${L}: boarding takes ${v.men} of their men` : o.act === 'fire' ? `${T}, ${L}: fire takes ${v.foe}${n.wind === 'ours' ? ', with that wind' : ''}` : o.act === 'back' ? `${T}, ${L}: backing water costs only ${v.mine}` : o.act === 'round' ? `${T}: ${L.replace(/^(by|to) /, 'those $1 ')} could come round, for ${v.foe}` : o.act === 'cut' ? `${T}, ${L}: cut loose, and lose only ${v.mine}` : `${T}: the second line was wanted at ${L}`;
+  const say = o.act === 'ram' ? `${T}, ${L}: the ram takes ${v.foe}, and costs ${v.mine}` : o.act === 'shear' ? `${T}, ${L}: go for their oars, ${v.oars} of them` : o.act === 'board' ? `${T}, ${L}: boarding takes ${v.men} of their men` : o.act === 'fire' ? `${T}, ${L}: fire takes ${v.foe}${n.wind === 'ours' ? ', with that wind' : ''}` : o.act === 'back' ? `${T}, ${L}: backing water costs only ${v.mine}` : o.act === 'round' ? `${T}: ${L.replace(/^(by|to) /, 'those $1 ')} could come round, for ${v.foe}` : o.act === 'cut' ? `${T}, ${L}: cut loose, and lose only ${v.mine}` : `${T}: the second line was wanted ${/^(by|to) /.test(L) ? L : `at ${L}`}`;
   keep(f, { turn: n.turn, gain: x.gain, say });
 }
 
