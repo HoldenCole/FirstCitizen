@@ -12,7 +12,7 @@ import { store } from './store';
 import { n } from './titleScene';
 
 /** He has asked to be told what comes (settings: Show the enemy's next move). */
-export const told = (): boolean => store.prefs.foeShown === true;
+export const told = (): boolean => store.prefs.nextMove === true;
 
 // —— who he is ——
 /** Hannibal: cunning. Before the first blow, and for as long as nothing else is worth the line. */

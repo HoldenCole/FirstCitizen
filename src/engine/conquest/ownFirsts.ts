@@ -3,6 +3,7 @@
 // its wreath: in a war that is won by its own rule, the seat of a side may decide nothing.
 import { oddsAt, masters, seatOf, canGo } from './rules';
 import { short } from './read';
+import { sees } from './sight';
 import type { Lesson, LessonId, Target } from './lesson';
 import { armyAt, eats, near, other, steps, wintry, CAP, type Army, type Conquest, type Who } from './state';
 import { bribeChance, BRIBE, BRIDGE, ownDeeds, twistOf } from './twists';
@@ -26,7 +27,7 @@ export function ownLessons(c: Conquest, a: Army | undefined): Lesson[] {
     }
     case 'spartacus': {
       const him = c.armies.find((x) => x.side === 1 && x.chief.general), next = twistOf(c)!.stands!(c), soon = Number(/\d+/.exec(next)?.[0] ?? 0);
-      if (me === 1) { const fresh = ways.find((x) => (x.way === 'take' || x.way === 'field') && !c.own?.been?.includes(x.to)); if (a && fresh && a.units.length < CAP) tell('join', { place: fresh.to }, 'Each place that is new to you sends you a band'); } else if (him && a && (steps(c, a.at)[him.at] ?? 9) <= 2) tell('quarry', { place: him.at }, 'If this army is destroyed, wherever it stands, the war is won');
+      if (me === 1) { const fresh = ways.find((x) => (x.way === 'take' || x.way === 'field') && !c.own?.been?.includes(x.to)); if (a && fresh && a.units.length < CAP) tell('join', { place: fresh.to }, 'Each place that is new to you sends you a band'); } else if (him && a && sees(c, him.at) && (steps(c, a.at)[him.at] ?? 9) <= 2) tell('quarry', { place: him.at }, 'If this army is destroyed, wherever it stands, the war is won');
       if (soon && c.turn > 1) tell('legions', STANDS, me === 1 ? `New legions of Rome come in ${turns(soon)}` : `The Senate pays little yet. Its legions come in ${turns(soon)}`);
       break;
     }

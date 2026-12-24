@@ -28,10 +28,10 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   const words = (o: Field.Order): string | undefined => {
     const L = brief(Field.laneName(a, o.lane)), his = a.plan[o.lane]?.act, was = at(o, given), now = at(o, Field.giveOrder(a, given, o));
     switch (o.act) {
-      case 'give': return now.me < was.me ? `${T}, ${L}: a step back costs ${now.me}, not ${was.me}` : undefined;
-      case 'hold': return his === 'feign' ? `${T}, ${L}: that was a trick. Holding costs ${now.me}` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me} heart, not ${was.me}` : undefined;
-      case 'press': return now.he > was.he ? `${T}, ${L}: ${his === 'rest' ? 'they were spent. Pressing' : 'pressing'} takes ${now.he}, not ${was.he}` : undefined;
-      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free. Wheeled in, it takes ${now.he}` : `${T}: ${L} could wheel in, for ${now.he}`;
+      case 'give': return now.me < was.me ? `${T}, ${L}: a step back saves ${was.me - now.me}` : undefined;
+      case 'hold': return his === 'feign' ? `${T}, ${L}: a trick. Holding costs ${now.me}` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me}, not ${was.me}` : undefined;
+      case 'press': return now.he > was.he ? `${T}, ${L}: ${his === 'rest' ? `pressing spent men takes ${now.he}` : `pressing takes ${now.he}, not ${was.he}`}` : undefined;
+      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free to take ${now.he}` : `${T}: ${L} could wheel in, for ${now.he}`;
       case 'reserve': return a.mine[o.lane].up ? `${T}: ${L} wavered. The reserve stood idle` : `${T}: ${L} had a hole. The reserve stood idle`;
       case 'volley': return `${T}, ${L}: a volley there takes ${now.he} hearts, not ${was.he}`;
       case 'loose': return `${T}: send the elephants at ${L}`;
@@ -53,7 +53,7 @@ export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Mov
     ram: () => `On turn ${o.turn}, a ram to ${P}: ready in ${ready('ram')}`, tower: () => `A tower takes ${ready('tower')} turns. Begin it on turn ${o.turn}`, mine: () => `A mine takes ${ready('mine')} turns. Begin it on turn ${o.turn}`,
     storm: () => `${T}: a storm at ${P} takes ${see().them} of them`, shoot: () => `${T}: engines at ${P} keep fire off your works`, guard: () => `${T}: a guard at ${P} meets them outside`,
     ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} turns, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)}%`,
-    sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire on the work at ${P} takes ${see().work} of it`, counter: () => `${T}: digging back at ${P} spoils their mine`,
+    sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire at ${P} takes ${see().work} of their work`, counter: () => `${T}: digging back at ${P} spoils their mine`,
     mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One turn more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)}%`,
   } as Record<Siege.OutAct | Siege.InAct, () => string>)[m.act]();
   keep(f, { turn: o.turn, gain: x.gain, say });

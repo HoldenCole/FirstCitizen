@@ -59,6 +59,8 @@ export interface Prefs {
   sound: boolean;
   /** 0..1 */
   volume: number;
+  /** Conquest, and battles: his next move is shown before you give your orders (off unless it is asked for) */
+  nextMove: boolean;
   /** the colours of the page: pale stone (the default) or a dark room */
   theme: 'light' | 'dark';
   /** how people are shown: living faces, or struck on coins */
@@ -86,13 +88,11 @@ export interface Prefs {
   eachWar?: Partial<Record<string, 'play' | 'settle'>>;
   /** a war he commands: month by month as it always was, or on the map of Conquest, asked or at once (ui/vitaWar.tsx) */
   wars?: 'months' | 'ask' | 'map';
-  /** what the enemy will do next is drawn before you order: off, unless he asks for it (R743) */
-  foeShown?: boolean;
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, longTellings: false, fewWindows: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play', battles: 'play', showHow: true };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, longTellings: false, fewWindows: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, nextMove: false, games: 'play', battles: 'play', showHow: true };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
