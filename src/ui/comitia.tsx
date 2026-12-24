@@ -21,6 +21,7 @@ import { lastBy, moveFocus, setBy, typing } from './keys';
 import { trySample } from './sample';
 import { play } from './sound';
 import { store } from './store';
+import { plays } from './playing';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -35,7 +36,7 @@ export function usePetitio(s: GameState): void {
   useEffect(() => {
     const c = s.player.candidacy;
     if (!c || s.gameOver) return;
-    if (store.prefs.games === 'quick') { if (c.play && !c.play.day) { leavePetitio(s); store.commit(); } }
+    if (!plays('election')) { if (c.play && !c.play.day) { leavePetitio(s); store.commit(); } }
     else if (!c.play && openPetitio(s)) store.commit();
   });
 }
@@ -90,7 +91,7 @@ export function atPoll(s: GameState): boolean {
   if (store.comitiaEnd) return true;
   if (s.gameOver) return false;
   const g = petitio(s);
-  return !!g && (!!g.day || (store.prefs.games !== 'quick' && dayDue(s) && !s.pending.length));
+  return !!g && (!!g.day || (plays('election') && dayDue(s) && !s.pending.length));
 }
 function finish(s: GameState, quick: boolean): void {
   // settled quickly, it is told as it always was

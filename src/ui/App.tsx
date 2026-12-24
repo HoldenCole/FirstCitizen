@@ -52,6 +52,7 @@ import { MapWindow } from './provinceMap';
 import { moodFor, play, setMood } from './sound';
 import { SoundToggle } from './soundToggle';
 import { rulesLine, rulesTip } from './rulesText';
+import { plays } from './playing';
 
 const NAMES: Record<Tab, string> = { overview: 'Overview', actions: 'Actions', decisions: 'Decisions', career: 'Career', senate: 'Senate', family: 'Family', estates: 'Estates', people: 'Houses', republic: 'Republic', world: 'World', gods: 'Gods', chronicle: 'Chronicle', annals: 'Annals', help: 'Guide' };
 
@@ -136,7 +137,7 @@ function GameScreen({ s }: { s: GameState }) {
   const pc = player(s);
   const [menu, setMenu] = useState(false);
   cleanPending(s);
-  if (st.prefs.games === 'play') s.plays = 1; else delete s.plays; // the windows that told the games of the city give way (engine/circus.ts)
+  if (plays('race')) s.plays = 1; else delete s.plays; // the windows that told the games of the city give way (engine/circus.ts)
   const races = atCircus(s); // a day at the Circus (ui/circusGame.tsx)
   usePetitio(s);
   const talk = !races && onFloor(s), voted = !races && !talk && atPoll(s); // a trial or a debate that is played (ui/oratio.tsx), or an election (ui/comitia.tsx)

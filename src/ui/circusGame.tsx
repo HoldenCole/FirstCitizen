@@ -16,6 +16,7 @@ import { lastBy, typing } from './keys';
 import { trySample } from './sample';
 import { play } from './sound';
 import { store } from './store';
+import { plays } from './playing';
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`, num = (n: number): string => Math.round(n).toLocaleString('en-US');
 const still = (): boolean => document.documentElement.hasAttribute('data-still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +31,7 @@ export function atCircus(s: GameState): boolean {
 /** The action opens the day itself, if he is to play it. */
 export function toCircus(s: GameState): boolean {
   const a = ACTIONS.find((x) => x.id === 'go_races')!;
-  if (store.prefs.games !== 'play' || s.circus?.day || actionBlocked(s, a)) return false;
+  if (!plays('race') || s.circus?.day || actionBlocked(s, a)) return false;
   s.player.actionsLeft -= a.ap ?? 1; openCircus(s); play('horn'); store.commit(); return true;
 }
 

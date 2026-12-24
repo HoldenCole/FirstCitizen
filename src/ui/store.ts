@@ -79,6 +79,9 @@ export interface Prefs {
   fewWindows: boolean;
   /** battles: played on the field, or settled at once by the dice (ui/fieldGame.tsx) */
   battles: 'play' | 'settle';
+  /** a kind of game chosen by itself, in a life and in Conquest (ui/playing.ts) */
+  each?: Partial<Record<string, 'play' | 'settle'>>;
+  eachWar?: Partial<Record<string, 'play' | 'settle'>>;
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
