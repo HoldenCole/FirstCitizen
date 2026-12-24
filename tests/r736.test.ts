@@ -8,10 +8,13 @@ import { arrange, drawFor, drawUp, edgeOf, menOf, moveBand, REAR, shapeLine, SHA
 import { unpack } from '../src/engine/conquest/save';
 import type { GameState } from '../src/engine/types';
 import { giveMove, left, takeTurn as siegeTurn, type Obsidio } from '../src/engine/obsidio';
-import { foretold, plainMoves, plainOrders, playPlain } from '../src/engine/conquest/augur';
+import { foretold, plainMoves, plainOrders, plainSignals, playPlain } from '../src/engine/conquest/augur';
+import { takeTurn as seaTurn, type Navalia } from '../src/engine/navalia';
 import '../src/engine/conquest/modules';
 import { MODULES } from '../src/engine/conquest/seam';
 import { byNight, canGo, chanceNow, march, newConquest, openFight, settleFight, sweep, weigh } from '../src/engine/conquest/rules';
+import { amid, canJoin, join, leaveRank, quitRank } from '../src/engine/conquest/rank';
+import { doDeed, wiseDeed } from '../src/engine/ordo';
 import { armiesOf, dice, near, other, type Conquest, type Fight, type Unit, type Who } from '../src/engine/conquest/state';
 
 const bands = (n: number): Unit[] => Array.from({ length: n }, (_, i) => ({ k: i % 4 === 3 ? 'horse' : 'foot', men: 95, vet: 0 }) as Unit);
@@ -111,5 +114,35 @@ describe('the line and the plan (R736)', () => {
     }
     const c = fieldOf(2); byNight(c); c.habit = ['wings']; const again = unpack(JSON.stringify(c))!; expect(again.fight!.line).toEqual(c.fight.line); openFight(again); expect(again.fight!.a).toBeTruthy();
     const old = fieldOf(2); delete old.fight.line; delete old.fight.his; const o2 = unpack(JSON.stringify(old))!; openFight(o2); expect(o2.fight!.a).toBeTruthy(); expect(o2.fight!.a!.design).toBeUndefined();
+  });
+});
+/** A sea fight between fleets of four and four. */
+function seaOf(k: number): Conquest & { fight: Fight } {
+  const c = newConquest(WARS[k % WARS.length].id, (k % 2) as Who, 'even', k * 31 + 5), a = armiesOf(c, c.me)[0], h = armiesOf(c, other(c.me))[0]; c.ships = [4, 4];
+  c.fight = { kind: 'sea', at: Object.keys(c.towns)[k % 7], from: a.at, mine: a.id, foe: h.id, attack: k % 2 === 0, p: 0, garr: 0, used: [], hisUsed: [] }; weigh(c, c.fight); openFight(c); return c as Conquest & { fight: Fight };
+}
+describe('left to the staff, and fought in the front rank (R736)', () => {
+  it('whoever settles in the middle of a fight has exactly the chance on the button', () => {
+    for (const make of [(k: number) => siegeOf(k, 6, 3), (k: number) => siegeOf(k, 6, 3, false), (k: number) => { const c = fieldOf(k); openFight(c); return c; }, seaOf]) for (const turns of [0, 2, 4]) {
+      let said = 0, won = 0, n = 0;
+      for (let k = 0; k < 6; k++) {
+        const c = make(k), f = c.fight, s = dice(c);
+        for (let i = 0; i < turns; i++) { if (f.a) { if (!f.a.over) fieldTurn(s, f.a, plainOrders(f.a, i % 2 === 0)); } else if (f.kind === 'siege') { const o = f.x as Obsidio; if (!o.over) siegeTurn(s, o, plainMoves(o, i % 2 === 0)); } else { const x = f.x as Navalia; if (!x.over) seaTurn(s, x, plainSignals(x, i % 2 === 0)); } }
+        if ((f.a ?? (f.x as { over?: string })).over) continue;
+        const p = chanceNow(c), text = JSON.stringify(c); for (let r = 0; r < 100; r++) { const one = JSON.parse(text) as Conquest; one.rng = (r * 7919 + k * 104729 + 13) | 0; said += p; n++; if (settleFight(one)!.won) won++; }
+      }
+      if (n) expect(Math.abs(won - said) / n, `${turns} turns, said ${(said / n).toFixed(2)}, won ${(won / n).toFixed(2)}`).toBeLessThan(0.075);
+    }
+  });
+  it('in the front rank a rival comes, a careful man turns the line, and it can be left or settled from there', () => {
+    let joined = 0, rivals = 0, fell = 0, shift = 0;
+    for (let k = 0; k < 40; k++) {
+      const c = fieldOf(k); openFight(c); const f = c.fight, s = dice(c); fieldTurn(s, f.a!, plainOrders(f.a!, false)); if (f.a!.over) continue;
+      const l = [2, 1, 3, 0, 4].find((i) => canJoin(c, f, i)); if (l === undefined) continue; const before = chanceNow(c); joined++; const o = join(c, f, l)!; expect(o.war).toBeTruthy();
+      if (k % 8 === 7) { quitRank(c, f); expect(f.o).toBeUndefined(); const p = chanceNow(c); expect(p).toBeGreaterThan(0); expect(settleFight(c, p)).toBeTruthy(); continue; }
+      while (!f.o!.over) { doDeed(s, f.o!, wiseDeed(f.o!)); amid(c, f); } if (f.o!.rival) { rivals++; if (f.o!.rival.down) fell++; }
+      leaveRank(c, f); expect(f.o).toBeUndefined(); if (!f.a!.over) shift += chanceNow(c) - before;
+    }
+    expect(joined).toBeGreaterThan(25); expect(rivals).toBeGreaterThan(joined * 0.4); expect(fell).toBeGreaterThan(3); expect(shift / joined).toBeGreaterThan(0.03);
   });
 });

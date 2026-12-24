@@ -329,6 +329,8 @@ const join = (b: Body): void => {
   if (b.up) { b.str = Math.min(110, b.str + FRESH.str); b.nerve = Math.min(100, b.nerve + FRESH.nerve); b.tired = Math.max(0, b.tired - FRESH.tired); } else { b.up = true; b.str = 66; b.nerve = 72; b.tired = 0; b.pos = 0; }
 };
 const NAMES5 = ['the horse on the left', 'the left', 'the middle', 'the right', 'the horse on the right'], NAMES3 = ['your left', 'your middle', 'your right'];
+/** the Gauls have, the left has */
+const has = (name: string): string => (/\b(\w+s|men|Chatti|Cherusci|Bructeri|Marsi)\b/.test(name) ? 'have' : 'has');
 export const laneName = (a: Acies, i: number): string => a.names?.[i] ?? (a.mine.length === 3 ? NAMES3 : NAMES5)[i];
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -360,9 +362,9 @@ export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat
   for (const o of orders) if (o.act === 'hold' && a.mine[o.lane].up) a.mine[o.lane].nerve = Math.min(100, a.mine[o.lane].nerve + 4);
   if (a.lead >= 0) { const b = a.mine[a.lead]; if (b.up) b.nerve = Math.min(100, b.nerve + (a.small ? 1 : 4)); }
   const shake = (l: Body[], i: number, d: number) => { for (const j of [i - 1, i + 1]) if (l[j]?.up) l[j].nerve = clamp(l[j].nerve + d, 1, 100); };
-  fell.forEach((f, i) => { if (!f) return; shake(a.mine, i, -7); shake(a.foe, i, 4); says.push(`${cap(laneName(a, i))} has broken`); if (a.lead === i) a.lead = -1; });
+  fell.forEach((f, i) => { if (!f) return; shake(a.mine, i, -7); shake(a.foe, i, 4); says.push(`${cap(laneName(a, i))} ${has(laneName(a, i))} broken`); if (a.lead === i) a.lead = -1; });
   ran.forEach((f, i) => { if (!f) return; shake(a.foe, i, -7); shake(a.mine, i, 4); says.push(`They are running, over against ${laneName(a, i)}`); });
-  x.drawn.forEach((i) => { if (a.mine[i].up) says.push(x.mine[i] > x.foe[i] ? `It was a trick: ${laneName(a, i)} has followed too far` : `${cap(laneName(a, i))} has caught them as they drew back`); });
+  x.drawn.forEach((i) => { if (a.mine[i].up) says.push(x.mine[i] > x.foe[i] ? `It was a trick: ${laneName(a, i)} ${has(laneName(a, i))} followed too far` : `${cap(laneName(a, i))} ${has(laneName(a, i))} caught them as they drew back`); });
   if (a.second !== undefined) { if (a.foeReserve) { join(a.foe[a.second]); a.foeReserve = false; says.push(`Their second line is in, against ${laneName(a, a.second)}`); } a.second = undefined; }
   if (x.danger && rand(s) < x.danger) { a.hits++; if (a.lead >= 0) { for (const b of a.mine) if (b.up) b.nerve = clamp(b.nerve - 6, 1, 100); a.lead = -1; } says.push('You are hit, and carried back'); }
   if (a.prize || a.aid) fieldAfter(a, says, join);

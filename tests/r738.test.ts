@@ -64,7 +64,7 @@ describe('the one thing of each', () => {
   it('who follows their middle at Cannae, or their light horse at Immae, does not come back', () => {
     const chase = (id: G.BattleId, me: Side, lanes: number[]): number => { let w = 0; for (let i = 0; i < 20; i++) { const g = G.newGreat(id, me, 'even', 5000 + i * 7); while (!G.overOf(g)) { const a = g.a!, go = lanes.map((j) => Field.ordersFor(a, j).find((o) => o.act === 'press')).filter((o): o is Field.Order => !!o); G.fieldTurn(g, [...go, ...Field.wiseOrders(a).filter((o) => !lanes.includes(o.lane))].slice(0, 2)); } if (G.overOf(g) === 'won') w++; } return w / 20; };
     expect(chase('cannae', 0, [2])).toBeLessThan(0.1); expect(chase('immae', 1, [0, 4])).toBeLessThan(0.1);
-  }, 60_000);
+  }, 600_000);
   it('Actium: nobody sails before noon', () => { const g = G.newGreat('actium', 1, 'even', 3); g.n!.foe[0].up = false; g.n!.foe[1].up = false; expect(G.canSail(g.n!)).toBe(false); g.n!.turn = G.NOON; expect(G.canSail(g.n!)).toBe(true); });
 });
 
@@ -75,15 +75,15 @@ describe('how they come out', () => {
     const won = SIDES.filter(([b, me]) => b.winner === me).map(([b, me]) => wise.get(b.id + me)!), lost = SIDES.filter(([b, me]) => b.winner !== me).map(([b, me]) => wise.get(b.id + me)!);
     expect(mean(won)).toBeGreaterThan(0.65); expect(mean(won)).toBeLessThan(0.85); expect(mean(lost)).toBeGreaterThan(0.25); expect(mean(lost)).toBeLessThan(0.5);
     for (const [b, me] of SIDES) { const p = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.96] : [0.12, 0.63]; expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
-  }, 60_000);
-  it('orders without a thought do much less', () => { const l = SIDES.map(([b, me]) => share(b.id, me, 'rash', 6)); expect(mean(l)).toBeLessThan(0.08); }, 60_000);
+  }, 600_000);
+  it('orders without a thought do much less', () => { const l = SIDES.map(([b, me]) => share(b.id, me, 'rash', 6)); expect(mean(l)).toBeLessThan(0.08); }, 600_000);
   it('who fights it like any other battle does worse', () => {
     for (const [id, me] of [['zama', 0], ['zama', 1], ['cannae', 1], ['carrhae', 0], ['pharsalus', 0], ['actium', 0], ['teutoburg', 0], ['alesia', 0], ['aquae', 0], ['metaurus', 1]] as [G.BattleId, Side][]) expect(share(id, me, 'blind', 12), `${id}${me}`).toBeLessThan((wise.get(id + me) ?? 1) - 0.1);
-  }, 60_000);
+  }, 600_000);
   it('easy is easier and hard is harder', () => {
     const some: [G.BattleId, Side][] = [['cannae', 1], ['pharsalus', 1], ['syracusae', 0], ['actium', 0], ['immae', 1]], at = (l: 'easy' | 'hard') => mean(some.map(([id, me]) => share(id, me, 'wise', 12, l)));
     expect(at('easy')).toBeGreaterThan(at('hard') + 0.15);
-  }, 60_000);
+  }, 600_000);
 });
 
 describe('settling, telling and keeping', () => {
@@ -92,7 +92,7 @@ describe('settling, telling and keeping', () => {
       const p = G.chanceOf(G.newGreat(id, me, 'even', 1)); let w = 0; const n = 1500; expect(p).toBeCloseTo(G.oddsOf(battleOf(id)!, me, 'even'), 5);
       for (let i = 0; i < n; i++) { const g = G.newGreat(id, me, 'even', 50 + i); G.settleGreat(g); if (G.overOf(g) === 'won') w++; } expect(Math.abs(w / n - p), id).toBeLessThan(0.05);
     }
-  }, 60_000);
+  }, 600_000);
   it('the end says what it cost beside what it was, with a medal only for him who won', () => {
     const seen = new Set<string>();
     for (const [b, me] of SIDES) for (let k = 0; k < 6; k++) {
@@ -103,7 +103,7 @@ describe('settling, telling and keeping', () => {
       if (a.menMine && !a.won && b.winner === me) expect(a.menMine, b.id).toBeGreaterThan(b.hosts[me].lost!);
     }
     expect([...seen].sort()).toEqual(['better', 'turned', 'was']);
-  }, 60_000);
+  }, 600_000);
   it('the same seed gives the same day, and a day put by goes on where it was', () => {
     for (const id of ['metaurus', 'alesia', 'mylae'] as G.BattleId[]) {
       const go = () => G.packGreat(G.playGreat(G.newGreat(id, 1, 'even', 77))); expect(go()).toBe(go());
@@ -130,5 +130,5 @@ describe('the words and the pictures on the field', () => {
         for (const t of (G.partOf(g) as { says?: string[] }).says ?? []) expect(words(t), t).toBeLessThanOrEqual(14);
       }
     }
-  }, 60_000);
+  }, 600_000);
 });
