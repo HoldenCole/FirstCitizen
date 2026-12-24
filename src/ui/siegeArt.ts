@@ -25,7 +25,7 @@ export function movesArt(g: Ground, o: Obsidio, moves: readonly Move[], c: 'us' 
       case 'storm': { const a = access(o, m.at); if (a < 0.85) for (const k of [-0.62, -0.3, 0.3, 0.62]) s += ladder(x + k * half * 0.9, wy + 30, top + 4, k * 12); for (const k of a < 0.85 ? [-0.46, 0.46] : [-0.16, 0, 0.16]) s += arrow(x + k * half, camp - 46, x + k * half * 0.7, a < 0.85 ? top - 8 : wy - 34, c, 10); break; }
       case 'shoot': for (const k of [-0.55, 0.55]) { const a = x + k * half; s += engine(a, camp - 72) + path(`M ${n(a)} ${n(camp - 104)} Q ${n(a - k * 30)} ${n(top - 20)} ${n(x + k * half * 0.5)} ${n(top + 4)}`, c, 3.4, 'fg-shot'); } break;
       case 'guard': { const y = wy + 70; s += path(`M ${n(x - half * 0.72)} ${n(y + 26)} Q ${n(x)} ${n(y - 40)} ${n(x + half * 0.72)} ${n(y + 26)}`, c, 8); break; }
-      case 'ring': s += path(`M ${n(p.W / 2 - half * 2.6)} ${n(camp + 86)} q ${n(half * 2.6)} 34 ${n(half * 5.2)} 0`, c, 7, 'fg-dots'); break;
+      case 'ring': s += path(`M ${n(p.W / 2 - half * 2.6)} ${n(camp + 44)} q ${n(half * 2.6)} 34 ${n(half * 5.2)} 0`, c, 7, 'fg-dots'); break;
       case 'herald': s += path(`M ${n(x + 60)} ${n(camp - 40)} V ${n(wy + 40)}`, c, 4, 'fg-dots') + path(`M ${n(x + 60)} ${n(wy + 74)} v -40`, 'line', 3) + `<path d="M ${n(x + 60)} ${n(wy + 34)} h 26 l -7 9 l 7 9 h -26 Z" fill="var(--fg-white)" stroke="var(--fg-line)" stroke-width="1.5"/>`; break;
       case 'sally': s += arrow(x - 24, wy - 10, x - 30, wy + 92, c, 11) + arrow(x + 24, wy - 10, x + 30, wy + 92, c, 11); break;
       case 'fire': for (const k of [-0.4, 0, 0.4]) s += path(`M ${n(x + k * half)} ${n(top)} Q ${n(x + k * half)} ${n(top - 46)} ${n(x + k * 40)} ${n(wy + 26)}`, c, 3.4, 'fg-shot') + flame(x + k * 44, wy + 44, 0.7); break;

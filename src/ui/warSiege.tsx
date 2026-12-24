@@ -74,7 +74,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far, own, op
     for (let k = 0; k < 18; k++) { const d = k % 2 ? 1 : -1, x = p.W / 2 + d * (half * 3 + 190 + r() * 320), y = hz + 40 + r() * (p.H - hz - 60); if (y < L.foot + 180 || !out) q += tree(x, y, 0.4 + 0.7 * (y - hz) / (p.H - hz), kinds[k % 3]); else front += tree(x, y, 1.1, kinds[k % 3]); }
     return { q, front };
   }, [p, s, o.site, out, kind, name]);
-  const ring = useMemo(() => { if (!o.ring) return ''; const t = o.ring / ringFull(o), y = out ? L.camp + 66 : L.camp - 34, wide = (half * 3 + 150) * t; let st = ''; for (let a = -wide; a <= wide; a += 12) st += `M${n(p.W / 2 + a)} ${n(y + 12 * (1 - (a / wide) ** 2) + 2)}v-20`; return area(`M${n(p.W / 2 - wide)} ${n(y)}q${n(wide)} 26 ${n(2 * wide)} 0v13q${n(-wide)} 26 ${n(-2 * wide)} 0Z`, 'shade') + path(st, 'line', 6.4) + path(st, 'beam', 4); }, [o.ring, p, out]);
+  const ring = useMemo(() => { if (!o.ring) return ''; const t = o.ring / ringFull(o), y = out ? L.camp + 36 : L.camp - 34, wide = (half * 3 + 150) * t; let st = ''; for (let a = -wide; a <= wide; a += 12) st += `M${n(p.W / 2 + a)} ${n(y + 12 * (1 - (a / wide) ** 2) + 2)}v-20`; return area(`M${n(p.W / 2 - wide)} ${n(y)}q${n(wide)} 26 ${n(2 * wide)} 0v13q${n(-wide)} 26 ${n(-2 * wide)} 0Z`, 'shade') + path(st, 'line', 6.4) + path(st, 'beam', 4); }, [o.ring, p, out]);
   /** one place on the wall, with its men */
   const post = (i: number): string => {
     const x = p.cx(i), wide = half - 20, wall = wallOf(shut, i), men = Math.max(0, Math.min(130, shut.posts[i].men)), r = series(i * 37 + 9), open = shut.posts[i].wall <= BREACH || !!shut.posts[i].fell, h = g.h;
