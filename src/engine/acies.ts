@@ -19,7 +19,7 @@ export type Land = 'open' | 'rise' | 'crag' | 'wood' | 'ford' | /** Conquest onl
 export type Style = 'punic' | 'host' | 'riders' | 'mailed' | 'pikes' | 'hillmen' | 'romans' | 'slaves';
 
 export interface Body { str: number; nerve: number; tired: number; /** steps forward (or back) from where it stood at dawn */ pos: number; up: boolean; q: number; horse?: boolean; /** who leads it, if he has a name */ who?: string; /** Conquest (R736): how its people fight, and how deep it stands beside a common line (1) */ kin?: Kin; deep?: number }
-export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose'; /** wheel: the body it falls on */ to?: number }
+export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose' | 'own'; /** wheel: the body it falls on */ to?: number }
 export interface FoePlan { act: FoeAct; /** the horse ride round this body of ours */ to?: number }
 /** What a turn did, for the picture and its one line. */
 export interface Beat { mine: number[]; foe: number[]; says: string[] }
@@ -54,12 +54,18 @@ export interface Acies {
   seen: number[];
   last?: Beat;
   over?: 'won' | 'lost'; how?: 'broke' | 'dusk';
+  /** Conquest's great battles (R738): the one thing that this battle has of its own, what it counts, and what its bodies are called */
+  rule?: string; mark?: Record<string, number>; names?: string[];
 }
+/** What a battle with a thing of its own changes (engine/conquest/pugnae.ts): what a turn does, what can be ordered, what the
+ *  enemy means to do, and what is written down after a turn. A life has none of it. `each`: its order can be given to two bodies. */
+export interface OwnRule { each?: boolean; clash?(a: Acies, orders: readonly Order[], out: Blow, die: () => number): void; orders?(a: Acies, lane: number, list: Order[]): Order[]; plan?(s: GameState, a: Acies): void; after?(s: GameState, a: Acies, orders: readonly Order[], says: string[]): void; worth?(a: Acies, orders: readonly Order[]): number }
+export const OWN: Record<string, OwnRule> = {};
 
 const STR0 = 100;
 export const alive = (l: readonly Body[]): number => l.filter((b) => b.up).length;
 /** How hard a body can strike now. */
-const power = (b: Body): number => b.q * (0.45 + 0.55 * b.str / STR0) * (0.5 + 0.5 * b.nerve / 100) * (1 - 0.5 * b.tired / 100);
+export const power = (b: Body): number => b.q * (0.45 + 0.55 * b.str / STR0) * (0.5 + 0.5 * b.nerve / 100) * (1 - 0.5 * b.tired / 100);
 const HURT = 17, HURT_SMALL = 22;
 /** A volley: what it does to the men it falls on, and what is left of their rush. Elephants: what they do, and how often they turn on their own. */
 export const VOLLEY = { hurt: 8, rush: 0.62 }, TUSKS = { hurt: 24, own: 15 };
@@ -177,6 +183,7 @@ export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: (
   fromHill(a, out.mine, out.foe);
   a.mine.forEach((b, i) => { if (b.deep) out.mine[i] *= Math.pow(b.deep, -DEEP); }); a.foe.forEach((b, i) => { if (b.deep) out.foe[i] *= Math.pow(b.deep, -DEEP); });
   if (a.fate === 'lost') out.foe = out.foe.map((x) => x * 0.72);
+  if (a.rule) OWN[a.rule]?.clash?.(a, orders, out, die);
   return out;
 }
 
@@ -193,6 +200,7 @@ export function ordersFor(a: Acies, lane: number): Order[] {
   if (a.reserve) out.push({ lane, act: 'reserve' });
   if (a.volleys && b.up && a.foe[lane].up && shotsAt(a, lane)) out.push({ lane, act: 'volley' });
   if (a.tusks && b.up && a.foe[lane].up && (!a.tuskAt || a.tuskAt[lane] > 0)) out.push({ lane, act: 'loose' });
+  if (a.rule) return OWN[a.rule]?.orders?.(a, lane, out) ?? out;
   return out;
 }
 /** The slingers shoot where they stand, and over the shoulders of the men beside them. */
@@ -201,7 +209,7 @@ const shotsAt = (a: Acies, lane: number): number => { const l = a.shotAt; return
 export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.busy ? 1 : 0) - given.length;
 /** Adds an order to those given, in the place of another to the same body; the oldest is dropped when there are too many. */
 export function giveOrder(a: Acies, given: readonly Order[], o: Order): Order[] {
-  const kind = (x: Order) => (x.act === 'ride' ? 'ride' : x.act === 'reserve' || x.act === 'volley' || x.act === 'loose' ? x.act : `b${x.lane}`);
+  const kind = (x: Order) => (x.act === 'ride' ? 'ride' : x.act === 'reserve' || x.act === 'volley' || x.act === 'loose' ? x.act : x.act === 'own' ? `own${a.rule && OWN[a.rule]?.each ? x.lane : ''}` : `b${x.lane}`);
   const rest = given.filter((x) => kind(x) !== kind(o));
   while (rest.length && ordersLeft(a, [...rest, o]) < 0) rest.shift();
   return [...rest, o];
@@ -310,6 +318,7 @@ export function planFoe(s: GameState, a: Acies): void {
     a.second = [...open].sort((x, y) => (a.foe[x].up ? a.foe[x].nerve : 5) - (a.foe[y].up ? a.foe[y].nerve : 5))[0];
   }
   a.plan = plan;
+  if (a.rule) OWN[a.rule]?.plan?.(s, a);
 }
 
 /** what a fresh line gives to the one it joins */
@@ -318,7 +327,7 @@ const join = (b: Body): void => {
   if (b.up) { b.str = Math.min(110, b.str + FRESH.str); b.nerve = Math.min(100, b.nerve + FRESH.nerve); b.tired = Math.max(0, b.tired - FRESH.tired); } else { b.up = true; b.str = 66; b.nerve = 72; b.tired = 0; b.pos = 0; }
 };
 const NAMES5 = ['the horse on the left', 'the left', 'the middle', 'the right', 'the horse on the right'], NAMES3 = ['your left', 'your middle', 'your right'];
-export const laneName = (a: Acies, i: number): string => (a.mine.length === 3 ? NAMES3 : NAMES5)[i];
+export const laneName = (a: Acies, i: number): string => a.names?.[i] ?? (a.mine.length === 3 ? NAMES3 : NAMES5)[i];
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** What it does for a body to see him come. */
@@ -357,6 +366,7 @@ export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat
   if (a.prize || a.aid) fieldAfter(a, says, join);
   a.last = { mine: x.mine, foe: x.foe, says };
   settle(a);
+  if (a.rule) OWN[a.rule]?.after?.(s, a, orders, says);
   if (!a.over) { a.turn++; planFoe(s, a); }
   return a.last;
 }
@@ -390,7 +400,7 @@ export function worth(a: Acies, orders: readonly Order[]): number {
   const x = clash(b, orders, true);
   const left = (l: Body[], hurt: number[], tired: number[]) => l.reduce((n, m, i) => { if (!m.up) return n; const v = m.nerve - hurt[i], st = m.str - hurt[i] * 0.5; return v <= 0 || st <= 20 ? n - 34 : n + Math.sqrt(v) * 8 + st * 0.2 - Math.max(0, m.tired + tired[i]) * 0.26; }, 0);
   const deep = b.mine.reduce((n, m, i) => n + (m.up && m.pos + x.posMine[i] >= 1 && (a.design ? a.design.d === 'envelop' || a.design.d === 'feign' : a.style === 'punic' || a.style === 'hillmen') ? 6 : 0) + (m.pos + x.posMine[i] <= -2 ? 5 : 0), 0);
-  return left(b.mine, x.mine, x.tiredMine) - left(b.foe, x.foe, x.tiredFoe) - deep - (send ? ((a.turn <= 2 ? 22 : 12) * (a.of - a.turn) / a.of + 4) * (a.spare ? 0.5 : 1) : 0) - (orders.some((o) => o.act === 'volley') ? 7 : 0) - (orders.some((o) => o.act === 'loose') ? 9 : 0) - x.danger * (a.small ? 30 : 60) - (ride ? 2 : 0) + (a.prize && a.prize.by !== 'mine' && b.mine[a.prize.lane].up && b.mine[a.prize.lane].pos + x.posMine[a.prize.lane] >= 1 ? 9 : 0);
+  return left(b.mine, x.mine, x.tiredMine) - left(b.foe, x.foe, x.tiredFoe) - deep - (send ? ((a.turn <= 2 ? 22 : 12) * (a.of - a.turn) / a.of + 4) * (a.spare ? 0.5 : 1) : 0) - (orders.some((o) => o.act === 'volley') ? 7 : 0) - (orders.some((o) => o.act === 'loose') ? 9 : 0) - x.danger * (a.small ? 30 : 60) - (ride ? 2 : 0) + (a.prize && a.prize.by !== 'mine' && b.mine[a.prize.lane].up && b.mine[a.prize.lane].pos + x.posMine[a.prize.lane] >= 1 ? 9 : 0) + (a.rule ? OWN[a.rule]?.worth?.(a, orders) ?? 0 : 0);
 }
 /** One who looks at what the enemy is about to do. */
 export function wiseOrders(a: Acies): Order[] {
