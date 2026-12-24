@@ -31,3 +31,7 @@ Conquest has 27 of its own, defined in `src/engine/conquest/praemia.ts` and test
 | `FC_CQ_GATES` | Without a blow | A walled town opens on your commander's word. | Your own commander |
 | `FC_CQ_HEIR` | His father's place | Win a war with the next man of the house. | Your own commander |
 | `FC_CQ_FATHER` | For his father | Beat the man who once beat your commander's father. | Your own commander |
+
+## Pictures
+
+Each honour is struck as a coin (`src/ui/conquestNummi.ts`, R762): gold for a war, silver for a great battle, bronze for the road and the commander. Steam asks for two pictures of 256 by 256 for each: they are in `docs/steam/honours/` as `<API name>.jpg` and `<API name>_locked.jpg`, and `node scripts/steam-honours.mjs` makes them again after a change.
