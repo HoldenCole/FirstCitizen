@@ -124,6 +124,12 @@ const RAVEN = { mine: 1.8, his: 0.43 };
  *  whoever is clever sees that a ditch must be gone round, and he runs after men who only seem to run like anyone else. */
 const GIFTS = 0.75, VOICE = 0.06, FORD = -0.32, HELP = 0.42, DRAWN: Partial<Record<Design, number>> = { ditch: 0.75, line: -0.37, oblique: -0.45, feign: -0.75, envelop: -0.8 };
 const morning = (a: Acies): number => -GIFTS * Math.log(Math.max(0.2, Math.min(4, a.foe[2].q / a.mine[2].q))) + VOICE * (a.voice - 12) + (a.prize?.k === 'ford' ? FORD : 0) + HELP * (+!!a.aid?.foe - +!!a.aid?.mine) + (a.design ? DRAWN[a.design.d] ?? 0 : 0);
+/** ...and nobody is as good as he (R765). The fair general weighs every pair of orders against ten plans that the enemy may have, by the numbers. Whoever read the signs
+ *  and gave the plain answer to them won one battle in four where the staff had said even, and learnt that the button fights better than he does. So the odds that are said are
+ *  now those of a man who reads well and is no reckoning machine: by so much, in log odds at an even day, they are below the fair general's. On Hard by three parts in four of it. */
+export const HEAD: Record<'field' | 'out' | 'in' | 'sea', number> = { field: 0.95, out: 0.6, in: 0.7, sea: 1.15 };
+const headOf = (kind: Kind, x: Any, hard: boolean): number => HEAD[kind === 'siege' ? (x as Obsidio).side : kind] * (hard ? 0.75 : 1);
+const hardOne = (x: Any): boolean => !!x.mind && x.mind.w > 1;
 /** On Easy they are modest: they say what their own rough man would do, so that whoever is still learning wins at least as often as they say. */
 const easyOne = (x: Any): boolean => !!x.mind && x.mind.w < 0.4;
 const better = (kind: Kind, x: Any): { level: number; slope: number } => {
@@ -136,16 +142,16 @@ const LAST = 0.35;
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
 /** Of so many ends that this battle can come to, how many are his. */
-export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72): number {
+export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72, /** by whom it is fought: by a man, or by the fair general (a life, whose battles are weighed by him) */ man = true): number {
   if (x.over) return x.over === 'won' ? 1 : 0;
-  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + text, h = hash(text), easy = easyOne(x); let won = 0;
+  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + man + text, h = hash(text), easy = easyOne(x); let won = 0;
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true, easy ? ROUGH[kind] : 0)) won++;
   // what a fair general is better by is spread over the turns that are left
-  const p = (won + 0.5) / (n + 1), rest0 = (x.of - x.turn + 1) / x.of, left = kind === 'sea' ? rest0 * (1.8 - 0.8 * rest0) /* a fleet is turned late: in the middle of the day the staff made too little of what is still to come (R747) */ : rest0, by = better(kind, x), out = kind === 'siege' && (x as Obsidio).side === 'out';
+  const p = (won + 0.5) / (n + 1), rest0 = (x.of - x.turn + 1) / x.of, left = kind === 'sea' ? rest0 * (1.8 - 0.8 * rest0) /* a fleet is turned late: in the middle of the day the staff made too little of what is still to come (R747) */ : rest0, by = better(kind, x), head = man ? headOf(kind, x, hardOne(x)) : 0, out = kind === 'siege' && (x as Obsidio).side === 'out';
   // whoever is still before a whole wall on the last round is not saved by being clever: a siege that was failing could be left to the staff at ten in a hundred more than it had (R747)
-  if (out) { const rest = Math.max(0, (x.of - x.turn) / (x.of - 1)); said = { key, p: easy ? p : from(by.level * rest - LAST * (1 - rest) ** 2 + (1 + (by.slope - 1) * rest) * logit(p)) }; return said.p; }
-  said = { key, p: easy ? p : from(by.level * left + (1 + (by.slope - 1) * left) * logit(p)) }; return said.p;
+  if (out) { const rest = Math.max(0, (x.of - x.turn) / (x.of - 1)); said = { key, p: easy ? p : from((by.level - head) * rest - LAST * (1 - rest) ** 2 + (1 + (by.slope - 1) * rest) * logit(p)) }; return said.p; }
+  said = { key, p: easy ? p : from((by.level - head) * left + (1 + (by.slope - 1) * left) * logit(p)) }; return said.p;
 }
 /** On Hard he reads you and hides what he means: so much a fair general loses by it, which the plain man, who is tried against the common reader, does not feel */
 const HARDER: Record<Kind, number> = { field: 0.6, siege: 0.55, sea: 0.17 };
@@ -155,7 +161,7 @@ const STEEP: Record<Kind, number> = { field: 9.5, siege: 3.9, sea: 7.7 };
  *  a little better or a little worse, by less and less, and what counts is where that settles: no try is wasted. */
 export function weighFoe<T extends Any>(kind: Kind, say: number, make: (q: number) => T, level: Level = 'even'): T {
   // a day that the plain man wins once in thirty tells too little: he is tried at a better one, and the rest is reckoned from there
-  const easy = level === 'easy', by = better(kind, make(1)), gifts = !easy && kind === 'field' ? GIFTS / by.slope : 0;
+  const easy = level === 'easy', by0 = better(kind, make(1)), by = { ...by0, level: by0.level - headOf(kind, make(1), level === 'hard') }, gifts = !easy && kind === 'field' ? GIFTS / by.slope : 0;
   // the better he is made, the less a fair general is better by, and the more the plain man himself must win: so what is wanted moves with him
   const want = (at: number): number => (easy ? logit(say) : (logit(say) - by.level + (level === 'hard' ? HARDER[kind] : 0)) / by.slope + gifts * at), tried = (w: number): number => Math.min(0.92, Math.max(0.08, from(w))), p0 = tried(want(0));
   const lo = Math.log(0.3), hi = Math.log(kind === 'siege' ? 8 : 3.6), n = kind === 'sea' ? 150 : 180, h = hash(JSON.stringify(make(1))), gain = (kind === 'siege' ? 2.6 : 1.4) / (9.5 * p0 * (1 - p0)); let at = 0, sum = 0, m = 0;

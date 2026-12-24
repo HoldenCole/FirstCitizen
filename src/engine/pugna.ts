@@ -315,7 +315,7 @@ export function restOdds(s: GameState): number | undefined {
   const g = pugnaNow(s), x = g?.a ?? g?.b ?? g?.n; if (!g || !x || x.over) return undefined;
   if ((x as Acies).fate === 'lost') return 0;
   if (x.turn <= 1) return undefined;
-  const d = (x.turn - 1) / x.of, k = 0.3 + 0.55 * d, now = logit(foretold(g.a ? 'field' : g.b ? 'siege' : 'sea', x, 48));
+  const d = (x.turn - 1) / x.of, k = 0.3 + 0.55 * d, now = logit(foretold(g.a ? 'field' : g.b ? 'siege' : 'sea', x, 48, false));
   return clamp(1 / (1 + Math.exp(-(g.p === undefined ? now : k * now + (1 - k) * logit(g.p)))), 0.02, 0.98);
 }
 /** ...and it is fought to its end: the dice say who has the day, at the chance that was shown, and it is played until it comes out so. */

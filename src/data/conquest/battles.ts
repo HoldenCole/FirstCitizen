@@ -44,7 +44,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Gaius Duilius', men: 'about 100 ships', sea: 'romans', line: [], say: 'Your rowers are bad, but every bow has a spiked bridge.', did: 'Duilius let them close, dropped the bridges, and boarded.', cost: 'What it cost Duilius is not known.' },
       { ...punic, chief: 'Hannibal Gisco', men: '130 ships', sea: 'rowers', line: [], say: 'Your ships and crews are better. Their bows carry something odd.', did: 'Gisco rowed straight at them, and lost his flagship first.', lost: 50, cost: 'Carthage lost about 50 ships.' },
     ],
-    then: 'It was the first victory of Rome at sea.', edge: [0.95, 0.86], odds: [0.62, 0.34], wear: [0.46, 0.69] },
+    then: 'It was the first victory of Rome at sea.', edge: [1.055, 0.974], odds: [0.62, 0.34], wear: [0.46, 0.69] },
   {
     id: 'lilybaeum', name: 'Lilybaeum', year: -250, place: 'the western end of Sicily', kind: 'siege', ground: 'plain', age: 'manipular', winner: 1, unit: 'men',
     hosts: [
@@ -93,7 +93,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Gaius Marius', men: 'about 35,000 men', line: [WINGS[0], b('Left', 'the left'), b('Middle', 'the middle', 1, 'Marius'), b('Right', 'the right'), WINGS[1]], say: 'You have the slope, and 3,000 men in a wood.', did: 'Marius held the slope, and Marcellus came out behind them.', cost: 'What it cost Marius is not known.', voice: 14 },
       { name: 'The Teutones', ...GREEN, look: 'tribes', folk: 'germans', style: 'host', chief: 'Teutobod', men: 'a whole people on the march', line: [WINGS[0], b('Left', 'the left', 1.05), b('Middle', 'the middle', 1.1, 'Teutobod'), b('Right', 'the right', 1.05), WINGS[1]], say: 'They have the slope. Nobody has searched the wood.', did: 'Teutobod ran uphill, was held, and was struck from behind.', lost: 100_000, cost: 'About 100,000 Teutones were killed or taken.' },
     ],
-    then: 'Teutobod was taken alive. The Cimbri were still to come.', edge: [1.0045, 1.1272], odds: [0.62, 0.34], wear: [0.28, 0.50] },
+    then: 'Teutobod was taken alive. The Cimbri were still to come.', edge: [1.055, 1.127], odds: [0.62, 0.34], wear: [0.28, 0.50] },
   {
     id: 'carrhae', name: 'Carrhae', year: -53, place: 'in the plain of Mesopotamia', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 1, unit: 'men', dry: true,
     hosts: [
@@ -107,7 +107,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Julius Caesar', men: 'ten legions between two walls', wall: 'romans', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You have two walls against two armies, with horse between them.', did: 'Caesar sent his horse out behind the men who stormed.', cost: 'What it cost Caesar is not known.', voice: 16 },
       { name: 'The Gauls', ...GREEN, look: 'tribes', folk: 'gauls', style: 'host', chief: 'Vercassivellaunus', men: 'the host outside, and 80,000 in the town', wall: 'host', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You are outside their wall. The town is inside it.', did: 'The Gauls stormed the camp under the hill, and nearly had it.', cost: 'What it cost the Gauls is not known.' },
     ],
-    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.12, 1.36], odds: [0.62, 0.34], wear: [0.67, 0.69] },
+    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.232, 1.224], odds: [0.62, 0.34], wear: [0.67, 0.69] },
   {
     id: 'pharsalus', name: 'Pharsalus', year: -48, place: 'by the Enipeus, in Thessaly', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 0, unit: 'men', war: 'pharsalus',
     hosts: [
@@ -121,7 +121,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Octavian', chief: 'Agrippa', men: 'about 400 light ships', sea: 'raiders', line: [], say: 'Your ships are light, his tall. At noon the wind rises.', did: 'Agrippa drew his line out wide, and gaps opened in theirs.', cost: 'What it cost Octavian is not known.', voice: 14 },
       { name: 'Antony', ...PURPLE, look: 'romans', style: 'romans', chief: 'Mark Antony', men: 'about 230 tall ships, 60 of them Cleopatra\'s', sea: 'tall', line: [], say: 'Your ships are tall, your crews sick. At noon it blows south.', did: 'Cleopatra sailed through a gap at noon, and Antony followed.', lost: 5000, cost: 'Antony lost about 5,000 men.', voice: 12 },
     ],
-    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.34, 0.96], odds: [0.62, 0.34], wear: [0.52, 0.69] },
+    then: 'Cleopatra got away with sixty ships, and Antony after her.', edge: [1.488, 0.912], odds: [0.62, 0.34], wear: [0.52, 0.69] },
   {
     id: 'teutoburg', name: 'The Teutoburg Forest', year: 9, place: 'between the Ems and the Weser', kind: 'field', ground: 'forest', lands: ['wood', 'wood', 'wood', 'wood', 'wood'], age: 'cohort', winner: 1, unit: 'men',
     hosts: [
@@ -142,13 +142,13 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Aurelian', chief: 'Aurelian', men: 'the army of the Danube', line: [h('Dalmatians', 'the Dalmatian horse', 0.92), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.05, 'Aurelian'), b('Right', 'the right', 1.03), h('Moors', 'the Moorish horse', 0.92)], say: 'Their horse wears mail, and the day is hot.', did: 'Aurelian\'s horse ran before theirs until the mail wore it out.', cost: 'What it cost Aurelian is not known.', voice: 14 },
       { name: 'Palmyra', ...PURPLE, look: 'mailed', style: 'mailed', chief: 'Zabdas', men: 'the army of Queen Zenobia', line: [h('Mailed horse', 'the mailed horse on the left', 1.5), b('Archers', 'the archers on the left', 0.96), b('Foot', 'the foot', 0.96, 'Zabdas'), b('Archers', 'the archers on the right', 0.96), h('Mailed horse', 'the mailed horse on the right', 1.5)], say: 'Your horse wears mail, and the day is hot.', did: 'Zabdas chased them for miles, until his horses failed.', cost: 'What it cost Zabdas is not known.' },
     ],
-    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [0.7980, 1.2449], odds: [0.62, 0.34], wear: [0.23, 0.47] },
+    then: 'Zabdas told Antioch that he had won, and left by night.', edge: [0.830, 1.245], odds: [0.62, 0.34], wear: [0.23, 0.47] },
   {
     id: 'milvius', name: 'The Milvian Bridge', year: 312, place: 'on the Tiber, north of Rome', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'late', winner: 0, unit: 'men',
     hosts: [
       { ...romans, name: 'Constantine', chief: 'Constantine', men: 'under 40,000 men', line: [h('Horse', 'the horse on the left', 1.08), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.03), b('Right', 'the right', 1.03), h('Horse', 'the horse on the right', 1.12, 'Constantine')], say: 'The river runs close behind their line.', did: 'Constantine led his own horse at theirs, and broke it.', cost: 'What it cost Constantine is not known.', voice: 15 },
       { name: 'Maxentius', ...BLUE, look: 'romans', style: 'romans', chief: 'Maxentius', men: 'many more than that', line: [h('Horse', 'the horse on the left', 0.96), b('Left', 'the left', 0.98), b('Praetorians', 'the Praetorians', 1.25), b('Right', 'the right', 0.98), h('Horse', 'the horse on the right', 0.96, 'Maxentius')], say: 'The river runs close behind you, with one bridge of boats.', did: 'Maxentius fought with the river at his back, and drowned in it.', cost: 'What it cost Maxentius is not known.' },
     ],
-    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [0.9704, 0.9117], odds: [0.62, 0.34], wear: [0.28, 0.49] },
+    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 0.964], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
 export const battleOf = (id: string): Battle | undefined => BATTLES.find((x) => x.id === id);

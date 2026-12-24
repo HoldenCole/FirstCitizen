@@ -16,7 +16,7 @@ import type { GameState } from '../types';
 import { dawn as dawnField, type Mind, type Temper, type Wits } from '../mens';
 import { dawn as dawnSea } from '../mensMaris';
 import { dawn as dawnWall } from '../mensMuri';
-import { foretold } from './augur';
+import { foretold, plainMoves, plainOrders, plainSignals } from './augur';
 import { costOfField } from './proelium';
 import { pay, worth } from './rank';
 import type { Level, Who } from './state';
@@ -492,8 +492,10 @@ const MARKS: Record<string, Record<string, number>> = {
   teutoburg1: { hid0: 1, hid1: 1, hid2: 1, hid3: 1, hid4: 1 }, lilybaeum0: { gale: 0, next: 0 }, lilybaeum1: { gale: 0, next: 1 }, syracusae0: { aim: 1, feast: 6 }, syracusae1: { feast: 5 }, alesia0: { town: -1, men: 100, horse: 1 }, alesia1: { men: 100, riders: -1, last: -1 }, actium0: { queen: 1 },
 };
 /** One battle, ready to be fought. `edge` is for the scripts that measure it. */
+/** The edges were found with the fair general, and it is fought by a man (augur.ts, HEAD): so much less good is the enemy for that. */
+const MAN: Record<Battle['kind'], number> = { field: 0.905, siege: 0.85, sea: 0.86 };
 export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge?: number): Great {
-  const x = battleOf(id)!, us = x.hosts[me], he = x.hosts[other(me)], rule = `${id}${me}`, q = (edge ?? x.edge[me]) * HARD[level], eye = level !== 'hard', mark = { ...(MARKS[rule] ?? {}) };
+  const x = battleOf(id)!, us = x.hosts[me], he = x.hosts[other(me)], rule = `${id}${me}`, q = (edge ?? x.edge[me]) * HARD[level] * MAN[x.kind] ** (level === 'hard' ? 0.75 : 1), eye = level !== 'hard', mark = { ...(MARKS[rule] ?? {}) };
   const g: Great = { v: 1, id, me, level, seed, rng: (seed * 2654435761 + 97) >>> 0, p: oddsOf(x, me, level), t0: 0.5, health: 100 }, s = dice(g), then = rand(s) < 0.5, did = DID[rule], wits: Wits = { ...WITS[level], t: did[0], ...(then ? { plan: did[1], ...(did[2] !== undefined ? { at: did[2] } : {}) } : {}) };
   mark.hist = then ? 1 : 0;
   // on the other days he does something else: what he did then is the last thing that he would think of
@@ -611,11 +613,12 @@ export const recordOf = (g: Great): Record1 | undefined => { const a = accountOf
 export const bestOf = (all: readonly Record1[], id: BattleId, me: Who): Record1 | undefined => all.filter((r) => r.id === id && r.me === me).sort((p, q) => MEDALS.indexOf(q.medal) - MEDALS.indexOf(p.medal) || Number(!!p.staff) - Number(!!q.staff) || LEVELS.indexOf(q.level) - LEVELS.indexOf(p.level) || p.share - q.share)[0];
 
 /** A sound general fights it to the end, and one who does not look: for the scripts. `blind`: he fights it like any other battle, and knows nothing of the one thing. */
-/** `wise` goes by the signs and by the ground, and does not know what the other means to do; `blind` fights it like any other battle; `seer` knows it all. */
-export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' | 'seer' = 'wise'): Great {
+/** `wise` goes by the signs and by the ground, and does not know what the other means to do; `blind` fights it like any other battle; `seer` knows it all; `plain` gives the plain answer to every sign, as a man does. */
+export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' | 'seer' | 'plain' = 'wise'): Great {
   const s = dice(g), any = <T extends { rule?: string }>(x: T): T => (head === 'blind' ? { ...x, rule: undefined } : x);
   for (let n = 0; n < 40 && !overOf(g); n++) {
-    if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : head === 'seer' ? Field.wiseOrders(g.a) : soundOrders(any(g.a), { scouts: true }));
+    if (head === 'plain') { if (g.a) fieldTurn(g, plainOrders(g.a)); else if (g.b) wallTurn(g, plainMoves(g.b)); else seaTurn(g, plainSignals(g.n!)); }
+    else if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : head === 'seer' ? Field.wiseOrders(g.a) : soundOrders(any(g.a), { scouts: true }));
     else if (g.b) wallTurn(g, head === 'rash' ? Wall.rashMoves(s, g.b) : head === 'seer' ? Wall.wiseMoves(g.b) : soundMoves(any(g.b), { scouts: true })); else seaTurn(g, head === 'rash' ? Sea.rashSignals(s, g.n!) : head === 'seer' ? Sea.wiseSignals(g.n!) : soundSignals(any(g.n!), { scouts: true }));
   }
   return g;
