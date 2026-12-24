@@ -75,6 +75,7 @@ export function plainSignals(n: Navalia, rough = false): Signal[] {
     if (!b.up) return;
     if (!e.up) { for (const to of [i - 1, i + 1]) if (n.foe[to]?.up) put(6.5 + (n.locked[to] ? 1 : 0), 'round', to); return; }
     if (n.locked[i]) { if (b.men >= e.men * 0.75) put(4.5, 'board'); else put(4, 'cut'); return; }
+    if (n.crow && sign !== 'swing' && b.men * 1.1 > e.men) put(rough ? 4.2 : 5.4 + (b.men - e.men) / 90, 'board'); // he has the bridge, and knows what it is for
     if (rough) { put(2 + (b.hull - e.hull) / 80 + b.q - e.q, 'ram'); return; }
     if (e.oars < 36) put(6, 'ram');
     if (n.wind === 'ours') put(4.2, 'fire');
@@ -90,7 +91,7 @@ export function plainSignals(n: Navalia, rough = false): Signal[] {
 export type Kind = 'field' | 'siege' | 'sea';
 type Any = Acies | Obsidio | Navalia;
 /** how often he does the first thing that comes to him */
-const ROUGH: Record<Kind, number> = { field: 0.35, siege: 0.5, sea: 0.45 };
+export const ROUGH: Record<Kind, number> = { field: 0.35, siege: 0.5, sea: 0.2 };
 /** The staff's man fights it to the end. */
 export function playPlain(kind: Kind, x: Any, s: GameState, /** he is only thinking of it, and what the other one means is not known to him */ thinks = false): boolean {
   if (thinks) x = unknown(kind, s, x);
@@ -98,19 +99,23 @@ export function playPlain(kind: Kind, x: Any, s: GameState, /** he is only think
   if (kind === 'field') { const a = x as Acies; while (!a.over) fieldTurn(s, a, plainOrders(a, rough())); } else if (kind === 'siege') { const o = x as Obsidio; while (!o.over) siegeTurn(s, o, plainMoves(o, rough())); } else { const n = x as Navalia; while (!n.over) seaTurn(s, n, plainSignals(n, rough())); }
   return x.over === 'won';
 }
+/** Dice for one try: from the battle itself and the number of the try, so that no two battles share a run of luck. */
+const hash = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h | 0; };
+const diceOf = (h: number, k: number): GameState => { let x = Math.imul(h ^ Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return { rng: (x ^ (x >>> 16)) | 0 } as unknown as GameState; };
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
 /** Of so many ends that this battle can come to, how many are his. */
 export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 64 : 96): number {
   if (x.over) return x.over === 'won' ? 1 : 0;
-  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + text; let won = 0;
+  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + text, h = hash(text); let won = 0;
   if (said?.key === key) return said.p;
-  for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, { rng: (k * 7919 + x.turn * 104729 + 71) | 0 } as unknown as GameState, true)) won++;
+  for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true)) won++;
   said = { key, p: (won + 0.5) / (n + 1) }; return said.p;
 }
-/** Makes the enemy as good as the odds say: `set` puts his worth into the battle, and the staff try it. */
+/** Makes the enemy as good as the odds say: `set` puts his worth into the battle, and the staff try it. After every try he is made
+ *  a little better or a little worse, by less and less, and what counts is where that settles: no try is wasted. */
 export function weighFoe<T extends Any>(kind: Kind, p: number, make: (q: number) => T): T {
-  let lo = Math.log(0.3), hi = Math.log(3.6); // the better he is, the fewer of them are won
-  for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (foretold(kind, make(Math.exp(mid)), kind === 'sea' ? 40 : 64) > p) lo = mid; else hi = mid; }
-  return make(Math.exp((lo + hi) / 2));
+  const lo = Math.log(0.3), hi = Math.log(3.6), n = kind === 'sea' ? 260 : 380, h = hash(JSON.stringify(make(1))), gain = (kind === 'siege' ? 2.6 : 1.4) / (9.5 * p * (1 - p)); let at = 0, sum = 0, m = 0;
+  for (let k = 0; k < n; k++) { at = Math.max(lo, Math.min(hi, at + (gain / (k + 4)) * ((playPlain(kind, make(Math.exp(at)), diceOf(h, k)) ? 1 : 0) - p))); if (k >= n * 0.5) { sum += at; m++; } }
+  return make(Math.exp(sum / m));
 }

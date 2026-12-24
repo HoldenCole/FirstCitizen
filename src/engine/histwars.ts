@@ -559,6 +559,7 @@ export function histWarsMonthly(s: GameState): void {
     if (truce) { truceMonthly(s, war, def, truce, mine); continue; }
     const end = overdue(s, war);
     if (end) { endByDate(s, war, def, end, mine); continue; }
+    if (mine && s.vita?.war === war.id) continue; // he fights it on the map: its days are his own (conquest/vita.ts, R742)
     // a battle's day in history (and the chapters it waits on) comes without the dice, a month after the last at least;
     // in a war you do not command, so does each chapter's year (Round 481)
     if (dueByDate(s, war, def, !mine)) {

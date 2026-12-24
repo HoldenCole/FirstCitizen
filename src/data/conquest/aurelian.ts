@@ -3,7 +3,7 @@ import { c, type War } from './shape';
 export const AURELIAN: War = {
   id: 'aurelian', name: 'Aurelian\'s divided empire', year: 270, season: 2, of: 24, frame: [1.6, 30.2, 40.2, 50.7], age: 'late', weaker: 1, third: 'Gaul, the Rhine and Egypt',
   sides: [
-    { name: 'Aurelian', people: 'Aurelian\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 7, ships: 2, general: c('Aurelian', 'foot'),
+    { name: 'Aurelian', people: 'Aurelian\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 5, ships: 2, general: c('Aurelian', 'foot'),
       chiefs: [c('Probus', 'march'), c('Placidianus', 'walls'), c('Pompeianus the Frank', 'horse'), c('Marcellinus', 'store'), c('Mucapor', 'voice')],
       armies: [{ at: 'sirmium', chief: 'Aurelian', units: [['guard', 1], ['foot', 3], ['horse', 2]] }, { at: 'mediolanum', or: 'byzantium', chief: 'Probus', units: [['foot', 3], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'The Praetorians', horse: 'Dalmatian horse', light: 'Moorish javelins' }, say: 'The middle of the world, with an enemy at each end.' },

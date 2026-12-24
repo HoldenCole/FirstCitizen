@@ -5,17 +5,17 @@ import { c, type War } from './shape';
 export const ACTIUM: War = {
   id: 'actium', name: 'Antony and Cleopatra', year: -32, season: 1, of: 20, frame: [10.8, 30.2, 37.2, 45.2], age: 'cohort', weaker: 0, third: 'Epirus, Cyrene, Galatia and Judaea',
   sides: [
-    { name: 'Octavian', people: 'Octavian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 9, ships: 6, general: c('Octavian', 'voice'),
+    { name: 'Octavian', people: 'Octavian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 18, ships: 6, general: c('Octavian', 'voice'),
       chiefs: [c('Marcus Agrippa', 'march'), c('Statilius Taurus', 'foot'), c('Lucius Arruntius', 'horse'), c('Marcus Titius', 'walls'), c('Valerius Messalla', 'horse', -31), c('Cornelius Gallus', 'store', -30)],
       armies: [{ at: 'brundisium', chief: 'Octavian', units: [['guard', 1], ['foot', 4], ['horse', 1]] }, { at: 'messana', chief: 'Marcus Agrippa', units: [['foot', 4], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Gallic horse', light: 'Slingers' }, say: 'Fewer lands and less silver. Agrippa gives better odds at sea.' },
     { name: 'Antony', people: 'Antony\'s', colour: '#6d5614', dark: '#c9a052', look: 'romans', style: 'romans', silver: 6, ships: 6, general: c('Mark Antony', 'horse'),
       chiefs: [c('Canidius Crassus', 'foot'), c('Gaius Sosius', 'walls'), c('Domitius Ahenobarbus', 'voice'), c('Gellius Publicola', 'march'), c('Quintus Dellius', 'store')],
-      armies: [{ at: 'athenae', or: 'actium', chief: 'Mark Antony', units: [['guard', 1], ['foot', 4], ['horse', 2]] }, { at: 'ephesus', chief: 'Canidius Crassus', units: [['foot', 4], ['light', 1]] }],
+      armies: [{ at: 'athenae', or: 'actium', chief: 'Mark Antony', units: [['guard', 1], ['foot', 4], ['horse', 2]] }, { at: 'ephesus', chief: 'Canidius Crassus', units: [['foot', 3], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'Veterans of Philippi', horse: 'The kings\' horse', light: 'Archers of the East' }, say: 'Egypt\'s gold, the kings of the East, and Romans who count victories.' },
   ],
   places: {
-    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'r' },
+    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, gives: 'recruits', tag: 'r' },
     ravenna: { name: 'Ravenna', at: [12.2, 44.42], rank: 'open', worth: 2, ground: 'river', of: 0, port: true, tag: 'r' },
     brundisium: { name: 'Brundisium', at: [17.94, 40.63], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, gives: 'docks', tag: 'b' },
     messana: { name: 'Messana', at: [15.55, 38.19], rank: 'walls', worth: 2, ground: 'hills', of: 0, port: true, tag: 'l' },

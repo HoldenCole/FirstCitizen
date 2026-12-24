@@ -3,7 +3,7 @@ import { c, type War } from './shape';
 export const GAUL: War = {
   id: 'gaul', name: 'Caesar in Gaul', year: -58, season: 0, of: 24, frame: [-5.2, 42.5, 9.4, 51], age: 'cohort', weaker: 1, third: 'the Aedui, the Remi, the Aquitani and the Veneti',
   sides: [
-    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 1, general: c('Julius Caesar', 'march'),
+    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 11, ships: 1, general: c('Julius Caesar', 'march'),
       chiefs: [c('Labienus', 'horse'), c('Publius Crassus', 'horse'), c('Decimus Brutus', 'store', -56), c('Quintus Cicero', 'foot', -54), c('Gaius Trebonius', 'walls', -54), c('Gaius Fabius', 'foot', -54), c('Mark Antony', 'voice', -52)],
       armies: [{ at: 'genava', chief: 'Julius Caesar', units: [['guard', 1], ['foot', 3], ['light', 1], ['horse', 1]] }, { at: 'vienna', or: 'tolosa', chief: 'Labienus', units: [['foot', 2], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'The Tenth', horse: 'German horse', light: 'Cretan archers' }, say: 'Few legions, good ones, and all Gaul before them.' },

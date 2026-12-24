@@ -121,8 +121,10 @@ export function drawUp(c: Conquest, f: Fight): void {
   const s = morning(c, f, 5), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), site = siteOf(c, f.at, f.attack), mine = me?.units ?? garrisonMen(c.towns[f.at].garr), his = him?.units ?? garrisonMen(f.garr ?? 1);
   const st = f.foe === undefined ? foeOf(c, f).style : sideOf(c, other(c.me)).style, habit = c.level === 'easy' ? undefined : habitOf(c), hp = his.filter((u) => u.k === 'horse').length, seesMe = !!him && habit && rand(s) < (c.level === 'hard' ? 0.9 : 0.6);
   const against = seesMe ? arrange(mine, habit) : undefined;
-  const like = (d: Design): number => (d === 'ditch' ? (f.attack && site.prize?.k !== 'ford' ? 1 : 0) : (d === 'envelop' || d === 'harass') && !hp && st !== 'riders' ? 0.3 : 1) * (against ? Math.exp(-edgeOf(mine, against, site, { d, lane: 2 }) * 40) : 1);
-  const list: [Design, number][] = [...LIKES[st] ?? LIKES.romans, ...(f.attack ? [['ditch', st === 'romans' ? 2.6 : st === 'riders' || st === 'mailed' ? 0.5 : 1.4] as [Design, number]] : [])], d = pickD(s, list, like), lane = laneFor(s, d, site);
+  /** where he would come, if he knows how you stand: the side of his design that is worst for you */
+  const sharp = (d: Design): { lane: number; v: number } => (d === 'oblique' ? [0, 4] : d === 'wedge' || d === 'feign' ? [1, 2, 3] : [2]).map((x) => ({ lane: x, v: edgeOf(mine, against!, site, { d, lane: x }) })).sort((x, y) => x.v - y.v)[0];
+  const like = (d: Design): number => (d === 'ditch' ? (f.attack && site.prize?.k !== 'ford' ? 1 : 0) : (d === 'envelop' || d === 'harass') && !hp && st !== 'riders' ? 0.3 : 1) * (against ? Math.exp(-sharp(d).v * 50) : 1);
+  const list: [Design, number][] = [...LIKES[st] ?? LIKES.romans, ...(f.attack ? [['ditch', st === 'romans' ? 2.6 : st === 'riders' || st === 'mailed' ? 0.5 : 1.4] as [Design, number]] : [])], d = pickD(s, list, like), side = laneFor(s, d, site), lane = against ? sharp(d).lane : side;
   f.line = { at: arrange(mine, 'even'), shape: 'even' };
   f.his = { at: draw(his, d, lane), d, lane, ...(seesMe ? { knows: true as const } : {}) };
   // without riders or light men to look at him, there is dust

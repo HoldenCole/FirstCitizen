@@ -213,8 +213,8 @@ export interface Setup {
   mind?: Wits;
 }
 /** What each way of war and each site is worth in the hands of this game, beside a plain siege: the scales are set by it. */
-export const EVEN: Record<Side, Record<Site, number>> = { out: { plain: 1.65, rock: 1.42, harbour: 1.6 }, in: { plain: 1.6, rock: 1.75, harbour: 1.72 } };
-export const EVEN_WAY: Record<Way, number> = { bold: 1.02, stubborn: 1.02, cunning: 0.94, many: 0.92, romans: 1.04, host: 1.6, punic: 0.95 };
+export const EVEN: Record<Side, Record<Site, number>> = { out: { plain: 2.47, rock: 2.24, harbour: 2.35 }, in: { plain: 2.18, rock: 2.52, harbour: 2.25 } };
+export const EVEN_WAY: Record<Way, number> = { bold: 1.03, stubborn: 1.19, cunning: 0.93, many: 0.89, romans: 1.07, host: 1.39, punic: 0.92 };
 const SLOPE = 0.26;
 export function newObsidio(s: Dice, u: Setup): Obsidio {
   const site = u.site ?? 'plain', p = clamp(u.p, 0.05, 0.95), luck = rand(s) + rand(s) + rand(s) - 1.5;

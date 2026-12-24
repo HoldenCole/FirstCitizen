@@ -4,30 +4,39 @@ import { warOf, type Chief, type Gift, type Kind, type Place, type Side, type Wa
 import type { Acies } from '../acies';
 import type { Ordo } from '../ordo';
 import type { GameState } from '../types';
-import { TWISTS, type Kept } from './twists';
+import { cornAt, harvest, mined } from './boons';
 import type { FoeLine, Line, Shape } from './line';
+import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
 export type Level = 'easy' | 'even' | 'hard';
 export type Strat = 'ambush' | 'night' | 'gate' | 'fresh' | 'omen';
-export interface Unit { k: Kind; /** out of a hundred */ men: number; /** battles won: 0 to 2 count */ vet: number; /** its own name, where it is nobody's ordinary troops */ name?: string }
-export interface Leader { name: string; gift?: Gift; health: number; general?: true }
-export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Chief; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last */ from?: string }
-export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands */ garr: number }
+export interface Unit { k: Kind; /** out of a hundred */ men: number; /** battles won: 0 to 2 count */ vet: number; /** its own name, where it is nobody's ordinary troops */ name?: string; /** the name that it has earned (honours.ts) */ title?: string }
+/** What a commander learns by winning, beside the gifts that a man may be born with (honours.ts). */
+export type Lesson = Gift | 'rock' | 'snare' | 'purse' | 'care';
+export interface Leader { name: string; gift?: Gift; health: number; general?: true; /** what he has learnt in this war, and the battles he has won in it */ knows?: Lesson[]; wins?: number }
+export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Chief; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last */ from?: string;
+  /** what it was told to do besides marching (orders.ts): it has dug in; it has gone farther than men can go; it lies in wait on the road to a neighbouring place, or covers it; and it goes back to where it lay */ dug?: true; tired?: true; watch?: string; back?: string; marched?: true; /** turns that it has not marched */ sat?: number; /** its heart is low until this turn */ shaken?: number }
+export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands */ garr: number; /** it pays nothing before this turn: it was burnt, or it was taken by force */ poor?: number }
 /** What an army of the other side means to do, as it can be seen from yours. */
-export interface Intent { army: number; to: string; p?: number; /** he wants you to think so */ feint?: true }
+export interface Intent { army: number; to: string; p?: number; /** he wants you to think so */ feint?: true; /** he comes to burn it, not to take it */ raid?: true }
 export type FightKind = 'field' | 'siege' | 'sea';
 /** A battle that waits for you, or is being fought. `p` is your chance, as the staff see it. */
 export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line, and how often today (rank.ts) */ lane?: number; downs?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[];
-  /** how the two armies are drawn up, and whether it is fought by night (R736, line.ts) */ line?: Line; his?: FoeLine; night?: true }
+  /** how the two armies are drawn up, and whether it is fought by night (R736, line.ts) */ line?: Line; his?: FoeLine; night?: true;
+  /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true }
+/** Something that asks for an answer: news, a lesson, a prisoner, an offer of peace (ask.ts has the words and what comes of them). */
+export interface Ask { id: string; at?: string; army?: number; who?: string; n?: number; pick?: [Lesson, Lesson] }
 /** Something that happened on the map, for the picture and its one line. */
-export interface News { at: string; by: 0 | 1 | 2; kind: 'take' | 'battle' | 'hold' | 'hunger' | 'join' | 'refuse' | 'landing' | 'starve'; text: string; good?: boolean; from?: string }
+export interface News { at: string; by: 0 | 1 | 2; kind: 'take' | 'battle' | 'hold' | 'hunger' | 'join' | 'refuse' | 'landing' | 'starve' | 'raid' | 'snow' | 'name' | 'taken' | 'word'; text: string; good?: boolean; from?: string }
 export interface Tally { turns: number; won: number; lost: number; bands: number; hisBands: number; taken: number; line: number }
 export interface Conquest {
   v: 1; war: WarId; seed: number; rng: number; me: Who; level: Level; turn: number; of: number;
   towns: Record<string, Town>; armies: Army[]; next: number; silver: [number, number]; ships: [number, number]; strat: [Strat | undefined, Strat | undefined];
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
-  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts) */ habit?: Shape[]; won?: Who; how?: 'map' | 'army' | 'end'; tally: Tally;
+  phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts) */ habit?: Shape[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
+  /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
+  asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
 }
 
@@ -60,20 +69,31 @@ export function fed(c: Conquest, side: Who): Set<string> {
   for (let k = q.shift(); k !== undefined; k = q.shift()) for (const n of near(c, k)) if (!out.has(n.to) && c.towns[n.to].owner === side && !(n.sea && own?.cut?.(c, side))) { out.add(n.to); q.push(n.to); }
   return out;
 }
-/** Does an army that stands there eat? In a place that is fed, or before one that is next to such a place. */
-export const eats = (c: Conquest, a: Army, at = a.at, f = fed(c, a.side)): boolean => f.has(at) || a.chief.gift === 'store' || a.aide?.gift === 'store' || !!TWISTS[c.war]?.forage?.(c, a.side) || (c.towns[at].owner !== a.side && near(c, at).some((n) => f.has(n.to) && !(n.sea && TWISTS[c.war]?.cut?.(c, a.side))));
+/** Does an army that stands there eat? In a place that is fed, or before one that is next to such a place; with corn country, a step farther. */
+export const eats = (c: Conquest, a: Army, at = a.at, f = fed(c, a.side)): boolean => f.has(at) || has(a, 'store') || !!TWISTS[c.war]?.forage?.(c, a.side) || (c.towns[at].owner !== a.side && near(c, at).some((n) => f.has(n.to) && !(n.sea && TWISTS[c.war]?.cut?.(c, a.side)))) || (cornAt(c, a.side) && !TWISTS[c.war]?.cut?.(c, a.side) && near(c, at).some((n) => f.has(n.to) || near(c, n.to).some((m) => f.has(m.to))));
 export const worthOf = (c: Conquest, side: Who): number => held(c, side).reduce((n, k) => n + placeOf(c, k).worth, 0);
-/** What comes in with a turn. A place with an enemy before its walls pays nothing. */
-export function income(c: Conquest, side: Who): number {
-  const n = 3 + Math.floor(held(c, side).filter((k) => !armyAt(c, k, other(side))).reduce((x, k) => x + placeOf(c, k).worth, 0) / 2), own = TWISTS[c.war]?.silver?.(c, side);
-  return own === undefined ? n : Math.max(1, n + own);
-}
-export const has = (a: Army, g: Gift): boolean => a.chief.gift === g || a.aide?.gift === g;
+/** Does a place pay: nobody stands before its walls, and it has got over being burnt or taken. */
+export const paysAt = (c: Conquest, k: string, side: Who, turn = c.turn): boolean => !armyAt(c, k, other(side)) && (c.towns[k].poor ?? 0) <= turn;
+/** What comes in with a turn: half of what the places are worth, the mines, and in autumn the harvest. */
+export const income = (c: Conquest, side: Who, turn = c.turn): number => { const l = held(c, side).filter((k) => paysAt(c, k, side, turn)); return Math.max(1, 3 + Math.floor(l.reduce((n, k) => n + placeOf(c, k).worth, 0) / 2) + mined(c, side) + harvest(c, l, turn) + (TWISTS[c.war]?.silver?.(c, side) ?? 0) - upkeep(c, side)); };
+/** Men who are not at home must be paid: a silver for every two bands beyond those that the war began with, ten at the least. */
+export const keptAt = (c: Conquest, side: Who): number => Math.max(10, sideOf(c, side).armies.length - 1 + sideOf(c, side).armies.reduce((n, a) => n + a.units.reduce((m, u) => m + u[1], 0), 0));
+export const bandsOf = (c: Conquest, side: Who): number => armiesOf(c, side).reduce((n, a) => n + a.units.length, 0);
+export const upkeep = (c: Conquest, side: Who): number => Math.floor(Math.max(0, bandsOf(c, side) - keptAt(c, side)) / 2);
+/** A man with a bad wound gives orders from his bed: what he is good at is not there until he is up. */
+export const fit = (x: Leader): boolean => x.health >= 40;
+export const has = (a: Army, g: Lesson): boolean => (fit(a.chief) && (a.chief.gift === g || !!a.chief.knows?.includes(g))) || a.aide?.gift === g;
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 /** The season of a turn, counted from the spring of the first year. */
-export const seasonNo = (c: Conquest, turn = c.turn): number => { const w = war(c); return w.season + Math.floor(((turn - 1) * 4) / (w.pace ?? 4)); };
-export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c), n = seasonNo(c, turn), y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
-export const seasonAt = (c: Conquest): string => SEASONS[seasonNo(c) % 4];
-export const wintry = (c: Conquest): boolean => seasonAt(c) === 'Winter';
+/** The seasons of a life's calendar, by the month: its winter runs from November to February, and is one. */
+const MONTHLY = [-1, -1, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3];
+const monthOf = (m: { at: number; turn: number; per: number }, turn: number): number => m.at + (turn - m.turn) * m.per;
+export const seasonNo = (c: Conquest, turn = c.turn): number => { const w = war(c); if (w.months) { const m = monthOf(w.months, turn), y = Math.floor(m / 12); return y * 4 + MONTHLY[m - y * 12]; } return w.season + Math.floor(((turn - 1) * 4) / (w.pace ?? 4)); };
+export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c); if (w.months) { const y = Math.floor(monthOf(w.months, turn) / 12); return y > 0 ? y : y - 1; } const n = seasonNo(c, turn), y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
+export const seasonAt = (c: Conquest, turn = c.turn): string => SEASONS[((seasonNo(c, turn) % 4) + 4) % 4];
+export const wintry = (c: Conquest, turn = c.turn): boolean => seasonAt(c, turn) === 'Winter';
+/** What a side has done, and how often: the enemy learns from it. */
+export const did = (c: Conquest, side: Who, what: string): void => { const l = (c.did ??= [{}, {}])[side]; l[what] = (l[what] ?? 0) + 1; };
+export const often = (c: Conquest, side: Who, what: string): number => c.did?.[side][what] ?? 0;
 export const CAP = 8;
