@@ -405,6 +405,20 @@ export function answerHint(s: GameState, a: Answer): string {
   const base = cap(describeDelta(a.d ?? {})) + (a.note ? ` (${a.note})` : '');
   return a.p ? `${base}; ${Math.round(a.p * 100)}%: ${fill(s, a.riskText ?? 'it goes wrong')} (${describeDelta(a.risk ?? {})})` : base;
 }
+/** The prefect of the fleet who sails himself fights for it on the water (engine/navalia.ts), at the odds that the answer showed. */
+function putToSea(s: GameState, c: Ctx): string {
+  s.pending.unshift({ eventId: 'classis_pugna', ctx: { n: Number(c.n ?? 0) } });
+  return 'The galleys are run down the slips, and you are rowed out to the first of them.';
+}
+export const classisOdds = (s: GameState): number => sceneOdds(s, 'martial');
+const PREY = (): Answer => MILITARY.find((x) => x.id === 'pirates')!.answers[0];
+/** What came of it: rolled, or played out on the water (engine/pugna.ts). */
+export function classisDone(s: GameState, c: Ctx, won: boolean, played = false): string {
+  s.flags.classisWon = won ? 1 : 0;
+  if (c.day === 'actium') return won ? fx.join('The sea is yours from the gulf to the horizon.', fx.dignitas(s, 10)) : fx.join('The sea is his.', fx.dignitas(s, -6));
+  const [well, badly] = played ? ['You tow four of them home by the nose.', 'They are among the islands before you can turn.'] : POST_SAID['military/pirates'][0];
+  return won ? fx.join(well, applyDelta(s, PREY().win ?? {})) : fx.join(badly, applyDelta(s, PREY().lose ?? {}));
+}
 function answerBlocked(s: GameState, a: Answer): string | null {
   const cost = -(a.d?.money ?? 0);
   return cost > 0 && s.player.money < cost ? `You don't have ${cost.toLocaleString()} denarii.` : null;
@@ -866,7 +880,7 @@ function sceneOptions(kind: Kind): EventDef['options'] {
     labelFn: (s: GameState, c: Ctx) => fill(s, sitOf(kind, c).answers[i].label),
     hint: (s: GameState, c: Ctx) => answerHint(s, sitOf(kind, c).answers[i]),
     blocked: (s: GameState, c: Ctx) => answerBlocked(s, sitOf(kind, c).answers[i]),
-    effect: (s: GameState, c: Ctx) => runAnswer(s, sitOf(kind, c).answers[i], POST_SAID[`${kind}/${sitOf(kind, c).id}`]?.[i]),
+    effect: (s: GameState, c: Ctx) => (i === 0 && sitOf(kind, c).id === 'pirates' ? putToSea(s, c) : runAnswer(s, sitOf(kind, c).answers[i], POST_SAID[`${kind}/${sitOf(kind, c).id}`]?.[i])),
   }));
 }
 const atPost = (s: GameState, c: Ctx) => !!s.player.post && (c.id === undefined || s.player.post.id === String(c.id));
@@ -1016,6 +1030,11 @@ const EV: Record<string, EventDef> = {
       { label: 'Decline, with thanks: a man should earn the January fasces.', hint: () => 'His opinion −6; the people admire the modesty (popularity +2).', effect: (s) => { addOpinion(reigning(s)!, -6); return fx.join(`${shortName(reigning(s)!)}'s opinion −6`, fx.popularity(s, 2)); } },
     ],
   },
+};
+EV.classis_pugna = {
+  id: 'classis_pugna', image: '⛵', title: (_s, c) => (c.day === 'actium' ? 'Actium' : 'The Pirates\' Ships'),
+  text: (_s, c) => (c.day === 'actium' ? 'Antony\'s ships lie across the mouth of the gulf, tall as houses. At midday the wind gets up.' : 'You are two days out before the lookout sees their sails.'),
+  options: [{ label: 'Row at them.', hint: (s, c) => `Martial ${Math.round(classisOdds(s) * 100)}%: ${c.day === 'actium' ? 'the sea is yours (dignitas +10); otherwise dignitas −6' : `${describeDelta(PREY().win ?? {})}; otherwise ${describeDelta(PREY().lose ?? {})}`}`, effect: (s, c) => classisDone(s, c, fx.roll(s, classisOdds(s))) }],
 };
 Object.assign(EVENTS, EV);
 
