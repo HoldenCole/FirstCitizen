@@ -28,6 +28,7 @@ export interface Start { at: string; /** he may begin here instead */ or?: strin
 export interface Side { name: string; /** short, for the map */ people: string; colour: string; dark: string; look: FoeLook; folk?: Folk; style: Style; general: Chief; chiefs: Chief[]; armies: Start[]; silver: number; ships: number;
   units: Partial<Record<Kind, string>>; /** one line on the page of choosing */ say: string }
 export interface War { id: WarId; name: string; year: number; /** the first season: 0 spring, 1 summer, 2 autumn, 3 winter */ season: number; of: number; frame: [number, number, number, number]; age: 'manipular' | 'cohort' | 'late'; sides: [Side, Side]; places: Record<string, Place>; roads: [string, string][]; lanes: [string, string][]; third: string; /** the side that has the harder war of it */ weaker: 0 | 1;
-  /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][] }
+  /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][];
+  /** roads that lie under snow in winter (R735): without it passes.ts says which */ passes?: [string, string][] }
 
 export const c = (name: string, gift: Gift, from?: number): Chief => ({ name, gift, ...(from !== undefined ? { from } : {}) });

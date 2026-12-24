@@ -6,6 +6,7 @@ import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
 import type { FoeLook } from '../stage';
 import type { Kind } from '../../data/conquest';
+import { bearing, sally } from './orders';
 import { armyAt, dice, has, other, placeOf, sideOf, war, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
 /** what a band is worth in the line, and what it costs */
@@ -15,13 +16,13 @@ export const power = (u: Unit): number => WORTH[u.k] * (u.men / 100) * (1 + 0.13
 const SLOPE = 0.105;
 export interface Force { mid: number; wing: number; volleys: number; tusks: number; reserve: boolean }
 /** What stands in the line on one side: the foot in the middle, the horse on the ends, and the rest. */
-export function force(a: Army | undefined, garr: number, kind: FightKind): Force {
+export function force(a: Army | undefined, garr: number, kind: FightKind, /** the other comes to it */ stands = false): Force {
   const units = a?.units ?? [], sum = (f: (u: Unit) => boolean) => units.filter(f).reduce((n, u) => n + power(u), 0);
   let foot = sum((u) => u.k === 'foot' || u.k === 'guard') * (a && has(a, 'foot') ? 1.12 : 1) + garr * 0.85, horse = sum((u) => u.k === 'horse') * (a && has(a, 'horse') ? 1.3 : 1);
   const light = units.filter((u) => u.k === 'light').length, tusks = units.filter((u) => u.k === 'beasts').length;
   foot += sum((u) => u.k === 'light' || u.k === 'beasts') * 0.6;
   if (kind === 'siege') { foot += horse * 0.5; horse = foot / 2.4; } // nobody rides at a wall
-  const tired = 1 - 0.07 * Math.min(4, a?.hungry ?? 0);
+  const tired = (1 - 0.07 * Math.min(4, a?.hungry ?? 0)) * bearing(a, stands);
   return { mid: Math.pow(Math.max(foot, 0.4) / 4, 0.36) * tired, wing: Math.pow(Math.max(horse, 0.3) / 1.5, 0.24) * tired, volleys: Math.min(3, light), tusks: kind === 'siege' ? 0 : Math.min(2, tusks), reserve: foot >= 2.6 };
 }
 const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.wing) + 0.03 * f.volleys + 0.04 * f.tusks + (f.reserve ? 0.03 : 0);
@@ -31,7 +32,7 @@ const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, nig
 
 /** The chance of the one who comes on, `a`, against an army or a garrison. */
 export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0): number {
-  const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind));
+  const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind, true));
   const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0);
   return clamp(1 / (1 + Math.exp(-(m - f + e - (kind === 'siege' ? wallsOf(c, at, a, gate) : 0)) / SLOPE)), 0.03, 0.97);
 }
@@ -49,8 +50,8 @@ export const garrisonMen = (n: number): Unit[] => Array.from({ length: n }, () =
 
 /** The field, set out from the two armies. The scales are those of the life's own battles: what the army is worth is in its bodies. */
 export function setField(c: Conquest, f: Fight): Acies {
-  const s = dice(c), p = placeOf(c, f.at), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), st = foeOf(c, f), garrMe = me ? 0 : c.towns[f.at].garr;
-  const m = force(me, garrMe, f.kind), h = force(him, f.garr ?? 0, f.kind), wall = f.kind === 'siege' ? Math.exp((f.attack ? 1 : -1) * wallsOf(c, f.at, f.attack ? me : him, (f.attack ? f.used : f.hisUsed).includes('gate'))) : 1;
+  const s = dice(c), p = placeOf(c, f.at), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), st = foeOf(c, f), garrMe = me ? (f.attack && him ? sally(c, c.me, f.at) : 0) : c.towns[f.at].garr, garrHim = !f.attack && me ? sally(c, other(c.me), f.at) : 0;
+  const m = force(me, garrMe, f.kind, !f.attack), h = force(him, (f.garr ?? 0) + garrHim, f.kind, f.attack), wall = f.kind === 'siege' ? Math.exp((f.attack ? 1 : -1) * wallsOf(c, f.at, f.attack ? me : him, (f.attack ? f.used : f.hisUsed).includes('gate'))) : 1;
   const winter = ['Winter'].includes(['Spring', 'Summer', 'Autumn', 'Winter'][(war(c).season + c.turn - 1) % 4]);
   const setup: Setup = { p: 0.5, style: st.style, ground: p.ground, ...(LANDS[f.kind] ? { lands: LANDS[f.kind] } : {}), eye: true, voice: me ? (me.chief.general ? 13 : 9) + (has(me, 'voice') ? 5 : 0) : 7, ...(winter || (p.dry && f.kind === 'field') ? { hard: true } : {}), ...(h.tusks ? { beasts: true } : {}) };
   const a = newAcies(s, setup), norm = Math.sqrt(m.mid * h.mid);
