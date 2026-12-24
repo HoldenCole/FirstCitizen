@@ -11,7 +11,8 @@ import { n } from './titleScene';
 import { Flight, kitOf, sceneOf, type Horizon } from './warField';
 import { countryside, snowfall, tree, treesOf } from './warLand';
 import { block, leader, sign } from './warMen';
-import type { Show } from './warPlay';
+import type { OwnWords } from './fieldGame';
+import { useOwn, type Show } from './warPlay';
 import { burning, gate, stretch, tower, town, wallKind, type WallKind } from './warWalls';
 
 /** the line about which the sheet is turned for those who look out from the wall */
@@ -43,7 +44,7 @@ export function ram(up: 1 | -1, char: boolean, swings: boolean): string {
   return `<path d="M-60 44q60 -12 120 0q-60 18 -120 0z" fill="var(--fg-shade)" opacity=".5"/>${up > 0 ? log : `<g transform="translate(0 26) scale(1 -1)">${log}</g>`}${wheel(-34, 40)}${wheel(34, 40)}${ink('M-50 38L-38 -22H38L50 38Z', char ? 'char' : 'hide', 2.2)}${ink('M-38 -22L-28 -34H28L38 -22Z', char ? 'char' : 'beam', 1.8)}${path('M0 -34V38M-19 -28L-25 38M19 -28L25 38M-43 6H43', 'line', 1.7)}`;
 }
 /** an engine that throws, with its two arms bent back */
-const thrower = (up: 1 | -1): string => `<path d="M-26 20q26 -8 52 0q-26 10 -52 0z" fill="var(--fg-shade)" opacity=".5"/>${ink('M-24 18l8 -20h32l8 20z', 'beam', 1.7)}${path(up > 0 ? 'M0 12V-30M-25 -4Q-20 -18 -6 -14M25 -4Q20 -18 6 -14M-25 -4L0 6L25 -4' : 'M0 -10V26M-25 -14Q-20 0 -6 -4M25 -14Q20 0 6 -4M-25 -14L0 -20L25 -14', 'line', 4.4)}${wheel(-17, 20, 7)}${wheel(17, 20, 7)}`;
+export const thrower = (up: 1 | -1): string => `<path d="M-26 20q26 -8 52 0q-26 10 -52 0z" fill="var(--fg-shade)" opacity=".5"/>${ink('M-24 18l8 -20h32l8 20z', 'beam', 1.7)}${path(up > 0 ? 'M0 12V-30M-25 -4Q-20 -18 -6 -14M25 -4Q20 -18 6 -14M-25 -4L0 6L25 -4' : 'M0 -10V26M-25 -14Q-20 0 -6 -4M25 -14Q20 0 6 -4M-25 -14L0 -20L25 -14', 'line', 4.4)}${wheel(-17, 20, 7)}${wheel(17, 20, 7)}`;
 const ladder = (x: number, y0: number, y1: number, lean: number): string => { let d = `M${n(x - 7)} ${n(y0)}L${n(x - 7 + lean)} ${n(y1)}M${n(x + 7)} ${n(y0)}L${n(x + 7 + lean)} ${n(y1)}`; const many = Math.round(Math.abs(y1 - y0) / 12); for (let k = 1; k < many; k++) { const t = k / many; d += `M${n(x - 7 + lean * t)} ${n(y0 + (y1 - y0) * t)}h14`; } return path(d, 'line', 4.2) + path(d, 'straw', 2); };
 
 export interface SiegeBefore { o: Obsidio; given: Move[] }
@@ -51,8 +52,9 @@ export const siegeBefore = (o: Obsidio, given: readonly Move[]): SiegeBefore => 
 /** all that both sides did, by place */
 const deeds = (w: SiegeBefore, act: Move['act']): Set<number> => new Set([...w.given, ...w.o.plan].filter((m) => m.act === act).map((m) => m.at));
 
-export interface SiegeView { g: Ground; o: Obsidio; look: Pugna['look']; given: Move[]; show: Show<SiegeBefore>; beat: number; name?: string; kind?: WallKind; far?: Horizon }
-export function SiegePicture({ g, o, look, given, show, beat, name, far }: SiegeView) {
+export interface SiegeView { g: Ground; o: Obsidio; look: Pugna['look']; given: Move[]; show: Show<SiegeBefore>; beat: number; name?: string; kind?: WallKind; far?: Horizon; own?: Pick<OwnWords, 'under' | 'over'> }
+export function SiegePicture({ g, o, look, given, show, beat, name, far, own }: SiegeView) {
+  const its = useOwn(own, g.p, given, [], show.now);
   const out = o.side === 'out', L = layOf(g, out), { p, half } = g, camp = isCamp(o, look), s = useMemo(() => sceneOf(look, far), [look, far?.clime]);
   const kind: WallKind = camp ? 'turf' : wallKind({ name, look: out ? look.foe : look.us ?? 'romans' }), stuff = kind === 'punic' ? 'white' : kind === 'gallic' || kind === 'dacian' ? 'rock' : kind === 'greek' ? 'walk' : kind === 'east' ? 'house' : kind === 'turf' ? 'turf' : 'stone';
   const holders = kitOf(look, out), besiegers = kitOf(look, !out), w = show.now ? show.was : undefined, early = !!w && show.now !== 'part' && show.now !== 'bleed', shut = early ? w.o : o, x0 = p.cx(0) - half, x1 = p.cx(2) + half, tall = g.p.H > g.p.W * 0.8;
@@ -109,6 +111,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far }: Siege
       {out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 1, 2].map((i) => burning(p.cx(i) + 26, L.top - 16 - (i % 2) * 30, 1.7, i * 2)).join('') }} />}
       <g dangerouslySetInnerHTML={{ __html: out ? moves : `<g transform="translate(0 ${L.S}) scale(1 -1)">${moves}</g>` }} />
       {out && storm && laddersUp()}
+      {out && its.over && <g dangerouslySetInnerHTML={{ __html: its.over }} />}
       {!out && <g dangerouslySetInnerHTML={{ __html: `${towers}${wallAll.join('')}${inTown()}` }} />}
       {!out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 2].map((i) => burning(p.cx(i), L.top + 60, 1.9, i * 2)).join('') }} />}
       {out && [0, 1, 2].map(works)}
@@ -120,6 +123,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far }: Siege
         {[...(sally ?? [])].map((i) => <g class="ws-sally" key={`s${i}`} style={{ '--ax': `${n(p.cx(i))}px`, '--ay': `${n(L.foot)}px`, '--by': `${n(L.foot + L.up * 74)}px` }} dangerouslySetInnerHTML={{ __html: `<g class="wm-fights">${block({ kit: holders, w: half * 0.9, h: 34, str: 90, back: !out, seed: i + 60 })}</g>` }} />)}
         {[...new Set([...(storm ?? []), ...(sally ?? [])])].map((i) => <g key={`d${i}`} transform={`translate(${n(p.cx(i))} ${n(L.foot + L.up * 40)})`}><g class={`wm-dust ${show.now}`} dangerouslySetInnerHTML={{ __html: puffs(0, 14, half * 1.2, i + 4) }} /></g>)}</g>}
       <g dangerouslySetInnerHTML={{ __html: out ? land.front + `<g transform="translate(${n(x1 + (tall ? 20 : 60))} ${n(L.camp + 40)}) scale(1.35)">${leader(besiegers, true)}</g>` : '' }} />
+      {!out && its.over && <g transform={`translate(0 ${L.S}) scale(1 -1)`} dangerouslySetInnerHTML={{ __html: its.over }} />}
       {look.winter && <g dangerouslySetInnerHTML={{ __html: snowfall(p.W, p.H) }} />}
       {b && (!show.now || show.now === 'part') && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.posts.map((k, i) => blowArt(p.cx(i), out ? g.wy - g.h * 0.4 : L.top - 10, k, out)).join('') + blowArt(p.cx(1), L.camp - 20, b.army, !out) }} />}
     </svg>

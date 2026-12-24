@@ -8,7 +8,8 @@ import { blowArt, ourArt, puffs, theirArt, type Plan } from './fieldArt';
 import { n, series } from './titleScene';
 import { fieldLand, snowfall, type Clime, type Scene } from './warLand';
 import { block, elephants, fallen, leader, type Kit, type Spot } from './warMen';
-import { meeting, type Before, type Show } from './warPlay';
+import type { OwnWords } from './fieldGame';
+import { meeting, useOwn, type Before, type Show } from './warPlay';
 
 /** how large a body is drawn, far and near */
 export const FAR = 0.92, NEAR = 1.05;
@@ -50,8 +51,9 @@ export function called(l: readonly { name: string; vet: number }[]): [string, bo
   return [...m].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([k, q]) => [`${q > 1 ? `${q} ` : ''}${k.slice(1)}`, k[0] === '1']);
 }
 
-export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked] }
-export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, bands }: FieldView) {
+export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked]; own?: Pick<OwnWords, 'under' | 'over'> }
+export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, bands, own }: FieldView) {
+  const its = useOwn(own, p, given, [], show.now);
   const s = useMemo(() => sceneOf(look, far), [look, far?.far]), land = useMemo(() => fieldLand(p, a.land, s), [p, a, s]), snow = useMemo(() => (look.winter ? snowfall(p.W, p.H) : ''), [p, look.winter]);
   const w = show.now ? show.was : undefined, early = show.now === 'close' || show.now === 'fight', apart = show.now === 'part' || !show.now, meet = useMemo(() => (w ? meeting(p, w) : undefined), [w, p]);
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step), rest = (i: number, foe: boolean) => ({ x: p.cx(i, foe), y: y(i, foe) });
@@ -68,8 +70,9 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
   return (
     <svg class={`fg-svg ${show.now ? 'wm-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <g dangerouslySetInnerHTML={{ __html: land.back }} />
+      {its.under && <g dangerouslySetInnerHTML={{ __html: its.under }} />}
       <g dangerouslySetInnerHTML={{ __html: trash }} />
-      {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: p.W / 2, y: p.sy + 26 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.8)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
+      {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: (p.cx(Math.floor(a.foe.length / 2), true) + p.cx(Math.floor(a.foe.length / 2) - 1, true)) / 2, y: p.sy + 20 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.66)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
       {order.map((i) => body(i, true))}
       {(a.shots ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * 1.06} ${p.sy + 30}) scale(.76)`} dangerouslySetInnerHTML={{ __html: once(`ts${bands?.[1].light}${JSON.stringify(kitOf(look, true))}`, () => block({ kit: kitOf(look, true), w: 84, h: 32, str: 100, back: false, seed: 71, bows: true, ...(bands?.[1].light ? { signs: true, bands: bands[1].light } : {}) })) }} />}
       {!apart && w ? w.plan.map((q, i) => (q.act === 'beasts' && w.foe[i].up ? <g class="fg-body wm-body wm-fights" key={`b${i}`} style={go({ x: p.cx(i), y: (meet?.mine[i].y ?? 0) - p.bh * 0.62 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null)) : a.over ? null : a.plan.map((q, i) => (q.act === 'beasts' && a.foe[i].up && sees(i) ? <g class="fg-body wm-body" key={`b${i}`} style={go({ x: p.cx(i, true), y: y(i, true) + p.bh * 0.5 + 30 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null))}
@@ -83,6 +86,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
         return <g key={`s${i}`}>{us && <Flight from={B} to={A} w={p.bw} up seed={i + 3} late={i * 60} thick={mine ? 3 : 1} />}{him && <Flight from={A} to={B} w={p.bw} up={false} seed={i + 9} late={90 + i * 50} thick={foeShoots ? 3 : 1} />}</g>; })}
       {meet && !apart && order.map((i) => (meet.met[i] ? <g key={`d${i}`} transform={`translate(${n((meet.mine[i].x + meet.foe[i].x) / 2)} ${n(meet.mine[i].y - p.bh * 0.62)})`}>{(show.now === 'fight' || show.now === 'bleed') && <><g class="wm-spark" style={{ animationDelay: `${i * 70}ms` }} dangerouslySetInnerHTML={{ __html: sparks(p.bw * 0.9, i + 21) }} /></>}<g class={`wm-dust ${show.now}`} style={{ animationDelay: `${i * 60}ms` }} dangerouslySetInnerHTML={{ __html: puffs(0, 14, p.bw * 1.06, i + 4) }} /></g> : null))}
       <g dangerouslySetInnerHTML={{ __html: land.front }} />
+      {its.over && <g dangerouslySetInnerHTML={{ __html: its.over }} />}
       {snow && <g dangerouslySetInnerHTML={{ __html: snow }} />}
       {beat && apart && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
     </svg>

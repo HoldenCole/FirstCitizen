@@ -22,6 +22,9 @@ export function useShow<T>(): Show<T> {
   return { now: s.i < 0 ? undefined : MOMENTS[s.i][0], was: s.was, nth: s.nth, begin: (was) => { if (moves()) set((o) => ({ i: 0, was, nth: o.nth + 1 })); }, skip };
 }
 
+/** a picture in which nothing happens yet */
+export const IDLE = { nth: 0, begin: (): void => undefined, skip: (): boolean => false };
+
 /** how the field stood before the turn, and what both sides did in it */
 export interface Before { mine: Body[]; foe: Body[]; plan: FoePlan[]; orders: Order[]; reserve: boolean; foeReserve: boolean; second?: number; tusks: number }
 export const before = (a: Acies, orders: readonly Order[]): Before => ({ mine: a.mine.map((b) => ({ ...b })), foe: a.foe.map((b) => ({ ...b })), plan: a.plan.map((p) => ({ ...p })), orders: orders.map((o) => ({ ...o })), reserve: a.reserve, foeReserve: a.foeReserve, ...(a.second !== undefined ? { second: a.second } : {}), tusks: a.tusks ?? 0 });
@@ -47,4 +50,12 @@ export function meeting(p: Plan, w: Before): { mine: At[]; foe: At[]; /** where 
   for (const o of w.orders) if (o.act === 'wheel' && o.to !== undefined && w.foe[o.to]?.up && w.mine[o.lane].up) { const s = o.to > o.lane ? -1 : 1; mine[o.lane] = { x: foe[o.to].x + s * p.bw * 0.66, y: foe[o.to].y + p.bh * 0.55 }; }
   w.plan.forEach((q, i) => { if ((q.act === 'flank' || q.act === 'close') && q.to !== undefined && w.foe[i].up && w.mine[q.to]?.up && q.to !== i) { const s = q.to < i ? 1 : -1; foe[i] = { x: mine[q.to].x + s * p.bw * 0.78, y: mine[q.to].y - p.bh * (q.act === 'flank' ? 0.1 : 0.6) }; } });
   return { mine, foe, met };
+}
+
+/** What a battle has of its own (OwnWords in ui/fieldGame.tsx), under the men and over them. While a turn is fought it stays as it was
+ *  before the turn: the engine is a turn ahead of the picture. */
+export function useOwn<P, G>(own: { under?: (p: P) => string; over?: (p: P, given: G) => string } | undefined, p: P, given: G, none: G, now: Moment | undefined): { under: string; over: string } {
+  const kept = useRef({ under: '', over: '' });
+  if (!now || now === 'part') { kept.current = { under: own?.under?.(p) ?? '', over: own?.over?.(p, none) ?? '' }; return { under: kept.current.under, over: own?.over?.(p, given) ?? '' }; }
+  return kept.current;
 }

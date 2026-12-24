@@ -14,8 +14,8 @@ import { clamp, rand } from './rng';
 export type Dice = Parameters<typeof rand>[0];
 export type Side = 'out' | 'in';
 export type Work = 'ram' | 'tower' | 'mine';
-export type OutAct = Work | 'shoot' | 'guard' | 'storm' | 'ring' | 'herald';
-export type InAct = 'sally' | 'fire' | 'counter' | 'mend' | 'man' | 'ration' | 'treat';
+export type OutAct = Work | 'shoot' | 'guard' | 'storm' | 'ring' | 'herald' | 'own';
+export type InAct = 'sally' | 'fire' | 'counter' | 'mend' | 'man' | 'ration' | 'treat' | 'own';
 /** An order: `at` is the place on the wall, or -1 for what concerns the whole town. */
 export interface Move { at: number; act: OutAct | InAct }
 export interface Post { /** what is left of the wall */ wall: number; /** the men on it */ men: number; work?: { kind: Work; done: number; hp: number }; /** the wall has come down here once */ fell?: boolean }
@@ -42,7 +42,12 @@ export interface Obsidio {
   done: Partial<Record<OutAct | InAct, number>>;
   last?: Beat;
   over?: 'won' | 'lost'; how?: 'stormed' | 'terms' | 'yielded' | 'broke' | 'time';
+  /** Conquest's great battles (R738): the one thing that this siege has of its own, what it counts, and what its places are called */
+  rule?: string; mark?: Record<string, number>; names?: string[];
 }
+/** What a siege with a thing of its own changes (engine/conquest/pugnae.ts). A life has none of it. */
+export interface OwnRule { step?(o: Obsidio, outs: readonly Move[], ins: readonly Move[], b: Beat, die: () => number): void; moves?(o: Obsidio, at: number, side: Side, list: Move[]): Move[]; plan?(s: Dice, o: Obsidio): void; after?(s: Dice, o: Obsidio, moves: readonly Move[], b: Beat): void; worth?(o: Obsidio, moves: readonly Move[]): number }
+export const OWN: Record<string, OwnRule> = {};
 
 /** turns before a work is ready */
 export const READY: Record<Work, number> = { ram: 1, tower: 3, mine: 4 };
@@ -75,6 +80,7 @@ export const treatOdds = (o: Obsidio): number => clamp(0.45 + (o.side === 'in' ?
 
 const NAMES = ['the left wall', 'the gate', 'the right wall'];
 export const postName = (i: number): string => NAMES[i] ?? 'the town';
+export const nameOf = (o: Obsidio, i: number): string => o.names?.[i] ?? postName(i);
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const WORKS: Record<Work, string> = { ram: 'the ram', tower: 'the tower', mine: 'the mine' };
 
@@ -98,8 +104,8 @@ export function step(o: Obsidio, moves: readonly Move[], theirs: readonly Move[]
     // out at the gate by night, among the works
     if (has(ins, i, 'sally')) {
       const k = ni * die() * (0.55 + 0.45 * Math.min(1.2, men0 / 100)) * (1 - 0.12 * o.ring) * (watched(o, i) ? 0.4 : 1);
-      if (guard) { p.men -= 17 * die() * fo; o.in.heart -= 5; o.out.heart += 4; b.army += 3 * k; if (w) hurt(o, i, 14 * k, b); b.says.push(`They were waiting for the sally at ${postName(i)}`); } else {
-        p.men -= (watched(o, i) ? 11 : 7) * die(); o.out.heart -= (w ? 4 : 2.5) * k; b.army += (w ? 3 : 4) * k; o.in.heart += watched(o, i) ? 0 : 2; if (w) hurt(o, i, 58 * k, b); else b.says.push(`The sally at ${postName(i)} catches them in their tents`);
+      if (guard) { p.men -= 17 * die() * fo; o.in.heart -= 5; o.out.heart += 4; b.army += 3 * k; if (w) hurt(o, i, 14 * k, b); b.says.push(`They were waiting for the sally at ${nameOf(o, i)}`); } else {
+        p.men -= (watched(o, i) ? 11 : 7) * die(); o.out.heart -= (w ? 4 : 2.5) * k; b.army += (w ? 3 : 4) * k; o.in.heart += watched(o, i) ? 0 : 2; if (w) hurt(o, i, 58 * k, b); else b.says.push(`The sally at ${nameOf(o, i)} catches them in their tents`);
       }
     } else if (guard) b.army += 0.5;
     if (has(ins, i, 'fire') && w && w.kind !== 'mine') hurt(o, i, (w.kind === 'tower' ? 44 : 38) * ni * die() * (shot ? 0.45 : 1) * (guard ? 0.7 : 1), b);
@@ -111,22 +117,23 @@ export function step(o: Obsidio, moves: readonly Move[], theirs: readonly Move[]
       if (x.kind === 'ram' && was) { p.wall -= (i === 1 ? 27 : 21) * (0.4 + 0.6 * x.hp / 100) * (0.75 + 0.25 * o.out.q) * die(); o.touched = true; }
       if (x.kind === 'tower' && was) p.men -= 4 * fo * die();
       if (!was && isReady(o, i)) {
-        if (x.kind === 'mine') { p.wall -= 88; delete p.work; o.touched = true; o.in.heart -= 7; o.out.heart += 5; b.says.push(`The mine is fired, and ${postName(i)} comes down`); } else b.says.push(`${cap(WORKS[x.kind])} is up to ${postName(i)}`);
+        if (x.kind === 'mine') { p.wall -= 88; delete p.work; o.touched = true; o.in.heart -= 7; o.out.heart += 5; b.says.push(`The mine is fired, and ${nameOf(o, i)} comes down`); } else b.says.push(`${cap(WORKS[x.kind])} is up to ${nameOf(o, i)}`);
       }
     }
     if (has(ins, i, 'mend') && !has(go, i, 'storm')) { const top = i === 1 ? 70 : 100; if (p.wall < top) p.wall = Math.min(top, Math.max(p.wall, 0) + 26 * (shot ? 0.5 : 1) * (0.7 + 0.3 * o.in.q)); }
-    if (p.wall <= BREACH && !p.fell) { p.fell = true; o.in.heart -= 6; o.out.heart += 5; if (!b.says.some((x) => x.includes('comes down'))) b.says.push(`There is a breach at ${postName(i)}`); }
+    if (p.wall <= BREACH && !p.fell) { p.fell = true; o.in.heart -= 6; o.out.heart += 5; if (!b.says.some((x) => x.includes('comes down'))) b.says.push(`There is a breach at ${nameOf(o, i)}`); }
     p.wall = clamp(p.wall, 0, 100); b.walls[i] = Math.round(wall0 - p.wall);
     if (has(go, i, 'storm')) {
       const a = access(o, i), stand = Math.max(0, p.men) / 100 * ni, manned = has(ins, i, 'man') ? 0.78 : 1;
       const hit = HIT * a * fo * die() * manned * (shot ? 1.12 : 1) * (o.surprise && o.turn === 1 ? 1.5 : 1), cost = (29 - 14 * a) * (0.35 + 0.65 * stand) * die() * (shot ? 0.7 : 1);
       p.men -= hit; b.army += cost; o.out.heart -= cost * 0.75; o.in.heart -= hit * 0.16; b.stormed.push(i);
-      if (p.men > 0) b.says.push(`The storm at ${postName(i)} is thrown back`);
+      if (p.men > 0) b.says.push(`The storm at ${nameOf(o, i)} is thrown back`);
     }
     b.posts[i] = Math.max(0, Math.round(men0 - p.men));
     if (!has(go, i, 'storm')) p.men = Math.max(p.men, 6);
   });
   { const out = ins.find((m) => m.act === 'sally'); if (out) o.sallied = { at: out.at, on: o.turn }; }
+  if (o.rule) OWN[o.rule]?.step?.(o, go, ins, b, die);
   o.out.men = clamp(o.out.men - b.army, 0, 130);
   if (o.truce) o.truce = false;
   // bread
@@ -137,12 +144,12 @@ export function step(o: Obsidio, moves: readonly Move[], theirs: readonly Move[]
   b.army = Math.round(b.army);
   return b;
 }
-function hurt(o: Obsidio, i: number, k: number, b: Beat): void {
+export function hurt(o: Obsidio, i: number, k: number, b: Beat): void {
   const w = o.posts[i].work; if (!w) return;
   w.hp -= k; b.works[i] += Math.round(k);
   if (w.hp > 0) return;
   delete o.posts[i].work; b.burnt.push(i); o.out.heart -= 5; o.in.heart += 5;
-  b.says.push(w.kind === 'mine' ? `The mine at ${postName(i)} is found, and flooded` : `${cap(WORKS[w.kind])} at ${postName(i)} is burnt`);
+  b.says.push(w.kind === 'mine' ? `The mine at ${nameOf(o, i)} is found, and flooded` : `${cap(WORKS[w.kind])} at ${nameOf(o, i)} is burnt`);
 }
 
 /** They came out here a turn or two ago, and the men at the works have not forgotten it. */
@@ -165,6 +172,7 @@ export function movesFor(o: Obsidio, at: number, side: Side = o.side): Move[] {
     out.push({ at: -1, act: 'ration' });
     if (!o.treated) out.push({ at: -1, act: 'treat' });
   }
+  if (o.rule) return OWN[o.rule]?.moves?.(o, at, side, out) ?? out;
   return out;
 }
 /** A mine is not seen from the wall until it is well on, but by a man who knows what to look for. */
@@ -233,6 +241,7 @@ export function planFoe(s: Dice, o: Obsidio): void {
     if (m) plan.push(m);
   }
   o.plan = plan;
+  if (o.rule) OWN[o.rule]?.plan?.(s, o);
 }
 /** what can be done at one place in one turn by the men outside: the engines cover a storm, or a watch over a work */
 const pair = (x: Move, y: Move): boolean => x.act === 'shoot' && (y.act === 'storm' || y.act === 'guard');
@@ -276,6 +285,7 @@ export function takeTurn(s: Dice, o: Obsidio, moves: readonly Move[]): Beat {
   if (first.length) b.says.unshift(...first);
   o.last = b;
   settle(o);
+  if (o.rule) OWN[o.rule]?.after?.(s, o, given, b);
   if (asked && !o.over) {
     o.asked = o.turn;
     if (o.fate !== 'lost' && rand(s) < p) { o.over = 'won'; o.how = 'terms'; b.says.push('They open the gate to your herald'); } else { o.refused++; o.in.heart = Math.min(100, o.in.heart + 3); b.says.push('They laugh at your herald from the wall'); }
@@ -324,7 +334,7 @@ function hope(o: Obsidio): number {
   const starve = Math.max(0, rest - o.food / Math.max(0.35, 0.35 + 0.65 * o.ring / ringFull(o))) * 11;
   return 62 - best * 26 - next * 5 + (o.out.men - 100) * 0.55 + (o.out.heart - 82) * 0.4 - (o.in.heart - 82) * 0.5 + Math.min(70, starve) * 0.55 - (rest < best ? 25 : 0) - o.turn * 1.5;
 }
-const copy = (o: Obsidio): Obsidio => ({ ...o, posts: o.posts.map((p) => ({ ...p, ...(p.work ? { work: { ...p.work } } : {}) })), out: { ...o.out }, in: { ...o.in }, done: {} });
+const copy = (o: Obsidio): Obsidio => ({ ...o, posts: o.posts.map((p) => ({ ...p, ...(p.work ? { work: { ...p.work } } : {}) })), out: { ...o.out }, in: { ...o.in }, done: {}, ...(o.mark ? { mark: { ...o.mark } } : {}) });
 export function worth(o: Obsidio, moves: readonly Move[]): number {
   const c = copy(o), p = yieldOdds(o);
   if (moves.some((m) => m.act === 'treat')) c.truce = false;
@@ -332,7 +342,7 @@ export function worth(o: Obsidio, moves: readonly Move[]): number {
   let v = hope(c);
   if (moves.some((m) => m.act === 'herald')) v += p > 0.12 ? p * Math.max(60, 170 - v) : -4;
   if (moves.some((m) => m.act === 'treat')) v -= treatOdds(o) * (o.plan.some((m) => m.act === 'storm') ? 24 : 9);
-  return o.side === 'out' ? v : -v;
+  return (o.side === 'out' ? v : -v) + (o.rule ? OWN[o.rule]?.worth?.(o, moves) ?? 0 : 0);
 }
 const allMoves = (o: Obsidio): Move[] => dedupe([0, 1, 2].flatMap((i) => movesFor(o, i)));
 /** One who looks at what the other side is about to do. */

@@ -4,12 +4,13 @@
 import { useMemo } from 'preact/hooks';
 import type { FoeLook } from '../engine/stage';
 import type { Navalia, Signal, Squad } from '../engine/navalia';
-import { area, blowArt, path, series, type Plan } from './fieldArt';
+import { area, blowArt, path, planOf, series, type Plan } from './fieldArt';
 import { allLanes, seaY, signalsArt, windArt } from './seaArt';
 import { n } from './titleScene';
 import { Flight, sparks } from './warField';
 import { tree } from './warLand';
-import type { Show } from './warPlay';
+import type { OwnWords } from './fieldGame';
+import { useOwn, type Show } from './warPlay';
 import { burning, farTown, type WallKind } from './warWalls';
 
 /** the coast a battle is fought off: its town, if it has one, and how that is built */
@@ -82,7 +83,7 @@ export function squadron(p: Plan, b: Squad, i: number, foe: boolean, crow: boole
   return `${lost}<g class="wv-oars" style="--i:${i + (foe ? 3 : 0)}">${low}</g>${up}${blade}`;
 }
 /** the ships that wait behind, small */
-const waiting = (p: Plan, foe: boolean): string => { const b: Squad = { hull: 100, men: 100, oars: 100, kind: 'light', q: 1, up: true, pos: 0 }, k = foe ? 0.52 : 0.78; return [-1.5, -0.5, 0.5, 1.5].map((j, i) => { const r = series(i + 4), q = HULL.light, [a, c] = oars(q, 100, r, foe, 0, 0); return `<g transform="translate(${n(p.W / 2 + j * (foe ? 58 : 76))} ${foe ? p.sy - 4 : p.ry + 16}) scale(${k})">${path(a, 'line', 1.8)}${path(c, 'white', 2.8)}${ship(b, foe ? 'their' : 'our', foe, r, false)}</g>`; }).join(''); };
+export const waiting = (p: Plan, foe: boolean): string => { const b: Squad = { hull: 100, men: 100, oars: 100, kind: 'light', q: 1, up: true, pos: 0 }, k = foe ? 0.52 : 0.78; return [-1.5, -0.5, 0.5, 1.5].map((j, i) => { const r = series(i + 4), q = HULL.light, [a, c] = oars(q, 100, r, foe, 0, 0); return `<g transform="translate(${n(p.W / 2 + j * (foe ? 58 : 76))} ${foe ? p.sy - 4 : p.ry + 16}) scale(${k})">${path(a, 'line', 1.8)}${path(c, 'white', 2.8)}${ship(b, foe ? 'their' : 'our', foe, r, false)}</g>`; }).join(''); };
 
 // —— the turn ——
 export interface SeaBefore { mine: Squad[]; foe: Squad[]; locked: boolean[]; orders: Signal[]; plan: Signal[]; reserve: boolean; foeReserve: boolean }
@@ -104,9 +105,12 @@ export function seaMeeting(p: Plan, w: SeaBefore): { mine: Lies[]; foe: Lies[]; 
   return { mine, foe, met };
 }
 
-export interface SeaView { p: Plan; n: Navalia; given: Signal[]; show: Show<SeaBefore>; beat: number; coast?: Coast }
+/** Where the ships lie on the sheet: lower than men do, for the coast stands above them. */
+export const seaPlan = (tall: boolean): Plan => { const q = planOf(5, tall); return tall ? { ...q, fy: 368, my: 614, sy: 238, ry: 790 } : { ...q, fy: 288, my: 536, sy: 164, ry: 692 }; };
+export interface SeaView { p: Plan; n: Navalia; given: Signal[]; show: Show<SeaBefore>; beat: number; coast?: Coast; own?: Pick<OwnWords, 'under' | 'over'> }
 /** The whole sheet. */
-export function SeaPicture({ p, n: g, given, show, beat, coast }: SeaView) {
+export function SeaPicture({ p, n: g, given, show, beat, coast, own }: SeaView) {
+  const its = useOwn(own, p, given, [], show.now);
   const land = useMemo(() => seaLand(p, g.shallows, g.of + (coast?.name?.length ?? 0), coast), [p, g.shallows, coast?.name]), w = show.now ? show.was : undefined, meet = useMemo(() => (w ? seaMeeting(p, w) : undefined), [w, p]);
   const old = w && (show.now === 'close' || show.now === 'fight') ? w : undefined, apart = !w || show.now === 'part', mine = old?.mine ?? g.mine, foe = old?.foe ?? g.foe, b = beat ? g.last : undefined, tall = p.bw < 120, hits = show.now === 'fight' || show.now === 'bleed';
   const go = (i: number, his: boolean) => { const l = !apart && meet ? (his ? meet.foe : meet.mine)[i] : { x: p.cx(i, his), y: seaY(p, g, i, his), turn: 0 }, k = his ? 0.9 : 1; return { transform: `translate(${n(l.x)}px, ${n(l.y)}px) rotate(${n(l.turn)}deg) scale(${k})` }; };
@@ -114,6 +118,7 @@ export function SeaPicture({ p, n: g, given, show, beat, coast }: SeaView) {
   const locked = (i: number) => (old ? old.locked[i] : g.locked[i]), fires = w && !apart ? [...w.orders.filter((o) => o.act === 'fire').map((o) => ({ i: o.lane, us: true })), ...w.plan.filter((o) => o.act === 'fire').map((o) => ({ i: o.lane, us: false }))] : [];
   return <svg class={`fg-svg ${show.now ? 'wm-on wv-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <g dangerouslySetInnerHTML={{ __html: land }} /><g dangerouslySetInnerHTML={{ __html: windArt(p, g.wind) }} />
+    {its.under && <g dangerouslySetInnerHTML={{ __html: its.under }} />}
     <g class="wv-swell" dangerouslySetInnerHTML={{ __html: (old ? w!.foeReserve : g.foeReserve) ? waiting(p, true) : '' }} />
     {allLanes.map((i) => <g class="fg-body wm-body" key={`f${i}`} style={go(i, true)}><g class="wv-swell" style={{ '--i': i }} dangerouslySetInnerHTML={{ __html: art(foe[i], i, true) }} /></g>)}
     {allLanes.map((i) => <g class="fg-body wm-body" key={`m${i}`} style={go(i, false)}><g class="wv-swell" style={{ '--i': i + 2 }} dangerouslySetInnerHTML={{ __html: art(mine[i], i, false) }} /></g>)}
@@ -122,6 +127,7 @@ export function SeaPicture({ p, n: g, given, show, beat, coast }: SeaView) {
     {fires.map(({ i, us }) => { const A = { x: p.cx(i, true), y: meet!.foe[i].y }, B = { x: p.cx(i), y: meet!.mine[i].y }, f = us ? B : A, t = us ? A : B; return [0, 1, 2].map((k) => <g class="wm-shot" key={`p${i}${us}${k}`} style={{ '--ax': `${n(f.x + (k - 1) * p.bw * 0.3)}px`, '--ay': `${n(f.y - 20)}px`, '--mx': `${n((f.x + t.x) / 2 + (k - 1) * p.bw * 0.3)}px`, '--my': `${n((f.y + t.y) / 2 - 70)}px`, '--bx': `${n(t.x + (k - 1) * p.bw * 0.3)}px`, '--by': `${n(t.y)}px`, animationDelay: `${500 + k * 150}ms` }} dangerouslySetInnerHTML={{ __html: flameAt(0, 10, 0.55) }} />); })}
     {meet && !apart && allLanes.map((i) => (meet.met[i] ? <g key={`x${i}`}><Flight from={{ x: meet.mine[i].x, y: meet.mine[i].y - 20 }} to={{ x: meet.foe[i].x, y: meet.foe[i].y - 10 }} w={p.bw} up seed={i + 5} late={320 + i * 60} thick={1} /><Flight from={{ x: meet.foe[i].x, y: meet.foe[i].y - 10 }} to={{ x: meet.mine[i].x, y: meet.mine[i].y - 20 }} w={p.bw} up={false} seed={i + 8} late={420 + i * 50} thick={1} />{hits && <g transform={`translate(${n((meet.mine[i].x + meet.foe[i].x) / 2)} ${n((meet.mine[i].y + meet.foe[i].y) / 2 + 8)})`}><g class="wv-splash" dangerouslySetInnerHTML={{ __html: splash(p.bw * 0.5, i, tall ? 0.6 : 1) }} /><g class="wm-spark" dangerouslySetInnerHTML={{ __html: sparks(p.bw * 0.8, i + 31) }} /></g>}</g> : null))}
     <g dangerouslySetInnerHTML={{ __html: g.over || show.now ? '' : signalsArt(p, g, g.plan, 'foe') + signalsArt(p, g, given, 'us') }} />
+    {its.over && <g dangerouslySetInnerHTML={{ __html: its.over }} />}
     {b && apart && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.mine.map((k, i) => blowArt(p.cx(i), seaY(p, g, i, false) + 12, k, false)).join('') + b.foe.map((k, i) => blowArt(p.cx(i, true), seaY(p, g, i, true) + 12, k, true)).join('') }} />}
   </svg>;
 }

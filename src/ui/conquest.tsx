@@ -18,13 +18,20 @@ import { play } from './sound';
 import { cue } from './warSound';
 import { store } from './store';
 import { still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
+import { Battles, battlesLine, BattlesOf } from './conquestBattles';
+import type { BattleId } from '../data/conquest/battles';
 import { WarMap } from './conquestMap';
 import { Foot } from './conquestFoot';
 import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
 
 // —— the page of choosing ——
-export function ConquestPage({ onBack }: { onBack: () => void }) {
+/** Two doors: a whole war, or one great battle by itself (ui/conquestBattles.tsx). */
+export function ConquestPage({ onBack, battles }: { onBack: () => void; battles?: boolean }) {
+  const [door, setDoor] = useState<{ id?: BattleId } | undefined>(battles ? {} : undefined);
+  return door ? <Battles first={door.id} onBack={() => setDoor(undefined)} leave={onBack} /> : <WarPage onBack={onBack} go={(id) => setDoor({ id })} />;
+}
+function WarPage({ onBack, go: battle }: { onBack: () => void; go: (id?: BattleId) => void }) {
   const [c, setC] = useState<Conquest | undefined>(), [kept] = useState(keptWar);
   const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' ? kept.war : 'hannibal'), [me, setMe] = useState<Who>(0), [level, setLevel] = useState<Level>('even');
   const w = WARS.find((x) => x.id === id)!, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
@@ -35,7 +42,7 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
-      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">Two sides, one map. Hold two places in three, and his seat.</span><button class="linkish" data-back onClick={onBack}>Back to the title</button></div>
+      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">Two sides, one map. Hold two places in three, and his seat.</span><button class="linkish pb-door" onClick={() => battle()}>Great battles</button><span class="cq-say">{battlesLine()}</span><button class="linkish pb-out" data-back onClick={onBack}>Back to the title</button></div>
       <div class="cq-pick">
         <div class="ng-list cq-wars" role="group" aria-label="The war">
           {old && old.phase !== 'over' && <button class="cq-old" data-first onClick={() => setC(old)}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
@@ -50,6 +57,7 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
                 <span><b>{s.name}</b><i>{s.general.name}</i><span>{s.say}</span>{b && <em>Won on {LEVELS[b.level][0].toLowerCase()} in {b.turns} turns{praises(b).map((p) => `, ${PRAISE[p]}`).join('')}</em>}</span>
               </button>); })}
           </div>
+          <BattlesOf war={id} go={battle} />
           <div class="cq-begin">
             <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{LEVELS[l][0]}</b><span>{LEVELS[l][1]}</span></button>)}</div>
             <button class="btn primary cq-go" onClick={start}>To war</button>
