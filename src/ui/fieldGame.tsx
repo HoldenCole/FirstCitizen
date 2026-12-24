@@ -65,8 +65,8 @@ const same = (x: Order, y: Order): boolean => x.lane === y.lane && x.act === y.a
 
 function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string } {
   const x = foresee(a, given, o);
-  if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart`, you: 'once a day' };
-  if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}`, you: `you are hit ${pct(x.danger)}` };
+  if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart`, you: a.turn >= a.of ? 'now or never' : 'once a day' };
+  if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}`, you: `hit ${pct(x.danger)}, and one order a turn` };
   if (o.act === 'volley') return { them: `they −${x.foe}, and slower`, you: `${a.volleys} left` };
   if (o.act === 'loose') return { them: `they −${TUSKS.hurt}`, you: `they turn on you ${pct(turnsBack(a, o.lane))}` };
   return { them: `they −${x.foe}`, you: `you −${x.mine}` };
@@ -125,7 +125,7 @@ export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['lo
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : 'Sound the trumpet'}</button>
-          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : 'No orders left'}</span>}
+          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {verbOf(a, given[0])}, {laneName(a, given[0].lane)}</span>}</>}</span>}
         </div>
       </div>
     </div>

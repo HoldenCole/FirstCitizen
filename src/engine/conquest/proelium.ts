@@ -94,7 +94,7 @@ export function comeUp(c: Conquest, f: Fight): void {
   const w = worthOfLine(o), t = a.foe[lane], b = a.mine[lane];
   t.nerve = clamp(t.nerve - w.foe, 1, 100); t.str = clamp(t.str - w.foe * 0.4, 25, 110); b.nerve = clamp(b.nerve + w.mine, 1, 100);
   me.chief.health = Math.max(0, me.chief.health - o.hurt);
-  if (o.over === 'dead') { me.chief.health = 0; a.lead = -1; for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 10, 1, 100); } else if (o.wounds > 1) a.lead = -1;
+  if (o.over === 'dead') { me.chief.health = 0; a.lead = -1; for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 10, 1, 100); } else a.lead = -1; // on his horse again he sees the whole line, and has both his orders
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o;
 }
