@@ -76,7 +76,7 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${Math.min(100, x.hull)}%` }} /></i><b>{names[i]}</b>{stateOf(n, i, x) && <em> {stateOf(n, i, x)}</em>}{x.who && !tall && <small>{x.who}</small>}</span></button>)}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{line}{n.over && whyLine(n.mind) && <small class="fg-why"> {whyLine(n.mind)}</small>}</p>
+        <p class="fg-line" aria-live="polite">{n.over && !own?.after && <b class="fg-won">{n.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{n.over && whyLine(n.mind) && <small class="fg-why"> {whyLine(n.mind)}</small>}</p>
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
           {own?.note && !n.over && <Notes own={own} />}{n.over && own?.after?.note}

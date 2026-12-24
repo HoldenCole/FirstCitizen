@@ -101,7 +101,9 @@ function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; do
     const was = readings(k, b, l).map((q: Reading1) => ({ ...q, name: signOf(k, b, q.at), place: placeOf(k, b, q.at), means: meansOf(k, b, q.at) })), s = dice as GameState, before = chance(); let had = true; const c = (): number => (had ? ((had = false), before) : chance());
     if (k === 'field') playField(tell, s, b as Acies, [...l] as Order[], c); else if (k === 'sea') playSea(tell, s, b as Navalia, [...l] as Signal[], c); else playWall(tell, s, b as Obsidio, [...l] as Move[], c);
     for (const q of was) reads.push({ name: q.name, sign: q.sign, good: q.good, means: q.means });
-    const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `Better: ${verbFor(k, q.better!)}.`}` : undefined; tick(0);
+    const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `Better: ${verbFor(k, q.better!)}.`}` : undefined;
+    // the reading was good and the day still turned: then it says what turned it (R752)
+    if (t.said && !b.over && !(what && t.said.toLowerCase().includes(what.toLowerCase()))) said.current = said.current ? `${said.current} But ${t.said.charAt(0).toLowerCase()}${t.said.slice(1)}` : t.said; tick(0);
   };
   const settle = () => { playPlain(KIND[k], b, dice as GameState, false, 0); play(b.over === 'won' ? 'victory' : 'defeat'); end(); }, end = () => done(reads, b.over === 'won', taleOf(tell, b.over === 'won', first.current, undefined, undefined, KIND[k] === 'siege'));
   const span = KIND[k] === 'siege' ? 'round' : 'turn', p = chance(), given = useGiven(b.turn), word = useWord(IN_FIGHT[k], b.turn, !b.over), look = useMemo(() => lookOf(k, b), []);

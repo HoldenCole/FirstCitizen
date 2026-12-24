@@ -1,6 +1,7 @@
 // Conquest: from two armies on a map to a battle and back again (R731). What each kind of men is worth on the field, the
 // chance the staff give it, the field itself (engine/acies.ts), the general's hour in the front rank (engine/ordo.ts), and
 // what the day leaves of either army. A siege and a sea fight have modules of their own (R732): `seam.ts` is where they go.
+import { TWISTS } from './twists';
 import { newAcies, planFoe, wiseOrders, takeTurn, type Acies, type Land, type Setup, type Style } from '../acies';
 import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
@@ -30,7 +31,7 @@ export function force(a: Army | undefined, garr: number, kind: FightKind, /** th
 }
 const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.wing) + 0.03 * f.volleys + 0.04 * f.tusks + (f.reserve ? 0.03 : 0);
 /** What walls add to those who stand on them. */
-const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
+const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (TWISTS[c.war]?.wall?.(c, at) ?? 0) + (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
 const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, night: 0, gate: 0.05 };
 
 /** On Hard his generals read you, and the best player wins fewer days by hand. The map says so, and who settles it rolls the same (R743):

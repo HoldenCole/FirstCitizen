@@ -68,9 +68,9 @@ export function shortly(l: readonly { name: string; vet: number }[]): [string, b
   return [[`${n > 1 ? `${n} ` : ''}${n > 1 || k.length > 16 ? k : old && k !== 'Veterans' ? `veteran ${k.replace(/^(Legionaries|Elephants|Horse)$/, (x) => x.toLowerCase())}` : k}`, old]];
 }
 
-export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked]; own?: Pick<OwnWords, 'under' | 'over'>; open?: boolean }
+export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked]; own?: Pick<OwnWords, 'under' | 'over' | 'run'>; open?: boolean }
 export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, bands, own, open = told() }: FieldView) {
-  const its = useOwn(own, p, given, [], show.now);
+  const its = { ...useOwn(own, p, given, [], show.now) }, going = show.was && show.now && show.now !== 'part' ? own?.run?.(p, show.was.orders) : undefined; if (going) its.over = going;
   const s = useMemo(() => sceneOf(look, far), [look, far?.far]), land = useMemo(() => { const l = fieldLand(p, a.land, s); return { ...l, back: l.back + groundMore(p, a.land, a.prize) }; }, [p, a, s]), snow = useMemo(() => (look.winter ? snowfall(p.W, p.H) : ''), [p, look.winter]);
   const w = show.now ? show.was : undefined, early = show.now === 'close' || show.now === 'fight', apart = show.now === 'part' || !show.now, meet = useMemo(() => (w ? meeting(p, w) : undefined), [w, p]);
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step), rest = (i: number, foe: boolean) => ({ x: p.cx(i, foe), y: y(i, foe) });

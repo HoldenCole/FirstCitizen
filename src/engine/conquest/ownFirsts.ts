@@ -31,6 +31,11 @@ export function ownLessons(c: Conquest, a: Army | undefined): Lesson[] {
       if (soon && c.turn > 1) tell('legions', STANDS, me === 1 ? `New legions of Rome come in ${turns(soon)}` : `The Senate pays little yet. Its legions come in ${turns(soon)}`);
       break;
     }
+    case 'hannibal': {
+      const he0 = c.armies.find((x) => x.side === 1 && x.chief.general); if (he0 && ['placentia', 'arretium', 'roma', 'capua', 'cannae', 'tarentum'].some((k) => k === he0.at || near(c, he0.at).some((n) => n.to === k))) tell('italy', STANDS, me === 1 ? 'Win with Hannibal in Italy, and a town there leaves Rome' : 'When Hannibal wins in Italy, a town leaves you. Win it back');
+      if (me === 0 && !c.own?.armed && ways.some((x) => x.to === 'carthago')) tell('citizens', { place: 'carthago' }, 'Once you land there, all Carthage arms and mans its great walls');
+      break;
+    }
     case 'actium': if ((c.own?.quiet ?? 0) >= 1) tell('desert', STANDS, me === 1 ? 'If you win nothing for three turns, a band deserts you' : 'If he wins nothing for three turns, a band deserts to you'); break;
     case 'four': {
       const buy = a ? near(c, a.at).flatMap((n) => ownDeeds(c, me, a, n.to)).find((d) => d.id === 'bribe' && !d.why) : undefined, e = buy && armyAt(c, buy.to, he);

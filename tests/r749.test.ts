@@ -29,6 +29,10 @@ describe('the signs', () => {
     for (const k of KINDS) for (const o of Object.keys(SAID[k])) expect(GOOD[k === 'field' || k === 'sea' ? k : 'siege'][o], `${k} ${o}`).toBeTruthy();
     expect(bestFor('field', 'stir').act).toBe('hold'); expect(bestFor('field', 'close').act).toBe('give'); expect(bestFor('out', 'gate').act).toBe('guard'); expect(bestFor('in', 'ladders').act).toBe('man'); expect(bestFor('sea', 'swing').act).toBe('ram');
   });
+  it('whoever gives the order that "All signs" names has never misread', () => {
+    let asked = 0; for (const k of KINDS) { const s: Dice = { rng: 4242 }; for (let r = 0; r < 3; r++) for (const sign of rowOf(s, k)) { const p = nextProblem(s, k, sign, [], 1), best = bestFor(k, sign).act, o = answers(p).find((q) => q.act === best); if (!o) continue; asked++; const q = answer(s, p, [o]); expect(q.good || q.fair, `${k} ${sign}: ${best} against ${q.act}`).toBe(true); } }
+    expect(asked).toBeGreaterThan(40);
+  });
   it('nor is he praised for what the button warns of: fire and sallies are for days when nobody shoots, or guards', () => {
     const s: Dice = { rng: 91 }; let met = 0; for (let r = 0; r < 5; r++) for (const sign of rowOf(s, 'in')) { const p = nextProblem(s, 'in', sign, [], 2), act = doing('in', p.x, p.at); for (const [o, no] of Object.entries(NOT.in!)) { const x = answers(p).find((y) => y.act === o); if (!x || act !== no || !isGood(p, [x])) continue; met++; expect(bestNow(p).act, `${o} against ${act}`).toBe(o); } }
     expect(met).toBeLessThan(6);

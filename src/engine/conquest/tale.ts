@@ -4,14 +4,14 @@
 // words come from the orders of both sides and from the blows of that turn (tests/r744b.test.ts).
 import { has, laneName, takeTurn as fieldTurn, type Acies, type Act, type FoeAct, type Order } from '../acies';
 import { laneName as seaName, takeTurn as seaTurn, type Navalia, type ShipAct, type Signal } from '../navalia';
-import { BREACH, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
+import { BREACH, isReady, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
 import { fieldLied, seaLied, wallLied } from '../signa';
 import type { GameState } from '../types';
 
 /** One turn that was played: the chance before it and after it, in hundredths; and, the weightiest first, what went well in it and what went ill. */
 export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string }
 /** What a battle keeps for it: a Fight of a war, or a great battle. */
-export interface Teller { told?: Told[]; /** he was caught at showing what was not so */ lied?: true }
+export interface Teller { told?: Told[]; /** he was caught at showing what was not so */ lied?: true; /** what came of his spell in the front rank, said until the next turn: `n`, how many turns were told by then */ back?: { n: number; line: string } }
 type Saying = [string, number];
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1), words = (t: string): number => t.split(/\s+/).length;
 /** a place of the line as he would call it: your left, your right horse; or the name that it has in a great battle */
@@ -60,11 +60,28 @@ function ofWall(o: Obsidio, moves: readonly Move[], plan: readonly Move[], was: 
     const at = nameOf(o, i), w = was.posts[i].work, sally = did(ins, i, 'sally'), guard = did(outs, i, 'guard');
     if (b.burnt.includes(i) && w) { bad.push([out ? `the ${WORK[w.kind]} at ${at} was lost${guard ? '' : ', unguarded'}` : `you destroyed the ${WORK[w.kind]} at ${at}`, 26]); }
     if (sally) (guard ? good : bad).push([guard ? out ? `your guard met them at ${at}` : `your men came out into a guard` : out ? `nobody stood guard at ${at}` : `your men caught them at ${at}`, 14]);
-    if (b.stormed.includes(i)) { const took = p.men <= 0, k = b.posts[i] - b.army; if (took || k > 4) good.push([out ? took ? `your men were over ${at}` : `your men climbed ${at}, thinly held` : took ? `they were over ${at}` : `they climbed ${at}, thinly held`, took ? 45 : 12 + k]); else bad.push([out ? `your men climbed ${at} against a crowd` : `they climbed ${at}, and were thrown back`, 12 - k]); }
+    if (b.stormed.includes(i)) { const took = p.men <= 0, k = b.posts[i] - b.army; if (took || k > 4) good.push([out ? took ? `your men were over ${at}` : `the storm thinned them at ${at}` : took ? `they were over ${at}` : `the storm thinned your men at ${at}`, took ? 45 : 12 + k]); else bad.push([out ? `your men climbed ${at} against a crowd` : `they climbed ${at}, and were thrown back`, 12 - k]); }
     else if (b.posts[i] >= 7 && did(outs, i, 'shoot')) good.push([out ? `your archers thinned ${at}` : `their archers thinned ${at}`, b.posts[i]]);
     if (was.posts[i].wall > BREACH && p.wall <= BREACH) good.push([out ? `the wall came down at ${at}` : `they broke through at ${at}`, 34]);
     if (did(ins, i, 'mend') && b.walls[i] < -8) bad.push([out ? `they built ${at} up again` : `your men built ${at} up again`, 9]);
   });
+  // a turn can cost much though nothing of his went wrong: then it is this that is said, and only then (R752)
+  const lost = Math.round(was.out.men - o.out.men), heart = was.out.heart - o.out.heart, up = o.posts.findIndex((p, i) => !!p.work && isReady(o, i) && !(was.posts[i].work && isReady(was, i))), full = o.posts.findIndex((p, i) => p.men - was.posts[i].men >= 10), open = o.posts.some((p) => p.wall <= BREACH);
+  if (out) {
+    if (b.stormed.length && lost >= 8) ill.push([`the storm cost you ${lost} in the hundred`, 4]);
+    if (full >= 0) ill.push([`they crowded ${nameOf(o, full)}`, 3.9]);
+    if (!open && o.of - o.turn <= 3) ill.push(['your time runs out, and no wall is down', 3.8]);
+    if (heart >= 5) ill.push(['your men lost heart', 3.7]);
+    ill.push(['another round is gone, and the wall stands', open ? 0 : 3.6]);
+  } else {
+    if (up >= 0) ill.push([`their ${WORK[o.posts[up].work!.kind]} is up to ${nameOf(o, up)}`, 4]);
+    const shaken = o.posts.findIndex((_p, i) => b.walls[i] >= 8); if (shaken >= 0) ill.push([`the wall is going at ${nameOf(o, shaken)}`, 3.9]);
+    const thin = o.posts.findIndex((_p, i) => b.posts[i] >= 7); if (thin >= 0) ill.push([`you lost men at ${nameOf(o, thin)}`, 3.8]);
+    if (was.in.heart - o.in.heart >= 5) ill.push(['the town lost heart', 3.7]);
+    if (o.food <= 2) ill.push(['your corn runs low', 3.6]);
+    if (o.posts.some((p) => p.work)) ill.push(['their works go on under your walls', 3.5]);
+    if (o.ring > was.ring) ill.push(['their ring closes round you', 3.4]);
+  }
   if (o.food <= 0) good.push([out ? 'their corn was gone' : 'your corn was gone', was.food > 0 ? 30 : 12]);
   if (o.how === 'terms') well.push(['they opened the gate to your herald', 60]); else if (moves.some((m) => m.act === 'herald')) ill.push(['they laughed at your herald', 5]);
   return { well, ill };
@@ -80,14 +97,21 @@ const SEA_WELL: Partial<Record<ShipAct, Partial<Record<ShipAct | 'any', string>>
   ram: { shear: 'rammed ships that turned', round: 'rammed ships that turned', any: 'rammed, and struck home' }, shear: { any: 'broke their oars' }, board: { any: 'boarded, and had the better' }, back: { ram: 'let their ram hit water', any: 'backed, and lost little' }, round: { any: 'struck them in the side' }, fire: { any: 'set them on fire' }, cut: { any: 'got loose in time' }, stand: { any: 'lay still, and had the better' },
 };
 function ofSea(n: Navalia, signals: readonly Signal[], plan: readonly Signal[], was: { mine: boolean[]; foe: boolean[]; locked: boolean[] }): { well: Saying[]; ill: Saying[]; ran?: string } {
-  const x = n.last!, well: Saying[] = [], ill: Saying[] = [];
+  const x = n.last!, well: Saying[] = [], ill: Saying[] = []; let fell: Saying | undefined, gone = false;
   for (let i = 0; i < n.mine.length; i++) {
     if (!was.mine[i]) continue; const who = mineOf(seaName(n, i)), o = signals.find((q) => q.lane === i && !['reserve', 'scout', 'own'].includes(q.act)), my = (o?.act ?? 'stand') as ShipAct, to = o?.act === 'round' ? o.to! : i; if (!was.foe[to]) continue;
     const his = (plan.find((q) => q.lane === i && q.act !== 'reserve')?.act ?? 'stand') as ShipAct, down = !n.mine[i].up, sunk = !n.foe[to].up, net = x.foe[to] - x.mine[i] + (sunk ? 25 : 0) - (down ? 25 : 0), decks = was.locked[i] && my !== 'cut';
-    if (net > 0) well.push([`${who} ${decks ? 'won the fight on the decks' : SEA_WELL[my]?.[his] ?? SEA_WELL[my]?.any ?? 'had the better'}`, net]); else ill.push([`${who} ${decks ? 'lost the fight on the decks' : SEA_ILL[my]?.[his] ?? SEA_ILL[my]?.any ?? 'had the worse'}`, -net]);
+    // ships that are held fast are sunk by the next of theirs, not on their own decks (R752)
+    const aside = my !== 'round' && plan.some((q) => q.act === 'round' && q.to === i && q.lane !== i && was.foe[q.lane]);
+    if (net > 0) well.push([`${who} ${decks ? 'won the fight on the decks' : SEA_WELL[my]?.[his] ?? SEA_WELL[my]?.any ?? 'had the better'}`, net]); else ill.push([`${who} ${down && sunk ? 'went down with the ships it fought' : aside ? 'was struck in the side' : decks ? 'lost the fight on the decks' : SEA_ILL[my]?.[his] ?? SEA_ILL[my]?.any ?? 'had the worse'}`, -net]); if (down && !gone) { gone = true; fell = net <= 0 ? ill[ill.length - 1] : undefined; }
   }
   for (const l of [well, ill]) for (const q of l) if (/^\S+ (seaward )?ships/.test(q[0])) q[0] = q[0].replace(/\bwas\b/, 'were');
-  const f = n.mine.findIndex((b, i) => was.mine[i] && !b.up); return { well, ill, ...(f >= 0 && !n.over ? { ran: `${cap(mineOf(seaName(n, f)))} ${/ships/.test(seaName(n, f)) ? 'are' : 'is'} ${n.mine[f].taken ? 'taken' : 'sunk'}, and the line is open there.` } : {}) };
+  // ...and at sea (R752): what was lost without a fight being lost
+  const oars = n.mine.findIndex((b, i) => b.up && x.mineOars[i] > 20); if (oars >= 0) ill.push([`${mineOf(seaName(n, oars))} lost oars, and turns slowly`, 4]);
+  if (x.says.includes('Their second line is in')) ill.push(['their second line came up', 3.9]);
+  const hurt = x.mine.reduce((m, v, i) => (n.mine[i].up && v > (x.mine[m] ?? 0) ? i : m), -1); if (hurt >= 0 && x.mine[hurt] >= 8) ill.push([`${mineOf(seaName(n, hurt))} paid dear for it`, 3.8]);
+  if (x.says.includes('The wind goes round behind them')) ill.push(['the wind went round behind them', 3.7]);
+  const f = n.mine.findIndex((b, i) => was.mine[i] && !b.up); return { well, ill, ...(f >= 0 && !n.over ? { ran: fell && !/went down/.test(fell[0]) && fell[0].split(' ').length <= 10 ? `${cap(fell[0])}: ${/ships/.test(seaName(n, f)) ? 'they are' : 'it is'} ${n.mine[f].taken ? 'taken' : 'sunk'}.` : `${cap(mineOf(seaName(n, f)))} ${/ships/.test(seaName(n, f)) ? 'are' : 'is'} ${n.mine[f].taken ? 'taken' : 'sunk'}, and the line is open there.` } : {}) };
 }
 
 // —— the turns ——
@@ -105,8 +129,15 @@ export function playWall(f: Teller, s: GameState, o: Obsidio, moves: Move[], cha
 export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n)); }
 /** The line of the last turn, when it cost much: the cause first. What the battle itself says of it follows, if it is something else. */
 export function causeLine(f: Teller, says: readonly string[]): string | undefined {
+  if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;
   const x = f.told?.[f.told.length - 1]; if (!x?.said) return undefined;
-  const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
+  const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
+}
+/** He comes back out of the front rank, and the chance is another than when he went (R752): what he did to them there, and what his own men made of it. */
+export function backLine(foe: number, mine: number, /** how the day stood when he went down, and how it stands now */ from?: number, to?: number): string {
+  const n = (p: number): number => Math.round(p * 100), day = from === undefined || to === undefined ? '' : n(from) === n(to) ? ' The day stands as it did.' : ` The day: ${n(from)}% before, ${n(to)}% now.`;
+  if (day) return `${foe > 0 ? 'You hurt them there.' : mine >= 0 ? 'Your men stood.' : 'You were pushed back.'}${day}`;
+  return foe > 0 ? mine >= 0 ? 'You hurt them there, and your men took heart.' : 'You hurt them there, but your own men lost heart.' : mine >= 0 ? 'You gained nothing there, but your men stood.' : 'You were pushed back there, and your men lost heart.';
 }
 /** One line for the page after it: which turn cost most, or won it, and what was done there. `left`: the chance at which it was left to the staff.
  *  `before`: what the last battle was told by, which is not said twice running. `siege`: a wall is fought for in rounds, not in turns. */

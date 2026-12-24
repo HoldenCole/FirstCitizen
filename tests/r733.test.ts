@@ -151,7 +151,7 @@ describe('the rule of a war alone', () => {
     for (const w of [FIRST, ...WARS]) for (const me of w === FIRST ? [0] as const : [0, 1] as const) { const ids = new Set<string>(); got.set(`${w.id}${me}`, ids); for (const seed of [41, 97, 211]) war(w.id, me, seed + me, (c) => { for (const a of [undefined, ...armiesOf(c, me)]) for (const x of ownLessons(c, a)) { ids.add(x.id); for (const s of x.road) lines.add(s.line); } }, settle, 'even', 20); }
     if (process.env.SHOW) console.log([...got].map(([k, v]) => `${k}: ${[...v].join(' ')}`).join('\n'), [...lines].join('\n'));
     for (const l of lines) expect(words(l), l).toBeLessThanOrEqual(12);
-    for (const [k, l] of Object.entries({ sicily0: ['bread', 'landing'], sicily1: ['bread', 'landing'], spartacus0: ['quarry', 'legions'], spartacus1: ['join', 'legions'], actium0: ['desert'], actium1: ['desert'], four0: ['swear', 'bribe'], four1: ['swear', 'bribe'], dacia0: ['bridge', 'ice'], dacia1: ['ice'] })) for (const x of l) expect(got.get(k)!.has(x), `${k} ${x}`).toBe(true);
+    for (const [k, l] of Object.entries({ sicily0: ['bread', 'landing'], sicily1: ['bread', 'landing'], spartacus0: ['quarry', 'legions'], spartacus1: ['join', 'legions'], actium0: ['desert'], actium1: ['desert'], four0: ['swear', 'bribe'], four1: ['swear', 'bribe'], dacia0: ['bridge', 'ice'], dacia1: ['ice'], hannibal0: ['italy', 'citizens'], hannibal1: ['italy'] })) for (const x of l) expect(got.get(k)!.has(x), `${k} ${x}`).toBe(true);
     for (const w of [FIRST, ...WARS]) if (!TWISTS[w.id]) expect([...got.get(`${w.id}0`)!, ...(got.get(`${w.id}1`) ?? [])]).toEqual([]);
   }, 240_000);
   it('says of a seat what it is worth in that war', () => {

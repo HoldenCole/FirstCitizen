@@ -6,10 +6,10 @@ import { outOfYear } from '../src/data/datedThings';
 import { LAND_PATH, project } from '../src/data/mapPath';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import '../src/engine/conquest/modules';
-import { canGo, march, newConquest, oneMore, openFight, refuge, seaChance, seatOf, settleFight, storm, take, watched } from '../src/engine/conquest/rules';
+import { ashore, canGo, canStorm, march, newConquest, nightMarch, oddsAt, oneMore, openFight, refuge, seaChance, seatOf, settleFight, storm, take, watched } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { armiesOf, armyAt, eats, income, near, seasonAt, yearAt, type Army, type Conquest, type Unit, type Who } from '../src/engine/conquest/state';
-import { bribeChance, BRIBE, BRIDGE, bridged, crossingAt, doOwn, ownDeeds, TWISTS } from '../src/engine/conquest/twists';
+import { ARMED, bribeChance, BRIBE, BRIDGE, bridged, crossingAt, doOwn, ownDeeds, TWISTS } from '../src/engine/conquest/twists';
 import type { Navalia } from '../src/engine/navalia';
 import { yearLabel } from '../src/engine/util';
 import { chiefArt, countryArt, manArt, sheetOf, townArt } from '../src/ui/conquestArt';
@@ -54,6 +54,21 @@ describe('the ten wars', () => {
   });
 });
 
+describe('Hannibal\'s war (R752)', () => {
+  const t = TWISTS.hannibal!;
+  it('a victory of Hannibal\'s own in Italy turns the nearest town that nobody guards; a Roman one brings it back', () => {
+    const c = clean('hannibal'), h = put(c, 1, 'cannae', 6, true), r = put(c, 0, 'capua', 5), was = c.towns.tarentum.owner; expect(was).toBe(0); expect(t.stands!(c)).toBe('All Italy holds to Rome');
+    t.beat!(c, 1, h, r); expect(c.towns.tarentum.owner).toBe(1); expect(c.towns.capua.owner).toBe(0); /* there an army stands */ expect(t.stands!(c)).toBe('1 town of Italy has left Rome'); expect(c.news.at(-1)!.text).toBe('Tarentum leaves Rome, and opens its gates to Hannibal');
+    t.beat!(c, 0, r, h); expect(c.towns.tarentum.owner).toBe(0); expect(c.news.at(-1)!.text).toBe('Tarentum comes back to Rome'); expect(c.own!.left).toEqual([]);
+    const legate = put(c, 1, 'arretium', 5); t.beat!(c, 1, legate, r); expect(t.stands!(c)).toBe('All Italy holds to Rome'); const far = put(c, 1, 'gades', 5, true); t.beat!(c, 1, far, undefined); expect(t.stands!(c)).toBe('All Italy holds to Rome');
+    for (const n of c.news) expect(words(n.text), n.text).toBeLessThanOrEqual(12);
+  });
+  it('he eats in every town of Italy that is his', () => { const c = clean('hannibal'), h = put(c, 1, 'cannae', 6, true); expect(eats(c, h)).toBe(false); c.towns.cannae.owner = 1; expect(eats(c, h)).toBe(true); });
+  it('Romans before Carthage: the city arms itself, once, and is no longer taken in a season', () => {
+    const c = clean('hannibal'), r = put(c, 0, 'carthago', 7), before = oddsAt(c, r, 'carthago')!; t.wake!(c, 1); expect(c.towns.carthago.garr).toBe(ARMED); const after = oddsAt(c, r, 'carthago')!; expect(after).toBeLessThan(before / 2);
+    c.towns.carthago.garr = 3; t.wake!(c, 1); expect(c.towns.carthago.garr).toBe(3); expect(c.news.filter((n) => /citizens/.test(n.text))).toHaveLength(1);
+  });
+});
 describe('the war for Sicily', () => {
   it('has a fight at sea for every landing, and the raven helps Rome in it', () => {
     const c = clean('sicily'); c.ships = [6, 4]; expect(watched(c, 0, 'lipara')).toBe(true); c.ships = [6, 0]; expect(watched(c, 0, 'lipara')).toBe(false);
@@ -127,4 +142,16 @@ describe('neither side is without hope', () => {
     // and the war lasts: half of those that are won take more than a third of its turns
     const turns = l.filter((c) => c.won === me).map((c) => c.turn).sort((a, b) => a - b); expect(turns[Math.floor(turns.length / 2)]).toBeGreaterThan(warOf(id).of / 3);
   }, 30_000);
+});
+
+describe('a landing, and an army that has fought (R752)', () => {
+  it('says the chance on land beside the one at sea, and it is the one that he is asked for once he has landed', () => {
+    const c = clean('sicily'), a = put(c, 0, 'lipara', 6, true); c.ships = [6, 4]; const to = near(c, 'lipara').find((n) => n.sea && watched(c, 0, n.to) && !armyAt(c, n.to))?.to; expect(to).toBeDefined(); c.towns[to!].owner = 1; c.towns[to!].garr = 0; const h = put(c, 1, to!, 8, true);
+    const land = ashore(c, a, to!, h)!; expect(land).toBeLessThan(oddsAt(c, a, to!)!); a.at = to!; h.at = to!; expect(land).toBeCloseTo(oddsAt({ ...c, ships: [6, 0] }, { ...a, at: 'lipara' }, to!)!, 1); expect(ashore(c, a, to!, undefined)).toBeUndefined();
+  });
+  it('does not go on by night after a battle, neither his nor yours', () => { const c = clean('sicily'), a = put(c, 0, 'lipara', 6); a.steps = 0; c.strat[0] = 'night'; a.struck = true; expect(nightMarch(c, a)).toBe(false); expect(c.strat[0]).toBe('night'); delete a.struck; expect(nightMarch(c, a)).toBe(true); expect(a.steps).toBe(1); });
+  it('who has bought a gate and won at sea storms on the same day', () => {
+    const c = clean('sicily'), a = put(c, 0, 'lipara', 6); c.ships = [6, 4]; const to = near(c, 'lipara').find((n) => n.sea && watched(c, 0, n.to) && warOf('sicily').places[n.to].rank !== 'open')!.to; c.towns[to].owner = 1; c.towns[to].garr = 3; c.strat[0] = 'gate';
+    expect(march(c, a, to)).toBe(true); expect(c.fight!.kind).toBe('sea'); settleFight(c, 1); expect(a.at).toBe(to); expect(canStorm(c, a)).toBe(true); expect(storm(c, a)).toBe(true); expect(c.fight!.used).toContain('gate');
+  });
 });

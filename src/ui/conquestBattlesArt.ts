@@ -20,6 +20,8 @@ import { thrower } from './warSiege';
 
 type Given = readonly { act: string; lane?: number; at?: number }[];
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
+/** Hannibal's elephants, behind the line until they are loosed */
+const herdAt = (p: Plan, herd: number): string => (herd ? `<g transform="translate(${n(p.W / 2 - p.bw * 1.5)} ${n(p.ry + 34)}) scale(.86)">${elephants('our', true, herd, Math.max(66, p.bw * 0.5) * herd)}</g>` : '');
 const ownAt = (l: Given): number => { const o = l.find((x) => x.act === 'own'); return o ? o.lane ?? o.at ?? -1 : -9; };
 const times = (k: number): string => `${k} turn${k === 1 ? '' : 's'}`;
 /** a figure of the stage, made small enough to stand on the field */
@@ -88,8 +90,9 @@ export function wordsOf(g: Great, look: Pugna['look']): OwnWords {
       under: (p) => (m.cross ? '' : ravine(p, 0)), over: (p) => (gone === 1 ? (told() ? round(p, true, 0, 4, 'foe') : puffs(p.cx(2), p.sy + 10, p.bw * 1.4, 12)) : gone > 1 ? troop(p, p.cx(4) + p.bw * 0.86, p.my - 26, 0.55, true, look, 80) + arrow(p.cx(4) + p.bw * 0.8, p.my, p.cx(4) + p.bw * 0.46, p.my, 'foe', 9) : '') }; }
     case 'zama0': return { ...w, verb: (q) => (q === 'own' ? 'Open lanes in the line' : undefined), cost: (q) => (q === 'own' ? 'good against elephants, weak against swords' : undefined),
       over: (p, l) => (ownAt(l) < -1 || !told() ? '' : [1, 2, 3].filter((i) => a.plan[i]?.act === 'beasts').map((i) => [-0.32, 0, 0.32].map((k) => arrow(p.cx(i) + p.bw * k, p.fy + p.bh / 2 + 56, p.cx(i) + p.bw * k, p.my + p.bh / 2 + 40, 'foe', 5)).join('')).join('')) };
-    case 'zama1': return { ...w, note: () => [['Elephants', m.herd ? `${times(m.herd).replace('turn', 'charge')} left` : 'gone']], verb: (q) => (q === 'own' ? 'Loose the elephants' : undefined), cost: (q, i) => (q === 'own' ? (told() ? (crushes(a, i) ? 'they −26: they are moving' : 'they −6: they open lanes') : 'good against men on the move, once') : undefined),
-      over: (p, l) => { const i = ownAt(l); return (m.herd ? `<g transform="translate(${n(p.W / 2 - p.bw * 1.5)} ${n(p.ry + 34)}) scale(.86)">${elephants('our', true, m.herd, Math.max(66, p.bw * 0.5) * m.herd)}</g>` : '') + (i >= 0 ? arrow(p.cx(i), p.ry - 20, p.cx(i), p.fy + p.bh, 'us', 13) : ''); } };
+    case 'zama1': return { ...w, note: () => [['Elephants', m.herd ? `${times(m.herd).replace('turn', 'charge')} left` : 'gone']], verb: (q) => (q === 'own' ? 'Loose the elephants' : undefined), cost: (q, i) => (q === 'own' ? (told() ? (crushes(a, i) ? 'they −26: they are moving' : 'they −6: they open lanes') : 'good against men on the move, one charge a turn') : undefined),
+      over: (p, l) => { const i = ownAt(l); return herdAt(p, m.herd) + (i >= 0 ? arrow(p.cx(i), p.ry - 20, p.cx(i), p.fy + p.bh, 'us', 13) : ''); },
+      run: (p, l) => { const i = ownAt(l as Parameters<typeof ownAt>[0]), x = p.cx(i, true), y = p.fy + p.bh * 0.9; return i < 0 ? '' : `${herdAt(p, m.herd)}<g transform="translate(${n(x)} ${n(y)})"><g class="wm-herd" style="--dx:${n(p.W / 2 - p.bw * 1.5 - x)}px;--dy:${n(p.ry + 34 - y)}px">${elephants('our', true, 3, p.bw)}</g></g>`; } };
     case 'cynoscephalae0': return { ...w, verb: (q) => (q === 'own' ? 'Turn on their rear' : undefined), cost: (q) => (q === 'own' ? 'good against backs: their right, and a little the middle' : undefined), does: (i) => (m[`raw${i}`] && a.foe[i].up ? 'still forming' : undefined),
       over: (p, l) => (ownAt(l) === 3 ? path(`M ${n(p.cx(3))} ${n(p.my - 60)} C ${n(p.cx(3))} ${n(p.sy - 20)} ${n(p.cx(1))} ${n(p.sy - 20)} ${n(p.cx(1))} ${n(p.fy - p.bh / 2 - 26)}`, 'us', 9) + area(tip(p.cx(1), p.fy - p.bh / 2 - 8, 0, 1, 24), 'us') : '') };
     case 'cynoscephalae1': return { ...w, verb: (q, i) => (q === 'hold' && m[`raw${i}`] ? 'Form up' : undefined), cost: (q, i) => (q === 'hold' && m[`raw${i}`] ? 'in order from the next turn' : undefined),

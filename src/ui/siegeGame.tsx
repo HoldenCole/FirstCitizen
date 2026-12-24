@@ -104,7 +104,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
           </button>); })}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{all && !o.over ? <small> They are {all}.</small> : null}</p>
+        <p class="fg-line" aria-live="polite">{o.over && !own?.after && <b class="fg-won">{o.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{all && !o.over ? <small> They are {all}.</small> : null}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}

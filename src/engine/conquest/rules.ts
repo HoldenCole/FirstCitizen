@@ -107,8 +107,9 @@ export function buy(c: Conquest, side: Who, b: Buy, a?: Army): boolean {
   else c.towns[b.at].garr++;
   return true;
 }
-/** A night march is not kept for a battle: the army that makes it goes on tonight. */
-export function nightMarch(c: Conquest, a: Army): boolean { if (c.strat[a.side] !== 'night' || a.steps > 1) return false; a.steps++; c.strat[a.side] = undefined; return true; }
+/** A night march is not kept for a battle: the army that makes it goes on tonight. Men who have fought today do not: whoever had beaten an army could go after it in the
+ *  dark and beat it again, and a war began with one side gone (R752). His never could (foe.ts). */
+export function nightMarch(c: Conquest, a: Army): boolean { if (c.strat[a.side] !== 'night' || a.steps > 1 || a.struck) return false; a.steps++; c.strat[a.side] = undefined; return true; }
 
 // —— those of neither side ——
 export const thirds = (c: Conquest): string[] => Object.keys(c.towns).filter((k) => c.towns[k].owner === 2);
@@ -157,6 +158,13 @@ export function oddsAt(c: Conquest, a: Army, at: string, used: readonly Strat[] 
   if (he) return chanceFor(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at), aidEdge(c, a, at) - aidEdge(c, he, at));
   if (t.owner === a.side || t.garr <= 0) return undefined;
   const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, field ? aidEdge(c, a, at) : 0);
+}
+
+/** What waits behind the water, for one who has to fight at sea first: the chance on land once he has landed, and nothing where nobody he knows of meets him on the shore (R752).
+ *  The number at sea stood alone beside "Fight at sea and land", and who won at 63 was asked for his next battle at 26. `foe`: the army that he can see there. */
+export function ashore(c: Conquest, a: Army, at: string, foe: Army | undefined, used: readonly Strat[] = []): number | undefined {
+  const t = c.towns[at], he = other(a.side); if (foe) return chanceFor(c, a, foe, t.owner === he ? Math.min(2, t.garr) : 0, at, 'field', [], [], sally(c, a.side, at), aidEdge(c, a, at) - aidEdge(c, foe, at));
+  return t.owner === a.side || t.garr <= 0 ? undefined : chanceFor(c, { ...a, at }, undefined, t.garr, at, placeOf(c, at).rank === 'open' ? 'field' : 'siege', used, [], 0, 0);
 }
 
 /** The same army when it has filled its ranks and raised what foot its side can pay for by its next turn; nothing, where it can raise nobody (R745):
@@ -317,16 +325,19 @@ export function closeFight(c: Conquest): Result | undefined {
 /** ...and of one that was left to the staff: from where it stands now, if it was begun. */
 const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(p, 0.02, 0.98)));
 /** What the staff would say now, with the battle half fought: how many of the ends from here are his (augur.ts), and less and less by what was thought before it. */
+const WORN = 2;
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
   const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: foretold('field', f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
   // one good or bad turn early in the day is not the day: it counts for more the later it is (tests/r743.test.ts: the odds stay true, and seldom move by more than 25 in a turn)
-  const d = (at.turn - 1) / (at.of - (f.kind === 'siege' && f.attack ? 1 : 0) /* on the last round before a wall it counts alone (R747) */), k = (f.kind === 'field' ? 0.3 : 0.45) + 0.55 * d, was = logit(f.p); return clamp(1 / (1 + Math.exp(-(k * logit(at.tide) + (1 - k) * was - k * (1 - d) * (logit(f.t0 ?? 0.5) - was)))), 0.02, 0.98);
+  // ...and the more so the more men it has cost him: an army half gone by the third round was still promised what it had at dawn, and could be left to the staff at ten in a hundred too much (R752)
+  const gone = f.x ? MODULES[f.kind as 'siege' | 'sea']?.cost(f.x).mine.mid ?? 0 : 0;
+  const d = Math.min(1, Math.max((at.turn - 1) / (at.of - (f.kind === 'siege' && f.attack ? 1 : 0) /* on the last round before a wall it counts alone (R747) */), WORN * gone)), k = (f.kind === 'field' ? 0.3 : 0.45) + 0.55 * d, was = logit(f.p); return clamp(1 / (1 + Math.exp(-(k * logit(at.tide) + (1 - k) * was - k * (1 - d) * (logit(f.t0 ?? 0.5) - was)))), 0.02, 0.98);
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;
   if (!f.a && !f.x) { spend(c, f); remember(c, f); }
-  const r = rollDay(c, p), had = f.a ? costOfField(f.a) : undefined, more = (x: Cost, y?: Cost): Cost => (y ? { mid: Math.max(x.mid, y.mid), wing: Math.max(x.wing, y.wing) } : x);
+  const r = rollDay(c, p), had = f.a ? costOfField(f.a) : f.x && f.kind !== 'field' ? MODULES[f.kind]?.cost(f.x) /* who fell before a wall or on the water is not alive again because the staff end the day (R752) */ : undefined, more = (x: Cost, y?: Cost): Cost => (y ? { mid: Math.max(x.mid, y.mid), wing: Math.max(x.wing, y.wing) } : x);
   return finish(c, r.won, more(r.mine, had?.mine), more(r.foe, had?.foe));
 }
 export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number; /** the two armies, and whether it was dark: for what is done in the evening (after.ts) */ mine?: number; foe?: number; night?: true; /** names won and lost, wounds and prisoners (honours.ts) */ honour?: Honour }
@@ -345,7 +356,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
     r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
-    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) arrive(c, a, f.at); else drop(c, a); }
+    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) { arrive(c, a, f.at); if (a.camped && !c.fight && (c.strat[a.side] === 'gate' || giver(c, a.side, 'engineers'))) delete a.struck; /* the gate that was paid for opens tonight to men who come off the ships too (R752) */ } else drop(c, a); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; duxAfter(c, f, r, me, foe); if (c.phase !== 'over') armiesGone(c); return r;
   }
   // he against people of neither side: it is no battle of yours, whoever has the better of it
@@ -398,7 +409,7 @@ function farRefuge(c: Conquest, side: Who, from: string, any = false): string | 
   const d = steps(c, from), wild = any || !!TWISTS[c.war]?.wild?.(c, side), own = (k: string): number => Number(c.towns[k].owner === side);
   return Object.keys(c.towns).filter((k) => k !== from && !armyAt(c, k) && (own(k) || (wild && placeOf(c, k).rank !== 'seat' && c.towns[k].garr <= 0))).sort((x, y) => own(y) - own(x) || (d[x] ?? 99) - (d[y] ?? 99))[0];
 }
-function fightsOn(c: Conquest, side: Who, bare = false): boolean {
+export function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   if (c.turn >= firmOf(c)) return false;
   const n = ((c.levies ??= [0, 0])[side]);
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
@@ -410,7 +421,7 @@ function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? s.minor ?? 'A legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${old ? `${g.name} got away. ` : ''}${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

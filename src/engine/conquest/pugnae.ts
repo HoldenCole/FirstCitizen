@@ -20,9 +20,9 @@ import { foretold } from './augur';
 import { costOfField } from './proelium';
 import { pay, worth } from './rank';
 import type { Level, Who } from './state';
-import type { Told } from './tale';
+import { backLine, type Told } from './tale';
 
-export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
+export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; back?: { n: number; line: string }; /** how the day stood when he went down */ went?: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
 export const other = (w: Who): Who => (w === 0 ? 1 : 0);
 export const hostOf = (g: Great, side: Who = g.me): Host => battleOf(g.id)!.hosts[side];
 const dice = (g: Great): GameState => g as unknown as GameState;
@@ -540,7 +540,7 @@ let atDawn: { key: string; p: number } | undefined;
 function wallOrWater(g: Great): number {
   const kind = g.b ? 'siege' as const : 'sea' as const, x = (g.b ?? g.n)!, key = [g.id, g.me, g.level, g.seed].join(); if (x.over) return x.over === 'won' ? 1 : 0; if (x.turn < 2) return g.p;
   if (atDawn?.key !== key) { const y = newGreat(g.id, g.me, g.level, g.seed); atDawn = { key, p: foretold(kind, (y.b ?? y.n)!, 150) }; }
-  const d = (x.turn - 1) / (x.of - (g.b?.side === 'out' ? 1 : 0)), k = 0.45 + 0.55 * d, was = logit(g.p); return clamp(from(k * logit(foretold(kind, x)) + (1 - k) * was - k * (1 - d) * (logit(atDawn.p) - was)), 0.02, 0.98);
+  const d = Math.min(1, Math.max((x.turn - 1) / (x.of - (g.b?.side === 'out' ? 1 : 0)), 2 * lossNow(g).mine /* rules.ts chanceNow (R752) */)), k = 0.45 + 0.55 * d, was = logit(g.p); return clamp(from(k * logit(foretold(kind, x)) + (1 - k) * was - k * (1 - d) * (logit(atDawn.p) - was)), 0.02, 0.98);
 }
 /** how much the state of a day says of its end: a wall or a fleet can be turned later than a line on a field (measured: tests/r743.test.ts) */
 const TELLING: Record<Battle['kind'], number> = { field: 0.92, siege: 0.45, sea: 0.5 };
@@ -560,7 +560,7 @@ export const canMeet = (g: Great, lane: number): boolean => !(g.id === 'metaurus
 const RANK: Record<string, string[]> = { romans: ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Marcus', 'Quintus', 'Sextus'], punic: ['Gisco', 'Bostar', 'Adherbal', 'Hamilco', 'Carthalo'], tribes: ['Sigimar', 'Catumer', 'Boiorix', 'Lugius', 'Gaesorix'], pikes: ['Nikias', 'Dromon', 'Kleon', 'Asander', 'Alketas'], riders: ['Orodes', 'Sinnaces', 'Mithridates', 'Arsaces', 'Phraates'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Moqimu'] };
 export function goDown(g: Great, lane: number): Ordo | undefined {
   const a = g.a; if (!a || !canGoDown(g) || !up(a.mine, lane) || !up(a.foe, lane) || !canMeet(g, lane)) return undefined;
-  const s = dice(g), l = RANK[hostOf(g).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length);
+  g.went = chanceOf(g); const s = dice(g), l = RANK[hostOf(g).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length);
   g.lane = lane; a.busy = true; a.lead = lane; a.rode++;
   g.o = newOrdo(s, { sword: 0.58, pull: 0.5, lead: 0.5, health: g.health, tide: clamp((a.mine[lane].nerve - a.foe[lane].nerve) / 60, -1, 1), names: [...l.slice(i), ...l.slice(0, i)], aim: 'break', eyes: true });
   return g.o;
@@ -571,7 +571,7 @@ export function comeUp(g: Great): void {
   pay(a, g.lane, w.foe, w.mine); g.health = Math.max(0, g.health - o.hurt);
   // he is on his horse again behind the line: this turn has one order less, and the next has both. He used to be left down there, with no order at all and the word of it only half true (R746)
   a.lead = -1; if (o.over === 'dead') { g.health = 0; cheer(a.mine, -10); }
-  delete g.o;
+  delete g.o; if (o.over !== 'dead') g.back = { n: g.told?.length ?? 0, line: backLine(w.foe, w.mine, g.went, chanceOf(g)) }; delete g.went;
 }
 
 // —— what it came to ——

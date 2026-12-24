@@ -102,8 +102,12 @@ export function answer(c: Conquest, yes: boolean): boolean {
   const k = asked(c); if (!k) return false; const d = defOf(k.id); if (yes && d.a(c, k).why) return false;
   c.asks!.shift(); did(c, c.me, `${yes ? 'yes' : 'no'}`); if (yes) d.yes(c, k); else d.no?.(c, k); return true;
 }
-/** The turn is over, and nobody has answered: the second answer, and for a lesson the better one. */
-export function closeAsks(c: Conquest): void { for (let k = asked(c); k; k = asked(c)) answer(c, k.id === 'lesson' && defOf(k.id).wise(c, k)); }
+/** The turn is over, and nobody has answered: the second answer. What a man has learnt is his for the whole war, and waits for a word (R752); where two play, the better one is taken. */
+export function closeAsks(c: Conquest): void {
+  const keep = c.two ? [] : (c.asks ?? []).filter((k) => k.id === 'lesson'); if (keep.length) c.asks = c.asks!.filter((k) => k.id !== 'lesson');
+  for (let k = asked(c); k; k = asked(c)) answer(c, k.id === 'lesson' && defOf(k.id).wise(c, k));
+  if (keep.length && c.phase !== 'over') c.asks = [...keep, ...(c.asks ?? [])];
+}
 /** What a script says. */
 export function answerWell(c: Conquest): void { for (let k = asked(c), n = 0; k && n < 9; k = asked(c), n++) { const w = defOf(k.id).wise(c, k); if (!answer(c, w)) answer(c, false); } }
 

@@ -1,5 +1,5 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
-import { canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
+import { ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
 import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
@@ -16,6 +16,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
   if (aim && aim !== a?.at) {
     const gate = c.strat[c.me] === 'gate';
     const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), odds = a && (way === 'field' || way === 'sea') ? oddsAt(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
+    const land = a && way === 'sea' ? ashore(c, a, aim, foe, gate ? ['gate'] : []) : undefined;
     const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
     return <>
       <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} bands` : ''}.{leanSay(c, aim)}</p>{!foe && <Gives c={c} at={aim} />}{foe && <Roster c={c} a={foe} foe />}</div>
@@ -23,7 +24,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}.<Manner a={foe} /> {stanceOf(c, foe)}</b>}
         <Unseen c={c} at={aim} />
         {warn.length > 0 && <em class="cq-threat">{warn.join(' ')}</em>}
-        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate ? 'the gate opens: storm now' : giver(c, c.me, 'engineers') ? 'engineers: storm now' : 'storm next turn'} ${pct(odds!)}, or starve it: ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}${way === 'sea' ? '; beaten, a third of them drown' : ''}` : WAYS[way]} onClick={() => go(aim)} />}
+        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate ? 'the gate opens: storm now' : giver(c, c.me, 'engineers') ? 'engineers: storm now' : 'storm next turn'} ${pct(odds!)}, or starve it: ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? way === 'sea' ? `at sea ${pct(odds)}${land !== undefined ? `, then ${foe || p.rank === 'open' ? 'on land' : 'at the walls'} ${pct(land)}` : ''}; beaten at sea, a third drown` : `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me, aim))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         <PlaceDeeds c={c} a={a} to={aim} act={act} drop={drop} /><DuxDeeds c={c} a={a} to={aim} act={act} />
         <Riders c={c} at={aim} act={act} />
@@ -38,9 +39,9 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     <div class="cq-about"><DuxPort c={c} a={a} /><h2>{a.chief.name}</h2><Roster c={c} a={a} /></div>
     <div class="cq-verbs" role="group" aria-label={`What ${a.chief.name} can do`}>
       <b class="fg-whom">{stanceOf(c, a)} {[a.chief.gift && `His gift: ${GIFTS[a.chief.gift]}`, knows(a) && `He has learnt: ${knows(a)}`, a.aide && `${a.aide.name}: ${GIFTS[a.aide.gift]}`, a.chief.health < 100 && `Hurt, health ${Math.round(a.chief.health)}`].filter(Boolean).map((x) => `${x}.`).join(' ')} {duxHere(c, a)}{!fedNow && <em> His men are hungry here.</em>}{before && t.garr > 0 && ` ${placeOf(c, a.at).name} starves in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'} on the map.`}{threat(c, a.at) && <em> {threat(c, a.at)}</em>}</b>
-      {before && t.garr > 0 && <Verb name="Storm the walls" say={`your chance ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}`} why={canStorm(c, a) ? undefined : a.camped ? 'Next turn: ladders are being made' : 'Not again this turn'} onClick={() => act(() => { storm(c, a); })} />}
+      {before && t.garr > 0 && <Verb name="Storm the walls" say={`your chance ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}`} why={canStorm(c, a) ? undefined : a.struck ? 'They have fought today: next turn' : 'Next turn: ladders are being made'} onClick={() => act(() => { storm(c, a); })} />}
       {own(ownDeeds(c, c.me, a))}
-      {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
+      {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.struck ? 'They have fought today' : a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
       <ArmyDeeds c={c} a={a} act={act} /><DuxDeeds c={c} a={a} act={act} />
       <Verb name="Levy and buy" say={canLevy(c, a) ? `${missing(a) >= 20 ? 'fill the ranks, ' : ''}new bands, officers, stratagems` : 'stratagems, ships, another army'} onClick={levy} />
       <span class="cq-hint">{a.steps > 0 ? before && t.garr > 0 ? 'Storm, wait, or march on.' : `Choose a place to march to${a.steps > 1 ? ': two steps' : ''}.` : 'He has marched.'}{c.strat[c.me] && ` You hold ${TRICKS[c.strat[c.me]!][0].toLowerCase()}.`}{c.strat[he] && trickSeen(c) && ` He holds ${TRICKS[c.strat[he]!][0].toLowerCase()}.`}</span>

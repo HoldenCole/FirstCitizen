@@ -3,11 +3,11 @@
 // A war without an entry here has only the common rules. What a rule must keep in mind is in `Conquest.own`, plain JSON.
 import { rand, clamp } from '../rng';
 import type { Kind, WarId } from '../../data/conquest';
-import { say } from './rules';
+import { end, fightsOn, masters, say } from './rules';
 import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, sideOf, steps, war, wintry, type Army, type Conquest, type Unit, type Who } from './state';
 
 /** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
-export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number }
+export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true }
 /** Something that can be done in this war only, by an army, towards a place. */
 export interface Deed { id: 'bridge' | 'bribe'; to: string; name: string; say: string; why?: string }
 export interface Twist {
@@ -24,6 +24,8 @@ export interface Twist {
   shut?: (c: Conquest, a: string, b: string) => boolean; far?: (c: Conquest, a: string, b: string) => string | undefined;
   /** a side whose bread does not cross the sea now; whose every place feeds it; that finds its bread wherever it stands */
   cut?: (c: Conquest, side: Who) => boolean; feeds?: (c: Conquest, side: Who, at: string) => boolean; forage?: (c: Conquest, side: Who) => boolean;
+  /** what the walls of a place add to walls like any other's, in the sum of a storm (proelium.ts); a gate that was bought does not open these */
+  wall?: (c: Conquest, at: string) => number;
   /** a side that can fall back on any open country, whoever holds it */
   wild?: (c: Conquest, side: Who) => boolean;
   silver?: (c: Conquest, side: Who) => number;
@@ -80,7 +82,38 @@ function legions(c: Conquest): void {
 }
 const spartacus = (c: Conquest): Army | undefined => c.armies.find((a) => a.side === 1 && a.chief.general);
 
+// —— Hannibal in Italy ——
+/** the country that was Rome's before the war: he lived in it for fifteen years without a harbour, and after Cannae half of the south went over to him */
+const ITALY = ['tarentum', 'cannae', 'capua', 'arretium', 'placentia'], inItaly = (at: string): boolean => at === 'roma' || ITALY.includes(at);
+/** what stands on the walls of Carthage once Romans have landed under them */
+export const ARMED = 10;
+/** A town changes sides without a blow. It is nobody's victory, and yet it can be the last one that was wanting. */
+function over(c: Conquest, side: Who, at: string): void { const t = c.towns[at]; t.owner = side; t.garr = Math.max(1, Math.min(2, t.garr)); if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map'); }
+const free = (c: Conquest, k: string): boolean => !!c.towns[k] && !armyAt(c, k);
+
 export const TWISTS: Partial<Record<WarId, Twist>> = {
+  hannibal: {
+    say: 'Hannibal lives off Italy. Each of his victories there turns a town.',
+    stands: (c) => { const n = ITALY.filter((k) => holds(c, 1, k)).length; return n ? `${n} ${n === 1 ? 'town' : 'towns'} of Italy ${n === 1 ? 'has' : 'have'} left Rome` : 'All Italy holds to Rome'; },
+    feeds: (_c, side, at) => side === 1 && inItaly(at),
+    beat: (c, side, win, lose) => {
+      const at = c.fight?.at ?? win?.at ?? lose?.at; if (!at || !inItaly(at)) return; const o = kept(c), d = steps(c, at);
+      if (side === 1) {
+        if (!win?.chief.general) return; const k = ITALY.filter((x) => x !== at && holds(c, 0, x) && free(c, x)).sort((x, y) => (d[x] ?? 9) - (d[y] ?? 9))[0]; if (!k) return;
+        (o.left ??= []).push(k); say(c, { at: k, by: 1, kind: 'join', text: `${placeOf(c, k).name} leaves Rome, and opens its gates to ${win.chief.name}`, good: c.me === 1 }); over(c, 1, k);
+      } else {
+        const k = o.left?.filter((x) => x !== at && holds(c, 1, x) && free(c, x)).pop(); if (!k) return;
+        o.left = o.left!.filter((x) => x !== k); say(c, { at: k, by: 0, kind: 'join', text: `${placeOf(c, k).name} comes back to Rome`, good: c.me === 0 }); over(c, 0, k);
+      }
+    },
+    // Romans in Africa: the city arms itself, once. It was never taken in this war, and to sit before it calls Hannibal home
+    wake: (c, side) => { if (side !== 1 || c.own?.armed || !holds(c, 1, 'carthago') || armyAt(c, 'carthago')?.side !== 0) return; kept(c).armed = true; c.towns.carthago.garr = Math.max(c.towns.carthago.garr, ARMED); say(c, { at: 'carthago', by: 1, kind: 'hold', text: 'Carthage arms its citizens, and mans every wall', good: c.me === 1 }); },
+    wall: (c, at) => (at === 'carthago' && c.own?.armed && holds(c, 1, at) ? 0.3 : at === 'roma' && holds(c, 0, at) ? 0.24 : 0),
+    // he saw the gates of Rome once, and rode away; and she found new legions after every defeat
+    begin: (c) => { if (c.towns.roma) c.towns.roma.garr = 7; }, silver: (c, side) => (side === 0 && holds(c, 0, 'roma') ? 3 : 0),
+    prey: (_c, side, e) => (side === 1 && inItaly(e.at) ? 3 : 0),
+    worth: (c, side, at) => (side === 1 && inItaly(at) && !holds(c, 1, at) ? (at === 'roma' ? 0.3 : 1.5) : side === 0 && ITALY.includes(at) && holds(c, 1, at) ? 2 : 0),
+  },
   sicily: {
     say: 'Every landing is a sea fight. The weaker fleet\'s armies go hungry.',
     stands: (c) => (c.ships[c.me] < c.ships[other(c.me)] ? 'Your bread does not cross the sea' : c.ships[c.me] > c.ships[other(c.me)] ? 'His bread does not cross the sea' : 'Bread crosses the sea for both'),

@@ -8,7 +8,7 @@ import '../src/engine/conquest/modules';
 import { beginBattle } from '../src/engine/battle';
 import * as G from '../src/engine/conquest/pugnae';
 import { WARS } from '../src/data/conquest';
-import { chanceNow, newConquest, openFight, weigh } from '../src/engine/conquest/rules';
+import { chanceNow, newConquest, openFight, settleFight, weigh } from '../src/engine/conquest/rules';
 import { amid, canJoin, join, leaveRank } from '../src/engine/conquest/rank';
 import { armiesOf, dice, other, type Conquest, type Fight } from '../src/engine/conquest/state';
 import { taleOf } from '../src/engine/conquest/tale';
@@ -73,6 +73,21 @@ describe('down into the line and up again', () => {
     let up = 0, n = 0; for (let k = 0; k < 14; k++) { const c = war(k + 20), f = c.fight, was = chanceNow(c); if (!canJoin(c, f, 2)) continue; join(c, f, 2); for (let i = 0; i < 2 && !f.o!.over; i++) { doDeed(dice(c), f.o!, wiseDeed(f.o!)); amid(c, f); } if (!f.o!.over) doDeed(dice(c), f.o!, 'back'); leaveRank(c, f); if (f.a!.over) continue; n++; up += chanceNow(c) - was; }
     if (process.env.SHOW) console.log('two blows and back: chance', up / n); expect(up / n).toBeLessThan(0.06);
   }, 240_000);
+  it('who has lost half his men has lost them when the staff end the day, and is told no better odds for the hour it is (R752)', () => {
+    for (const kind of ['siege', 'sea'] as const) {
+      const make = (): Conquest => { const c = newConquest('sicily', 0, 'even', 77), me = armiesOf(c, 0)[0], him = armiesOf(c, 1)[0]; me.units = men('ffffhhl') as never; him.units = men('ffffhhl') as never; c.armies = [me, him]; c.ships = [4, 4]; const at = kind === 'siege' ? Object.keys(c.towns).find((x) => c.towns[x].owner === 1)! : 'lipara'; if (kind === 'siege') { c.towns[at].garr = 3; him.at = 'carthago'; } else him.at = at; c.fight = { kind, at, from: me.at, mine: me.id, ...(kind === 'siege' ? { garr: 3 } : { foe: him.id }), attack: true, p: 0.5, used: [], hisUsed: [] } as unknown as Fight; openFight(c); return c; };
+      const fresh = make(), worn = make(), x = worn.fight!.x as Obsidio & Navalia; for (const c of [fresh, worn]) (c.fight!.x as Obsidio).turn = 3;
+      if (kind === 'siege') x.out.men *= 0.4; else for (const q of x.mine) { q.men *= 0.4; q.hull *= 0.4; }
+      expect(chanceNow(worn), kind).toBeLessThan(chanceNow(fresh)); const l = settleFight(fresh, 1)!, w = settleFight(worn, 1)!; expect(l.won && w.won).toBe(true); expect(w.men, `${kind} ${w.men} of ${l.men}`).toBeLessThan(l.men * (kind === 'sea' ? 0.97 : 0.92));
+    }
+  });
+  it('to break them in an open gate, or to kill their captain, moves the day, and the line says from where to where (R752)', () => {
+    let up = 0, n = 0; for (let k = 0; k < 12; k++) {
+      const c = newConquest('sicily', 0, 'even', k * 17 + 3), me = armiesOf(c, 0)[0]; me.units = men('ffffhhl') as never; c.armies = [me]; const at = Object.keys(c.towns).find((x) => c.towns[x].owner === 1)!; c.towns[at].garr = 5; c.fight = { kind: 'siege', at, from: me.at, mine: me.id, garr: 5, attack: true, p: 0.5, used: [], hisUsed: [] } as unknown as Fight; openFight(c);
+      const f = c.fight!, x = f.x as Obsidio; x.posts[1].wall = 0; if (!join(c, f, 1)) continue; const was = f.went!, heart = x.in.heart; f.o!.over = 'broke'; f.o!.line = 3; f.o!.kills = 3; leaveRank(c, f); n++; expect(x.in.heart).toBeLessThan(heart - 10); up += chanceNow(c) - was;
+      expect(f.went).toBeUndefined(); expect(f.back!.line).toBe(Math.round(was * 100) === Math.round(chanceNow(c) * 100) ? 'You hurt them there. The day stands as it did.' : `You hurt them there. The day: ${Math.round(was * 100)}% before, ${Math.round(chanceNow(c) * 100)}% now.`); expect(f.back!.line.split(' ').length).toBeLessThanOrEqual(12);
+    } if (process.env.SHOW) console.log('an open gate broken is worth', up / n, n); expect(n).toBeGreaterThan(8); expect(up / n).toBeGreaterThan(0.03); expect(up / n).toBeLessThan(0.2);
+  });
   it('an hour on a wall or on a deck, where no turn passes, is a help and not the day', () => {
     let before = 0, after = 0, n = 0; for (let k = 0; k < 8; k++) for (const kind of ['siege', 'sea'] as const) {
       const c = newConquest(WARS[k % 5].id, (k % 2) as 0 | 1, 'even', k * 31 + 5), he = other(c.me), me = armiesOf(c, c.me)[0], him = armiesOf(c, he)[0], places = Object.keys(c.towns), towns = places.filter((x) => c.towns[x].owner === he), at = kind === 'siege' ? towns[k % towns.length] : places[k];

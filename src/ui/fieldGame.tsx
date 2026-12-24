@@ -8,7 +8,7 @@ import type { GameState } from '../engine/types';
 import { EVENTS } from '../engine/events';
 import { rulerWords } from '../engine/rulerWords';
 import { stageView, type StageView } from '../engine/stage';
-import { cap, FRESH, giveOrder, laneName, ordersFor, ordersLeft, rideRisk, seesPlan, tide, turnsBack, TUSKS, voiceAt, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
+import { cap, FRESH, giveOrder, laneName, ordersFor, ordersLeft, rideRisk, seesPlan, tide, turnsBack, TUSKS, voiceAt, weight, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
 import { GIFT } from '../data/papilio';
 import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
 import { midTurn } from '../engine/ordo';
@@ -98,9 +98,17 @@ export const givesWord = (e: KeyboardEvent, pick: number): boolean => { if (e.ke
 export function pressed(i: number, pick: number, given: number, choose: (i: number) => void, sound: () => void): void {
   if (i !== pick || lastBy() !== 'pad') choose(i); else if (given) sound(); else document.querySelector<HTMLElement>('.fg-verb')?.focus({ preventScroll: true });
 }
+/** Why it is over, by the rule it is over by (engine/acies.ts settle): half the bodies have run, or there is too little heart in what is left; at dark the stronger line has it (R752). */
+export function fieldEnd(a: Acies): string {
+  const won = a.over === 'won', l = won ? a.foe : a.mine, ran = l.filter((b) => !b.up).length, most = Math.ceil(l.length / 2), other = won ? a.mine : a.foe, both = weight(other) < 15 * other.length || other.filter((b) => !b.up).length >= most;
+  if (a.how !== 'broke') return won ? 'It grows dark, and yours is the stronger line.' : 'It grows dark, and theirs is the stronger line.';
+  if (ran >= most) return `${cap(NUMBER[ran] ?? String(ran))} of ${won ? 'their' : 'your'} ${NUMBER[l.length] ?? l.length} bodies have run, and the rest follow.`;
+  return both ? `Both lines are breaking, and ${won ? 'theirs' : 'yours'} breaks first.` : won ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.';
+}
+const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
-export interface OwnWords { /** practice (ui/practice.tsx): what stands in the foot when the turn is over, and on the button; and that only one order can be given */ after?: { next: string; note: ComponentChildren }; one?: true; /** two at one battle: what stands on the trumpet when the turn does not play yet */ horn?: string; names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
+export interface OwnWords { /** practice (ui/practice.tsx): what stands in the foot when the turn is over, and on the button; and that only one order can be given */ after?: { next: string; note: ComponentChildren }; one?: true; /** two at one battle: what stands on the trumpet when the turn does not play yet */ horn?: string; names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; /** what is drawn in place of `over` while the turn is fought: what the orders of that turn set going (R752) */ run?: (p: Plan, orders: readonly { act: string; lane?: number }[]) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
 export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ?? []; return l.length ? <div class="fg-me fg-notes">{l.map(([a, b]) => <span key={a}>{a} <b>{b}</b></span>)}</div> : null; };
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
@@ -141,7 +149,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         {a.prize && <span class={`fg-tag fg-prize ${a.prize.k === 'camp' ? 'above' : ''}`} data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over ? own?.end ?? (says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.') : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}</p>
+        <p class="fg-line" aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
           {!a.over && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}

@@ -9,12 +9,14 @@ import { midTurn, newOrdo, type Ordo, type RivalKind } from '../ordo';
 import { clamp, rand } from '../rng';
 import { mayBe, soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
+import { chanceNow } from './rules';
+import { backLine } from './tale';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
 
 /** What his hour counts for on a wall or on a deck: no turn passes there while he fights, and at its full worth two of them were thirty points of a siege, and
- *  twenty-four at sea for whoever only shoved (R746). */
-const AT_WALL = 0.3;
+ *  twenty-four at sea for whoever only shoved (R746). Whoever has only stood there has helped little; what tells is a captain killed, and a line that is broken (R752). */
+const AT_WALL = 0.12, RIVAL = 7, BROKE = 12;
 /** three of his blows to a turn of the battle; and how long he stands before a second line comes up */
 export const EVERY = 3, STANDS = 9;
 const chief = (c: Conquest, f: Fight): Army | undefined => whoStands(c, c.armies.find((a) => a.id === f.mine)); // the player's own man goes down, where he rides with them (R740)
@@ -34,7 +36,7 @@ export function canJoin(c: Conquest, f: Fight, at: number): boolean {
 /** He goes. */
 export function join(c: Conquest, f: Fight, at: number): Ordo | undefined {
   if (!canJoin(c, f, at)) return undefined;
-  const s = dice(c), me = chief(c, f)!, l = RANK[sideOf(c, c.me).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length), names = [...l.slice(i), ...l.slice(0, i)];
+  f.went = chanceNow(c); const s = dice(c), me = chief(c, f)!, l = RANK[sideOf(c, c.me).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length), names = [...l.slice(i), ...l.slice(0, i)];
   const how = f.a ? (f.a.mine[at].nerve - f.a.foe[at].nerve) / 60 : f.kind === 'siege' ? 0 : ((f.x as Navalia).mine[at].men - (f.x as Navalia).foe[at].men) / 60;
   f.downs = (f.downs ?? 0) + 1; f.lane = at; if (f.a) { f.a.busy = true; f.a.lead = -1; f.a.rode++; }
   f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}), ...(f.kind === 'siege' && (f.x as Obsidio).posts[at].wall <= BREACH ? { open: at === 1 ? 'gate' as const : 'breach' as const } : {}) } });
@@ -95,11 +97,12 @@ export function leaveRank(c: Conquest, f: Fight): void {
   const spent = midTurn(o) && o.over !== 'dead'; tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
   if (o.over === 'dead') me.chief.health = 0;
   if (f.a) { const a: Acies = f.a; if (spent && !a.over) a.busy = true; else delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
-    const x = f.x as Obsidio, p = x.posts[lane], foe = (Math.max(0, all.foe) + (o.took ? 8 : 0)) * AT_WALL, mine = all.mine * AT_WALL;
-    if (x.side === 'out') { p.men = Math.max(4, p.men - foe * 0.6); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? 6 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? 6 : 0), 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
-  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - (Math.max(0, all.foe) * 0.45 + (o.rival?.down ? 8 : 0)) * AT_WALL); b.men = clamp(b.men + all.mine * 0.4 * AT_WALL - (o.over === 'dead' ? 25 : 0), 5, 100); }
+    const x = f.x as Obsidio, p = x.posts[lane], foe = (Math.max(0, all.foe) + (o.took ? 8 : 0)) * AT_WALL, mine = all.mine * AT_WALL, /** he broke them, and his men came in behind him */ won = o.over === 'broke' ? BROKE : 0;
+    if (x.side === 'out') { p.men = Math.max(4, p.men - foe * 0.6); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? RIVAL : 0) - won, 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? RIVAL : 0) - won, 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
+  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.45 * AT_WALL - (o.rival?.down ? RIVAL : 0) - (o.over === 'broke' ? BROKE : 0)); b.men = clamp(b.men + all.mine * 0.4 * AT_WALL - (o.over === 'dead' ? 25 : 0), 5, 100); }
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o; delete f.lane;
+  if (o.over !== 'dead') f.back = { n: f.told?.length ?? 0, line: backLine(all.foe, all.mine, f.went, chanceNow(c)) }; delete f.went;
 }
 /** The rest is left to the staff while he stands there: his wounds are his own, and the day is rolled at the chance that was shown. */
-export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; if (f.a) { delete f.a.busy; f.a.lead = -1; } }
+export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; delete f.went; if (f.a) { delete f.a.busy; f.a.lead = -1; } }
