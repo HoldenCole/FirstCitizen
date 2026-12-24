@@ -7,7 +7,7 @@ import { officers, FEW, giveMove, movesFor, newObsidio, rounds, takeTurn as sieg
 import { giveSignal, hulls, left, newNavalia, signalsFor, spare, takeTurn as seaTurn, weight, type Navalia, type Signal, type Way as Fleet } from '../src/engine/navalia';
 import { watch } from '../src/engine/conquest/abide';
 import { foretold, plainMoves } from '../src/engine/conquest/augur';
-import { chanceOf, newGreat, overOf, seaTurn as greatSea } from '../src/engine/conquest/pugnae';
+import { chanceOf, newGreat, overOf, playGreat, seaTurn as greatSea, wallTurn } from '../src/engine/conquest/pugnae';
 import { newConquest, openFight, weigh } from '../src/engine/conquest/rules';
 import { battle } from '../src/engine/conquest/factumWard';
 import { armiesOf, other, type Conquest, type Fight, type Who } from '../src/engine/conquest/state';
@@ -108,5 +108,13 @@ describe('the great days on the water', () => {
     let said = 0, m = 0; const fire = (n: Navalia): Signal[] => { const own = signalsFor(n, 2).find((x) => x.act === 'own'); return own ? giveSignal(byFlags('fire ram')(n).slice(0, 1), own) : byFlags('fire ram')(n); };
     for (let k = 0; k < 24; k++) { const g = newGreat('actium', 0, 'even', k * 131 + 5); let best = g.p; while (!overOf(g)) { const c = chanceOf(g); if (c >= g.p + 0.1) { best = c; break; } greatSea(g, fire(g.n!)); } if (overOf(g)) best = overOf(g) === 'won' ? 1 : 0; said += best - g.p; m++; }
     expect(said / m).toBeLessThan(0.12); // it was more than twenty over
+  });
+});
+
+describe('Syracuse (R751)', () => {
+  it('nobody digs and shoots until the feast, and then climbs with far better odds than he was told', () => {
+    let won = 0; const n = 100, p = newGreat('syracusae', 0, 'even', 1).p;
+    for (let k = 0; k < n; k++) { const g = newGreat('syracusae', 0, 'even', k * 131 + 5); while (!overOf(g) && g.b!.turn < 4) { const o = g.b!, ring = movesFor(o, 1).find((m) => m.act === 'ring'), thin = [1, 0, 2].sort((x, y) => o.posts[x].men - o.posts[y].men)[0], shoot = movesFor(o, thin).find((m) => m.act === 'shoot')!; wallTurn(g, ring ? giveMove([ring], shoot) : [shoot]); } playGreat(g); if (overOf(g) === 'won') won++; }
+    expect(won / n - p).toBeLessThan(0.16); // it was twenty-four over
   });
 });

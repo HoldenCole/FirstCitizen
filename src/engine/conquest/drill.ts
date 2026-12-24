@@ -110,7 +110,8 @@ function draw(s: Dice, k: Signed, sign: string, want?: string): Problem | undefi
     return { k, x: alone(n, at), at, sign, days: Array.from({ length: 24 }, () => alone({ ...n, plan: unknown('sea', d, n).plan }, at)), means: meansOf(k, n, at), clues: [] };
   }
   const early = k === 'in' && (sign === 'earth' || sign === 'timber'); // they build in the first days, and hardly ever later: the wall is an old one then
-  const o = Wall.newObsidio(s, k === 'out' ? { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'harbour'] as const), wall: 50 + rand(s as GameState) * 50, foeMen: 50 + rand(s as GameState) * 50 } : { p, side: 'in', way: one(s, BESIEGERS), site: 'plain', ...(early ? { wall: 60 + rand(s as GameState) * 24 } : {}) }), at = 1, more = k === 'out' ? 1 : 0;
+  const thin = k === 'out' && rand(s as GameState) < 0.45; // an open wall with few men on it: then it is time to climb, and to shoot is to wait
+  const o = Wall.newObsidio(s, k === 'out' ? { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'harbour'] as const), ...(thin ? { wall: 12 + rand(s as GameState) * 30, foeMen: 22 + rand(s as GameState) * 32 } : { wall: 50 + rand(s as GameState) * 50, foeMen: 50 + rand(s as GameState) * 50 }) } : { p, side: 'in', way: one(s, BESIEGERS), site: 'plain', ...(early ? { wall: 60 + rand(s as GameState) * 24 } : {}) }), at = 1, more = k === 'out' ? 1 : 0;
   for (let t = 0; t < (early ? turns % 2 : turns + more) && !o.over; t++) Wall.takeTurn(s, o, k === 'out' && t === 0 ? [{ at, act: one(s, ['ram', 'ram', 'tower', 'mine'] as const) }, { at, act: 'guard' }].filter((m) => m.act !== 'mine' || o.site === 'plain') as Move[] : rand(s as GameState) < 0.6 ? rashMoves(s, o) : soundMoves(o, { n: 3 }));
   if (o.over || o.mind!.sign[at] !== sign || !fits(k, alone(o, at), at, want)) return undefined; const d = seed();
   return { k, x: alone(o, at), at, sign, days: Array.from({ length: 24 }, () => alone({ ...o, plan: unknown('siege', d, o).plan }, at)), means: meansOf(k, o, at), clues: [] };
@@ -129,12 +130,14 @@ export function rowOf(s: Dice, k: Signed): string[] {
 const scale = (p: Pick<Problem, 'k' | 'x' | 'at'>, x: Any): [Answer, number][] => answers(p).map((o): [Answer, number] => [o, worthOf(p.k, x, [o])]).sort((a, b) => b[1] - a[1]);
 /** An answer is good if it is the best there was, or so near to it that nobody would quarrel. */
 const NEAR = 0.2;
+/** ...before a town more is asked: arrows are never quite wrong there, and whoever shot at every sign would have learned nothing */
+const CLOSE = 0.1, near = (k: Signed): number => (k === 'out' ? CLOSE : NEAR);
 const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * near); };
 /** What the buttons say of the orders (signa.ts, GOOD: "good if they come on"), as deeds. Whoever goes by the game's own words is not told
  *  that he misread, as long as the thing was half as good as the best: whether to stand or to go to meet men who come on is a near thing. */
 export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally', 'counter'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
 const HALF = 0.5, said = (k: Signed, o: Answer, act: string): boolean => !!SAID[k][o.act]?.includes(act);
-const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => good(l, v) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
+const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => good(l, v, near(k)) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
 /** the order to name to him who gave a worse one: what the words commend against this, if it will do, else the best */
 const named = (k: Signed, l: readonly [Answer, number][], act: string): Answer => (l.find(([o, v]) => said(k, o, act) && good(l, v, HALF)) ?? l[0])[0];
 const passesOn = (p: Problem, x: Any, given: readonly Answer[]): boolean => passes(p.k, scale(p, x), given, worthOf(p.k, x, given), doing(p.k, x, p.at));
@@ -189,7 +192,7 @@ function tallyOf(p: Problem, none: boolean, best: boolean): string {
 export const sayingOf = (t: Told | undefined, place: string): string | undefined => [...(t?.well ?? []), ...(t?.ill ?? [])].find((q) => q.includes(place) && !(q.includes(`${place} horse`) && !place.endsWith('horse')))?.replace(/, though nobody came$/, ', for little');
 /** He gives his orders, and both sides move. The day ends with the turn: `over` says whether the sign was well read. */
 export function answer(s: Dice, p: Problem, given: readonly Answer[]): Outcome {
-  const act = doing(p.k, p.x, p.at), ok = isGood(p, given), best = good(scale(p, p.x), worthOf(p.k, p.x, given)), wise = advice(p), better = bestNow(p), lied = !shows(p, act), t: Teller = {}, g = s as GameState, even = (): number => 0.5;
+  const act = doing(p.k, p.x, p.at), ok = isGood(p, given), best = good(scale(p, p.x), worthOf(p.k, p.x, given), near(p.k)), wise = advice(p), better = bestNow(p), lied = !shows(p, act), t: Teller = {}, g = s as GameState, even = (): number => 0.5;
   const place = p.k === 'field' ? Field.laneName(p.x as Acies, p.at) : p.k === 'sea' ? Sea.laneName(p.x as Navalia, p.at).replace(/^the /, 'your ') : Wall.nameOf(p.x as Obsidio, p.at);
   const none = given.length === 0, fair = !ok && given.some((o) => o.act === wise.act), luck = ok && !given.some((o) => o.act === wise.act) && p.days.filter((d) => passesOn(p, d, given)).length < p.days.length * SELDOM;
   if (p.k === 'field') playField(t, g, p.x as Acies, [...given] as Order[], even); else if (p.k === 'sea') playSea(t, g, p.x as Navalia, [...given] as Signal[], even); else playWall(t, g, p.x as Obsidio, [...given, ...(given.length === 1 ? [{ at: -1, act: 'own' as const }] : [])] as Move[], even); // the officers add nothing of their own here

@@ -384,19 +384,23 @@ const gale: Wall.OwnRule = {
 Wall.OWN.lilybaeum0 = gale; Wall.OWN.lilybaeum1 = gale;
 
 // —— Syracuse ——
+const isWork = (m: Wall.Move): boolean => m.act === 'ram' || m.act === 'tower' || m.act === 'mine';
 Wall.OWN.syracusae0 = {
   step(o, outs, _ins, b, die) {
-    if (o.turn === k(o, 'feast')) for (const i of POSTS) if (doing(outs, i, 'storm')) { const d = 13 * die(); o.posts[i].men -= d; b.posts[i] += Math.round(d); b.army *= 0.6; }
+    if (o.turn === k(o, 'feast')) for (const i of POSTS) if (doing(outs, i, 'storm')) { const d = 11 * die(); o.posts[i].men -= d; b.posts[i] += Math.round(d); b.army *= 0.65; }
     const i = k(o, 'aim'); if (i < 0) return; const w = o.posts[i].work;
     if (w) Wall.hurt(o, i, 34 * (doing(outs, i, 'guard') ? 0.75 : 1) * (doing(outs, i, 'shoot') ? 0.7 : 1) * die(), b);
     if (doing(outs, i, 'storm')) { b.army += 10 * die(); o.out.heart -= 6; b.says.push('The great claw swings over the wall'); }
   },
   plan(s, o) {
-    if (o.turn === k(o, 'feast')) { put(o, 'aim', -1); for (const p of o.posts) p.men = Math.round(p.men * 0.5); return; }
+    if (o.turn === k(o, 'feast')) { put(o, 'aim', -1); for (const p of o.posts) p.men = Math.round(p.men * 0.55); return; }
     const w = nearest(o); put(o, 'aimed', o.turn > 1 ? k(o, 'aim') : -1); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
   },
-  wants: (o, m) => (m.act === 'storm' && o.turn === k(o, 'feast') ? 20 : 0),
-  after(_s, o, _m, b) { if (o.turn === k(o, 'feast') && !o.over) { for (const p of o.posts) p.men = Math.round(p.men / 0.64); b.says.push('The feast is over, and the wall is manned again'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight they keep the feast of Artemis, and drink'); },
+  // Before the feast every work is a mark for the engines. Whoever kept his men whole until that night won twenty in a hundred more than he had been told (R751), for the
+  // staff that makes the odds did not know it: now it does, and the night is worth a little less.
+  worth: (o, l) => (o.turn >= k(o, 'feast') ? 0 : l.reduce((n, m) => n + (isWork(m) || m.act === 'storm' ? -12 : m.act === 'ring' ? 6 : 0), 0)),
+  wants: (o, m) => (o.turn === k(o, 'feast') ? (m.act === 'storm' ? 20 : 0) : o.turn < k(o, 'feast') && isWork(m) ? -5 : 0),
+  after(_s, o, _m, b) { if (o.turn === k(o, 'feast') && !o.over) { for (const p of o.posts) p.men = Math.round(p.men / 0.68); b.says.push('The feast is over, and the wall is manned again'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight they keep the feast of Artemis, and drink'); },
 };
 Wall.OWN.syracusae1 = {
   step(o, outs, ins, b, die) {
