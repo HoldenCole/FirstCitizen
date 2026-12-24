@@ -62,7 +62,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done, down, name, far, own, him, lied, open = told() }: { /** he has shown what was not so, and was caught at it */ lied?: boolean; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
+export function Siege({ o, look, turn, done, down, name, far, own, him, lied, said, open = told() }: { /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
@@ -88,7 +88,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, op
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;
   const orderName = (m: Move) => `${own?.verb?.(m.act, m.at) ?? VERB[m.act]}${m.at >= 0 ? `, ${nameOf(o, m.at)}` : ''}`;
-  const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o);
+  const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o));
   return (
     <div class="fg-play fg-siege" ref={box}>
       <Board w={p.W} h={p.H} core={L.core} art={art} label="The town">

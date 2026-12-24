@@ -1,14 +1,16 @@
 // R744, the second half: a newcomer knows what he sees. What a sign can be, and never what it is.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
-import { newAcies, ordersFor, takeTurn, type Acies, type FoeAct, type Style } from '../src/engine/acies';
+import { newAcies, ordersFor, takeTurn, tide, type Acies, type FoeAct, type Order, type Style } from '../src/engine/acies';
 import { plainMoves, plainOrders, plainSignals } from '../src/engine/conquest/augur';
 import { looks as fieldLooks, near as fieldNear } from '../src/engine/mens';
 import { looks as seaLooks } from '../src/engine/mensMaris';
 import { looks as wallLooks } from '../src/engine/mensMuri';
-import { newNavalia, signalsFor, takeTurn as seaTurn, type Navalia, type Way as SeaWay } from '../src/engine/navalia';
-import { movesFor, newObsidio, takeTurn as wallTurn, type Obsidio, type Way } from '../src/engine/obsidio';
-import { fieldMeans, GOOD, goodFor, reasonOf, sayMeans, seaMeans, wallMeans, type Meaning } from '../src/engine/signa';
+import { newNavalia, tide as seaTide, signalsFor, takeTurn as seaTurn, type Navalia, type Way as SeaWay } from '../src/engine/navalia';
+import { tide as wallTide, movesFor, newObsidio, takeTurn as wallTurn, type Obsidio, type Way } from '../src/engine/obsidio';
+import { newConquest } from '../src/engine/conquest/rules';
+import { aboutOf, causeLine, playField, playSea, playWall, taleOf, type Teller } from '../src/engine/conquest/tale';
+import { fieldLied, fieldMeans, GOOD, goodFor, reasonOf, sayMeans, seaMeans, wallMeans, type Meaning } from '../src/engine/signa';
 import type { GameState } from '../src/engine/types';
 import { fieldSlots, inPlace, seaSlots, slotOf, wallSlots } from '../src/ui/orderSlots';
 import { meansField, meansSea, meansWall, orderField, seenField, seenSea, seenWall } from '../src/ui/foeSigns';
@@ -79,5 +81,44 @@ describe('every order has its place', () => {
     fields(60, (a) => a.mine.forEach((_b, i) => { const can = ordersFor(a, i), l = inPlace(fieldSlots(a, false, true), can); expect(l.filter(Boolean)).toHaveLength(can.length); size(a, steady(seen, a, l)); }));
     walls(30, (o) => o.posts.forEach((_p, i) => { const can = movesFor(o, i), l = inPlace(wallSlots(o, false, true), can); expect(l.filter(Boolean)).toHaveLength(can.length); size(o, steady(seen, o, l)); }));
     seas(30, (v) => v.mine.forEach((_b, i) => { const can = signalsFor(v, i), l = inPlace(seaSlots(v, false, true), can); expect(l.filter(Boolean)).toHaveLength(can.length); size(v, steady(seen, v, l)); }));
+  });
+});
+
+describe('why it was won, and why it was lost', () => {
+  const ACTS = ['press', 'hold', 'give', 'wheel'];
+  const played = (seed: number, see: (f: Teller, a: Acies, before: Acies, o: Order[]) => void): { f: Teller; a: Acies } => {
+    const s = { rng: seed * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.35 + (seed % 4) / 10, style: STYLES[seed % 8], ground: 'plain', beasts: seed % 8 === 0, horse: seed % 3 }), f: Teller = {}; let r = seed;
+    while (!a.over) { const all = a.mine.flatMap((_b, i) => ordersFor(a, i)).filter((o) => ACTS.includes(o.act)), o = [0, 1].map((k) => all[(r = (r * 1103515245 + 12345 + k) % 2147483648) % all.length]).filter((x, i, l) => x && l.findIndex((y) => y.lane === x.lane) === i), was = JSON.parse(JSON.stringify(a)) as Acies; playField(f, s, a, o, () => tide(a)); see(f, a, was, o); }
+    return { f, a };
+  };
+  it('the line of a turn is about what was ordered in it, or what came where nothing was', () => {
+    let n = 0; const his: [RegExp, string[]][] = [[/(into|before|broke their|against a|threw their) charge/, ['charge']], [/volleys/, ['shoot']], [/stood ready|only waited/, ['stand']], [/elephants/, ['beasts']], [/false flight|as they drew back/, ['feign']]], my: [RegExp, string][] = [[/^your .*?(pressed|ran after|ran in)/, 'press'], [/ held, | stood still/, 'hold'], [/gave ground|run out$/, 'give'], [/turned aside|struck them/, 'wheel']];
+    for (let k = 1; k < 120; k++) played(k, (f, _a, was, o) => { const x = f.told!.at(-1)!; for (const t of [...(x.well ?? []), ...(x.ill ?? [])]) { const [, side, horse] = t.match(/^your (left|right|middle)( horse)?/) ?? []; if (!side) continue; const i = side === 'middle' ? 2 : side === 'left' ? horse ? 0 : 1 : horse ? 4 : 3, did = o.find((q) => q.lane === i)?.act; if (was.mine.length !== 5) continue; n++; for (const [re, l] of his) if (re.test(t)) expect(l, t).toContain(was.plan[i].act); for (const [re, act] of my) if (re.test(t)) expect(did, t).toBe(act); if (/had no order|^your \S+ (horse )?stood, /.test(t)) expect(did, t).toBeUndefined(); } });
+    expect(n).toBeGreaterThan(300);
+  });
+  it('one line, true and particular, of twelve words at the most; and two battles running are not told by the same thing', () => {
+    let last: string | undefined, same = 0, turns = 0, all = 0; const seen = new Set<string>();
+    for (let k = 1; k < 160; k++) { const { f, a } = played(k, () => undefined), won = a.over === 'won', t = taleOf(f, won, 0.5, undefined, last)!; all++; expect(t).toBeTruthy(); expect(words(t), t).toBeLessThanOrEqual(12); expect(t).toMatch(/^[A-Z].*\.$/); seen.add(t); const it = aboutOf(t); if (it && it === last) same++; last = it ?? last; const m = t.match(/^Turn (\d+)/); if (m) { turns++; const x = f.told!.find((q) => q.t === Number(m[1]))!; expect(won ? x.b - x.a : x.a - x.b).toBeGreaterThan(3); } }
+    expect(turns / all).toBeGreaterThan(0.6); expect(seen.size).toBeGreaterThan(50); expect(same).toBe(0);
+  });
+  it('when a turn costs fifteen or more, its line begins with the cause; not when it does not, and not the same twice running', () => {
+    let big = 0, was: string | undefined;
+    for (let k = 1; k < 120; k++) { was = undefined; played(k, (f, a) => { const x = f.told!.at(-1)!, line = causeLine(f, a.last!.says); if (x.a - x.b < 15 || a.over) { expect(line).toBeUndefined(); was = undefined; return; } if (!line) return; big++; expect(line.startsWith(x.said!)).toBe(true); expect(x.said).not.toBe(was); was = x.said; if (x.ran) { const f0 = a.mine.findIndex((b) => !b.up); expect(f0).toBeGreaterThanOrEqual(0); } }); }
+    expect(big).toBeGreaterThan(8);
+  });
+  it('a day left to the staff is told as that, with the number that stood there', () => {
+    const f: Teller = { told: [{ t: 1, a: 50, b: 64, well: ['your middle held, and wore them out'] }] };
+    expect(taleOf(f, false, 0.5, 0.64)).toBe('You left it to the staff at 64%, and it went wrong.'); expect(taleOf(f, true, 0.5, 0.64)).toBe('Turn 1 won it: your middle held, and wore them out.'); expect(taleOf({}, true, 0.5, 0.5)).toBeUndefined();
+  });
+  it('he is a liar only when he was caught: where the sign of a turn is one that the thing done never shows', () => {
+    let lies = 0; for (let k = 1; k < 80; k++) played(k, (f, _a, was) => { const caught = fieldLied(was); if (caught) lies++; if (!f.lied) expect(caught).toBe(false); });
+    expect(lies).toBeGreaterThan(5); fields(60, (a) => { if (a.turn > 1) expect(fieldLied(a)).toBe(false); }, 0);
+    const c = newConquest('hannibal', 0, 'even', 5); expect(c.liars).toBeUndefined();
+  });
+  it('the siege and the sea are told by what was done there', () => {
+    for (let k = 1; k < 30; k++) {
+      const s = { rng: k * 7919 + 1 } as GameState, o = newObsidio(s, { p: 0.5, side: k % 2 ? 'out' : 'in', way: k % 2 ? 'bold' : 'romans' }), f: Teller = {}; while (!o.over) playWall(f, s, o, plainMoves(o), () => wallTide(o)); const t = taleOf(f, o.over === 'won', 0.5)!; expect(words(t), t).toBeLessThanOrEqual(12);
+      const z = { rng: k * 7919 + 1 } as GameState, v = newNavalia(z, { p: 0.5, way: 'raiders' }), g: Teller = {}; while (!v.over) playSea(g, z, v, plainSignals(v), () => seaTide(v)); const u = taleOf(g, v.over === 'won', 0.5)!; expect(words(u), u).toBeLessThanOrEqual(12);
+    }
   });
 });

@@ -18,8 +18,9 @@ import { dawn as dawnSea } from '../mensMaris';
 import { dawn as dawnWall } from '../mensMuri';
 import { costOfField, worthOfLine } from './proelium';
 import type { Level, Who } from './state';
+import type { Told } from './tale';
 
-export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
+export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
 export const other = (w: Who): Who => (w === 0 ? 1 : 0);
 export const hostOf = (g: Great, side: Who = g.me): Host => battleOf(g.id)!.hosts[side];
 const dice = (g: Great): GameState => g as unknown as GameState;

@@ -13,6 +13,7 @@ import type { FoeLine, Line, Shape } from './line';
 import type { DuxIn } from './duxWar';
 import type { Two } from './duo';
 import type { Fame } from '../consuetudo';
+import type { Told } from './tale';
 import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
@@ -31,7 +32,8 @@ export type FightKind = 'field' | 'siege' | 'sea';
 /** A battle that waits for you, or is being fought. `p` is your chance, as the staff see it. */
 export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line, and how often today (rank.ts) */ lane?: number; downs?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[]; /** the turns that could have gone better, for the advice at its end (advice.ts) */ slips?: Slip[]; /** what each of his did in the last turn (read.ts) */ did?: string[];
   /** how the two armies are drawn up, and whether it is fought by night (R736, line.ts) */ line?: Line; his?: FoeLine; night?: true;
-  /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true }
+  /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true;
+  /** the turns as they were played, and whether he was caught at a false sign (R744, tale.ts) */ told?: Told[]; lied?: true }
 /** Something that asks for an answer: news, a lesson, a prisoner, an offer of peace (ask.ts has the words and what comes of them). */
 export interface Ask { id: string; at?: string; army?: number; who?: string; n?: number; pick?: [Lesson, Lesson] }
 /** Something that happened on the map, for the picture and its one line. */
@@ -49,6 +51,7 @@ export interface Conquest {
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
   /** two players, on one screen or by letter (R741, duo.ts) */ two?: Two;
+  /** those of his who have shown what was not so, by name; and what the last battle was told by (R744, tale.ts) */ liars?: string[]; tale?: string;
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */
