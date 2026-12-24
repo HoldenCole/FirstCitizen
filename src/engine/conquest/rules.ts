@@ -160,6 +160,8 @@ export function take(c: Conquest, side: Who, at: string): void {
 export const seatOf = (c: Conquest, side: Who): string => Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side)!;
 /** The war is won with two places in three, and his seat among them. */
 export const masters = (c: Conquest, side: Who): boolean => c.towns[seatOf(c, other(side))].owner === side && held(c, side).length >= toWin(c);
+/** One place more, and the war is his (or yours): the last that has to fall, when that is a seat. */
+export const oneMore = (c: Conquest, side: Who): string | true | undefined => (held(c, side).length < toWin(c) - 1 ? undefined : c.towns[seatOf(c, other(side))].owner === side ? true : seatOf(c, other(side)));
 export const toWin = (c: Conquest): number => Math.ceil(Object.keys(c.towns).length * 2 / 3);
 /** Storm the walls that an army stands before: ladders and engines take the time of a turn, unless a gate has been bought. */
 export const canStorm = (c: Conquest, a: Army): boolean => !a.struck && (!a.camped || c.strat[a.side] === 'gate') && c.towns[a.at].owner !== a.side && c.towns[a.at].garr > 0 && !c.fight;
@@ -242,22 +244,29 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0 };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
-    r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk;
+    r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
     else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); arrive(c, a, f.at); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; return r;
   }
+  // he against people of neither side: it is no battle of yours, whoever has the better of it
+  const third = !f.attack && !me && ownerWas === 2;
   const real = !!foe || (f.garr ?? 0) >= 2;
   if (me) r.bands = bleed(me, mineCost, !won); else t.garr = Math.max(0, t.garr - (won ? (rand(dice(c)) < 0.6 ? 1 : 0) : 9));
   if (foe) r.hisBands = bleed(foe, foeCost, won); else if (won) r.hisBands = f.garr ?? 0; else if (t.garr > 1 && rand(dice(c)) < 0.65) { t.garr--; r.hisBands = 1; }
-  c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++;
-  if (real) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
+  if (!third) { c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++; }
+  if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
   if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? { name: me.aide.name, gift: me.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; delete me.aide; }
   r.men = me ? (m0 ? menOf(me) / m0 : 0) : won ? 1 : 0; r.his = foe ? (h0 ? menOf(foe) / h0 : 0) : won ? 0 : 1;
   // who has the ground, and where the other goes
   const winner = won ? me : foe, loser = won ? foe : me, came = f.attack ? c.me : he, side: Who = won ? c.me : he;
-  say(c, { at: f.at, by: side, kind: 'battle', text: `${won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
-  if (loser) { if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (!c.armies.includes(loser)) r.destroyed = won ? 'his' : 'mine'; }
+  if (third) { const p = placeOf(c, f.at), folk = p.folk ?? p.name; say(c, { at: f.at, by: won ? 2 : he, kind: 'battle', text: won ? `${folk} ${plural(folk) ? 'throw' : 'throws'} ${foe!.chief.name} back` : `${foe!.chief.name} beats ${folk.replace(/^The /, 'the ')}`, good: won }); }
+  else say(c, { at: f.at, by: side, kind: 'battle', text: `${won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
+  if (loser) {
+    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser);
+    // an army that is shut in is lost to the last band, and is counted so
+    if (!c.armies.includes(loser)) { r.destroyed = won ? 'his' : 'mine'; if (won) { r.hisBands += left; if (!third) c.tally.hisBands += left; } else { r.bands += left; c.tally.bands += left; } }
+  }
   if (winner) drop(c, winner);
   if (side === came && c.phase !== 'over') { if (f.kind === 'siege') { t.garr = 0; take(c, side, f.at); } else if (winner && c.armies.includes(winner)) { if (!foe && f.attack) t.garr = 0; stand(c, winner, f.at); } }
   if (c.towns[f.at].owner !== ownerWas) r.taken = true;
