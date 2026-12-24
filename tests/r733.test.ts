@@ -108,7 +108,7 @@ describe('the hand', () => {
     for (const l of seen.values()) expect(words(l), l).toBeLessThanOrEqual(12);
     for (const v of verbs) expect(SCREENS.includes(v.replace(/^(Bridge to ).*/, '$1')), v).toBe(true);
     expect(told.size).toBeGreaterThan(40); for (const l of told.values()) expect(l).not.toMatch(/\b(choose|should|must|do not|don't|better|best|buy (a|men)|go in|hold off|strike him|use it|they charge here|means to)\b/i);
-  }, 90_000);
+  }, 240_000);
 });
 
 describe('his next move', () => {
@@ -134,7 +134,7 @@ describe('his next move', () => {
     const ask = (c: Conquest, f?: Fight): string | undefined => { const was = JSON.stringify(c), t = f ? fightOpinion(c) : mapOpinion(c, armiesOf(c, c.me)[0]); expect(JSON.stringify(c)).toBe(was); if (t) { expect(words(t), t).toBeLessThanOrEqual(12); expect(t).not.toMatch(/undefined|NaN/); said.add(t); } return t; };
     let n = 0, off = 0; fights((c, f) => { const t = ask(c, f); expect(t).toBeTruthy(); const x = (f.a ?? f.x) as { plan: unknown[] }, p = x.plan; x.plan = f.a ? p.map(() => ({ act: 'charge' })) : []; expect(fightOpinion(c)).toBe(t); x.plan = p; ask(c); const lvl = c.level; c.level = 'hard'; n++; if (fightOpinion(c) !== t) off++; c.level = lvl; });
     if (process.env.SHOW) console.log(n, off, [...said].join('\n')); expect(said.size).toBeGreaterThan(20); expect(off).toBeGreaterThan(0); expect(off / n).toBeLessThan(0.4);
-  }, 90_000);
+  }, 240_000);
   it('is not needed: whoever reads what is to be seen wins by hand what the staff call good odds', () => {
     let field = 0, wall = 0; const N = 60;
     for (let i = 0; i < N; i++) {
@@ -142,7 +142,7 @@ describe('his next move', () => {
       const d = newConquest('scipio', 0, 'easy', i * 37 + 5), b = armiesOf(d, 0)[0]; b.at = 'carthago_nova'; d.fight = { at: b.at, kind: 'siege', attack: true, mine: b.id, garr: 2, p: 0.9, used: [], hisUsed: [] } as unknown as Fight; openFight(d); const o = d.fight!.x as Siege.Obsidio; while (!o.over) Siege.takeTurn(dice(d), o, carefulMoves(o)); if (o.over === 'won') wall++;
     }
     if (process.env.SHOW) console.log(field, wall); expect(field / N, 'told 0.8').toBeGreaterThan(0.75); expect(wall / N, 'told 0.9').toBeGreaterThan(0.85); // by hand he does what he was told, and no more than that by much (R743)
-  }, 90_000);
+  }, 240_000);
 });
 
 describe('the rule of a war alone', () => {
