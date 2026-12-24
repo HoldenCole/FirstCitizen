@@ -64,3 +64,5 @@ html[data-still] :is(.wv-wave, .wv-swell, .wv-oars, .wv-drift, .wv-splash) { ani
 .cq-old-hold { animation: cq-old-hold 1.1s ease-out both; } @keyframes cq-old-hold { from { opacity: 1; } to { opacity: 0; } } .cq-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cq-stroke 1.9s ease-in-out both; } @keyframes cq-stroke { from { stroke-dashoffset: 1; opacity: 1; } 62% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
 html[data-still] .cq-shift { display: none; } @media (prefers-reduced-motion: reduce) { .cq-shift { display: none; } }
 .ws-sea { --ts-water: #bccdc8; } html[data-theme="dark"] .ws-sea { --ts-water: #22333a; }
+/* on a phone the news and the line of the season take a strip of their own, so that no name lies under them */
+@media (max-width: 720px) { .cq-mid .cq-stands { position: static; order: -1; } .cq-mid .cq-line { position: static; } }

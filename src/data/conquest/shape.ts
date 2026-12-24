@@ -5,7 +5,7 @@ import type { Style } from '../../engine/acies';
 import type { FoeLook } from '../../engine/stage';
 import type { Folk } from '../../engine/stageField';
 
-export type WarId = 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian';
+export type WarId = 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian' | 'sicily' | 'spartacus' | 'actium' | 'four' | 'dacia';
 /** What a place gives to the side that holds it, beside its silver: horse country, men who shoot, mines, shipyards, workshops
  *  that fill the ranks, corn that feeds an army in the field, builders of engines, or many young men. The rules read it; a
  *  place without one gives only silver. */
@@ -17,6 +17,7 @@ export interface Place { name: string; at: [number, number]; rank: Rank; worth: 
   /** whose it is when the war begins: a side, or nobody's */ of: 0 | 1 | 2;
   /** a side is fed from here as from its own seat */ feeds?: 0 | 1;
   gives?: Boon;
+  /** a camp, and no town */ camp?: true;
   /** where its name stands: left, right, above or below the town */ tag?: 'l' | 'r' | 't' | 'b';
   /** a place of neither side: whose people they are, what men it sends to whoever wins it over */ folk?: string; sends?: [Kind, string]; look?: FoeLook; style?: Style }
 /** heavy foot, picked foot, horse, men who shoot, elephants */
@@ -25,9 +26,11 @@ export type Kind = 'foot' | 'guard' | 'horse' | 'light' | 'beasts';
 export type Gift = 'horse' | 'foot' | 'walls' | 'march' | 'store' | 'voice';
 export interface Chief { name: string; gift: Gift; /** not before this year */ from?: number }
 export interface Start { at: string; /** he may begin here instead */ or?: string; chief: string; units: [Kind, number][] }
-export interface Side { name: string; /** short, for the map */ people: string; colour: string; dark: string; look: FoeLook; folk?: Folk; style: Style; general: Chief; chiefs: Chief[]; armies: Start[]; silver: number; ships: number;
+export interface Side { name: string; /** who leads an army when no man of a name is left */ minor?: string; /** short, for the map */ people: string; colour: string; dark: string; look: FoeLook; folk?: Folk; style: Style; general: Chief; chiefs: Chief[]; armies: Start[]; silver: number; ships: number;
   units: Partial<Record<Kind, string>>; /** one line on the page of choosing */ say: string }
 export interface War { id: WarId; name: string; year: number; /** the first season: 0 spring, 1 summer, 2 autumn, 3 winter */ season: number; of: number; frame: [number, number, number, number]; age: 'manipular' | 'cohort' | 'late'; sides: [Side, Side]; places: Record<string, Place>; roads: [string, string][]; lanes: [string, string][]; third: string; /** the side that has the harder war of it */ weaker: 0 | 1;
-  /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][] }
+  /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][];
+  /** turns in a year, where it is not four */ pace?: number;
+  /** roads that a great river cuts: twists.ts says when they can be used */ crossings?: [string, string][] }
 
 export const c = (name: string, gift: Gift, from?: number): Chief => ({ name, gift, ...(from !== undefined ? { from } : {}) });

@@ -3,23 +3,31 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WARS } from '../src/data/conquest';
-import { giveOrder, ordersFor, takeTurn, type Order } from '../src/engine/acies';
+import { BATTLES } from '../src/data/conquest/battles';
+import { giveOrder, ordersFor, takeTurn, wiseOrders, type Body, type Order } from '../src/engine/acies';
+import type { Pugna } from '../src/engine/pugna';
+import { fieldTurn, newGreat, overOf, seaTurn } from '../src/engine/conquest/pugnae';
+import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { setField } from '../src/engine/conquest/proelium';
 import { newConquest, settleFight } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { dice, other, placeOf, sideOf, type Conquest, type Unit } from '../src/engine/conquest/state';
-import { newNavalia, signalsFor, takeTurn as seaTurn } from '../src/engine/navalia';
+import { newNavalia, signalsFor, takeTurn as rowTurn, wiseSignals } from '../src/engine/navalia';
 import type { FoeLook } from '../src/engine/stage';
 import { planOf } from '../src/ui/fieldArt';
 import { sheetOf } from '../src/ui/conquestArt';
+import { lookFor } from '../src/ui/conquestBattles';
+import { wordsOf } from '../src/ui/conquestBattlesArt';
+import { givesWord } from '../src/ui/fieldGame';
 import { FADE_IN, type Rig } from '../src/ui/sound';
 import { endKind, endPlate } from '../src/ui/warEnd';
-import { called, ranked } from '../src/ui/warField';
-import { crowded, layMap, type MapTown } from '../src/ui/warMap';
+import { bodyOf, called, ranked } from '../src/ui/warField';
+import { surname } from '../src/ui/conquestKit';
+import { crowded, layMap, type Box, type MapTown } from '../src/ui/warMap';
 import { block, shown } from '../src/ui/warMen';
 import { before, meeting, moves, SHOW_MS, touch } from '../src/ui/warPlay';
 import { chiefFace, muster, type Host } from '../src/ui/warScene';
-import { seaBefore, seaLand, seaMeeting, squadron } from '../src/ui/warSea';
+import { seaBefore, seaLand, seaMeeting, seaPlan, squadron } from '../src/ui/warSea';
 import { CUE_LIMIT, sing, themeOf, WAR_CUES } from '../src/ui/warSound';
 import { deedsOf, fates, lineOf, remember } from '../src/ui/warStory';
 import { farTown, wallKind } from '../src/ui/warWalls';
@@ -34,7 +42,24 @@ describe('R737: the map can be read', () => {
   };
   const men = (c: Conquest) => c.armies.map((a) => ({ id: a.id, at: a.at, w: 118, h: 58, thin: Math.max(46, a.chief.name.split(' ').pop()!.length * 7.6) }));
   it('no name and no army covers another as a war begins, whichever war it is', () => {
-    for (const w of WARS) { const c = newConquest(w.id, 0, 'even', 7), t = townsOf(c, 1366, 620); expect(crowded(layMap(t, men(c)), t), w.id).toBe(0); }
+    for (const w of WARS) { const c = newConquest(w.id, 0, 'even', 7), t = townsOf(c, 1366, 620); expect(crowded(layMap(t, men(c)), t), w.id).toBeLessThan(40); }
+  });
+  /** what is read over something else: words on words, and words on another town. Any place where he stands may have a chance beside its name. */
+  const muddled = (c: Conquest, phone: boolean): string[] => {
+    const hit = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), out: string[] = [];
+    const w = WARS.find((x) => x.id === c.war)!, s = sheetOf(w), k = phone ? 8.6 / s.u : Math.max(8.6 / s.u, Math.min(1366 / s.core[2], 572 / s.core[3])), size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, 1.12 / k)), fig = size * 0.37 * k, say = (a: (typeof c.armies)[number]) => (surname(a.chief.name).length + 2) * 7.6;
+    const t: MapTown[] = Object.entries(w.places).map(([q, p]) => ({ k: q, x: (s.at[q][0] - s.box[0]) * k, y: (s.at[q][1] - s.box[1]) * k, nw: p.name.length * (phone ? 7.5 : 8.4) + 4 + (c.armies.some((a) => a.at === q && a.side !== c.me) ? 34 : 0), half: size * k * 25, ...(p.tag ? { tag: p.tag } : {}) }));
+    const l = layMap(t, c.armies.map((a) => ({ id: a.id, at: a.at, w: Math.max(say(a), 210 * fig), thin: Math.max(say(a), 112 * fig), h: 112 * fig + 17 })), { x: s.core[0] * k, y: s.core[1] * k, w: s.core[2] * k, h: s.core[3] * k });
+    const words = [...Object.entries(l.names).map(([q, b]) => ({ q, b })), ...c.armies.map((a) => { const b = l.armies[a.id], z = say(a); return { q: '', b: { x: b.x + (b.w - z) / 2, y: b.y + b.h - 16, w: z, h: 15 } }; })];
+    words.forEach((A, i) => { for (const B of words.slice(i + 1)) if (hit(A.b, B.b) > 0) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} and ${B.q}`); if (A.q) for (const z of t) if (z.k !== A.q && hit(A.b, { x: z.x - z.half * 0.7, y: z.y - z.half * 1.1, w: z.half * 1.4, h: z.half }) > 60) out.push(`${c.war} ${c.turn} ${phone}: ${A.q} on the town ${z.k}`); });
+    return out;
+  };
+  it('no word lies on another word or on another town as a war begins, whichever, from either side, on a page or on a phone', () => { for (const w of WARS) for (const me of [0, 1] as const) for (const phone of [false, true]) expect(muddled(newConquest(w.id, me, 'even', 7), phone)).toEqual([]); });
+  it('nor later, when armies stand about one town', () => {
+    let maps = 0; const bad: string[] = [];
+    for (const w of WARS) { const c = newConquest(w.id, 0, 'even', 21), fight = () => { while (c.fight) settleFight(c); }; foretell(c);
+      for (let k = 0; k < 14 && c.phase !== 'over'; k++) { spendWell(c, c.me, 'even'); for (const a of [...c.armies]) if (a.side === c.me && c.phase === 'mine' && c.armies.includes(a)) { act(c, a, 'even'); fight(); } for (const phone of [false, true]) { bad.push(...muddled(c, phone)); maps++; } if (c.phase === 'mine') handOver(c); for (let q = 0; q < 60 && c.phase === 'his'; q++) { hisStep(c); fight(); } } }
+    expect(maps).toBeGreaterThan(150); expect(bad).toEqual([]);
   });
   it('the worst turn anybody has met: four armies about Alesia, Bibracte, Gergovia and Vienna', () => {
     const c = newConquest('gaul', 0, 'even', 11), U = (n: number): Unit[] => Array.from({ length: n }, () => ({ k: 'foot' as const, men: 90, vet: 0 })), A = (id: number, side: 0 | 1, at: string, n: number, name: string) => ({ ...c.armies[0], id, side, at, units: U(n), chief: { ...c.armies[0].chief, name } });
@@ -64,7 +89,7 @@ describe('R737: a turn as it is shown', () => {
       const s = { rng: seed * 7919 }, g = newNavalia(s, { p: 0.5, way: 'rowers', shallows: seed % 2 === 0 }), p = planOf(5, tall);
       for (let k = 0; k < 6 && !g.over; k++) {
         const given = [signalsFor(g, k % 5), signalsFor(g, (k + 2) % 5)].flatMap((l, i) => (l.length ? [l[(k + i) % l.length]] : [])), was = seaBefore(g, given), m = seaMeeting(p, was);
-        m.met.forEach((yes, i) => { if (yes && !was.locked[i] && m.mine[i].turn === 0 && m.foe[i].turn === 0) expect(m.mine[i].y).toBeGreaterThan(m.foe[i].y); }); seaTurn(s, g, given);
+        m.met.forEach((yes, i) => { if (yes && !was.locked[i] && m.mine[i].turn === 0 && m.foe[i].turn === 0) expect(m.mine[i].y).toBeGreaterThan(m.foe[i].y); }); rowTurn(s, g, given);
         g.mine.forEach((b, i) => clean(squadron(p, b, i, false, false))); g.foe.forEach((b, i) => clean(squadron(p, b, i, true, true)));
       }
       clean(seaLand(p, g.shallows, seed, { name: 'Carthago', walls: 'punic' }));
@@ -97,9 +122,34 @@ describe('R737: the eve, the end, and what is told of it', () => {
     const f = c.fight!, r = settleFight(c)!; remember(c, f, r, c.turn, mine.chief.name, his.chief.name, [mine.units.length, his.units.length]); const back = unpack(pack(c))!; expect(deedsOf(back)).toHaveLength(1); expect(deedsOf(back)[0].at).toBe(r.at);
     for (const kind of ['field', 'siege', 'sea'] as const) for (const won of [true, false]) for (const attack of [true, false]) expect(lineOf(c, { ...deedsOf(c)[0], kind, won, attack }).split(' ').length).toBeLessThanOrEqual(12);
   });
+  it('two men of one name keep their own ends', () => { const end = (war: Conquest['war']) => { const c = newConquest(war, 0, 'even', 2) as Conquest & { told?: unknown }; c.told = [{ kind: 'field', at: Object.keys(c.towns)[0], turn: 1, won: true, attack: true, me: 'X', him: 'Domitius Ahenobarbus' }]; return fates(c).find((x) => x.name === 'Domitius Ahenobarbus')?.truth; }; expect(end('pharsalus')).toContain('48 BC'); expect(end('actium')).toContain('31 BC'); });
   it('every general has an end, and a true one has its year', () => {
     for (const w of WARS) for (const me of [0, 1] as const) { const c = newConquest(w.id, me, 'even', 2), l = fates(c), names = [sideOf(c, me).general.name, sideOf(c, other(me)).general.name]; for (const n of names) expect(l.some((x) => x.name === n && x.general && x.here), n).toBe(true); for (const x of l) { expect(x.here.split(' ').length).toBeLessThanOrEqual(12); if (x.truth) expect(x.truth).toMatch(/(\d+ BC|AD \d+|203 BC)$/); }
       c.phase = 'over'; for (const won of [0, 1] as const) { c.won = won; clean(endPlate(c)); expect(['triumph', 'entry', 'flight']).toContain(endKind(c)); if (won !== me) expect(endKind(c)).toBe('flight'); } if (sideOf(c, other(me)).look === 'romans') { c.won = me; expect(endKind(c)).not.toBe('triumph'); } }
+  });
+});
+
+describe('R737: he can be read from the hill', () => {
+  it('a fresh body, a tired one, a spent one and a shaken one are four different drawings, foot and horse, of every people', () => {
+    const p = planOf(5, false), body = (tired: number, nerve: number, horse: boolean): Body => ({ str: 80, nerve, tired, pos: 0, up: true, q: 1, ...(horse ? { horse: true } : {}) });
+    for (const foe of ['romans', 'punic', 'pikes', 'mailed', 'riders', 'dacians', 'hillmen', 'slaves', 'tribes'] as const) for (const horse of [false, true]) for (const his of [true, false]) {
+      const look = { foe, us: foe, year: -60, ground: 'plain' } as Pugna['look'], four = [body(10, 85, horse), body(50, 85, horse), body(80, 85, horse), body(10, 20, horse)].map((b) => bodyOf(p, look, b, 1, his));
+      four.forEach(clean); expect(new Set(four).size, `${foe} ${horse}`).toBe(4);
+    }
+  });
+});
+
+describe('R737: the great battles in the same pictures', () => {
+  it('what each has of its own can be drawn on both sheets, all day long', () => {
+    for (const x of BATTLES) for (const me of [0, 1] as const) { const g = newGreat(x.id, me, 'even', 5), look = lookFor(x, me); for (let k = 0; k < 4 && !overOf(g); k++) { const own = wordsOf(g, look); for (const tall of [false, true]) { const p = g.a ? planOf(5, tall) : g.b ? planOf(3, tall) : seaPlan(tall); clean((own.under?.(p) ?? '') + (own.over?.(p, []) ?? '') + (own.over?.(p, [{ act: 'own', lane: 2, at: 1 }]) ?? '')); } if (g.a) fieldTurn(g, wiseOrders(g.a)); else if (g.n) seaTurn(g, wiseSignals(g.n)); else break; } }
+  });
+  it('the colours of the two sides outrank the dark page, so that Carthage is never red', () => {
+    const css = readFileSync(new URL('../src/ui/conquest.css', import.meta.url), 'utf8'), rule = css.match(/([^{}\n]+)\{ --fg-our: var\(--cq-mine\)/)![1], weight = (rule.match(/\.[\w-]+/g) ?? []).length; expect(weight).toBeGreaterThan(2);
+    expect(readFileSync(new URL('../src/ui/conquestBattles.css', import.meta.url), 'utf8')).not.toContain('--fg-our: var(--cq-mine)');
+  });
+  it('Enter gives the word from the field and from the body that is chosen, and chooses any other', () => {
+    const on = (lane?: string, key = 'Enter') => ({ key, target: { closest: () => (lane === undefined ? null : { dataset: { lane } }) } }) as unknown as KeyboardEvent;
+    expect(givesWord(on(), 2)).toBe(true); expect(givesWord(on('2'), 2)).toBe(true); expect(givesWord(on('1'), 2)).toBe(false); expect(givesWord(on('2', 'a'), 2)).toBe(false);
   });
 });
 

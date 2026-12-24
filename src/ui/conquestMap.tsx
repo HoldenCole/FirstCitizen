@@ -1,12 +1,22 @@
 // Conquest: the map with its towns, roads and armies. Everything that can be pressed on it is a button that lies over the picture.
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { canGo, oddsAt, type Way } from '../engine/conquest/rules';
 import { armiesOf, armyAt, other, placeOf, sideOf, war, type Army, type Conquest } from '../engine/conquest/state';
 import { armyArt, cellsOf, chiefArt, countryArt, heldArt, marchArt, sheetOf, townArt } from './conquestArt';
+import { crossArt } from './conquestOwn';
 import { pct, surname } from './conquestKit';
 import './war.css';
 import { besieged } from './conquestArt';
 import { layMap, seasonArt, siegeSmoke, type MapTown, shiftArt } from './warMap';
+
+/** How broad a word is on the page, in the letters it is written in; near enough by count until those are there. */
+const RULER = new Map<string, number>(); let pen: CanvasRenderingContext2D | null | undefined;
+function broad(t: string, font: string, letter: number): number {
+  const key = font + t, have = RULER.get(key); if (have !== undefined) return have;
+  if (typeof document === 'undefined' || !document.fonts?.check(font)) return t.length * letter;
+  pen ??= document.createElement('canvas').getContext('2d'); if (!pen) return t.length * letter;
+  pen.font = font; const w = Math.ceil(pen.measureText(t).width) + 2; RULER.set(key, w); return w;
+}
 
 export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean; /** the battles of the war in their order, to be numbered where they were fought */ marks?: { at: string; won: boolean }[] }
 export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) {
@@ -39,17 +49,22 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   // the names and the armies, each where it covers nothing (ui/warMap.ts)
   const small = at.vw < 700, px = (k: string): [number, number] => [(s.at[k][0] - s.box[0]) * at.k, (s.at[k][1] - s.box[1]) * at.k], fig = figure * at.k, stout = (a: Army) => 0.1 + Math.ceil(Math.min(8, a.units.length) / 2);
   const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${surname(a.chief.name)} ${a.units.length}${a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
-  const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: p.name.length * (small || quiet ? 7.5 : 8.4) + 4 + (odds(k) !== undefined ? 34 : 0) + (marks?.filter((m) => m.at === k).length ?? 0) * 15, tag: p.tag, half: size * at.k * 25, ...(!quiet && besieged(c, k) ? { smoke: true } : {}) }));
-  const lay = at.k > 0 ? layMap(towns, quiet ? [] : [...c.armies].sort((a, b) => Number(b.side === c.me) - Number(a.side === c.me) || a.id - b.id).map((a) => ({ id: a.id, at: a.at, w: Math.max(whoSays(a).length * 7.6, (112 + stout(a) * 34) * fig), thin: Math.max(whoSays(a).length * 7.6, 112 * fig), h: 112 * fig + 17 })), { x: s.core[0] * at.k, y: s.core[1] * at.k, w: s.core[2] * at.k, h: s.core[3] * at.k }) : { names: {}, armies: {} };
+  const [, again] = useState(0); useEffect(() => { let on = true; void document.fonts?.ready.then(() => { if (on) again(1); }); return () => { on = false; }; }, []);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, says = (a: Army) => broad(whoSays(a), `600 ${(small ? 0.9 : 0.95) * rem}px Spectral`, 7.6) + 4, called = (t: string) => broad(t, `${(small ? 0.95 : quiet ? 0.9 : 1.02) * rem}px Marcellus`, small || quiet ? 7.5 : 8.4) + 4;
+  const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: called(p.name) + (odds(k) !== undefined ? broad(` ${pct(odds(k)!)}`, `600 ${(small ? 0.9 : 1) * rem}px Spectral`, 9) : 0) + (marks?.filter((m) => m.at === k).length ?? 0) * 15, tag: p.tag, half: size * at.k * 25, ...(!quiet && besieged(c, k) ? { smoke: true } : {}) }));
+  const bodies = quiet ? [] : [...c.armies].sort((a, b) => Number(b.side === c.me) - Number(a.side === c.me) || a.id - b.id).map((a) => ({ id: a.id, at: a.at, w: Math.max(says(a), (112 + stout(a) * 34) * fig), thin: Math.max(says(a), 112 * fig), h: 112 * fig + 17 }));
+  // it is worked out again only when something on the map has moved
+  const lay = useMemo(() => (at.k > 0 ? layMap(towns, bodies, { x: s.core[0] * at.k, y: s.core[1] * at.k, w: s.core[2] * at.k, h: s.core[3] * at.k }) : { names: {}, armies: {} }), [at.k, JSON.stringify([towns, bodies])]);
   const season = useMemo(() => seasonArt(c, s.at, s.u, s.box), [w, c.turn]);
   return (
     <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={(e) => { if (!quiet) drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false }; }} onPointerMove={moved} onPointerUp={() => { setTimeout(() => { drag.current = undefined; }, 0); }} onPointerLeave={() => { drag.current = undefined; }}>
       {at.k > 0 && <div class="cq-sheet" ref={sheet} style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: `translate(${at.x}px, ${at.y}px)` }}>
         <svg viewBox={s.box.join(' ')} aria-hidden="true" focusable="false">
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: season }} /><g dangerouslySetInnerHTML={{ __html: rest }} />{seenAs.current.art && <g class="cq-shift" key={`h${seenAs.current.nth}`} dangerouslySetInnerHTML={{ __html: seenAs.current.art }} />}
+          {w.crossings && <g dangerouslySetInnerHTML={{ __html: crossArt(c) }} />}
           {!quiet && c.phase === 'mine' && c.plan.map((p) => { const a = c.armies.find((x) => x.id === p.army); return a && a.at !== p.to ? <g key={`p${p.army}`} dangerouslySetInnerHTML={{ __html: marchArt(w, a.at, p.to, 'cq-plan') }} /> : null; })}
           {chosen && aim && ways.has(aim) && <g dangerouslySetInnerHTML={{ __html: marchArt(w, chosen.at, aim, 'cq-mean') }} />}
-          {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={flash === k ? 'cq-flash' : undefined} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr)}${!quiet && besieged(c, k) ? siegeSmoke(k.length) : ''}` }} />; })}
+          {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={flash === k ? 'cq-flash' : undefined} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr, placeOf(c, k).camp)}${!quiet && besieged(c, k) ? siegeSmoke(k.length) : ''}` }} />; })}
           {c.armies.map((a) => { const b = lay.armies[a.id], right = facing(c, a, s.at); if (!b) return null; const cx = (b.x + b.w / 2) / at.k + s.box[0], cy = (b.y + 104 * fig) / at.k + s.box[1], p = s.at[a.at], back = b.thin ? 6 : 46 + (stout(a) - 1) * 17;
             return <g key={a.id}>{b.off && <g class={`cq-stalk ${a.side === c.me ? 'mine' : 'his'}`}><path class="under" d={`M${p[0]} ${p[1]}L${cx} ${cy}`} stroke-width={5 / at.k} /><path d={`M${p[0]} ${p[1]}L${cx} ${cy}`} stroke-width={2.4 / at.k} /><circle cx={p[0]} cy={p[1]} r={4 / at.k} stroke-width={1.2 / at.k} /></g>}<g class="cq-army" style={{ transform: `translate(${cx + (right ? 1 : -1) * back * figure}px, ${cy}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? `<ellipse class="cq-on" cx="${-back}" cy="2" rx="${back + 50}" ry="17"/>` : ''}${b.thin ? chiefArt(c, a.side) : armyArt(c, a.side, a.units)}` }} /></g></g>; })}
         </svg>

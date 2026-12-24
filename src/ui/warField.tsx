@@ -21,8 +21,8 @@ const DRAWN = new Map<string, string>();
 /** the same body is drawn once */
 const once = (key: string, draw: () => string): string => { const have = DRAWN.get(key); if (have !== undefined) return have; const s = draw(); if (DRAWN.size > 160) DRAWN.clear(); DRAWN.set(key, s); return s; };
 export function bodyOf(p: Plan, look: Pugna['look'], b: Body, i: number, foe: boolean, o: { run?: boolean; plain?: boolean; bows?: boolean; bands?: number } = {}): string {
-  const kit = kitOf(look, foe), str = Math.round(Math.min(100, b.str) * (o.bands === 0 ? 0.5 : 1) / 4) * 4, shake = Math.round(Math.max(0, 62 - b.nerve) / 62 * 8) / 8;
-  return once(JSON.stringify([kit, p.bw, p.bh, str, shake, !!b.horse, i, o]), () => `<g transform="scale(${foe ? FAR : NEAR})">${block({ kit, w: p.bw, h: p.bh, str: o.run ? 45 : str, shake: o.run ? 1 : shake, horse: b.horse, back: foe === !!o.run, seed: (foe ? 91 : 17) + i * 13, level: kit.look === 'pikes' && !b.horse, signs: !o.plain || !!o.bands, ...(o.bands !== undefined ? { bands: o.bands } : {}), ...(o.run ? { run: true } : {}), ...(o.bows ? { bows: true } : {}) })}</g>`);
+  const kit = kitOf(look, foe), str = Math.round(Math.min(100, b.str) * (o.bands === 0 ? 0.5 : 1) / 4) * 4, shake = Math.round(Math.max(0, 62 - b.nerve) / 62 * 8) / 8, tired = b.tired > 62 ? 2 : b.tired > 36 ? 1 : 0;
+  return once(JSON.stringify([kit, p.bw, p.bh, str, shake, tired, !!b.horse, i, o]), () => `<g transform="scale(${foe ? FAR : NEAR})">${block({ kit, w: p.bw, h: p.bh, str: o.run ? 45 : str, shake: o.run ? 1 : shake, tired, horse: b.horse, back: foe === !!o.run, seed: (foe ? 91 : 17) + i * 13, level: kit.look === 'pikes' && !b.horse && !tired, signs: !o.plain || !!o.bands, ...(o.bands !== undefined ? { bands: o.bands } : {}), ...(o.run ? { run: true } : {}), ...(o.bows ? { bows: true } : {}) })}</g>`);
 }
 /** what lies on the field where the lines have fought: shields, spears and signs, more of them with every man that is gone */
 export function litter(p: Plan, look: Pugna['look'], a: Pick<Acies, 'mine' | 'foe'>): string {
