@@ -116,7 +116,7 @@ export function Ask(o: Of) {
   }, [open]);
   useEffect(() => { if (!mode) return; const f = () => tick(0); addEventListener('resize', f); return () => removeEventListener('resize', f); }, [mode]);
   return <>
-    {mode && !open && <p class="cq-asking" role="status">Point at anything: it tells you what it is. Press ? to stop.</p>}
+    {mode && !open && <p class="cq-asking" style={{ top: `${(document.querySelector('.modal .cq-top, .fg-head') ?? document.querySelector('.cq-top'))?.getBoundingClientRect().bottom ?? 40}px` }} role="status">Point at anything: it tells you what it is. Press ? to stop.</p>}
     {open && <div class="cq-ask" ref={box} role="tooltip" key={open.say.head} style={{ visibility: 'hidden' }}><p>{open.say.head}.{open.say.more && <small> {open.say.more}</small>}</p>{open.say.why && <Balance c={o.c} w={open.say.why} />}</div>}
   </>;
 }
