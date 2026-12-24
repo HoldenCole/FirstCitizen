@@ -103,9 +103,9 @@ export function Ask(o: Of) {
   const flip = () => { const on = !live.current.mode; setMode(on); if (!on) setOpen(undefined); else { const el = document.activeElement?.matches('.cq-sign') ? null : document.activeElement; setOpen(ask(el, live.current.o)); } };
   useEffect(() => { toggle = flip; return () => { toggle = undefined; }; }, []);
   useEffect(() => {
-    let t = 0, held = false, finger = false; /* after a finger, some browsers send the pointer that the page sees where the finger was: nobody rests anything there */ const clear = () => { clearTimeout(t); t = 0; };
+    let t = 0, held = false, finger = false; /* a press brings another page under the pointer, and a finger leaves one where it was: nobody rests it there to ask. Only when it has moved again */ const clear = () => { clearTimeout(t); t = 0; };
     const over = (e: PointerEvent) => { if (e.pointerType === 'touch' || finger) return; const el = e.target as Element; if (box.current?.contains(el)) return; clear(); const x = ask(el, live.current.o); if (!x) { if (!live.current.mode) setOpen(undefined); return; } if (live.current.open && live.current.open.el !== x.el) setOpen(undefined); t = window.setTimeout(() => setOpen(ask(el, live.current.o)), live.current.mode ? 60 : x.say.why ? 420 : 800); };
-    const down = (e: PointerEvent) => { clear(); held = false; finger = e.pointerType === 'touch'; if (live.current.mode) return; setOpen(undefined); if (e.pointerType === 'touch') t = window.setTimeout(() => { const x = ask(e.target as Element, live.current.o); if (x) { held = true; setOpen(x); } }, 480); };
+    const down = (e: PointerEvent) => { clear(); held = false; finger = true; if (live.current.mode) return; setOpen(undefined); if (e.pointerType === 'touch') t = window.setTimeout(() => { const x = ask(e.target as Element, live.current.o); if (x) { held = true; setOpen(x); } }, 480); };
     const move = (e: PointerEvent) => { if (e.pointerType !== 'touch' && Math.hypot(e.movementX, e.movementY) > 1) finger = false; if (e.pointerType === 'touch' && Math.hypot(e.movementX, e.movementY) > 6) clear(); };
     const up = () => { if (!live.current.mode) clear(); };
     // while he is asking, a press asks and does nothing else
