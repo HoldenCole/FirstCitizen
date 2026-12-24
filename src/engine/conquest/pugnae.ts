@@ -9,6 +9,7 @@ import * as Wall from '../obsidio';
 import type { Obsidio } from '../obsidio';
 import * as Sea from '../navalia';
 import type { Navalia } from '../navalia';
+import { soundMoves, soundOrders, soundSignals } from '../consulta';
 import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
@@ -74,7 +75,7 @@ const rolls = (l: readonly { up: boolean }[], from: number, by: number): number 
 Field.OWN.metaurus0 = {
   clash(a, _l, out, die) {
     if (!k(a, 'cross')) parted(a, out, 4);
-    if (k(a, 'left') && a.turn >= k(a, 'left') + 2) { const t = rolls(a.foe, 0, 1); if (t >= 0 && t < 4) { out.foe[t] += 15 * die(); out.tiredFoe[t] += 4; } }
+    if (k(a, 'left') && a.turn >= k(a, 'left') + 2) { const t = rolls(a.foe, 0, 1); if (t >= 0 && t < 4) { out.foe[t] += 23 * die(); out.tiredFoe[t] += 4; } }
   },
   orders(a, i, l) {
     if (k(a, 'cross')) return l;
@@ -116,7 +117,7 @@ Field.OWN.zama0 = {
   // the lanes may be opened for as long as he has elephants: whether they come is his secret, and open lanes are thin against swords
   orders: (a, i, l) => (up(a.mine, i) && a.beasts ? [order(i), ...l] : l),
   plan(s, a) { if (!asThen(a)) return; if (a.turn === 1) for (const i of FOOT) plan(a, i, 'beasts'); if (a.turn === 2) { const q = FOOT.filter((i) => up(a.foe, i)); if (q.length) plan(a, q[Math.floor(rand(s) * q.length)], 'beasts'); } },
-  after(_s, a, l, says) { if (asThen(a) && a.turn === 1) a.beasts = true; if (own(l) && a.plan.some((q) => q.act === 'beasts')) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
+  after(_s, a, l, says) { if (asThen(a) && a.turn === 1) { a.beasts = true; delete a.mind?.wide; } if (own(l) && a.plan.some((q) => q.act === 'beasts')) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
 };
 /** elephants go through men who stand with lanes between them, and over men who are on the move */
 export const crushes = (a: Acies, i: number): boolean => MOVES.includes(a.plan[i]?.act);
@@ -356,7 +357,7 @@ Field.OWN.milvius1 = {
     const f = fallen(a, 'mine'); if (a.over || !f.length || k(a, 'room')) return;
     for (const i of f) for (const j of [i - 1, i + 1]) if (up(a.mine, j)) a.mine[j].nerve = Math.max(1, a.mine[j].nerve - 18); says.push('They run for the bridge of boats, and take others with them');
   },
-  worth: (a, l) => (k(a, 'room') ? 0 : FOOT.reduce((n, i) => n + (up(a.mine, i) && a.mine[i].pos < 1 && act(l, i) === 'press' && !MOVES.includes(a.plan[i]?.act) ? 3 : 0), 0)),
+  worth: (a, l) => (k(a, 'room') ? 0 : FOOT.reduce((n, i) => n + (up(a.mine, i) && a.mine[i].pos < 1 && act(l, i) === 'press' && !MOVES.includes(a.plan[i]?.act) ? 0.8 : 0), 0)),
 };
 
 // —— Lilybaeum ——
@@ -499,7 +500,7 @@ export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge
     if (id === 'cremona') a.blind = true;
     if (id === 'milvius') { a.reserve = false; a.foeReserve = false; }
     if (id === 'immae' && me === 1) a.volleys = 2;
-    if (!then && rule === 'zama0') a.beasts = true; if (a.shots) delete a.shots; dawnField(s, a, wits); other1(a, () => { dawnField(s, a, wits); }); Field.planFoe(s, a); g.a = a; g.t0 = Field.tide(a);
+    if (rule === 'zama0') a.beasts = true; if (a.shots) delete a.shots; dawnField(s, a, wits); other1(a, () => { dawnField(s, a, wits); }); if (rule === 'zama0') a.mind!.wide = true; Field.planFoe(s, a); g.a = a; g.t0 = Field.tide(a);
   } else if (x.kind === 'siege') {
     const side: Wall.Side = id === 'lilybaeum' || id === 'syracusae' ? (me === 0 ? 'out' : 'in') : me === 0 ? 'in' : 'out';
     const o = Wall.newObsidio(s, { p: 0.5, side, way: he.wall ?? 'romans', site: id === 'alesia' ? 'plain' : 'harbour', food: id === 'alesia' ? 14 : id === 'lilybaeum' ? 9 : 8, of: id === 'alesia' ? 8 : 10, eye, voice: us.voice ?? 12, });
@@ -585,11 +586,12 @@ export const recordOf = (g: Great): Record1 | undefined => { const a = accountOf
 export const bestOf = (all: readonly Record1[], id: BattleId, me: Who): Record1 | undefined => all.filter((r) => r.id === id && r.me === me).sort((p, q) => MEDALS.indexOf(q.medal) - MEDALS.indexOf(p.medal) || LEVELS.indexOf(q.level) - LEVELS.indexOf(p.level) || p.share - q.share)[0];
 
 /** A sound general fights it to the end, and one who does not look: for the scripts. `blind`: he fights it like any other battle, and knows nothing of the one thing. */
-export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' = 'wise'): Great {
+/** `wise` goes by the signs and by the ground, and does not know what the other means to do; `blind` fights it like any other battle; `seer` knows it all. */
+export function playGreat(g: Great, head: 'wise' | 'rash' | 'blind' | 'seer' = 'wise'): Great {
   const s = dice(g), any = <T extends { rule?: string }>(x: T): T => (head === 'blind' ? { ...x, rule: undefined } : x);
   for (let n = 0; n < 40 && !overOf(g); n++) {
-    if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : Field.wiseOrders(any(g.a)));
-    else if (g.b) wallTurn(g, head === 'rash' ? Wall.rashMoves(s, g.b) : Wall.wiseMoves(any(g.b))); else seaTurn(g, head === 'rash' ? Sea.rashSignals(s, g.n!) : Sea.wiseSignals(any(g.n!)));
+    if (g.a) fieldTurn(g, head === 'rash' ? Field.rashOrders(s, g.a) : head === 'seer' ? Field.wiseOrders(g.a) : soundOrders(any(g.a), { scouts: true }));
+    else if (g.b) wallTurn(g, head === 'rash' ? Wall.rashMoves(s, g.b) : head === 'seer' ? Wall.wiseMoves(g.b) : soundMoves(any(g.b), { scouts: true })); else seaTurn(g, head === 'rash' ? Sea.rashSignals(s, g.n!) : head === 'seer' ? Sea.wiseSignals(g.n!) : soundSignals(any(g.n!), { scouts: true }));
   }
   return g;
 }

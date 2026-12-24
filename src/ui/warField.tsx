@@ -3,6 +3,7 @@
 // ui/fieldGame.tsx lays its buttons over it. A life's battles and Conquest's have the same picture.
 import { useMemo } from 'preact/hooks';
 import type { Acies, Body, Order } from '../engine/acies';
+import { elephantsAt } from '../engine/mens';
 import type { Pugna } from '../engine/pugna';
 import { groundMore, prizeFlag } from './conquestGround';
 import { blowArt, ourArt, puffs, theirArt, type Plan } from './fieldArt';
@@ -85,7 +86,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
       {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: (p.cx(Math.floor(a.foe.length / 2), true) + p.cx(Math.floor(a.foe.length / 2) - 1, true)) / 2, y: p.sy + 20 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.66)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
       {order.map((i) => body(i, true))}
       {(a.shots ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * 1.06} ${p.sy + 30}) scale(.76)`} dangerouslySetInnerHTML={{ __html: once(`ts${bands?.[1].light}${JSON.stringify(kitOf(look, true))}`, () => block({ kit: kitOf(look, true), w: 84, h: 32, str: 100, back: false, seed: 71, bows: true, ...(bands?.[1].light ? { signs: true, bands: bands[1].light } : {}) })) }} />}
-      {!apart && w ? w.plan.map((q, i) => (q.act === 'beasts' && w.foe[i].up ? <g class="fg-body wm-body wm-fights" key={`b${i}`} style={go({ x: p.cx(i), y: (meet?.mine[i].y ?? 0) - p.bh * 0.62 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null)) : a.over ? null : a.foe.map((b, i) => (a.beasts && a.mind?.tusk === i && b.up ? <g class="fg-body wm-body" key={`b${i}`} style={go({ x: p.cx(i, true), y: y(i, true) + p.bh * 0.5 + 30 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null))}
+      {!apart && w ? w.plan.map((q, i) => (q.act === 'beasts' && w.foe[i].up ? <g class="fg-body wm-body wm-fights" key={`b${i}`} style={go({ x: p.cx(i), y: (meet?.mine[i].y ?? 0) - p.bh * 0.62 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null)) : a.over ? null : a.foe.map((b, i) => (elephantsAt(a, i) && b.up ? <g class="fg-body wm-body" key={`b${i}`} style={go({ x: p.cx(i, true), y: y(i, true) + p.bh * 0.5 + 30 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null))}
       {order.map((i) => body(i, false))}
       {tusks > 0 && <g class="fg-body wm-body" style={go(loosed ? { x: p.cx(loosed.lane, true), y: (meet?.foe[loosed.lane].y ?? p.fy) + p.bh * 0.9 } : { x: p.W / 2 - p.bw * 1.15, y: p.ry + 34 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(${loosed ? 1 : 0.86})">${elephants('our', true, tusks, 66 * tusks)}</g>` }} />}
       {(a.volleys ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * (p.bw < 120 ? 1.9 : 1.42)} ${p.ry + 14})`} dangerouslySetInnerHTML={{ __html: once(`tm${bands?.[0].light}${JSON.stringify(kitOf(look, false))}`, () => block({ kit: kitOf(look, false), w: 84, h: 32, str: 100, back: true, seed: 72, bows: true, ...(bands?.[0].light ? { signs: true, bands: bands[0].light } : {}) })) }} />}

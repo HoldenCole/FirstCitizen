@@ -11,7 +11,9 @@ import type { StageView } from '../engine/stage';
 import type { GameState } from '../engine/types';
 import { yearLabel } from '../engine/util';
 import { wordsOf } from './conquestBattlesArt';
+import { dayOpinion } from '../engine/conquest/staff';
 import { Fig, LEVELS, pct } from './conquestKit';
+import { Staff } from './conquestStaff';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
@@ -161,6 +163,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
         <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us, true)} against {leads(them)}</span>
           <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
+          {step === 'field' && !at.over && <Staff key={at.turn} say={() => dayOpinion(g)} />}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
         </div>
         {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}

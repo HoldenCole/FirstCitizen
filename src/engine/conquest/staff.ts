@@ -33,23 +33,28 @@ export function fieldStaff(a: Field.Acies, off = false): { o?: Field.Order; say:
 /** Before a wall, without knowing what they will do: the two orders that are best, taken over all that they may do now. */
 export function carefulMoves(o: Siege.Obsidio): Siege.Move[] {
   const at = [0, 1, 2], may: Siege.Move[][] = [[], ...at.flatMap((i): Siege.Move[][] => o.side === 'out' ? (o.posts[i].work ? [[{ act: 'sally', at: i }], [{ act: 'fire', at: i }]] : []) : o.posts[i].work || o.posts[i].wall <= Siege.BREACH ? [[{ act: 'storm', at: i }]] : [])];
-  const all = at.flatMap((i) => Siege.movesFor(o, i)).filter((m, i, l) => l.findIndex((q) => q.act === m.act && q.at === m.at) === i); let best: Siege.Move[] = [], top = -Infinity;
+  const all = at.flatMap((i) => Siege.movesFor(o, i)).filter((m, i, l) => m.act !== 'scout' && l.findIndex((q) => q.act === m.act && q.at === m.at) === i); let best: Siege.Move[] = [], top = -Infinity;
   const views = may.map((plan) => ({ ...asSeen(o), plan }));
   all.forEach((m, i) => { for (const q of all.slice(i + 1)) { const two = Siege.giveMove([m], q); if (two.length !== 2) continue; const v = views.reduce((n, x) => n + Siege.worth(x, two), 0); if (v > top + 1e-9) { top = v; best = two; } } });
   return best;
 }
 function siegeStaff(o: Siege.Obsidio, off: boolean): string {
-  const l = carefulMoves(o), m = l[off ? l.length - 1 : 0]; if (!m) return 'We would wait, and let them eat'; const P = Siege.postName(m.at);
-  return ({ ram: `We would bring up a ram to ${P}`, tower: `We would build a tower against ${P}`, mine: `We would dig a mine under ${P}`, shoot: `We would clear ${P} with the engines`, guard: `They may come out at ${P}. We would stand guard`, storm: `We would go in at ${P} now`, ring: 'We would dig the ring, and let hunger work', herald: 'We would send them a herald now', sally: `We would go out at ${P}, and break their work`, fire: `We would throw fire at ${P}`, counter: `We would dig to their mine at ${P}`, mend: `We would build up ${P} again`, man: `Few men stand at ${P}. We would send more`, ration: 'We would cut the bread while there is some', treat: 'We would ask for a truce, to win time' } as Record<string, string>)[m.act] ?? 'We would wait, and let them eat';
+  const l = carefulMoves(o), m = l[off ? l.length - 1 : 0]; if (!m) return 'We would wait, and let them eat'; const P = Siege.nameOf(o, m.at);
+  return ({ ram: `We would bring up a ram to ${P}`, tower: `We would build a tower against ${P}`, mine: `We would dig a mine under ${P}`, shoot: `We would clear ${P} with the engines`, guard: `They may come out at ${P}. We would stand guard`, storm: `We would go in at ${P} now`, ring: 'We would dig the ring, and let hunger work', herald: 'We would send them a herald now', sally: `We would go out at ${P}, and break their work`, fire: `We would throw fire at ${P}`, counter: `We would dig to their mine at ${P}`, mend: `We would build up ${P} again`, man: `We would send more men to ${P}`, ration: 'We would cut the bread while there is some', treat: 'We would ask for a truce, to win time', own: 'We would use what only this day gives' } as Record<string, string>)[m.act] ?? 'We would wait, and let them eat';
 }
 function seaStaff(n: Sea.Navalia, off: boolean): string {
   const l = Sea.wiseSignals(asSeen(n)), o = l[off ? l.length - 1 : 0]; if (!o) return 'We would keep the line whole, and wait'; const L = Sea.laneName(n, o.lane);
-  return ({ ram: `We would ram them at ${L}`, shear: `We would break their oars first, at ${L}`, board: n.locked[o.lane] ? `Over the side, at ${L}` : `We would grapple them at ${L}`, fire: `We would throw fire at ${L}`, back: `We would back ${L} out of reach`, round: `We would bring ${L} round upon the next`, cut: `We would cut loose at ${L}`, reserve: `We would send the second line to ${L}` } as Record<string, string>)[o.act] ?? 'We would keep the line whole, and wait';
+  return ({ ram: `We would ram them at ${L}`, shear: `We would break their oars first, at ${L}`, board: n.locked[o.lane] ? `Over the side, at ${L}` : `We would grapple them at ${L}`, fire: `We would throw fire at ${L}`, back: `We would back ${L} out of reach`, round: `We would bring ${L} round upon the next`, cut: `We would cut loose at ${L}`, reserve: `We would send the second line to ${L}`, own: 'We would use what only this day gives' } as Record<string, string>)[o.act] ?? 'We would keep the line whole, and wait';
 }
 /** What they say in a battle; nothing in the front rank, where there is no staff. */
 export function fightOpinion(c: Conquest): string | undefined {
   const f = c.fight; if (!f || f.o || (!f.a && !f.x)) return undefined; const off = errs(c, f.a?.turn ?? (f.x as { turn: number }).turn);
   return f.a ? fieldStaff(f.a, off).say : f.kind === 'siege' ? siegeStaff(f.x as Siege.Obsidio, off) : seaStaff(f.x as Sea.Navalia, off);
+}
+/** What they say in one of the great battles (pugnae.ts), where there is no war round it. */
+export function dayOpinion(g: { a?: Field.Acies; b?: Siege.Obsidio; n?: Sea.Navalia; level: string; rng: number }): string {
+  const s = { rng: (g.rng ^ 0x5bd1e995) >>> 0 }; rand(s); const off = rand(s) < WRONG && g.level === 'hard';
+  return g.a ? fieldStaff(g.a, off).say : g.b ? siegeStaff(g.b, off) : seaStaff(g.n!, off);
 }
 /** What they say over the map, of the army that is chosen. */
 export function mapOpinion(c: Conquest, a: Army | undefined): string {

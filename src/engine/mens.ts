@@ -24,7 +24,7 @@ export interface Mind {
   /** what each part of his line did, turn by turn */ hist: string[][];
   /** what can be seen of each part now, from where you stand; and where the dust is */ sign: string[]; dust?: number;
   /** where your riders are, and until when; and what they have told you */ look?: { at: number; until: number }; hear?: string;
-  /** where the elephants stand */ tusk?: number;
+  /** where the elephants stand */ tusk?: number; /** they stand before the whole of the foot (Zama) */ wide?: boolean;
   /** why he did what he did, told when it is over */ why?: string; whyAt?: number;
 }
 /** What is known of him beforehand by the one who sets up the battle. */
@@ -112,7 +112,7 @@ export function wish(a: Acies, plan: Scheme, at: number, i: number): Bag<FoeAct>
   } else if (arrows(a) && !ride) w.shoot = (w.shoot ?? 0) + 0.7;
   if (!arrows(a)) delete w.shoot;
   if (deep.length && !ride && plan !== 'ditch' && plan !== 'shoot') w.close = plan === 'flight' || plan === 'envelop' ? 6 : 1.5;
-  if (a.beasts && a.mind?.tusk === i) w.beasts = a.turn <= 3 ? 3 : 6;
+  if (elephantsAt(a, i)) w.beasts = a.turn <= 3 ? 3 : 6;
   if (ride && !a.mine[into]?.up) delete w.flank;
   const t = b.tired, k = (x: FoeAct, v: number) => { if (w[x]) w[x]! *= v; };
   if (t > 62) { w.rest = (w.rest ?? 0) + (last ? 0.6 : 5); k('charge', 0.08); k('press', 0.16); k('flank', 0.25); } else if (t > 40) { w.rest = (w.rest ?? 0) + 0.9; k('charge', 0.5); }
@@ -258,6 +258,8 @@ interface Reading { plans: Bag<Scheme>; lanes: Bag<FoeAct>[] }
 const spots = (a: Acies, x: Scheme): number[] => { const all = a.mine.map((_b, i) => i), n = all.length; return x === 'heavy' ? [0, n - 1] : x === 'through' || x === 'hidden' || x === 'flight' ? (n > 3 ? [1, 2, 3] : all) : [mid(a)]; };
 /** What he may be about, by who he is, by what he did in the last turns and by all that can be seen of his line together; and what each
  *  body of his may do next, by that and by its own sign. */
+/** Is there a line of elephants in front of this part of his? */
+export const elephantsAt = (a: Acies, i: number): boolean => !!a.beasts && !!a.mind && (a.mind.tusk === i || (!!a.mind.wide && i > 0 && i < a.foe.length - 1));
 export function reading(a: Acies, m: Mind, sees?: (i: number) => boolean): Reading {
   const lean = shares(leaning(a, m.t)), plans: Bag<Scheme> = {}, lanes = a.foe.map((): Bag<FoeAct> => ({})), past = sees ? m.hist.slice(-2) : [];
   const told = a.foe.map((_b, i) => { const s = sees?.(i) ? (m.sign[i] as Sign | '') : ''; if (!s) return undefined; const by: Bag<FoeAct> = {}, close = near(a, i), doubt = close ? 0.01 : 0.02 + m.lie * 0.25; return (y: FoeAct) => (by[y] ??= (looks(a, i, y, close)[s] ?? 0) * (1 - (close ? 0 : m.lie)) + doubt); });

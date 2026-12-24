@@ -68,7 +68,7 @@ const SEEN: Partial<Record<OutAct | InAct | 'none', Bag<Sign>>> = {
   storm: { ladders: 0.76, engines: 0.12, quiet: 0.12 }, shoot: { engines: 0.76, ladders: 0.16, quiet: 0.08 }, ram: { timber: 0.8, earth: 0.1, quiet: 0.1 }, tower: { timber: 0.8, earth: 0.12, quiet: 0.08 }, mine: { earth: 0.62, quiet: 0.38 }, guard: { watch: 0.76, quiet: 0.24 },
   sally: { gate: 0.6, torches: 0.28, quiet: 0.12 }, fire: { torches: 0.74, crowd: 0.14, quiet: 0.12 }, counter: { hammers: 0.56, quiet: 0.44 }, mend: { hammers: 0.82, quiet: 0.18 }, man: { crowd: 0.66, gate: 0.24, quiet: 0.1 },
 };
-const NONE: Record<'out' | 'in', Bag<Sign>> = { out: { quiet: 0.82, watch: 0.07, ladders: 0.04, engines: 0.07 }, in: { quiet: 0.82, torches: 0.06, gate: 0.06, crowd: 0.06 } };
+const NONE: Record<'out' | 'in', Bag<Sign>> = { out: { quiet: 0.78, watch: 0.1, ladders: 0.04, engines: 0.08 }, in: { quiet: 0.82, torches: 0.06, gate: 0.06, crowd: 0.06 } };
 export const near = (o: Obsidio, i: number): boolean => !!o.mind?.look && o.mind.look.until >= o.turn && (o.mind.look.at < 0 || Math.abs(o.mind.look.at - i) <= 0);
 /** the thing at a place that would be seen first */
 const first = (plan: readonly Move[], i: number): Move | undefined => plan.find((m) => m.at === i && m.act !== 'shoot') ?? plan.find((m) => m.at === i);
