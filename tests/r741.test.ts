@@ -3,6 +3,7 @@
 // and a man who plays alone finds every field, wall and sea as he knew them.
 import { describe, expect, it } from 'vitest';
 import { WARS, warOf } from '../src/data/conquest';
+import { outOfYear } from '../src/data/datedThings';
 import { newAcies, rashOrders, takeTurn as fieldTurn, wiseOrders, type Order } from '../src/engine/acies';
 import { answerWell } from '../src/engine/conquest/ask';
 import { openWar } from '../src/engine/conquest/begin';
@@ -58,6 +59,10 @@ describe('a war of one\'s own', () => {
     for (const y of [-88, -72, -52, -49]) expect(names(y).has('Corinthus'), `${y}`).toBe(false); expect(names(-218).has('Corinthus')).toBe(true); expect(names(69).has('Corinthus')).toBe(true);
     for (const y of MADE_AGES.map((a) => a.year)) { expect(names(y).has('Constantinopolis'), `${y}`).toBe(false); expect(names(y).has('Cannae'), `${y}`).toBe(y === -218); }
     expect(names(69).has('Aliso')).toBe(false); for (const y of [-260, -218, -88, -72, -52, -49]) for (const n of ['Caesarea', 'Caesaraugusta', 'Lugdunum', 'Londinium', 'Colonia Agrippina', 'Mogontiacum', 'Vindobona', 'Carnuntum']) expect(names(y).has(n), `${n} ${y}`).toBe(false);
+  });
+  it('says no word that belongs to another year', () => {
+    const wrong = new Set<string>(); for (const f of every()) { const w = warOf(idOf(f)); for (const t of [titleOf(f), w.third, ...w.sides.flatMap((x) => [x.name, x.general.name, ...x.chiefs.map((m) => m.name), ...Object.values(x.units)]), ...Object.values(w.places).flatMap((x) => [x.name, x.folk ?? '', x.sends?.[1] ?? ''])]) for (const d of outOfYear(t, w.year)) wrong.add(`${w.year} ${t}: ${String(d.re)}`); }
+    expect([...wrong]).toEqual([]);
   });
   it('keeps its word about silver, length, who begins, what is seen and what wins', () => {
     for (const age of [1, 5, 8]) {

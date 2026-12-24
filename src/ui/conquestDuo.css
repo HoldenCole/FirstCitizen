@@ -8,3 +8,4 @@
 .mk-two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; } .mk-two .btn { padding-inline: 6px; min-height: 40px; font-size: 1rem; }
 html[data-still] .du-cloth { transition: none; }
 @media (max-width: 720px) { .du-man { height: 160px; } .du-words button { font-size: 1.2rem; } .mk-two .btn { min-height: 46px; } }
+.cq-last .cq-note b { white-space: nowrap; }
