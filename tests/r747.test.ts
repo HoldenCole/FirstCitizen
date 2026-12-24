@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { WARS } from '../src/data/conquest';
 import { officers, FEW, giveMove, movesFor, newObsidio, rounds, takeTurn as siegeTurn, watched, type Move, type Obsidio, type Side, type Way as Host } from '../src/engine/obsidio';
-import { giveSignal, hulls, left, newNavalia, signalsFor, spare, takeTurn as seaTurn, weight, type Kind, type Navalia, type Signal, type Way as Fleet } from '../src/engine/navalia';
+import { giveSignal, hulls, left, newNavalia, signalsFor, spare, takeTurn as seaTurn, weight, type Navalia, type Signal, type Way as Fleet } from '../src/engine/navalia';
 import { watch } from '../src/engine/conquest/abide';
 import { foretold, plainMoves } from '../src/engine/conquest/augur';
 import { chanceOf, newGreat, overOf, seaTurn as greatSea } from '../src/engine/conquest/pugnae';
@@ -51,6 +51,14 @@ describe('a siege that is failing', () => {
       for (let i = 0; i < N; i++) { const y = structuredClone(o), g = dice(k * 97 + i); while (!y.over) siegeTurn(g, y, plainMoves(y)); if (y.over === 'won') won += 1 / N; }
     }
     if (process.env.SHOW) console.log('last round', m, told / m, won / m); expect(m).toBeGreaterThan(30); expect((told - won) / m).toBeLessThan(0.05); // it was nine in a hundred over in a war
+  });
+});
+
+describe('a siege that is hopeless', () => {
+  it('is as hopeless as it is told: six in a hundred is worse than twelve, and twelve than twenty', () => {
+    const foe = (side: Side, p: number): number => { let q = 0; for (let k = 0; k < 48; k++) { const o = newObsidio(dice(k), { p, side, way: side === 'out' ? HOLD[k % 4] : COME[k % 3], site: SITES[(k >> 2) % 3] }); q += (side === 'out' ? o.in.q : o.out.q) / 48; } return q; };
+    // the enemy was never better than 4.5, so that a careful man won one in five of the sieges that were told at six in a hundred
+    for (const side of ['out', 'in'] as const) { expect(foe(side, 0.06)).toBeGreaterThan(foe(side, 0.12) * 1.1); expect(foe(side, 0.12)).toBeGreaterThan(foe(side, 0.2) * 1.08); }
   });
 });
 
@@ -102,4 +110,3 @@ describe('the great days on the water', () => {
     expect(said / m).toBeLessThan(0.12); // it was more than twenty over
   });
 });
-export type { Kind };

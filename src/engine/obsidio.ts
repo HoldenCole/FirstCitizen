@@ -231,7 +231,7 @@ export const EVEN_WAY: Record<Way, number> = { bold: 1.06, stubborn: 1.26, cunni
 const SLOPE = 0.26;
 export function newObsidio(s: Dice, u: Setup): Obsidio {
   const site = u.site ?? 'plain', p = clamp(u.p, 0.05, 0.95), luck = rand(s) + rand(s) + rand(s) - 1.5;
-  const q = clamp(EVEN[u.side][site] * EVEN_WAY[u.way] * Math.exp(-Math.log(p / (1 - p)) * SLOPE + luck * 0.14), 0.45, 4.5);
+  const q = clamp(EVEN[u.side][site] * EVEN_WAY[u.way] * Math.exp(-Math.log(p / (1 - p)) * SLOPE + luck * 0.14), 0.45, 9);
   const mine: Host = { men: u.men ?? 100, heart: 82, q: 1 }, foe: Host = { men: u.foeMen ?? 100, heart: 82, q };
   const garrison = (u.side === 'in' ? mine : foe).men, wall = u.wall ?? 100;
   const o: Obsidio = {
