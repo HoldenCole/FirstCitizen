@@ -1252,7 +1252,7 @@ const SCENES: Scene[] = [
   { id: 'games', image: '🏆', title: () => 'Their Man and Yours',
     text: (_s, c) => [
       `It began with a remark about Roman legs. Now ${name(c)} of ${tribe(c)} has a cousin who can throw any man in the fort, for forty head of cattle against forty amphoras of the bad wine. The cousin has been to look at the ground. He had to turn sideways at the gate. Your best wrestler is a baker, and he has asked to be excused.`,
-      `They have been running, jumping and throwing stones against your men on market days for a month, and it has been kept very friendly, and nobody has yet slept in his boots. ${name(c)} now offers a wrestling match, to settle it. ${cap1(his(c))} cousin is said to have killed a bull. The bull is said to have been elderly.`,
+      `On market days they run, jump and throw stones against your men, and it is all very friendly. ${name(c)} now offers a wrestling match, to settle it. ${cap1(his(c))} cousin is said to have killed a bull. The bull is said to have been elderly.`,
     ][Number(c.o) % 2 || 0],
     answers: [
       { label: 'Go in yourself.', k: 'martial', dc: 11, win: { regard: 8, dignitas: 2, money: 300 }, lose: { regard: 6, health: -6, dignitas: -1 }, note: 'saw you throw his cousin', noteLose: 'saw his cousin throw you',

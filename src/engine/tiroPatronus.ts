@@ -340,6 +340,7 @@ export function tiroPatronusMonthly(s: GameState): void {
   // the first opening says the toga is a few weeks old: only while it is (Round 530)
   const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s), folN: men[0] ? followedOf(s)[men[0].id] ?? 0 : 0 };
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });
+  if (had.length) ctx.nth = Math.min(OFFER.length - 1, Math.ceil(had.length / 3));
   s.sflags.tiroOf = s.playerId;
   s.pending.push({ eventId: 'tiro_pick', ctx });
 }
@@ -467,6 +468,12 @@ const pickOption = (i: number): EventOption => ({
   },
 });
 
+/** How the names are brought, the first time and later: other men, and other words. */
+const OFFER: [many: string, one: string, terms: string][] = [
+  ['These would take you:', 'One man would take you:', `He would set you a task each season, until you are ${GRADUATE_AGE}.`],
+  ['Others have room for a young man now:', 'Another man has room for you now:', `It is a task a season, and at ${GRADUATE_AGE} you are your own man.`],
+  ['There are still doors that would open:', 'There is still one door that would open:', `Whoever it is will have work for you in every season up to ${GRADUATE_AGE}.`],
+];
 const EV: Record<string, EventDef> = {
   tiro_pick: {
     id: 'tiro_pick', image: '🏛', title: () => 'A Great Man\'s Shadow',
@@ -481,7 +488,7 @@ const EV: Record<string, EventDef> = {
       const said: string[] = [], sorts = foreseen(s, men);
       const list = men.map((p, i) => `• ${describe(s, p, said)}.${sorts[i] ? ` ${seenOf(p, sorts[i]!)}.` : ''}`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
-      return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nHe would set you a task each season, until you are ${GRADUATE_AGE}.`;
+      return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${OFFER[Number(c.nth ?? 0)][men.length > 1 ? 0 : 1]}\n${list}\n\n${OFFER[Number(c.nth ?? 0)][2]}`;
     },
     options: [pickOption(0), pickOption(1), pickOption(2),
       { label: 'Thank them, and make your own way for now.', hint: () => `No patron; other men may offer in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],
