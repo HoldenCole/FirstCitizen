@@ -1,22 +1,23 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
 import { canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
-import { armyAt, eats, other, placeOf, sideOf, type Army, type Conquest } from '../engine/conquest/state';
+import { armyAt, eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { pct, GIFTS, TRICKS, surname, Verb, Roster, threat, GROUND } from './conquestKit';
 import { WAYS } from './conquestMap';
 
 export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?: string; go: (to: string) => void; act: (f: () => void) => void; levy: () => void; drop: () => void }) {
   const he = other(c.me), way = a && aim ? canGo(c, a).find((x) => x.to === aim)?.way : undefined;
   if (aim && aim !== a?.at) {
-    const p = placeOf(c, aim), t = c.towns[aim], foe = armyAt(c, aim, he), odds = a && (way === 'field' || way === 'sea') ? oddsAt(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim) : undefined;
+    const gate = c.strat[c.me] === 'gate';
+    const p = placeOf(c, aim), t = c.towns[aim], foe = armyAt(c, aim, he), odds = a && (way === 'field' || way === 'sea') ? oddsAt(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
     return <>
       <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} bands` : ''}.</p>{foe && <Roster c={c} a={foe} foe />}</div>
       <div class="cq-verbs" role="group" aria-label={p.name}>
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}</b>}
         {threat(c, aim) && <em class="cq-threat">{threat(c, aim)}</em>}
         {way && a && !eats(c, a, aim) && <em class="cq-threat">No bread there: one man in seven lost each turn.</em>}
-        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `storm next turn ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
+        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate ? 'the gate opens: storm at once' : 'storm next turn'} ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
-        {!way && a && t.owner !== 2 && <span class="cq-far">{a.steps > 0 ? `${surname(a.chief.name)} cannot reach it in one step.` : `${surname(a.chief.name)} has marched already.`}</span>}
+        {!way && a && t.owner !== 2 && <span class="cq-far">{a.steps <= 0 ? `${surname(a.chief.name)} has marched already.` : off <= a.steps ? `${off} steps off: choose a place on the way.` : `${off} steps off: too far for this turn.`}</span>}
       </div>
     </>;
   }

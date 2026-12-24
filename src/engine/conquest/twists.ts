@@ -32,7 +32,7 @@ export interface Twist {
   /** a side's turn begins; it has taken a place; one army has beaten another */
   wake?: (c: Conquest, side: Who) => void; took?: (c: Conquest, side: Who, at: string, was: 0 | 1 | 2) => void; beat?: (c: Conquest, side: Who, win?: Army, lose?: Army) => void;
   /** who has won: by the map, by an army that is gone, and when the seasons run out */
-  masters?: (c: Conquest, side: Who) => boolean; gone?: (c: Conquest) => Who | undefined; last?: (c: Conquest) => Who;
+  masters?: (c: Conquest, side: Who) => boolean; /** the place that would end it for a side, when he is near it */ edge?: (c: Conquest, side: Who) => string | undefined; gone?: (c: Conquest) => Who | undefined; last?: (c: Conquest) => Who;
   deeds?: (c: Conquest, side: Who, a: Army, to?: string) => Deed[]; act?: (c: Conquest, side: Who, a: Army, d: Deed) => void;
   /** for the other side's head: what he does with the rule, what an army of yours is worth to him beyond its size, how many ships he wants more than you have, and how much */
   think?: (c: Conquest, side: Who) => void; prey?: (c: Conquest, side: Who, e: Army) => number; lead?: number; fleet?: number; /** ...and a landing that is won */ prize?: number; /** what it would cost him to lose this army, beyond its size */ stake?: (c: Conquest, a: Army) => number; /** what a place is worth to a side beyond its silver */ worth?: (c: Conquest, side: Who, at: string) => number;
@@ -45,7 +45,7 @@ const holds = (c: Conquest, side: Who, at: string): boolean => c.towns[at]?.owne
 function nearest(c: Conquest, side: Who, at: string): Army | undefined { const d = steps(c, at); return armiesOf(c, side).filter((a) => a.units.length < CAP).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0]; }
 /** the band that is the first to go: foot, and the greenest */
 const waverer = (a: Army): Unit | undefined => a.units.filter((u) => u.k === 'foot' || u.k === 'guard').sort((x, y) => Number(x.k === 'guard') - Number(y.k === 'guard') || x.vet - y.vet || x.men - y.men)[0];
-function crossOver(c: Conquest, from: Army, to: Army | undefined): boolean {
+function crossOver(from: Army, to: Army | undefined): boolean {
   const u = waverer(from); if (!u || from.units.length < 2) return false;
   from.units = from.units.filter((x) => x !== u); if (to && to.units.length < CAP) to.units.push({ k: u.k === 'guard' ? 'foot' : u.k, men: u.men, vet: u.vet }); return true;
 }
@@ -106,6 +106,7 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     silver: (c, side) => (side === 0 ? (c.turn < 5 ? -8 : c.turn < 9 ? -6 : -5) : 1),
     wake: (c, side) => { if (side === 0) legions(c); else for (const a of armiesOf(c, 1)) for (const u of a.units) u.men = Math.min(100, u.men + 8); },
     masters: (c, side) => side === 1 && holds(c, 1, 'roma'),
+    edge: (c, side) => { const d = steps(c, 'roma'); return side === 1 && armiesOf(c, 1).some((a) => (d[a.at] ?? 9) <= 1) ? 'roma' : undefined; },
     gone: (c) => (spartacus(c) ? undefined : 0),
     last: () => 1,
     prey: (_c, side, e) => (side === 0 ? (e.chief.general ? 5 : 1.5) : 0), stake: (_c, a) => (a.side === 1 && a.chief.general ? 4 : 0), worth: (c, side, at) => (side === 1 && !c.own?.been?.includes(at) ? 2 : 0),
@@ -117,21 +118,21 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     sea: (_c, side) => (side === 0 ? 0.08 : -0.08), prize: 2.5, lead: 1, fleet: 2.4, worth: (c, side, at) => (side === 1 && !holds(c, 1, at) ? Math.min(3, c.own?.quiet ?? 0) * 0.7 : 0),
     wake: (c, side) => {
       if (side !== 1) return; const o = kept(c); o.quiet = (o.quiet ?? 0) + 1; if (o.quiet < 3) return;
-      const a = armiesOf(c, 1).sort((x, y) => y.units.length - x.units.length)[0]; if (!a || !crossOver(c, a, nearest(c, 0, a.at))) return;
+      const a = armiesOf(c, 1).sort((x, y) => y.units.length - x.units.length)[0]; if (!a || !crossOver(a, nearest(c, 0, a.at))) return;
       o.quiet = 1; say(c, { at: a.at, by: 0, kind: 'join', text: `A band leaves ${a.chief.name} for Octavian`, good: c.me === 0 });
     },
     took: (c, side) => { if (side === 1) kept(c).quiet = 0; }, beat: (c, side) => { if (side === 1) kept(c).quiet = 0; },
   },
   four: {
     say: 'Beaten men swear to the winner. Silver buys his legions.',
-    beat: (c, _side, win, lose) => { if (win && lose && c.armies.includes(win) && c.armies.includes(lose) && win.units.length < CAP && crossOver(c, lose, win)) say(c, { at: win.at, by: win.side, kind: 'join', text: `A beaten band swears to ${win.chief.name}`, good: win.side === c.me }); },
+    beat: (c, _side, win, lose) => { if (win && lose && c.armies.includes(win) && c.armies.includes(lose) && win.units.length < CAP && crossOver(lose, win)) say(c, { at: win.at, by: win.side, kind: 'join', text: `A beaten band swears to ${win.chief.name}`, good: win.side === c.me }); },
     deeds: (c, side, a, to) => {
       const e = to !== undefined && near(c, a.at).some((n) => n.to === to) ? armyAt(c, to, other(side)) : undefined; if (!e || to === undefined) return [];
       return [{ id: 'bribe', to, name: 'Buy his men', say: `${BRIBE} silver, ${Math.round(bribeChance(c, side, e) * 100)}%`, ...(c.own?.asked?.[side] === c.turn ? { why: 'Once in a turn' } : c.silver[side] < BRIBE ? { why: `${BRIBE} silver` } : e.units.length < 2 ? { why: 'Only his own guard is left' } : {}) }];
     },
     act: (c, side, a, d) => {
       const e = armyAt(c, d.to, other(side)); if (!e) return; const o = kept(c); (o.asked ??= [0, 0])[side] = c.turn; c.silver[side] -= BRIBE;
-      const ok = rand(dice(c)) < bribeChance(c, side, e) && crossOver(c, e, a);
+      const ok = rand(dice(c)) < bribeChance(c, side, e) && crossOver(e, a);
       say(c, { at: d.to, by: side, kind: ok ? 'join' : 'refuse', text: ok ? `A band of ${e.chief.name}'s comes over to ${a.chief.name}` : `${e.chief.name}'s men take the silver and stay`, good: ok === (side === c.me) });
     },
     think: (c, side) => {

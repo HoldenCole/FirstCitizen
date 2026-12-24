@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { WARS, type War } from '../data/conquest';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
-import { canGo, canStorm, march, newConquest, seatOf, toWin } from '../engine/conquest/rules';
+import { canGo, canStorm, march, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
-import { armiesOf, armyAt, eats, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type Who } from '../engine/conquest/state';
+import { armiesOf, armyAt, eats, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
 import { chiefArt } from './conquestArt';
 import { Fight } from './conquestFight';
@@ -26,11 +26,11 @@ import { Menu, End } from './conquestEnd';
 export function ConquestPage({ onBack }: { onBack: () => void }) {
   const [c, setC] = useState<Conquest | undefined>(), [kept] = useState(keptWar);
   const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' ? kept.war : 'hannibal'), [me, setMe] = useState<Who>(0), [level, setLevel] = useState<Level>('even');
-  const w = WARS.find((x) => x.id === id)!, won = laurels(), sample = useMemo(() => newConquest(id, me, 'even', 11), [id, me]), top = useRef<HTMLDivElement>(null);
+  const w = WARS.find((x) => x.id === id)!, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c]);
   if (c) return <Campaign c={c} leave={() => setC(undefined)} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
-  const start = () => { const go = () => { const n = newConquest(id, me, level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); play('battle'); setC(n); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
+  const start = () => { const go = () => { const n = newConquest(id, me, level, seed); foretell(n); keepWar(n); play('battle'); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
@@ -62,12 +62,21 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
 // —— the war ——
 function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places` } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, he has won.` : ''}` } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { keepWar(c); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
   /** says what has just happened, from the news that came in since */
   const tell = (from: number, or?: string) => { const l = c.news.slice(Math.max(0, from)); if (l.length) { const x = l[l.length - 1]; setLine({ t: l.slice(-2).map((q) => `${q.text}.`).join(' '), bad: x.good === false, at: x.at }); } else setLine(or ? { t: or } : undefined); };
+  /** what his turn has done, for the one who comes back to the map: the towns that are gone first, then hunger and the rest, and how near the end is */
+  const before = useRef<Set<News>>(new Set()), warned = useRef('');
+  const report = () => {
+    const l = c.news.filter((n) => !before.current.has(n)), weight = (n: News) => (n.good === false ? (n.kind === 'take' ? 4 : n.kind === 'hunger' ? 3 : 2) : 1), top = l.slice().sort((x, y) => weight(y) - weight(x)).slice(0, 2), his = oneMore(c, he), mine = oneMore(c, c.me);
+    const last = his ? (his === true ? 'One more place, and he has won.' : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? 'One more place, and the war is won.' : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
+    // the same warning is not given turn after turn, unless he is on his way there
+    const at = typeof his === 'string' ? his : undefined, close = !!at && c.plan.some((p) => p.to === at), say = last !== warned.current || close ? last : ''; warned.current = last;
+    if (top.length || say) setLine({ t: [...l.filter((n) => top.includes(n)).map((n) => `${n.text}.`), say].filter(Boolean).join(' '), bad: (!!say && !!his) || top[0]?.good === false, at: top[0]?.at }); else setLine(undefined);
+  };
   const seen = () => c.news.length >= 24 ? (c.news.splice(0, 12), c.news.length) : c.news.length;
 
   // a battle stays on the screen until what was left of it has been read
@@ -79,7 +88,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     const t = setTimeout(() => {
       const from = seen(), was = new Map(c.armies.map((x) => [x.id, x.at])), on = hisStep(c), went = c.armies.find((x) => x.side === he && was.get(x.id) !== undefined && was.get(x.id) !== x.at);
       if (went || c.news.length > from) { tell(from, went && `${went.chief.name} marches to ${placeOf(c, went.at).name}`); play(c.news.slice(from).some((n) => n.kind === 'take' && n.good === false) ? 'bad' : 'click'); }
-      if (!on && c.phase === 'mine') { const x = armiesOf(c, c.me).find((y) => y.steps > 0); setSel((o) => (c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); }
+      if (!on && c.phase === 'mine') { report(); const x = armiesOf(c, c.me).find((y) => y.steps > 0); setSel((o) => (c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); }
       keepWar(c); setBeat((n) => n + 1);
     }, still() ? 350 : beat ? 950 : 500);
     return () => clearTimeout(t);
@@ -96,7 +105,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     if (!way) { const b = armiesOf(c, c.me).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
     if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
-  const end = () => { if (c.phase !== 'mine' || c.fight) return; setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
+  const end = () => { if (c.phase !== 'mine' || c.fight) return; setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); before.current = new Set(c.news); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
   const live = useRef({ end, a }); live.current = { end, a };
   useEffect(() => { store.onEnd = () => live.current.end(); return () => { store.onEnd = undefined; }; }, []);
   useEffect(() => {
