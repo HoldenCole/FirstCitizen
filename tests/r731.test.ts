@@ -12,7 +12,8 @@ import { deeds, doDeed } from '../src/engine/ordo';
 import { rand } from '../src/engine/rng';
 
 type Head = 'even' | 'rash';
-const settle = (c: Conquest) => { if (c.fight) settleFight(c); };
+// a landing that is won is followed by the battle on the shore, if an army stands there
+const settle = (c: Conquest) => { while (c.fight) settleFight(c); };
 function campaign(id: WarId, me: Who, level: Level, head: Head, seed: number, fight: (c: Conquest) => void = settle): Conquest {
   const c = newConquest(id, me, level, seed); let turns = 0; foretell(c);
   while (c.phase !== 'over') {
@@ -56,7 +57,7 @@ describe('a war played by scripts', () => {
     expect(tally(id, me, 'even', 'easy', 6), 'the easy level is easier').toBeGreaterThanOrEqual(3);
   }, 60_000);
   it('is won more often by one who fights his battles well than by one who settles them', () => {
-    const fought = (c: Conquest) => { if (c.fight) { openFight(c); fightWell(c, c.fight); closeFight(c); } }; let a = 0, b = 0;
+    const fought = (c: Conquest) => { while (c.fight) { openFight(c); fightWell(c, c.fight); closeFight(c); } }; let a = 0, b = 0;
     for (const w of WARS) for (const me of [0, 1] as const) for (let k = 0; k < 3; k++) { if (campaign(w.id, me, 'even', 'even', k * 131 + 7, fought).won === me) a++; if (campaign(w.id, me, 'even', 'even', k * 131 + 7).won === me) b++; }
     expect(a).toBeGreaterThan(b);
   }, 90_000);

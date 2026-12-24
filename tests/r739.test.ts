@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { WARS } from '../src/data/conquest';
 import { hisStep, handOver, spendWell, act } from '../src/engine/conquest/foe';
 import { held, armiesOf, placeOf, type Conquest, type Who } from '../src/engine/conquest/state';
+import { TWISTS } from '../src/engine/conquest/twists';
 import { masters, newConquest, oneMore, seatOf, settleFight, take, toWin } from '../src/engine/conquest/rules';
 
 /** plays a war with the same head on both sides, and looks at every battle that he fights without you */
@@ -27,7 +28,8 @@ describe('Conquest: whose battle it was', () => {
     expect(mine).toBeGreaterThan(60); expect(thirds).toBeGreaterThan(0);
   });
   it('says when one place more ends the war, and is right about it', () => {
-    for (const w of WARS) for (const me of [0, 1] as const) {
+    // Spartacus' war has an end of its own (tests/r734.test.ts)
+    for (const w of WARS.filter((x) => !TWISTS[x.id]?.masters)) for (const me of [0, 1] as const) {
       const c = newConquest(w.id, me, 'even', 7), seat = seatOf(c, me === 0 ? 1 : 0);
       // the Gauls hold nearly all of Gaul when Caesar comes: they need only Narbo, from the first day
       expect(oneMore(c, me)).toBe(held(c, me).length >= toWin(c) - 1 ? seat : undefined);

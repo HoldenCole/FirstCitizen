@@ -13,8 +13,8 @@ export function PlayTable() {
   const p = store.prefs, set = (x: Parameters<typeof store.setPrefs>[0]) => store.setPrefs(x);
   return <div class="pw">
     <div class="pw-row pw-head" aria-hidden="true"><span /><b>In a life</b><b>In Conquest</b></div>
-    <div class="pw-row pw-all"><b>All battles</b><Pick of="All battles, in a life" now={groupWay(p, 'battles')} set={(v) => set(chooseAll(p, 'battles', v))} /><Pick of="All battles, in Conquest" now={groupWay(p, 'war')} set={(v) => set(chooseAll(p, 'war', v))} /></div>
-    {BATTLES.map(([k, t]) => <div class="pw-row" key={k}><span>{t}</span><Pick of={`${t}, in a life`} now={wayIn(p, k)} set={(v) => set(choose(p, k, v))} />
+    <div class="pw-row pw-all pw-war"><b>All battles</b><Pick of="All battles, in a life" now={groupWay(p, 'battles')} set={(v) => set(chooseAll(p, 'battles', v))} /><Pick of="All battles, in Conquest" now={groupWay(p, 'war')} set={(v) => set(chooseAll(p, 'war', v))} /></div>
+    {BATTLES.map(([k, t]) => <div class="pw-row pw-war" key={k}><span>{t}</span><Pick of={`${t}, in a life`} now={wayIn(p, k)} set={(v) => set(choose(p, k, v))} />
       {inWar(k) ? <Pick of={`${t}, in Conquest`} now={wayInWar(p, k)} set={(v) => set(chooseWar(p, k, v))} /> : <i>when you go down into it</i>}</div>)}
     <div class="pw-row pw-wars"><span>Wars you command</span><span class="pw-two" role="group" aria-label="Wars you command">
       {([['months', 'Month by month'], ['ask', 'Ask me'], ['map', 'On the map']] as const).map(([v, t]) => <button key={v} class={(p.wars ?? 'months') === v ? 'on' : ''} aria-pressed={(p.wars ?? 'months') === v} onClick={() => set({ wars: v })}>{t}</button>)}</span></div>
