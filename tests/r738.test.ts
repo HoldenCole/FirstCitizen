@@ -6,6 +6,7 @@ import * as Wall from '../src/engine/obsidio';
 import * as Sea from '../src/engine/navalia';
 import * as G from '../src/engine/conquest/pugnae';
 import { WARS } from '../src/data/conquest';
+import { outOfYear } from '../src/data/datedThings';
 import type { GameState } from '../src/engine/types';
 import { planOf } from '../src/ui/fieldArt';
 import { wordsOf } from '../src/ui/conquestBattlesArt';
@@ -30,6 +31,12 @@ describe('the great battles as they are set out', () => {
     expect(battleOf('pharsalus')!.hosts[battleOf('pharsalus')!.winner].chief).toContain('Caesar'); expect(battleOf('milvius')!.hosts[battleOf('milvius')!.winner].chief).toContain('Constantine');
   });
   it('a battle that names its war belongs to one that Conquest has', () => { for (const b of BATTLES) if (b.war) expect(WARS.map((w) => w.id as string), b.id).toContain(b.war); });
+  it('nothing is named out of its year', () => {
+    for (const b of BATTLES) for (const t of [b.name, b.place, b.then, ...b.hosts.flatMap((h) => [h.name, h.chief, h.men, h.say, h.cost, ...h.line.flatMap((l) => [l.tag, l.long, l.who ?? ''])])]) {
+      expect(outOfYear(t, b.year).map((d) => d.re.source), `${b.id}: ${t}`).toEqual([]);
+      if (b.year > -100) expect(t).not.toMatch(/maniples?|triarii|hastati|velites/i); if (b.year < -31) expect(t).not.toMatch(/emperor|praetorian/i);
+    }
+  });
   it('every line is short and plain, and none is said twice', () => {
     const all = BATTLES.flatMap((b) => [b.then, ...b.hosts.flatMap((h) => [h.say, h.cost])]);
     for (const t of all) { for (const p of sentences(t)) expect(words(p), t).toBeLessThanOrEqual(12); expect(t).not.toMatch(/[—–]|\s-\s|!/); }
