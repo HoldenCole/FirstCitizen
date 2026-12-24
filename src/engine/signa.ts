@@ -72,18 +72,18 @@ export const seaLied = (n: Navalia): boolean => !!n.mind && n.foe.some((b, i) =>
  *  "What is this?" says it (ui/conquestAsk.tsx), and so does whatever else tells of an order. */
 type Kind = 'field' | 'siege' | 'sea';
 export const GOOD: Record<Kind, Record<string, string>> = {
-  field: { hold: 'good if they come on', press: 'good if they wait', give: 'good against a charge', wheel: 'good if those come on', volley: 'good if they come on', scout: 'plain signs, three turns' },
+  field: { hold: 'good if they come on', press: 'good if they wait or tire', give: 'good against a charge', wheel: 'good if those come on', volley: 'good if they come on', scout: 'plain signs, three turns' },
   siege: { storm: 'good against few men', shoot: 'stops fire, and masons', guard: 'good against a sally', counter: 'good against their mine', mend: 'good if nobody shoots', man: 'good against ladders', scout: 'plain signs, one turn' },
   sea: { ram: 'good if they turn', shear: 'good if they lie still', board: 'good if they are few', back: 'good against a ram', round: 'good if they are busy', scout: 'plain signs, two turns' },
 };
 export const goodFor = (kind: Kind, act: string): string | undefined => GOOD[kind][act];
 /** ...and why: one short reason, for "What is this?". The button's own words stand before it. */
 const REASON: Record<string, string> = {
-  hold: 'Men who stand firm take heart, and strike back hard', press: 'Men who wait or rest are caught unready', give: 'The charge runs out, and they are tired', wheel: 'It strikes the next of them in the side', volley: 'Men who come on walk into it',
+  hold: 'Men who stand firm take heart, and strike back hard', press: 'Men at rest are caught unready, and tired men break', give: 'The charge runs out, and they are tired', wheel: 'It strikes the next of them in the side', volley: 'Men who come on walk into it',
   ride: 'Men fight better where their general is', reserve: 'Fresh men behind a tired line, once in a battle', loose: 'They break a line, or turn and break yours', scout: 'Seen from near by, a sign is never false',
   storm: 'Where few men stand, ladders stay up', shoot: 'It thins the men there, and covers your works', guard: 'Whoever comes out is met by men who wait', sally: 'What they build is burnt, and men are lost', fire: 'What is of wood burns', counter: 'Their mine is found, and flooded', man: 'The other two places have fewer', mend: 'The wall grows back, if they let it',
   tower: 'Men walk from it on to the wall', mine: 'Under the wall, unseen, and slow', ring: 'No corn comes in through it', herald: 'Tired hearts and empty sacks open gates', ration: 'It lasts longer, and nobody thanks you', treat: 'He may believe you, once',
-  shear: 'Without oars they cannot turn. It is bad against a ram', board: 'More men on deck win', back: 'The ram finds only water', round: 'It strikes the next of them in the side, and leaves your front open', cut: 'Away, before their men come over', down: 'What you do there tells on this place',
+  shear: 'Without oars they cannot turn. It is bad against a ram', board: 'More men on deck win', back: 'The ram finds only water', round: 'It strikes the next in the side, and leaves your front open', cut: 'Away, before their men come over', down: 'What you do there tells on this place',
 };
 /** ...where the same word is used for another thing */
 const THERE: Partial<Record<Kind, Record<string, string>>> = { siege: { ram: 'It breaks the wall turn by turn' }, sea: { ram: 'It breaks hulls that cannot turn away', fire: 'It goes where the wind goes', reserve: 'Fresh ships, once in a battle' } };

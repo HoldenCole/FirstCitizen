@@ -93,7 +93,7 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
   spartacus: {
     say: 'Every new place gives Spartacus men. Rome\'s legions come late, and many.',
     stands: (c) => { const l = LEGIONS[c.own?.came ?? 0]; return l ? `New legions in ${Math.max(1, l.turn - c.turn)} ${l.turn - c.turn > 1 ? 'turns' : 'turn'}` : 'All the legions have come'; },
-    goal: (c, side) => (side === 0 ? `Destroy Spartacus' army by turn ${c.of}` : `Hold out past turn ${c.of}, or ${c.turn < 7 ? 'hold Rome on turn 7 or later' : 'take Rome'}`),
+    goal: (c, side) => (side === 0 ? `Destroy Spartacus' army by turn ${c.of}` : `Hold out past turn ${c.of}, or ${c.turn < 7 ? 'hold Rome from turn 7' : 'take Rome'}`),
     told: (c) => (c.won === 0 ? 'Spartacus has fallen, and his army with him.' : c.how === 'end' ? 'The summer of 71 is over, and Spartacus is free.' : c.how === 'map' ? 'Spartacus stands in the Forum.' : undefined),
     begin: (c) => { c.own = { been: ['vesuvius', 'thurii'] }; c.towns.vesuvius.garr = 1; c.towns.roma.garr = 11; },
     feeds: (_c, side) => side === 1, forage: (_c, side) => side === 1, wild: (_c, side) => side === 1,

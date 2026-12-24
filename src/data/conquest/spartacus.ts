@@ -12,7 +12,7 @@ export const SPARTACUS: War = {
     { name: 'Spartacus', minor: 'A Thracian', people: 'rebel', colour: '#33505c', dark: '#8fb7c6', look: 'slaves', style: 'slaves', silver: 5, ships: 0, general: c('Spartacus', 'voice'),
       chiefs: [c('Crixus', 'foot'), c('Gannicus', 'horse', -72), c('Castus', 'march', -72)],
       armies: [{ at: 'vesuvius', chief: 'Spartacus', units: [['guard', 2], ['foot', 3]] }, { at: 'thurii', chief: 'Crixus', units: [['foot', 3]] }],
-      units: { foot: 'Freed men', guard: 'Gladiators', horse: 'Herdsmen on horseback', light: 'Javelins' }, say: 'Live until the summer of 71 ends, or hold Rome on turn 7 or later.' },
+      units: { foot: 'Freed men', guard: 'Gladiators', horse: 'Herdsmen on horseback', light: 'Javelins' }, say: 'Outlive the summer of 71, or hold Rome from turn 7.' },
   ],
   places: {
     roma: { name: 'Rome', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },

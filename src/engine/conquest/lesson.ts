@@ -14,7 +14,8 @@ import { hungerLine } from './ownFirsts';
 import { showsNext } from './first';
 import { asSeen, reaches, reachOf, short } from './read';
 import { fewOrders, WAVERS, wiseFew } from './firstDay';
-import { carefulMoves, coming, fieldStaff } from './staff';
+import { carefulMoves, fieldStaff } from './staff';
+import { fieldMeans } from '../signa';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
 export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
@@ -153,8 +154,9 @@ export function readLessons(a: Field.Acies, did: readonly string[] | undefined, 
   }
   out.push(SCOUT); plain(a, answers(a, out)); if (down && a.turn >= 3) out.push(DOWN);
   // what is to be done about what is to be seen: the orders that hold good though nobody knows what comes, each with its reason
-  // ...and none that goes against what the sign itself is said to be: nobody is sent into men who are coming on, as the staff send nobody
-  const sane = Field.wiseOrders(asSeen(a)).filter((o) => o.act !== 'press' || !coming(a, o.lane)), staff = sane.length ? undefined : fieldStaff(a).o, l = (staff ? [staff] : sane).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: GOOD[o.act] ?? 'This is good against most of what may come' }]), GO] });
+  // ...and none that goes against what the sign itself is said to be: nobody is sent into men who are coming on
+  const coming = (x: Field.Acies, i: number): boolean => fieldMeans(x, i).reduce((n, [y, v]) => n + (y === 'press' || y === 'charge' || y === 'flank' ? v : 0), 0) >= 0.5, fit = (x: Field.Acies, i: number): Field.Order[] => Field.ordersFor(x, i).filter((o) => o.act !== 'press' || !coming(x, i));
+  const sane = Field.wiseOrders(asSeen(a)).filter((o) => o.act !== 'press' || !coming(a, o.lane)), staff = sane.length ? undefined : fieldStaff(a, false, fit).o, l = (staff ? [staff] : sane).slice(0, late ? 1 : 2); if (l.length) out.push({ id: 'counsel', stays: true, ...(late ? { late: true as const } : {}), road: [...l.flatMap((o): Step[] => [{ at: { lane: o.lane }, line: seenAt(a, o.lane) }, { at: { verb: verbOfOrder(a, o) }, line: GOOD[o.act] ?? 'This is good against most of what may come' }]), GO] });
   return out;
 }
 /** In the front rank. */
