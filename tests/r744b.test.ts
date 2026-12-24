@@ -23,7 +23,7 @@ import { BREACH } from '../src/engine/obsidio';
 import { WARS } from '../src/data/conquest';
 import { labelRows } from '../src/ui/conquestAsk';
 import { almost, goalOf } from '../src/ui/conquestList';
-import { byOdds } from '../src/ui/foeSigns';
+import { byOdds, howField } from '../src/ui/foeSigns';
 import { handBox, lay, shared, type Box } from '../src/ui/handPlace';
 import { lastOf } from '../src/ui/steady';
 import { shortly } from '../src/ui/warField';
@@ -233,7 +233,7 @@ describe('what is said and what is drawn agree', () => {
     let n = 0; fields(300, (a) => { const x = fieldStaff(a); if (x.o?.act !== 'press') return; n++; const m = fieldMeans(a, x.o.lane), said = meansField(a, x.o.lane).split(', now and then ')[0]; expect(m[0]?.[0], said).not.toBe('charge'); expect(said).not.toMatch(/charge/); expect(x.say).toMatch(/^They are worn before/); }); expect(n).toBeGreaterThan(20); expect(goodFor('field', 'press')).toBe('good if they wait or tire'); // r733 plays it out
   });
   it('nor does the hand, in the battles where only the sign is seen', () => {
-    let press = 0; fields(200, (a) => { for (const late of [false, true]) for (const l of readLessons(a, undefined, false, late)) if (l.id === 'counsel') l.road.forEach((s, i) => { if (!('verb' in s.at) || s.at.verb !== 'Press') return; press++; const at = l.road[i - 1].at, lane = 'lane' in at ? at.lane : -1; expect(['press', 'charge', 'flank'].reduce((k, x) => k + (fieldMeans(a, lane).find(([y]) => y === x)?.[1] ?? 0), 0), meansField(a, lane)).toBeLessThan(0.5); }); }); expect(press).toBeGreaterThan(20);
+    let press = 0; fields(200, (a) => { for (const late of [false, true]) for (const l of readLessons(a, undefined, false, late)) if (l.id === 'counsel') l.road.forEach((s, i) => { if (!('verb' in s.at) || s.at.verb !== 'Press') return; press++; const at = l.road[i - 1].at, lane = 'lane' in at ? at.lane : -1; expect(/^Tired men/.test(s.line), `${s.line} (${howField(a, lane)})`).toBe(/shaken|spent|tired/.test(howField(a, lane))); expect(['press', 'charge', 'flank'].reduce((k, x) => k + (fieldMeans(a, lane).find(([y]) => y === x)?.[1] ?? 0), 0), meansField(a, lane)).toBeLessThan(0.5); }); }); expect(press).toBeGreaterThan(20);
   });
   it('nor up a wall that the sign says is manned; and what cannot be is not named', () => {
     let storms = 0, hammers = 0; for (let k = 0; k < 40; k++) { const c = fight('scipio', 0, k * 31 + 7, { at: k % 2 ? 'castulo' : 'carthago_nova', kind: 'siege', p: 0.8 }, 'easy'), o = c.fight!.x as Obsidio; while (!o.over) { const l = carefulMoves(o); for (const m of l) if (m.act === 'storm') { storms++; expect(wallMeans(o, m.at).find(([x]) => x === 'man')?.[1] ?? 0, meansWall(o, m.at)).toBeLessThan(0.5); } o.posts.forEach((p, i) => { if (p.work?.kind === 'mine') return; if (o.mind!.sign[i] === 'hammers') hammers++; expect(meansWall(o, i)).not.toMatch(/your mine/); }); wallTurn(dice(c), o, l); } }
