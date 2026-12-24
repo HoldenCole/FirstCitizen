@@ -29,6 +29,7 @@ import type { Fact } from './facts';
 import { chiefArt, manArt } from './conquestArt';
 import { colours, GIFTS, ON, pct, surname, TRICKS, Verb } from './conquestKit';
 import { Evening } from './conquestEvening';
+import { nightfall } from '../engine/conquest/after';
 import { Lineup } from './conquestLineup';
 import { Field, Rank } from './fieldGame';
 import { sally } from '../engine/conquest/orders';
@@ -66,7 +67,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
   const redraw = () => { commit(); tick(0); };
   const armies = useMemo(() => hosts(c, f, names), [names]), turnNow = useRef(c.turn).current;
   /** the day goes into the story of the war (ui/warStory.ts) */
-  const tell = (r: Result) => remember(c, f, r, turnNow, names.me?.name, names.him?.name, [names.mineUnits.length, names.hisUnits.length]);
+  const tell = (r: Result) => nightfall(c, r) ?? remember(c, f, r, turnNow, names.me?.name, names.him?.name, [names.mineUnits.length, names.hisUnits.length]);
   const bands = useMemo((): [Ranked, Ranked] | undefined => (f.a && f.line && f.his ? [stood(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.line.at), stood(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.his.at)] : f.a ? [ranked(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.a.mine.length, f.a.reserve, f.kind === 'field'), ranked(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.a.foe.length, f.a.foeReserve, f.kind === 'field')] : undefined), [f.a, names]);
   const horizon = useMemo(() => { const p = placeOf(c, f.at), dx = f.at.length % 2 ? 330 : -360; return { far: `<g transform="translate(${1100 + dx} 130)">${farTown(wallKind({ name: p.name, look: p.look ?? (p.of < 2 ? sideOf(c, p.of as 0 | 1).look : 'romans') }), p.name, 0.42, w.year)}</g>` }; }, [f]);
   const scene = (e?: Result) => ({ look: { ground: look.ground === 'walls' ? 'plain' : look.ground, foe: look.foe, age: w.age, year: w.year, winter: !!look.winter, ...(look.dry ? { dry: true } : {}) } as never, us: { ...armies[0], ...(e ? { left: e.men } : {}) }, them: { ...armies[1], ...(e ? { left: e.his } : {}) }, town: placeOf(c, f.at).name, ...(f.kind === 'sea' ? { sea: { ships: [c.ships[c.me], c.ships[other(c.me)]] as [number, number], lost: [e && !e.won ? e.sunk ?? 0 : 0, e?.won ? e.sunk ?? 0 : 0] as [number, number] } } : {}), ...(f.kind === 'siege' ? { wall: f.attack ? 'them' as const : 'us' as const } : {}), ...(e ? { end: e.won ? 'won' as const : 'lost' as const } : {}) });

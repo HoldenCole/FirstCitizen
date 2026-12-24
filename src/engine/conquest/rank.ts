@@ -94,4 +94,4 @@ export function leaveRank(c: Conquest, f: Fight): void {
   delete f.o; delete f.lane;
 }
 /** The rest is left to the staff while he stands there: his wounds are his own, and the day is rolled at the chance that was shown. */
-export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; if (me) me.chief.health = Math.max(1, me.chief.health - o.hurt); delete f.o; delete f.lane; if (f.a) { delete f.a.busy; f.a.lead = -1; } }
+export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; if (f.a) { delete f.a.busy; f.a.lead = -1; } }

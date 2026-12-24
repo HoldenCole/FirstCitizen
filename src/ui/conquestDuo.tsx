@@ -16,7 +16,7 @@ import { Campaign } from './conquest';
 import { chiefArt } from './conquestArt';
 import { Menu } from './conquestEnd';
 import { Fight, lookOf, type Pair } from './conquestFight';
-import { keepWar } from './conquestKeep';
+import { keepWar, letterIs } from './conquestKeep';
 import { colours, Fig, heed, pct, still } from './conquestKit';
 import { moveFocus, typing } from './keys';
 import { Sea } from './seaGame';
@@ -130,7 +130,7 @@ export function Duo({ c, go, leave }: { c: Conquest; /** another war begins, or 
   const give = (shut: () => void) => store.ask({ title: 'Give the war up?', text: `${sideOf(c, other(c.me)).name} will have won it.`, yes: 'Give it up', run: () => { yieldWar(c); keepWar(c); shut(); tick(0); } });
   return <Campaign key={nth} c={c} leave={out} again={() => undefined} two={{ end: pass, Fight: DuoFight, line: news(c) }}
     life={{ keep: () => keepWar(c), left: `turn ${c.turn} of ${c.of}`, bar: null, end: <Peace c={c} go={go} leave={out} letter={last} />,
-      menu: (shut, settings) => <Menu c={c} shut={shut} leave={out} settings={settings} open={(x) => { shut(); swap(x); }} more={!c.fight && <button class="btn" onClick={() => give(shut)}>Give the war up</button>} /> }} />;
+      menu: (shut, settings) => <Menu c={c} shut={shut} leave={out} settings={settings} open={(x) => { const is = letterIs(x, c); if (is !== 'new') return is === 'old' ? 'You have answered that letter already.' : 'That letter lies before you.'; shut(); if (x.two && x.seed === c.seed && x.war === c.war) swap(x); else go(x); return undefined; }} more={!c.fight && <button class="btn" onClick={() => give(shut)}>Give the war up</button>} /> }} />;
 }
 /** The end, for both to see. */
 function Peace({ c, go, leave, letter }: { c: Conquest; go: (c: Conquest) => void; leave: () => void; letter?: () => void }) {

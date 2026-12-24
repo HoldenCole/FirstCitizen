@@ -40,7 +40,7 @@ export function sane(c: Conquest, w: War): boolean {
   if (!plain(c)) return false;
   const x = c as unknown as Bag, at = (k: unknown): boolean => typeof k === 'string' && Object.prototype.hasOwnProperty.call(w.places, k), side = (k: unknown): boolean => k === 0 || k === 1;
   const unit = (u: unknown): boolean => bag(u) && KINDS.includes(u.k as Kind) && num(u.men, 0, 200) && num(u.vet, 0, 99) && maybe(u.name, text) && maybe(u.title, text);
-  const army = (a: unknown): boolean => bag(a) && whole(a.id, 0, 1e6) && side(a.side) && at(a.at) && list(a.units, 24, unit) && bag(a.chief) && text(a.chief.name) && num(a.chief.health, -200, 200) && num(a.steps, -9, 9) && maybe(a.watch, at) && maybe(a.back, at);
+  const army = (a: unknown): boolean => bag(a) && whole(a.id, 0, 1e6) && side(a.side) && at(a.at) && list(a.units, 24, unit) && bag(a.chief) && text(a.chief.name) && num(a.chief.health, -200, 200) && maybe(a.chief.knows, (z) => list(z, 20, text)) && maybe(a.aide, (y) => bag(y) && text(y.name) && maybe(y.health, (z) => num(z, 0, 200)) && maybe(y.knows, (z) => list(z, 20, text)) && maybe(y.wins, (z) => num(z, 0, 999))) && num(a.steps, -9, 9) && maybe(a.watch, at) && maybe(a.back, at);
   const fight = (f: unknown): boolean => bag(f) && ['field', 'siege', 'sea'].includes(f.kind as string) && at(f.at) && at(f.from) && whole(f.mine, -1, 1e6) && maybe(f.foe, (y) => whole(y, -1, 1e6)) && num(f.p, 0, 1) && list(f.used, 5, (y) => TRICKS.includes(y as string)) && list(f.hisUsed, 5, (y) => TRICKS.includes(y as string)) && maybe(f.a, battle) && maybe(f.x, battle)
     && [f.line, f.his].every((l) => maybe(l, (y) => bag(y) && list(y.at, 24, (z) => whole(z, 0, 5))));
   const tally = (t: unknown): boolean => bag(t) && Object.values(t).every((y) => num(y, -999, 9999)), news = (l: unknown): boolean => list(l, 60, (n) => bag(n) && at(n.at) && text(n.text)), word = (l: unknown): boolean => list(l, 400, text), orders = (l: unknown): boolean => list(l, 12, (o) => bag(o) && text(o.act) && [o.lane, o.to, o.at].every((z) => maybe(z, (y) => whole(y, -1, 5))));
@@ -58,5 +58,5 @@ export function sane(c: Conquest, w: War): boolean {
     && list(x.armies, 24, army) && new Set(c.armies.map((a) => a.id)).size === c.armies.length && pair(x.silver, -999, 9999) && pair(x.ships, -9, 99)
     && list(x.strat, 2, (y) => maybe(y, (z) => TRICKS.includes(z as string))) && list(x.hired, 200, text) && ['mine', 'his', 'over'].includes(x.phase as string) && list(x.queue, 24, (y) => whole(y, 0, 1e6))
     && list(x.plan, 24, (p) => bag(p) && at(p.to)) && news(x.news) && tally(x.tally) && maybe(x.won, side)
-    && opt(x.two, both) && opt(x.asks, asks) && mind(x) && opt(x.fight, fight);
+    && opt(x.two, both) && opt(x.asks, asks) && mind(x) && opt(x.fight, fight) && opt(x.due, (y) => y === true) && opt(x.eve, (e) => bag(e) && at(e.at) && ['field', 'siege', 'sea'].includes(e.kind as string) && yes(e.won) && [e.bands, e.hisBands].every((y) => num(y, 0, 999)) && [e.mine, e.foe].every((y) => maybe(y, (z) => whole(z, 0, 1e6))));
 }

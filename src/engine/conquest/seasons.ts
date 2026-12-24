@@ -12,7 +12,7 @@ export const tollOf = (c: Conquest, a: Army, to: string): number => (coldAt(c, t
 export const overSea = (c: Conquest, from: string, to: string): boolean => near(c, from).some((n) => n.to === to && n.sea);
 /** The chance that a crossing is blown back. */
 export const stormOn = (c: Conquest, from: string, to: string): number => (wintry(c) && overSea(c, from, to) ? STORM : 0);
-export function thin(a: Army, share: number): void { for (const u of a.units) u.men = Math.max(30, Math.round(u.men * (1 - share))); }
+export function thin(a: Army, share: number): void { for (const u of a.units) u.men = Math.max(Math.min(30, u.men), Math.round(u.men * (1 - share))); }
 /** In a town of its own that bread reaches: quarters. */
 export const quartered = (c: Conquest, a: Army, f = fed(c, a.side)): boolean => c.towns[a.at].owner === a.side && f.has(a.at);
 

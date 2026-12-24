@@ -8,7 +8,7 @@ import { clamp, rand } from '../rng';
 import type { Role, ScarId } from './dux';
 import type { Way } from './duxWays';
 import type { Result } from './rules';
-import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, sideOf, steps, wintry, type Army, type Conquest, type Fight, type Leader, type News, type Unit, type Who } from './state';
+import { armiesOf, armyAt, CAP, dice, held, leads, near, other, placeOf, sideOf, steps, wintry, type Army, type Conquest, type Fight, type Leader, type News, type Unit, type Who } from './state';
 
 /** An officer of the other side whom he knows, or will know. */
 export interface Rival { name: string; gift: Gift; /** how they parted, where, and who it was: he himself, his father, a forefather */ was?: { how: 'fled' | 'beat' | 'freed' | 'kept' | 'served'; at: string; him: 'self' | 'son' | 'blood'; me: 'self' | 'father' | 'blood' | 'chief' }; /** he looks for him */ hunts?: true; real?: true }
@@ -68,7 +68,7 @@ export function duxAfter(c: Conquest, f: Fight, r: Result, me: Army | undefined,
   if (r.fell === d.name) { dead(); return; }
   const b = bodyOf(c)!;
   if (d.sworn && !r.won) { b.health = Math.max(0, b.health - 40); if (b.health > 0) d.hurts.push(p); } delete d.sworn;
-  if (b.health <= 0) { r.fell = d.name; dead(); if (me!.aide?.name === d.name) delete me!.aide; else me!.chief = me!.aide ? { name: me!.aide.name, gift: me!.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; if (me!.chief.name === me!.aide?.name) delete me!.aide; }
+  if (b.health <= 0) { r.fell = d.name; dead(); if (me!.aide?.name === d.name) delete me!.aide; else me!.chief = me!.aide ? leads(me!.aide) : { name: 'A tribune', health: 100 }; if (me!.chief.name === me!.aide?.name) delete me!.aide; }
 }
 export const SON = 0.2;
 /** For rank.ts, when he comes out of the line: a wound that will stay. */
