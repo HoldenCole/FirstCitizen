@@ -109,20 +109,21 @@ export function causeLine(f: Teller, says: readonly string[]): string | undefine
   const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
 }
 /** One line for the page after it: which turn cost most, or won it, and what was done there. `left`: the chance at which it was left to the staff.
- *  `before`: what the last battle was told by, which is not said twice running. */
-export function taleOf(f: Teller, won: boolean, morning: number, left?: number, before?: string): string | undefined {
+ *  `before`: what the last battle was told by, which is not said twice running. `siege`: a wall is fought for in rounds, not in turns. */
+export function taleOf(f: Teller, won: boolean, morning: number, left?: number, before?: string, siege = false): string | undefined {
+  const w = (t: string): string => (siege ? t.replace(/\bturn\b/g, 'round').replace(/\bTurn\b/g, 'Round') : t);
   const all = f.told ?? [], r = Math.round; if (!all.length) return undefined;
   const size = (x: Told): number => (won ? x.b - x.a : x.a - x.b) * (x === all[all.length - 1] && left === undefined ? 0.5 : 1), l = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).map((t) => ({ x, t, n: size(x) }))).filter((q) => q.n >= SMALL).sort((p, q) => q.n - p.n);
   if (left !== undefined && (won ? left < 0.5 : left >= 0.5)) return won ? `You left it to the staff at ${r(left * 100)}%, and it came off.` : `You left it to the staff at ${r(left * 100)}%, and it went wrong.`;
   const act = (t: string): string => t.replace(/^(your|the) (left|right|middle|far left|far right)( horse)? /, ''), it = l.find((q) => !before || act(q.t) !== act(before)) ?? l[0];
   if (it) {
     // twelve words: the short words for it first, then the shorter thing said
-    const n = `Turn ${it.x.t}`, heads = won ? [`${n} won it:`, `${n}:`] : [`${n} cost you most:`, `${n} cost most:`], brief = it.t.replace(/, unguarded$/, ''), all = [...heads.map((h) => `${h} ${it.t}.`), ...heads.map((h) => `${h} ${brief}.`), `${n}: ${it.t}.`]; return all.find((q) => words(q) <= 12) ?? all[all.length - 1];
+    const n = `Turn ${it.x.t}`, heads = won ? [`${n} won it:`, `${n}:`] : [`${n} cost you most:`, `${n} cost most:`], brief = it.t.replace(/, unguarded$/, ''), all = [...heads.map((h) => `${h} ${it.t}.`), ...heads.map((h) => `${h} ${brief}.`), `${n}: ${it.t}.`]; return w(all.find((q) => words(q) <= 12) ?? all[all.length - 1]);
   }
-  const plain = all.length === 1 && left === undefined ? 'It was over in one turn.' : won ? morning >= 0.55 ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.';
+  const plain = w(all.length === 1 && left === undefined ? 'It was over in one turn.' : won ? morning >= 0.55 ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.');
   if (aboutOf(plain) !== before) return plain;
   // that was said of the last battle: then the best, or the worst, of what was done today, small as it was; or nothing
-  const small = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).slice(0, 1).map((t) => ({ x, t, n: size(x) }))).sort((p, q) => q.n - p.n)[0]; return small && `Turn ${small.x.t}: ${small.t}.`;
+  const small = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).slice(0, 1).map((t) => ({ x, t, n: size(x) }))).sort((p, q) => q.n - p.n)[0]; return small && w(`Turn ${small.x.t}: ${small.t}.`);
 }
 /** what the line was about, to be kept until the next battle */
-export const aboutOf = (line: string | undefined): string | undefined => line?.match(/^Turn \d+[^:]*: (.*)\.$/)?.[1] ?? line?.replace(/\d+%/, '%');
+export const aboutOf = (line: string | undefined): string | undefined => line?.match(/^(?:Turn|Round) \d+[^:]*: (.*)\.$/)?.[1] ?? line?.replace(/\d+%/, '%');

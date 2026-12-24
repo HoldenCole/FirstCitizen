@@ -136,10 +136,13 @@ const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean =
 /** What the buttons say of the orders (signa.ts, GOOD: "good if they come on"), as deeds. Whoever goes by the game's own words is not told
  *  that he misread, as long as the thing was half as good as the best: whether to stand or to go to meet men who come on is a near thing. */
 export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally', 'counter'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
+/** ...and the other half of it: "good if nobody shoots" is no good reading where they shoot, unless nothing better was to be had (R751) */
+export const NOT: Partial<Record<Signed, Record<string, string>>> = { in: { sally: 'guard', fire: 'shoot', mend: 'shoot' } };
+const unsaid = (k: Signed, o: Answer, act: string): boolean => NOT[k]?.[o.act] === act;
 const HALF = 0.5, said = (k: Signed, o: Answer, act: string): boolean => !!SAID[k][o.act]?.includes(act);
-const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => good(l, v, near(k)) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
+const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => (good(l, v, near(k)) && (given.length !== 1 || !unsaid(k, given[0], act) || !l.some(([o, x]) => !unsaid(k, o, act) && good(l, x, HALF)))) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
 /** the order to name to him who gave a worse one: what the words commend against this, if it will do, else the best */
-const named = (k: Signed, l: readonly [Answer, number][], act: string): Answer => (l.find(([o, v]) => said(k, o, act) && good(l, v, HALF)) ?? l[0])[0];
+const named = (k: Signed, l: readonly [Answer, number][], act: string): Answer => (l.find(([o, v]) => said(k, o, act) && good(l, v, HALF)) ?? l.find(([o, v]) => !unsaid(k, o, act) && good(l, v, HALF)) ?? l[0])[0];
 const passesOn = (p: Problem, x: Any, given: readonly Answer[]): boolean => passes(p.k, scale(p, x), given, worthOf(p.k, x, given), doing(p.k, x, p.at));
 export const isGood = (p: Problem, given: readonly Answer[]): boolean => passesOn(p, p.x, given);
 /** What a man of sense does, who sees what the player sees and no more: the answer that is good on most of the days that may come, and

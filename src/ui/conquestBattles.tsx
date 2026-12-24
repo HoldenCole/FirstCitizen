@@ -146,7 +146,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
   const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
   const redraw = () => { keep(g); tick(0); };
-  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale }); };
+  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale }); };
   const settle = () => { const left = chanceOf(g); settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join(''), left); };
   const finish = () => close([...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((y) => y.outerHTML).join(''));
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);

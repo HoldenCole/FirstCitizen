@@ -1,6 +1,6 @@
 // R749: Practice. The lessons are drawn from the true rules, a right reading pays, every lesson can be finished, and nothing is asked twice.
 import { describe, expect, it, beforeEach } from 'vitest';
-import { advice, answer, answers, bestFor, isGood, meansOf, nextProblem, fairFight, readings, ROW, rowOf, SAID, SIGNS, specimen, SUBJECTS, tenths, truthOf, wordsIn, type Dice, type Problem, type Signed } from '../src/engine/conquest/drill';
+import { advice, answer, answers, bestFor, bestNow, doing, isGood, NOT, meansOf, nextProblem, fairFight, readings, ROW, rowOf, SAID, SIGNS, specimen, SUBJECTS, tenths, truthOf, wordsIn, type Dice, type Problem, type Signed } from '../src/engine/conquest/drill';
 import { GOOD } from '../src/engine/signa';
 import { called, goodDeed, MOMENTS, momentsOf, newRank, rankRow, readingOf, stand, wiser } from '../src/engine/conquest/drillRank';
 import { FIRST, IN_FIGHT, WORDS } from '../src/engine/conquest/drillWords';
@@ -29,6 +29,10 @@ describe('the signs', () => {
     for (const k of KINDS) for (const o of Object.keys(SAID[k])) expect(GOOD[k === 'field' || k === 'sea' ? k : 'siege'][o], `${k} ${o}`).toBeTruthy();
     expect(bestFor('field', 'stir').act).toBe('hold'); expect(bestFor('field', 'close').act).toBe('give'); expect(bestFor('out', 'gate').act).toBe('guard'); expect(bestFor('in', 'ladders').act).toBe('man'); expect(bestFor('sea', 'swing').act).toBe('ram');
   });
+  it('nor is he praised for what the button warns of: fire and sallies are for days when nobody shoots, or guards', () => {
+    const s: Dice = { rng: 91 }; let met = 0; for (let r = 0; r < 5; r++) for (const sign of rowOf(s, 'in')) { const p = nextProblem(s, 'in', sign, [], 2), act = doing('in', p.x, p.at); for (const [o, no] of Object.entries(NOT.in!)) { const x = answers(p).find((y) => y.act === o); if (!x || act !== no || !isGood(p, [x])) continue; met++; expect(bestNow(p).act, `${o} against ${act}`).toBe(o); } }
+    expect(met).toBeLessThan(6);
+  }, 90000);
   it('a row shows every sign of its kind, none twice running, and is not the same row twice', () => {
     for (const k of KINDS) { const s: Dice = { rng: 4 }, seen = new Set<string>(); for (let i = 0; i < 12; i++) { const r = rowOf(s, k); expect(r).toHaveLength(ROW[k]); expect(new Set(r).size).toBe(SIGNS[k].length); for (let j = 1; j < r.length; j++) expect(r[j]).not.toBe(r[j - 1]); seen.add(r.join()); } expect(seen.size).toBeGreaterThan(6); }
   });

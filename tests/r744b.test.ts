@@ -130,7 +130,7 @@ describe('why it was won, and why it was lost', () => {
   });
   it('a day left to the staff is told as that, with the number that stood there', () => {
     const f: Teller = { told: [{ t: 1, a: 50, b: 64, well: ['your middle held, and wore them out'] }] };
-    expect(taleOf(f, false, 0.5, 0.64)).toBe('You left it to the staff at 64%, and it went wrong.'); expect(taleOf(f, true, 0.5, 0.64)).toBe('Turn 1 won it: your middle held, and wore them out.'); expect(taleOf({}, true, 0.5, 0.5)).toBeUndefined();
+    expect(taleOf(f, false, 0.5, 0.64)).toBe('You left it to the staff at 64%, and it went wrong.'); expect(taleOf(f, true, 0.5, 0.64)).toBe('Turn 1 won it: your middle held, and wore them out.'); expect(taleOf({}, true, 0.5, 0.5)).toBeUndefined(); expect(taleOf(f, true, 0.5, 0.64, undefined, true)).toBe('Round 1 won it: your middle held, and wore them out.'); expect(aboutOf('Round 3 won it: they ran.')).toBe('they ran');
   });
   it('he is a liar only when he was caught: where the sign of a turn is one that the thing done never shows', () => {
     let lies = 0; for (let k = 1; k < 80; k++) played(k, (f, _a, was) => { const caught = fieldLied(was); if (caught) lies++; if (!f.lied) expect(caught).toBe(false); });

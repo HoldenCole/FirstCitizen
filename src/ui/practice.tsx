@@ -103,7 +103,7 @@ function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; do
     for (const q of was) reads.push({ name: q.name, sign: q.sign, good: q.good, means: q.means });
     const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `Better: ${verbFor(k, q.better!)}.`}` : undefined; tick(0);
   };
-  const settle = () => { playPlain(KIND[k], b, dice as GameState, false, 0); play(b.over === 'won' ? 'victory' : 'defeat'); end(); }, end = () => done(reads, b.over === 'won', taleOf(tell, b.over === 'won', first.current));
+  const settle = () => { playPlain(KIND[k], b, dice as GameState, false, 0); play(b.over === 'won' ? 'victory' : 'defeat'); end(); }, end = () => done(reads, b.over === 'won', taleOf(tell, b.over === 'won', first.current, undefined, undefined, KIND[k] === 'siege'));
   const span = KIND[k] === 'siege' ? 'round' : 'turn', p = chance(), given = useGiven(b.turn), word = useWord(IN_FIGHT[k], b.turn, !b.over), look = useMemo(() => lookOf(k, b), []);
   return <Page k={k} part="A whole fight" leave={leave} k2="whole" ask={k === 'field' ? { a: b as Acies, p } : { x: b as Obsidio, p }} more={<><span class="fg-turns"><span>{b.over ? '' : b.turn === b.of ? `last ${span}` : `${span} ${b.turn} of ${b.of}`}</span></span>{!b.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(p)}</button>}<button class="linkish fg-quick" onClick={table}>All signs</button></>}>
     <div class={`fg fg-on-${look.ground}`}>

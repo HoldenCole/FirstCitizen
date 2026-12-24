@@ -80,7 +80,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
   const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : lining && f.line ? 'line' : 'eve';
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   /** the line of the page after it, and what it was about: the next one is about something else */
-  const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale), it = aboutOf(t); if (it) c.tale = it; return t; };
+  const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale, f.kind === 'siege'), it = aboutOf(t); if (it) c.tale = it; return t; };
   const settle = () => { if (pair) { pair.settle(); return; } const p = f.a || f.x ? chanceNow(c) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
   const finish = () => { if (pair) { pair.finish(); return; } const told = adviser(c, f), r = closeFight(c); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won) }); } commit(); };
   const begin = () => { if (f.line && !f.a && !isFirst(c)) { setLining(true); play('click'); } else if (pair) pair.ready(); else { openFight(c); redraw(); } };
