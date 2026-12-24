@@ -39,7 +39,9 @@ function fords(w: War): { p: Pt; turn: number }[] {
   const have = PLACES.get(w.id); if (have) return have;
   const water = RIVERS.flatMap((r) => linesOf(r.d)), l = (w.crossings ?? []).map(([a, b]) => {
     const m = roadD(w, a, b).match(/-?[\d.]+/g)!.map(Number), q = (t: number): Pt => [(1 - t) ** 2 * m[0] + 2 * t * (1 - t) * m[2] + t * t * m[4], (1 - t) ** 2 * m[1] + 2 * t * (1 - t) * m[3] + t * t * m[5]];
-    let best = { p: q(0.5), t: 0.5, off: 9 };
+    // a town that stands on the bank itself, or was drawn off it: the crossing is then on its side of the road
+    const bank = (t: number) => Math.min(...water.flatMap((r) => r.map(([x, y]) => Math.hypot(x - q(t)[0], y - q(t)[1])))), t0 = bank(0.3) < bank(0.7) ? 0.36 : 0.64;
+    let best = { p: q(t0), t: t0, off: 9 };
     for (let i = 0; i < 40; i++) { const s = q(i / 40), e = q((i + 1) / 40); for (const r of water) for (let j = 0; j + 1 < r.length; j++) {
       const [c, d] = [r[j], r[j + 1]], x = (e[0] - s[0]) * (d[1] - c[1]) - (e[1] - s[1]) * (d[0] - c[0]); if (!x) continue;
       const u = ((c[0] - s[0]) * (d[1] - c[1]) - (c[1] - s[1]) * (d[0] - c[0])) / x, v = ((c[0] - s[0]) * (e[1] - s[1]) - (c[1] - s[1]) * (e[0] - s[0])) / x, t = (i + u) / 40;

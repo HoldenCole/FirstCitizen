@@ -18,4 +18,6 @@
   .cq-choose .cq-begin { flex: none; padding: 7px 12px 12px; gap: 8px; } .cq-choose .cq-levels button { min-height: 44px; } .cq-choose .cq-levels b { font-size: 1.02rem; }
 }
 /* how the war stands by its own rule, over the map */
-.cq-stands { position: absolute; left: 24px; top: 10px; margin: 0; font: italic 400 1.12rem/1.2 var(--body); color: var(--ink); text-shadow: 0 0 3px var(--cq-paper), 0 0 5px var(--cq-paper), 0 0 9px var(--cq-paper); pointer-events: none; } @media (max-width: 720px) { .cq-stands { left: 12px; top: 6px; font-size: 1rem; } }
+.cq-stands { position: absolute; left: 24px; top: 10px; margin: 0; font: italic 400 1.12rem/1.2 var(--body); color: var(--ink); text-shadow: 0 0 3px var(--cq-paper), 0 0 5px var(--cq-paper), 0 0 9px var(--cq-paper); pointer-events: none; } @media (max-width: 720px) { .cq-stands { left: 0; right: 0; top: 0; padding: 4px 12px 5px; background: color-mix(in srgb, var(--paper-hi) 88%, transparent); font-size: 1rem; text-shadow: none; } }
+/* by night a leader's name must be read on the country of his own colour */
+html[data-theme="dark"] .cq :is(.cq-who, .cq-name b) { color: color-mix(in srgb, var(--cq-mine) 58%, #fff4dc); } html[data-theme="dark"] .cq .cq-who.his { color: color-mix(in srgb, var(--cq-his) 58%, #fff4dc); }

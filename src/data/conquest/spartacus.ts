@@ -20,7 +20,7 @@ export const SPARTACUS: War = {
     vesuvius: { name: 'Vesuvius', at: [14.43, 40.82], rank: 'seat', worth: 1, ground: 'hills', of: 1, camp: true, tag: 'l' },
     venusia: { name: 'Venusia', at: [15.82, 40.96], rank: 'walls', worth: 1, ground: 'hills', of: 0, tag: 't' },
     sipontum: { name: 'Sipontum', at: [15.9, 41.6], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, gives: 'corn', tag: 'r' },
-    lucania: { name: 'Lucania', at: [15.9, 40.3], rank: 'open', worth: 1, ground: 'forest', of: 2, folk: 'The herdsmen of Lucania', sends: ['horse', 'Lucanian herdsmen'], look: 'hillmen', style: 'hillmen', gives: 'stud', tag: 'l' },
+    lucania: { name: 'Lucania', at: [15.9, 40.3], rank: 'open', worth: 1, ground: 'forest', of: 2, folk: 'The herdsmen of Lucania', sends: ['horse', 'Lucanian herdsmen'], look: 'hillmen', style: 'hillmen', gives: 'stud', tag: 'b' },
     thurii: { name: 'Thurii', at: [16.49, 39.72], rank: 'open', worth: 1, ground: 'plain', of: 1, port: true, tag: 'r' },
     brundisium: { name: 'Brundisium', at: [17.94, 40.63], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 'r' },
     rhegium: { name: 'Rhegium', at: [15.65, 38.11], rank: 'walls', worth: 1, ground: 'hills', of: 0, port: true, tag: 'r' },
