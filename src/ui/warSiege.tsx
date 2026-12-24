@@ -22,7 +22,7 @@ export const TURN = { wide: 826, tall: 1000 };
 /** Where things stand: the foot of the wall, its top, the army, and which way the wall lies from the army. */
 export interface Lay { foot: number; top: number; camp: number; /** 1: the wall is above, -1: below */ up: 1 | -1; S: number; core: [number, number, number, number] }
 export function layOf(g: Ground, out: boolean): Lay {
-  const tall = g.p.H > g.p.W * 0.8, S = tall ? TURN.tall : TURN.wide, y0 = g.wy - g.h - (tall ? 130 : 118), hgt = g.camp + (tall ? 140 : 112) - y0, x: [number, number] = [g.p.core[0] - 10, g.p.core[2] + 20];
+  const tall = g.p.H > g.p.W * 0.8, S = tall ? TURN.tall : TURN.wide, y0 = g.wy - g.h - (tall ? (out ? 130 : 178) /* inside, the names stand there, and what is at the wall */ : 118), hgt = g.camp + (tall ? 140 : 112) - y0, x: [number, number] = [g.p.core[0] - 10, g.p.core[2] + 20];
   return out ? { foot: g.wy, top: g.wy - g.h, camp: g.camp, up: 1, S, core: [x[0], y0, x[1], hgt] } : { foot: S - g.wy, top: S - g.wy + g.h, camp: S - g.camp, up: -1, S, core: [x[0], S - y0 - hgt, x[1], hgt] };
 }
 const ink = (d: string, c: string, w = 1.6): string => `<path d="${d}" fill="var(--fg-${c})" stroke="var(--fg-line)" stroke-width="${w}" stroke-linejoin="round"/>`;

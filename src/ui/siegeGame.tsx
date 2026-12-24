@@ -43,8 +43,8 @@ export function costOf(o: Obsidio, m: Move): string {
     case 'herald': return `they open the gate ${pct(yieldOdds(o))}`;
     case 'sally': return o.posts[m.at].men < FEW ? 'too few men are there' : 'good if nobody guards';
     case 'fire': return o.posts[m.at].men < FEW ? 'too few men are there' : 'good if nobody shoots';
-    case 'ration': return `corn: ${rounds(cornFor(o))}, then ${cornFor({ ...o, food: o.food + SPARED })}, heart −4`;
-    case 'treat': return `${pct(treatOdds(o))}: nobody fights this round`;
+    case 'ration': { const more = cornFor({ ...o, food: o.food + SPARED }) - cornFor(o); return `${more > 0 ? `corn +${rounds(more)}` : 'little more corn'}, heart −4`; }
+    case 'treat': return `${pct(treatOdds(o))}: a round of peace`;
     default: return good ?? '';
   }
 }
