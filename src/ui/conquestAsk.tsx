@@ -22,10 +22,12 @@ import { held, income, near, other, placeOf, worthOf, type Army, type Conquest, 
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { pct, surname, TRICKS } from './conquestKit';
 import { typing } from './keys';
+import { PracticePage } from './practice';
+import type { Subject } from '../engine/conquest/drill';
 import './conquestLearn.css';
 
 export interface Answer { head: string; /** a second line, if there is something to add */ more?: string; why?: Why }
-interface Of { c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number }
+interface Of { /** in a lesson: there is no door to the lessons */ plain?: true; c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number }
 const up = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const bands = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`, r = Math.round;
 const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews', 'light', 'beasts', 'proved', 'fame', 'line'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
@@ -93,15 +95,18 @@ function ask(from: Element | null, o: Of): { el: HTMLElement; say: Answer } | un
   return undefined;
 }
 
-let toggle: (() => void) | undefined;
+const flips: (() => void)[] = [];
 /** The sign at the head of a page. */
-export const AskKey = () => <button class="linkish cq-sign" aria-keyshortcuts="?" onClick={() => toggle?.()}>What is this?</button>;
+export const AskKey = () => <button class="linkish cq-sign" aria-keyshortcuts="?" onClick={() => flips[flips.length - 1]?.()}>What is this?</button>;
 
+/** the lesson that belongs to what is on the screen (R749) */
+const lessonOf = (f?: Fight): Subject | undefined => (!f ? undefined : f.o ? 'rank' : f.a ? 'field' : !f.x ? undefined : 'posts' in (f.x as object) ? (f.x as Obsidio).side : 'sea');
 export function Ask(o: Of) {
+  const [drill, setDrill] = useState<{ k?: Subject; table?: boolean } | undefined>();
   const [open, setOpen] = useState<{ el: HTMLElement; say: Answer } | undefined>(), [mode, setMode] = useState(false), [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null);
   const live = useRef({ o, mode, open }); live.current = { o, mode, open };
   const flip = () => { const on = !live.current.mode; setMode(on); if (!on) setOpen(undefined); else { const el = document.activeElement?.matches('.cq-sign') ? null : document.activeElement; setOpen(ask(el, live.current.o)); } };
-  useEffect(() => { toggle = flip; return () => { toggle = undefined; }; }, []);
+  useEffect(() => { flips.push(flip); return () => { flips.splice(flips.indexOf(flip), 1); }; }, []); // a lesson that lies over a battle has its own
   useEffect(() => {
     let t = 0, held = false, finger = false; /* a press brings another page under the pointer, and a finger leaves one where it was: nobody rests it there to ask. Only when it has moved again */ const clear = () => { clearTimeout(t); t = 0; };
     const over = (e: PointerEvent) => { if (e.pointerType === 'touch' || finger) return; const el = e.target as Element; if (box.current?.contains(el)) return; clear(); const x = ask(el, live.current.o); if (!x) { if (!live.current.mode) setOpen(undefined); return; } if (live.current.open && live.current.open.el !== x.el) setOpen(undefined); t = window.setTimeout(() => setOpen(ask(el, live.current.o)), live.current.mode ? 60 : x.say.why ? 420 : 800); };
@@ -109,13 +114,13 @@ export function Ask(o: Of) {
     const move = (e: PointerEvent) => { if (e.pointerType !== 'touch' && Math.hypot(e.movementX, e.movementY) > 1) finger = false; if (e.pointerType === 'touch' && Math.hypot(e.movementX, e.movementY) > 6) clear(); };
     const up = () => { if (!live.current.mode) clear(); };
     // while he is asking, a press asks and does nothing else
-    const click = (e: MouseEvent) => { const el = e.target as Element; if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!live.current.mode || el.closest('.cq-sign, .cq-ask')) return; e.preventDefault(); e.stopPropagation(); const x = ask(el, live.current.o); if (x) setOpen(x); else { setMode(false); setOpen(undefined); } };
+    const click = (e: MouseEvent) => { const el = e.target as Element; if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!live.current.mode || el.closest('.cq-sign, .cq-ask, .cq-asking .linkish')) return; e.preventDefault(); e.stopPropagation(); const x = ask(el, live.current.o); if (x) setOpen(x); else { setMode(false); setOpen(undefined); } };
     const key = (e: KeyboardEvent) => { if (typing(e)) return; if (e.key === '?') { e.preventDefault(); e.stopPropagation(); flip(); } else if (e.key === 'Escape' && (live.current.mode || live.current.open)) { e.preventDefault(); e.stopPropagation(); setMode(false); setOpen(undefined); } };
     const focus = (e: FocusEvent) => { if (live.current.mode) setOpen(ask(e.target as Element, live.current.o)); };
     const menu = (e: Event) => { if (held || t) e.preventDefault(); };
     const l: [string, EventListener][] = [['pointerover', over as EventListener], ['pointerdown', down as EventListener], ['pointermove', move as EventListener], ['pointerup', up], ['pointercancel', up], ['click', click as EventListener], ['keydown', key as EventListener], ['focusin', focus as EventListener], ['contextmenu', menu]];
-    for (const [k, f] of l) document.addEventListener(k, f, true); return () => { clear(); for (const [k, f] of l) document.removeEventListener(k, f, true); };
-  }, []);
+    if (drill) return; for (const [k, f] of l) document.addEventListener(k, f, true); return () => { clear(); for (const [k, f] of l) document.removeEventListener(k, f, true); };
+  }, [drill]);
   // while asking, the figures at the head of the page can be reached by the arrows too
   useEffect(() => {
     document.documentElement.toggleAttribute('data-asking', mode); if (!mode) return;
@@ -138,7 +143,8 @@ export function Ask(o: Of) {
   });
   useEffect(() => { if (!mode) return; const f = () => tick(0); addEventListener('resize', f); return () => removeEventListener('resize', f); }, [mode]);
   return <>
-    {mode && !open && <p class="cq-asking" ref={first} role="status">Point at anything: it tells you what it is. Press ? to stop.</p>}
+    {mode && !open && <p class="cq-asking" ref={first} role="status">Point at anything: it tells you what it is. Press ? to stop.{!o.plain && lessonOf(o.f) && <><br /><button class="linkish" onClick={() => { setMode(false); setDrill({ k: lessonOf(o.f) }); }}>Practise this</button><button class="linkish" onClick={() => { setMode(false); setDrill({ k: lessonOf(o.f), table: true }); }}>All signs</button></>}</p>}
+    {drill && <PracticePage over first={drill.k} table={drill.table} back={() => setDrill(undefined)} />}
     {open && <div class="cq-ask" ref={box} role="tooltip" key={open.say.head} style={{ visibility: 'hidden' }}><p>{open.say.head}.{open.say.more && <small> {open.say.more}</small>}</p>{open.say.why && <Balance c={o.c} w={open.say.why} />}</div>}
   </>;
 }

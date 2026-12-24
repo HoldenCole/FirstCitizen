@@ -22,7 +22,7 @@ const WAY: Record<Way, string> = { tall: 'Tall ships, full of men, and slow to t
 const DOES: Record<ShipAct, string> = { stand: '', ram: 'ramming', shear: 'at your oars', board: 'boarding', fire: 'throwing fire', back: 'backing', round: 'coming round', cut: 'cutting loose', own: '' };
 const WIND: Record<Wind, string> = { ours: 'behind you', theirs: 'in your face', still: 'none' };
 const SHORT = ['Shore', 'Left', 'Middle', 'Right', 'Seaward'], LANDLESS = ['Far left', 'Left', 'Middle', 'Right', 'Far right'];
-const verbOf = (n: Navalia, o: Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Over the side' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'scout' ? 'Send a boat to look' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
+export const verbOf = (n: Navalia, o: Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Over the side' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'scout' ? 'Send a boat to look' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
 const stateOf = (n: Navalia, i: number, b: Squad): string => !b.up ? (b.taken ? 'taken' : 'sunk') : n.locked[i] ? 'grappled' : b.oars < 35 ? 'oars broken' : b.hull < 40 ? 'sinking' : b.men < 35 ? 'few men' : b.burning ? 'burning' : '';
 /** What it is good for, and what is certain about it: the rest hangs on what they do. */
 function costOf(n: Navalia, o: Signal): string {
@@ -44,14 +44,14 @@ export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over ===
 export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, open = told() }: { /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
+  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
-  const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveSignal(given, o)); play('click'); };
+  const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can: inPlace(slots, can), pick }); act.current = { give, sound, can: inPlace(slots, can), pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || covered()) return;
+      if (typing(e) || e.repeat || covered(box.current)) return;
       const c = act.current;
       if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]!); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(4, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (givesWord(e, c.pick)) { e.preventDefault(); c.sound(); }
     };
@@ -78,13 +78,13 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
         <p class="fg-line" aria-live="polite">{line}{n.over && whyLine(n.mind) && <small class="fg-why"> {whyLine(n.mind)}</small>}</p>
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
-          {own?.note && !n.over && <Notes own={own} />}
+          {own?.note && !n.over && <Notes own={own} />}{n.over && own?.after?.note}
           {!n.over && <Whom name={cap(laneName(n, pick))} did={open ? '' : sawSea(n, pick)} means={open ? '' : meansSea(n, pick)} lied={lied} none={can.length ? undefined : 'Nobody is left there, and there is no second line.'} />}
           {!n.over && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => ({ v: own?.verb?.(o.act, o.lane) ?? verbOf(n, o), n: own?.cost?.(o.act, o.lane) ?? costOf(n, o) })}
             down={down?.(pick) ? { v: 'Over the side yourself', n: <>fight there, <i>and be hurt</i></>, go: down(pick)! } : undefined} />}
         </div>
         <div class="fg-go">
-          <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? 'See what it cost' : own?.horn ?? 'Make the signals'}</button>
+          <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Make the signals'}</button>
           {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
         </div>
       </div>
