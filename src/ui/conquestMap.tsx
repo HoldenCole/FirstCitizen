@@ -8,8 +8,8 @@ import './war.css';
 import { besieged } from './conquestArt';
 import { layMap, seasonArt, siegeSmoke, type MapTown } from './warMap';
 
-export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean }
-export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
+export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean; /** the battles of the war in their order, to be numbered where they were fought */ marks?: { at: string; won: boolean }[] }
+export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) {
   const w = war(c), s = useMemo(() => sheetOf(w), [w]), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0, vw: 0 });
   const chosen = c.armies.find((a) => a.id === sel), look = aim ?? chosen?.at ?? armiesOf(c, c.me)[0]?.at;
   useLayoutEffect(() => {
@@ -37,7 +37,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   // the names and the armies, each where it covers nothing (ui/warMap.ts)
   const small = at.vw < 700, px = (k: string): [number, number] => [(s.at[k][0] - s.box[0]) * at.k, (s.at[k][1] - s.box[1]) * at.k], fig = figure * at.k, stout = (a: Army) => 0.1 + Math.ceil(Math.min(8, a.units.length) / 2);
   const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${surname(a.chief.name)} ${a.units.length}${a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
-  const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: p.name.length * (small || quiet ? 7.5 : 8.4) + 4 + (odds(k) !== undefined ? 34 : 0), tag: p.tag, half: size * at.k * 25, ...(!quiet && besieged(c, k) ? { smoke: true } : {}) }));
+  const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: p.name.length * (small || quiet ? 7.5 : 8.4) + 4 + (odds(k) !== undefined ? 34 : 0) + (marks?.filter((m) => m.at === k).length ?? 0) * 15, tag: p.tag, half: size * at.k * 25, ...(!quiet && besieged(c, k) ? { smoke: true } : {}) }));
   const lay = at.k > 0 ? layMap(towns, quiet ? [] : [...c.armies].sort((a, b) => Number(b.side === c.me) - Number(a.side === c.me) || a.id - b.id).map((a) => ({ id: a.id, at: a.at, w: Math.max(whoSays(a).length * 7.6, (112 + stout(a) * 34) * fig), thin: Math.max(whoSays(a).length * 7.6, 112 * fig), h: 112 * fig + 17 })), { x: s.core[0] * at.k, y: s.core[1] * at.k, w: s.core[2] * at.k, h: s.core[3] * at.k }) : { names: {}, armies: {} };
   const season = useMemo(() => seasonArt(c, s.at, s.u, s.box), [w, c.turn]);
   return (
@@ -56,7 +56,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
           const whose = t.owner === 2 ? 'of neither side' : t.owner === c.me ? 'yours' : sideOf(c, other(c.me)).name;
           return <button key={k} class={`cq-at ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={(e) => { if (!drag.current?.on) onPlace?.(under(e, k)); }}
             aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
-            <span class="cq-name" style={nm && { left: `${nm.x - bx + (quiet ? 15 : 29)}px`, top: `${nm.y - by + (quiet ? 20 : 34)}px`, width: `${nm.w}px` }}>{p.name}{chance !== undefined && <b> {pct(chance)}</b>}</span>
+            <span class="cq-name" style={nm && { left: `${nm.x - bx + (quiet ? 15 : 29)}px`, top: `${nm.y - by + (quiet ? 20 : 34)}px`, width: `${nm.w}px` }}>{p.name}{chance !== undefined && <b> {pct(chance)}</b>}{marks?.map((m, i) => (m.at === k ? <i class={m.won ? 'won' : 'lost'} key={i}>{i + 1}</i> : null))}</span>
             {!quiet && his && <span class="cq-who his" style={stand(his)}>{whoSays(his)}</span>}{!quiet && mine && <span class="cq-who mine" style={stand(mine)}>{whoSays(mine)}</span>}
           </button>;
         })}

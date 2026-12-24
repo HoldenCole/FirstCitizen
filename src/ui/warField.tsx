@@ -19,9 +19,9 @@ export const sceneOf = (look: Pugna['look'], far?: Horizon): Scene => ({ ground:
 const DRAWN = new Map<string, string>();
 /** the same body is drawn once */
 const once = (key: string, draw: () => string): string => { const have = DRAWN.get(key); if (have !== undefined) return have; const s = draw(); if (DRAWN.size > 160) DRAWN.clear(); DRAWN.set(key, s); return s; };
-export function bodyOf(p: Plan, look: Pugna['look'], b: Body, i: number, foe: boolean, o: { run?: boolean; plain?: boolean; bows?: boolean } = {}): string {
-  const kit = kitOf(look, foe), str = Math.round(Math.min(100, b.str) / 4) * 4, shake = Math.round(Math.max(0, 62 - b.nerve) / 62 * 8) / 8;
-  return once(JSON.stringify([kit, p.bw, p.bh, str, shake, !!b.horse, i, o]), () => `<g transform="scale(${foe ? FAR : NEAR})">${block({ kit, w: p.bw, h: p.bh, str: o.run ? 45 : str, shake: o.run ? 1 : shake, horse: b.horse, back: foe === !!o.run, seed: (foe ? 91 : 17) + i * 13, level: kit.look === 'pikes' && !b.horse, signs: !o.plain, ...(o.run ? { run: true } : {}), ...(o.bows ? { bows: true } : {}) })}</g>`);
+export function bodyOf(p: Plan, look: Pugna['look'], b: Body, i: number, foe: boolean, o: { run?: boolean; plain?: boolean; bows?: boolean; bands?: number } = {}): string {
+  const kit = kitOf(look, foe), str = Math.round(Math.min(100, b.str) * (o.bands === 0 ? 0.5 : 1) / 4) * 4, shake = Math.round(Math.max(0, 62 - b.nerve) / 62 * 8) / 8;
+  return once(JSON.stringify([kit, p.bw, p.bh, str, shake, !!b.horse, i, o]), () => `<g transform="scale(${foe ? FAR : NEAR})">${block({ kit, w: p.bw, h: p.bh, str: o.run ? 45 : str, shake: o.run ? 1 : shake, horse: b.horse, back: foe === !!o.run, seed: (foe ? 91 : 17) + i * 13, level: kit.look === 'pikes' && !b.horse, signs: !o.plain || !!o.bands, ...(o.bands !== undefined ? { bands: o.bands } : {}), ...(o.run ? { run: true } : {}), ...(o.bows ? { bows: true } : {}) })}</g>`);
 }
 /** what lies on the field where the lines have fought: shields, spears and signs, more of them with every man that is gone */
 export function litter(p: Plan, look: Pugna['look'], a: Pick<Acies, 'mine' | 'foe'>): string {
@@ -34,8 +34,18 @@ const flight = (w: number, up: boolean, seed: number): string => { const r = ser
 /** the strokes of a clash, as an engraver would put them */
 const sparks = (w: number, seed: number): string => { const r = series(seed); let d = ''; for (let k = 0; k < 9; k++) { const x = (r() - 0.5) * w, y = (r() - 0.5) * 30; for (let q = 0; q < 5; q++) { const a = (q / 5) * 6.28 + r(); d += `M${n(x + Math.cos(a) * 4)} ${n(y + Math.sin(a) * 4)}l${n(Math.cos(a) * 7)} ${n(Math.sin(a) * 7)}`; } } return `<path d="${d}" stroke="var(--fg-white)" stroke-width="2.2" stroke-linecap="round" fill="none"/>`; };
 
-export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon }
-export function FieldPicture({ p, a, look, given, sees, home, show, beat, far }: FieldView) {
+/** the bands of an army as they stand in the line: how many in each body and with the reserve, and which of them are veterans */
+export interface Ranked { lanes: number[]; reserve: number; light: number; old: string[][] }
+/** Horse on the ends, foot in the middle and then outwards, the last of the foot held back if there is a reserve. */
+export function ranked(units: readonly { k: string; vet: number; name: string }[], lanes: number, reserve: boolean, horse = true): Ranked {
+  const out: Ranked = { lanes: Array.from({ length: lanes }, () => 0), reserve: 0, light: 0, old: Array.from({ length: lanes }, () => []) }, mid = lanes === 5 ? [2, 1, 3] : [1, 0, 2], ends = lanes === 5 ? [0, 4] : [0, 2]; let f = 0, h = 0;
+  const put = (l: number, u: { vet: number; name: string }) => { out.lanes[l]++; if (u.vet > 0) out.old[l].push(u.name); };
+  for (const u of [...units].sort((a, b) => b.vet - a.vet)) { if (u.k === 'horse' && horse) put(ends[h++ % 2], u); else if (u.k === 'light' || u.k === 'beasts') out.light++; else { if (reserve && f % 4 === 3) out.reserve++; else put(mid[(reserve ? f % 4 : f) % 3], u); f++; } }
+  return out;
+}
+
+export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked] }
+export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, bands }: FieldView) {
   const s = useMemo(() => sceneOf(look, far), [look, far?.far]), land = useMemo(() => fieldLand(p, a.land, s), [p, a, s]), snow = useMemo(() => (look.winter ? snowfall(p.W, p.H) : ''), [p, look.winter]);
   const w = show.now ? show.was : undefined, early = show.now === 'close' || show.now === 'fight', apart = show.now === 'part' || !show.now, meet = useMemo(() => (w ? meeting(p, w) : undefined), [w, p]);
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step), rest = (i: number, foe: boolean) => ({ x: p.cx(i, foe), y: y(i, foe) });
@@ -44,8 +54,8 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far }:
   const body = (i: number, foe: boolean) => {
     const now = (foe ? a.foe : a.mine)[i], old = w && (foe ? w.foe : w.mine)[i], from = early && old ? old : now, broke = !!old?.up && !now.up, at = !apart && meet ? (foe ? meet.foe : meet.mine)[i] : rest(i, foe);
     if (!from.up && !broke) return null;
-    const runs = broke && show.now === 'part', cls = `fg-body wm-body ${show.now === 'fight' || show.now === 'bleed' ? 'wm-fights' : ''} ${show.now ? `wm-${show.now}` : ''} ${from.nerve < 42 && !show.now ? 'wm-wavers' : ''} ${runs ? 'wm-runs' : ''}`;
-    return <g class={cls} key={`${foe ? 'f' : 'm'}${i}`} style={go(runs ? { x: at.x + (i % 2 ? 30 : -30), y: at.y + (foe ? -150 : 150) } : at)} dangerouslySetInnerHTML={{ __html: broke && !early ? bodyOf(p, look, old!, i, foe, { run: true }) : bodyOf(p, look, from, i, foe) }} />;
+    const runs = broke && show.now === 'part', of = bands?.[foe ? 1 : 0].lanes[i], many = of === undefined ? {} : { bands: of }, cls = `fg-body wm-body ${show.now === 'fight' || show.now === 'bleed' ? 'wm-fights' : ''} ${show.now ? `wm-${show.now}` : ''} ${from.nerve < 42 && !show.now ? 'wm-wavers' : ''} ${runs ? 'wm-runs' : ''}`;
+    return <g class={cls} key={`${foe ? 'f' : 'm'}${i}`} style={go(runs ? { x: at.x + (i % 2 ? 30 : -30), y: at.y + (foe ? -150 : 150) } : at)} dangerouslySetInnerHTML={{ __html: broke && !early ? bodyOf(p, look, old!, i, foe, { run: true }) : bodyOf(p, look, from, i, foe, many) }} />;
   };
   const spent = w && show.now !== 'part', tusks = spent ? w.tusks : a.tusks ?? 0, hasR = spent ? w.reserve : a.reserve, hasF = spent ? w.foeReserve : a.foeReserve, sent = w && !apart ? w.orders.find((o) => o.act === 'reserve') : undefined, second = w && !apart && w.foeReserve && !a.foeReserve ? w.second : undefined, loosed = w && !apart ? w.orders.find((o) => o.act === 'loose') : undefined;
   const fresh = (q: number): Body => ({ str: q, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }), order = [...a.mine.keys()];
@@ -53,14 +63,14 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far }:
     <svg class={`fg-svg wm-svg ${show.now ? 'wm-on' : ''}`} viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <g dangerouslySetInnerHTML={{ __html: land.back }} />
       <g dangerouslySetInnerHTML={{ __html: trash }} />
-      {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: p.W / 2, y: p.sy + 26 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.8)">${bodyOf(p, look, fresh(96), 7, true, { plain: true })}</g>` }} />}
+      {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: p.W / 2, y: p.sy + 26 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.8)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
       {order.map((i) => body(i, true))}
       {(a.shots ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * 1.06} ${p.sy + 30}) scale(.76)`} dangerouslySetInnerHTML={{ __html: once(`ts${JSON.stringify(kitOf(look, true))}`, () => block({ kit: kitOf(look, true), w: 84, h: 32, str: 100, back: false, seed: 71, bows: true })) }} />}
       {!apart && w ? w.plan.map((q, i) => (q.act === 'beasts' && w.foe[i].up ? <g class="fg-body wm-body wm-fights" key={`b${i}`} style={go({ x: p.cx(i), y: (meet?.mine[i].y ?? 0) - p.bh * 0.62 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null)) : a.over ? null : a.plan.map((q, i) => (q.act === 'beasts' && a.foe[i].up && sees(i) ? <g class="fg-body wm-body" key={`b${i}`} style={go({ x: p.cx(i, true), y: y(i, true) + p.bh * 0.5 + 30 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null))}
       {order.map((i) => body(i, false))}
       {tusks > 0 && <g class="fg-body wm-body" style={go(loosed ? { x: p.cx(loosed.lane, true), y: (meet?.foe[loosed.lane].y ?? p.fy) + p.bh * 0.9 } : { x: p.W / 2 - p.bw * 1.15, y: p.ry + 34 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(${loosed ? 1 : 0.86})">${elephants('our', true, tusks, 66 * tusks)}</g>` }} />}
       {(a.volleys ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * (p.bw < 120 ? 1.9 : 1.42)} ${p.ry + 14})`} dangerouslySetInnerHTML={{ __html: once(`tm${JSON.stringify(kitOf(look, false))}`, () => block({ kit: kitOf(look, false), w: 84, h: 32, str: 100, back: true, seed: 72, bows: true })) }} />}
-      {hasR && <g class="fg-body wm-body" style={go(sent ? { x: p.cx(sent.lane), y: (meet?.mine[sent.lane].y ?? p.my) + p.bh * 0.5 } : { x: p.W / 2, y: p.ry + 6 })} dangerouslySetInnerHTML={{ __html: bodyOf(p, look, fresh(100), 8, false, { plain: true }) }} />}
+      {hasR && <g class="fg-body wm-body" style={go(sent ? { x: p.cx(sent.lane), y: (meet?.mine[sent.lane].y ?? p.my) + p.bh * 0.5 } : { x: p.W / 2, y: p.ry + 6 })} dangerouslySetInnerHTML={{ __html: bodyOf(p, look, fresh(100), 8, false, { plain: true, ...(bands?.[0].reserve ? { bands: bands[0].reserve } : {}) }) }} />}
       <g class="wm-signs" dangerouslySetInnerHTML={{ __html: a.over || show.now ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
       <g class="fg-body wm-body" style={go(a.lead >= 0 ? { x: p.cx(a.lead) + p.bw * 0.34, y: (!apart && meet ? meet.mine[a.lead].y : y(a.lead, false)) + p.bh / 2 + 24 } : { x: home, y: p.ry + 22 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(1.4)">${once(`chief${JSON.stringify(kitOf(look, false))}`, () => leader(kitOf(look, false), true))}</g>` }} />
       {shots && order.map((i) => { const his = shots.plan[i].act, foeShoots = his === 'shoot' || (his === 'flank' && look.foe === 'riders'), mine = shots.orders.some((o) => o.lane === i && o.act === 'volley'), both = shots.mine[i].up && shots.foe[i].up; if (!both) return null; const A = { x: p.cx(i, true), y: y(i, true) - 20 }, B = { x: p.cx(i), y: y(i, false) - 20 }, us = mine || (thrower(kitOf(look, false).look) && !shots.mine[i].horse && meet?.met[i]), him = foeShoots || (thrower(look.foe) && !shots.foe[i].horse && meet?.met[i]);

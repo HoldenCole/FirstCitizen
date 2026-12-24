@@ -18,7 +18,7 @@ import { Facts } from './factList';
 import type { Fact } from './facts';
 import { planOf } from './fieldArt';
 import './war.css';
-import { FieldPicture, sceneOf, type Horizon } from './warField';
+import { FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
 import { fieldLand } from './warLand';
 import { before, useShow, type Before } from './warPlay';
 import { Siege } from './siegeGame';
@@ -77,7 +77,7 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
 }
 
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
-export function Field({ a, look, send, done, down, far }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon }) {
+export function Field({ a, look, send, done, down, far, bands }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon; /** Conquest: the bands of both armies, as they stand */ bands?: [Ranked, Ranked] }) {
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
   const show = useShow<Before>();
@@ -97,7 +97,7 @@ export function Field({ a, look, send, done, down, far }: { a: Acies; look: Pugn
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
   /** a click on one of theirs is an order to the body that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
-  const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} />;
+  const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} />;
   const says = beat?.b.says ?? [], first = !beat, names = a.mine.length === 3 ? SHORT3 : SHORT5;
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
@@ -106,7 +106,7 @@ export function Field({ a, look, send, done, down, far }: { a: Acies; look: Pugn
         {a.foe.map((b, i) => <button class="fg-at" key={`f${i}`} style={hit(i, true)} disabled={!b.up || !!a.over} onClick={() => at(i)} aria-label={`Theirs, against ${laneName(a, i)}: ${foeWord(a, i) || 'standing'}. Heart ${Math.round(b.nerve)}`}>
           <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{foeWord(a, i)}</b></> : <b>broken</b>}</span></button>)}
         {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${myWord(a, i) || 'steady'}`}>
-          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
+          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{bands[0].lanes[i]} {bands[0].lanes[i] === 1 ? 'band' : 'bands'}{bands[0].old[i].length > 0 && !tall ? <>, <em>{[...new Set(bands[0].old[i])].join(', ')}</em></> : null}</small>}</span></button>)}
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>

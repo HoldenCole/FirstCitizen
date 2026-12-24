@@ -8,11 +8,11 @@ import { tree } from './warLand';
 
 export type WallKind = 'roman' | 'greek' | 'punic' | 'gallic' | 'dacian' | 'east' | 'hill' | 'turf';
 const ink = (d: string, c: string, w = 1.5): string => `<path d="${d}" fill="var(--fg-${c})" stroke="var(--fg-line)" stroke-width="${w}" stroke-linejoin="round"/>`;
-const GREEK = /^(Syracus|Tarent|Massil|Athen|Corinth|Byzant|Pergam|Rhod|Ephes|Thessalon|Dyrrach|Sinop|Amasei|Nicomed|Alexandr|Delph|Chaeron|Antioch|Tyan|Cyzic|Chalced|Pharsal|Brundis)/, PUNIC = /^(Carthag|New Carthag|Gades|Lilybae|Utica|Carales|Cirta|Zama)/, EAST = /^(Palmyr|Emes|Bostr|Hatra|Ctesiph|Mazac)/, HILL = /^(Sagunt|Ilerd|Cordub|Numant)/;
+const GREEK = /^(Syracus|Tarent|Massil|Athen|Corinth|Byzant|Pergam|Rhod|Ephes|Thessalon|Dyrrach|Sinop|Amasei|Nicomed|Alexandr|Delph|Chaeron|Antioch|Tyan|Cyzic|Chalced|Pharsal|Brundis|Ancyr)/, PUNIC = /^(Carthag|New Carthag|Gades|Lilybae|Utica|Carales|Cirta|Zama)/, EAST = /^(Palmyr|Emes|Bostr|Hatra|Ctesiph|Mazac)/, GAUL = /^(Taurin|Gergov|Alesia|Bibract|Avaric|Cenab|Lutet|Vesont|Genav|Duroc|Samarob|The Nerv|The Venet|Burdigal|Tolos|Vienna)/, ROME = /^(Rom|Placent|Capua|Arret|Cannae|Ravenn|Mediolan|Aquilei|Sirmi|Serdic|Narbo|Lugdun|Trever)/, HILL = /^(Sagunt|Ilerd|Cordub|Numant)/;
 /** Who built the walls of a place: by its name where the name is known, else by the people who hold it. */
 export function wallKind(q: { name?: string; look?: string }): WallKind {
   const t = q.name ?? '';
-  if (GREEK.test(t)) return 'greek'; if (PUNIC.test(t)) return 'punic'; if (EAST.test(t)) return 'east'; if (HILL.test(t)) return 'hill';
+  if (GREEK.test(t)) return 'greek'; if (PUNIC.test(t)) return 'punic'; if (EAST.test(t)) return 'east'; if (HILL.test(t)) return 'hill'; if (GAUL.test(t)) return 'gallic'; if (ROME.test(t)) return 'roman';
   return q.look === 'tribes' ? 'gallic' : q.look === 'dacians' ? 'dacian' : q.look === 'punic' || q.look === 'riders' ? 'punic' : q.look === 'pikes' ? 'greek' : q.look === 'mailed' ? 'east' : q.look === 'hillmen' ? 'hill' : 'roman';
 }
 const STUFF: Record<WallKind, string> = { roman: 'stone', greek: 'walk', punic: 'white', gallic: 'rock', dacian: 'rock', east: 'house', hill: 'stone', turf: 'turf' };

@@ -133,13 +133,14 @@ export function fallen(k: Kit, at: readonly Spot[]): string {
 }
 
 // —— a body of men ——
-export interface Block { kit: Kit; w: number; h: number; /** a hundred is a full body */ str: number; /** how far its order is gone: 0 to 1 */ shake?: number; horse?: boolean; /** seen from behind */ back: boolean; seed: number; /** the front rank has its pikes down */ level?: boolean; signs?: boolean; bows?: boolean; /** they have thrown their shields away and run */ run?: boolean; /** elephants before them, or behind */ beasts?: number }
+export interface Block { kit: Kit; w: number; h: number; /** a hundred is a full body */ str: number; /** how far its order is gone: 0 to 1 */ shake?: number; horse?: boolean; /** seen from behind */ back: boolean; seed: number; /** the front rank has its pikes down */ level?: boolean; signs?: boolean; bows?: boolean; /** they have thrown their shields away and run */ run?: boolean; /** elephants before them, or behind */ beasts?: number; /** so many bands stand in it, each a company with its own sign: none, and it is a thin line of skirmishers */ bands?: number }
 interface Place extends Spot { q: number; row: number; w: number }
 const PLACES = new Map<string, Place[]>();
 function placesOf(b: Block): { all: Place[]; rows: number } {
-  const dx = b.horse ? 25 : 15.4, dy = b.horse ? 24 : 14.6, cols = Math.max(2, Math.floor(b.w / dx)), rows = Math.max(2, Math.round(b.h / dy)), key = `${b.w}.${b.h}.${!!b.horse}.${b.seed}`, have = PLACES.get(key); if (have) return { all: have, rows };
+  const dx = b.horse ? 25 : 15.4, dy = b.horse ? 24 : 14.6, cols = Math.max(2, Math.floor(b.w / dx)), rows = Math.max(2, Math.round(b.h / dy)), key = `${b.w}.${b.h}.${!!b.horse}.${b.seed}.${b.bands ?? 1}`, have = PLACES.get(key); if (have) return { all: have, rows };
   const r = series(b.seed), out: Place[] = [];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) out.push({ x: (i - (cols - 1) / 2) * dx + (j % 2 ? dx * 0.22 : -dx * 0.22) + (r() - 0.5) * 3, y: (j - (rows - 1) / 2) * dy + (r() - 0.5) * 3.4 + dy * 0.7, v: r(), q: r(), row: j, w: r() * 6.28 });
+  const parts = Math.max(1, b.bands ?? 1), split = (i: number) => (parts > 1 ? (Math.min(parts - 1, Math.floor((i * parts) / cols)) - (parts - 1) / 2) * dx * 0.8 : 0), sx = parts > 1 ? 1 - (dx * 0.8 * (parts - 1)) / b.w : 1;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) out.push({ x: (i - (cols - 1) / 2) * dx * sx + split(i) + (j % 2 ? dx * 0.22 : -dx * 0.22) + (r() - 0.5) * 3, y: (j - (rows - 1) / 2) * dy + (r() - 0.5) * 3.4 + dy * 0.7, v: r(), q: r(), row: j, w: r() * 6.28 });
   if (PLACES.size > 400) PLACES.clear();
   PLACES.set(key, out); return { all: out, rows };
 }
@@ -154,7 +155,8 @@ export function block(b: Block): string {
     let s = '';
     if (b.horse) s = rank(rider(b.kit, b.back), line);
     else { const by = kinds.map((): Spot[] => []); for (const m of line) by[m.v < 0.5 ? 0 : 1 + Math.floor((m.v - 0.5) * 2 * (kinds.length - 1)) % Math.max(1, kinds.length - 1)]?.push(m); s = kinds.map((k, i) => rank(man({ ...k, ...(b.run ? { shield: undefined } : {}), ...(b.bows && !front ? { arm: 'bow' as const, shield: undefined } : {}) }, side, b.back, !!b.level && (front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1)), by[i])).join(''); }
-    if (b.signs && !b.run && j === Math.floor(rows / 2)) { const lean = shake * 16; s += `<g transform="translate(${n(-b.w * 0.16)} ${n(8)}) rotate(${n(lean)})">${sign(b.kit, 'chief')}</g><g transform="translate(${n(b.w * 0.2)} ${n(6)}) rotate(${n(-lean * 1.2)})">${sign(b.kit, 'flag')}</g>`; }
+    if (b.signs && !b.run && b.bands && j === Math.floor(rows / 2)) for (let q = 0; q < b.bands; q++) s += `<g transform="translate(${n((q - (b.bands - 1) / 2) * (b.w / b.bands))} ${n(8)}) rotate(${n(shake * 14 * (q % 2 ? -1 : 1))})">${sign(b.kit, 'flag')}</g>`;
+    if (b.signs && !b.run && b.bands === undefined && j === Math.floor(rows / 2)) { const lean = shake * 16; s += `<g transform="translate(${n(-b.w * 0.16)} ${n(8)}) rotate(${n(lean)})">${sign(b.kit, 'chief')}</g><g transform="translate(${n(b.w * 0.2)} ${n(6)}) rotate(${n(-lean * 1.2)})">${sign(b.kit, 'flag')}</g>`; }
     out.push(`<g class="wm-row${front ? ' front' : ''}" style="--r:${b.back ? j : rows - 1 - j}">${s}</g>`);
   }
   return out.join('');
