@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import type { Kind } from '../data/conquest';
 import { ERAS, eraOf } from '../data/conquest/orbis';
 import '../engine/conquest/modules';
-import { alive, bandsOf, buy, decided, endTurn, evening, fullAt, go, goodOrbis, hostAt, hostsOf, income, KEPT, KEYS, land, landsOf, ladders, nameOf, newOrbis, oddsOf, over, power, priceOf, seasonOf, townOf, TRICKS as HELD, wayTo, waysOf, whyNot, yearOf, type Buy, type Host, type Orbis, type Told } from '../engine/conquest/orbis';
+import { alive, bandsOf, buy, decided, endTurn, evening, fullAt, go, goodOrbis, hostAt, hostsOf, income, KEPT, KEYS, land, landsOf, ladders, many, midOf, nameOf, newOrbis, oddsOf, over, power, priceOf, seasonOf, townOf, TRICKS as HELD, wayTo, waysOf, whyNot, yearOf, type Buy, type Host, type Orbis, type Told } from '../engine/conquest/orbis';
 import { step } from '../engine/conquest/orbisMind';
 import type { Army, Fight as FightState, Level } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -42,15 +42,15 @@ export function World({ back }: { back: () => void }) {
 function Choose({ old, back, resume, start }: { old?: Orbis; back: () => void; resume: () => void; start: (era: string, me: number, level: Level) => void }) {
   const [id, setId] = useState(old?.era ?? ERAS[0].id), [me, setMe] = useState(old?.me ?? 0), [level, setLevel] = useState<Level>('even'), top = useRef<HTMLDivElement>(null), e = eraOf(id), [seed] = useState(fresh), o = newOrbis(id, me, level, seed), q = power(o, me), won = worlds(), best = won.filter((x) => x.era === id && x.me === me).sort((a, b) => a.turns - b.turns)[0];
   useKeys(top, back);
-  const begin = () => { const run = () => start(id, me, level); if (old && old.phase !== 'over') store.ask({ title: 'Begin another world?', text: `The one with ${nameOf(old, old.me)}, turn ${old.turn}, is given up.`, yes: 'Begin another', run }); else run(); };
+  const begin = () => { const run = () => start(id, me, level); if (old && old.phase !== 'over') store.ask({ title: 'Begin another world?', text: `The one with ${midOf(old, old.me)}, turn ${old.turn}, is given up.`, yes: 'Begin another', run }); else run(); };
   return <div class="cq cq-choose orb" style={us({ era: id, me })} ref={top}>
     <div class="cq-top"><h1>The known world</h1><span class="cq-say">Take their seats, and keep your own.</span><button class="linkish pb-out" data-back onClick={back}>Back to the wars</button></div>
-    <div class="orb-eras" role="group" aria-label="The year">{ERAS.map((x) => <button key={x.id} class={x.id === id ? 'on' : ''} aria-pressed={x.id === id} onClick={() => { setId(x.id); setMe(0); play('click'); }}><b>{x.name}</b><span>{yearLabel(x.year)}. {x.say}</span></button>)}</div>
+    <div class="orb-eras" role="group" aria-label="The year">{ERAS.map((x) => <button key={x.id} class={x.id === id ? 'on' : ''} aria-pressed={x.id === id} onClick={() => { setId(x.id); setMe(0); play('click'); }}><b>{x.name}</b><span>{yearLabel(x.year)}{x.id === id && `. ${x.say}`}</span></button>)}</div>
     <div class="orb-mid"><WorldMap o={o} quiet show={q.seat} /></div>
     <div class="orb-powers" role="group" aria-label="Your side">{e.powers.map((x, i) => <button key={x.id} class={`orb-p${i} ${i === me ? 'on' : ''}`} aria-pressed={i === me} onClick={() => { setMe(i); play('click'); }}><Fig art={chiefArt(flagOf(o, i), 0)} w={124} h={166} x={-60} y={-160} /><b>{x.name}</b></button>)}</div>
     <div class="orb-go"><p><b>{q.general.name}</b>. {q.say}{best && ` Won in ${best.turns} turns.`}</p>
       <div class="cq-levels" role="group" aria-label="The others">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{LEVELS[l][0]}</b></button>)}</div>
-      {old && old.phase !== 'over' && <button class="btn primary cq-go" data-first onClick={resume}>Go on: {nameOf(old, old.me)}, turn {old.turn}</button>}
+      {old && old.phase !== 'over' && <button class="btn primary cq-go" data-first onClick={resume}>Go on: {midOf(old, old.me)}, turn {old.turn}</button>}
       <button class={`btn cq-go ${old && old.phase !== 'over' ? '' : 'primary'}`} onClick={begin}>To war</button></div>
   </div>;
 }
@@ -89,7 +89,7 @@ function Table({ o, leave }: { o: Orbis; leave: () => void }) {
   const end = () => { if (!mine || o.fight) return; setAim(undefined); setLine(undefined); endTurn(o); play('month'); done(); }, next = () => { const l = hostsOf(o, o.me).filter((x) => !x.done), i = l.findIndex((x) => x === h), n = l[(i + 1) % l.length]; if (n) { setSel(n.id); setAim(undefined); } };
   live.current = { end, next };
   useKeys(top, () => { if (day.current) return; if (aim) setAim(undefined); else setPage('menu'); }, (e) => { if (e.repeat || day.current) return; const k = e.key.toLowerCase(); if (k === 'l') { e.preventDefault(); if (mine) setPage('levy'); } else if (k === 'n') { e.preventDefault(); live.current.next(); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); live.current.end(); } }, `${aim} ${page} ${o.phase} ${!!day.current}`);
-  const pages = <>{page === 'menu' && <Modal onClose={() => setPage(undefined)}><h2>The known world</h2><div class="cq-menu"><p>Take a seat, and that power falls. Lose yours, and it is over.</p><button class="btn primary" data-first onClick={() => setPage(undefined)}>Go on</button><button class="btn" onClick={() => setPage('settings')}>Settings</button><button class="btn" onClick={() => { keep(o); leave(); }}>Leave it for now</button><button class="btn" onClick={() => store.ask({ title: 'Give up this world?', text: `${nameOf(o, o.me)} yields on turn ${o.turn}.`, yes: 'Give it up', run: () => { day.current = undefined; over(o, false); setPage(undefined); done(); } })}>Give it up</button></div></Modal>}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
+  const pages = <>{page === 'menu' && <Modal onClose={() => setPage(undefined)}><h2>The known world</h2><div class="cq-menu"><p>Take a seat, and that power falls. Lose yours, and it is over.</p><button class="btn primary" data-first onClick={() => setPage(undefined)}>Go on</button><button class="btn" onClick={() => setPage('settings')}>Settings</button><button class="btn" onClick={() => { keep(o); leave(); }}>Leave it for now</button><button class="btn" onClick={() => store.ask({ title: 'Give up this world?', text: `${nameOf(o, o.me)} ${many(nameOf(o, o.me)) ? 'yield' : 'yields'} on turn ${o.turn}.`, yes: 'Give it up', run: () => { day.current = undefined; over(o, false); setPage(undefined); done(); } })}>Give it up</button></div></Modal>}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   if (day.current && o.fight) { const c = o.fight.c; return <><Fight key={day.current.n} c={c} f={day.current.f} commit={() => keep(o)} menu={() => setPage('menu')} close={() => { day.current = undefined; evening(o); if (o.phase === 'over') crown(o); setLine(o.fight ? undefined : o.news[o.news.length - 1]); done(); }} />{pages}</>; }
   if (o.phase === 'over') return <End o={o} leave={leave} />;
   const spare = hostsOf(o, o.me).filter((x) => !x.done && waysOf(o, x).length).length, said = line?.text;
@@ -101,7 +101,7 @@ function Table({ o, leave }: { o: Orbis; leave: () => void }) {
       <ul class="orb-roll" aria-label="The powers">{o.realms.map((x, i) => <li key={i} class={`orb-p${i} ${x.fell ? 'fell' : ''}`}><i /><b>{nameOf(o, i)}</b><span>{x.fell ? '' : landsOf(o, i).length}</span></li>)}</ul>
       {said && <p key={`${said}${o.news.length}`} class={`cq-line orb-said ${line.good === false ? 'bad' : ''}`} role="status">{said}.</p>}</div>
     <div class="cq-foot">
-      {!mine ? <p class="cq-wait">{o.queue[0] === undefined ? 'The year goes on' : `${nameOf(o, o.queue[0])} ${/ and /.test(nameOf(o, o.queue[0])) ? 'move' : 'moves'}`}</p> : aim ? <Place o={o} k={aim} h={h} march={march} act={(b) => { buy(o, o.me, b); play('coin'); done(); }} /> : h ? <Mine o={o} h={h} act={(b) => { buy(o, o.me, b, h); play('coin'); done(); }} levy={() => setPage('levy')} march={march} /> : <p class="cq-wait">No army is left. One is called up next turn.</p>}
+      {!mine ? <p class="cq-wait">{o.queue[0] === undefined ? 'The year goes on' : `${nameOf(o, o.queue[0])} ${many(nameOf(o, o.queue[0])) ? 'move' : 'moves'}`}</p> : aim ? <Place o={o} k={aim} h={h} march={march} act={(b) => { buy(o, o.me, b); play('coin'); done(); }} /> : h ? <Mine o={o} h={h} act={(b) => { buy(o, o.me, b, h); play('coin'); done(); }} levy={() => setPage('levy')} march={march} /> : <p class="cq-wait">No army is left. One is called up next turn.</p>}
       <div class="cq-end"><button class={`btn ${spare && mine ? '' : 'primary'} cq-go`} disabled={!mine} onClick={end}>End the turn</button>{mine && spare > 1 ? <button class="linkish cq-next" title="Go to the next of them (N)" onClick={next}>{spare} armies can still march</button> : <span>{mine ? (spare ? 'One army can still march' : 'Everyone has marched') : ''}</span>}</div>
     </div>
     {page === 'levy' && <Levy o={o} h={h} pick={setSel} act={(b, a) => { buy(o, o.me, b, a); play('coin'); done(); }} close={() => setPage(undefined)} />}
@@ -118,7 +118,7 @@ const GIVES: Record<string, string> = { stud: 'horse a silver cheaper', archers:
 function Place({ o, k, h, march, act }: { o: Orbis; k: string; h?: Host; march: (k: string) => void; act: (b: Buy) => void }) {
   const l = land(o, k), way = h && wayTo(o, h, k), x = hostAt(o, k), foe = x && x.p !== o.me ? x : undefined, p = way === 'sit' ? oddsOf(o, { ...h!, at: k }, k) : way && way !== 'move' ? oddsOf(o, h!, k) : undefined, seat = o.realms.findIndex((q, i) => !q.fell && power(o, i).seat === k), n = o.garr[k], own = o.owner[k] === o.me;
   const walls: Buy = { what: 'walls', at: k }, army: Buy = { what: 'host', at: k };
-  return <><div class="cq-about"><h2>{l.name}</h2><p>{holder(o, k)}. {seat >= 0 ? `The seat of ${nameOf(o, seat)}. ` : ''}{l.worth} silver, {GROUND[l.ground]}, {bands(n)}{l.walls ? ' on the walls' : ''}.</p>{foe ? <Men o={o} h={foe} foe /> : l.gives && <p>It gives {GIVES[l.gives]}.</p>}</div>
+  return <><div class="cq-about"><h2>{l.name}</h2><p>{holder(o, k)}. {seat >= 0 ? `The seat of ${midOf(o, seat)}. ` : ''}{l.worth} silver, {GROUND[l.ground]}, {bands(n)}{l.walls ? ' on the walls' : ''}.</p>{foe ? <Men o={o} h={foe} foe /> : l.gives && <p>It gives {GIVES[l.gives]}.</p>}</div>
     <div class="cq-verbs" role="group" aria-label={l.name}>
       {foe && <b class="fg-whom">{foe.chief.name}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}.</b>}
       {way && <Verb name={way === 'storm' ? 'Storm the walls' : way === 'sit' ? 'March to its walls' : way === 'land' ? 'Fight at sea and land' : way === 'move' ? 'March there' : 'Attack'} say={way === 'sit' ? `storm next turn ${pct(p ?? 0)}, or starve it: ${n} ${n === 1 ? 'turn' : 'turns'}` : way === 'land' ? `at sea ${pct(p ?? 0)}; beaten there, a third drown` : p !== undefined ? `your chance ${pct(p)}` : 'nobody is in the way'} onClick={() => march(k)} />}
@@ -142,7 +142,7 @@ function Mine({ o, h, act, levy, march }: { o: Orbis; h: Host; act: (b: Buy) => 
 }
 /** Men, ships and a trick. */
 function Levy({ o, h, pick, act, close }: { o: Orbis; h?: Host; pick: (id: number) => void; act: (b: Buy, h?: Host) => void; close: () => void }) {
-  const me = o.me, q = power(o, me), c = flagOf(o, me), at = h && o.owner[h.at] === me, others = alive(o).filter((p) => p !== me).map((p) => ({ n: nameOf(o, p), s: o.realms[p].ships })).sort((a, b) => b.s - a.s)[0], extra = bandsOf(o, me) - KEPT;
+  const me = o.me, q = power(o, me), c = flagOf(o, me), at = h && o.owner[h.at] === me, others = alive(o).filter((p) => p !== me).map((p) => ({ n: midOf(o, p), s: o.realms[p].ships })).sort((a, b) => b.s - a.s)[0], extra = bandsOf(o, me) - KEPT;
   const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = whyNot(o, me, b, h); return <button class="cq-buy" data-key disabled={!!why} onClick={() => act(b, h)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(o, me, b, h)}</span></button>; };
   return <Modal size="stage" onClose={close}><div class={`cq cq-levy orb-p${me}`} style={us(o)}>
     <div class="cq-top"><h1>The levy</h1><span class="cq-count"><b>{o.realms[me].silver}</b> silver, +{income(o, me)} a turn</span><span class="cq-count">{extra > 1 ? `${bandsOf(o, me)} bands cost you ${Math.floor(extra / 2)} a turn` : `More than ${KEPT} bands cost silver each turn`}</span><span class="cq-armies">{hostsOf(o, me).map((x) => <button key={x.id} class={x === h ? 'on' : ''} aria-pressed={x === h} onClick={() => pick(x.id)}>{surname(x.chief.name)}, {land(o, x.at).name}</button>)}</span></div>
@@ -165,7 +165,7 @@ function End({ o, leave }: { o: Orbis; leave: () => void }) {
   const n = landsOf(o, o.me).length;
   return <div class={`cq cq-choose orb orb-p${o.me}`} style={us(o)} data-won={o.won ? 'yes' : 'no'} ref={top}>
     <div class="orb-mid"><WorldMap o={o} quiet show={power(o, o.me).seat} /></div>
-    <div class="cq-last"><h1>{o.won ? 'Nobody is left to fight' : `${nameOf(o, o.me)} ${/ and /.test(nameOf(o, o.me)) ? 'have' : 'has'} fallen`}</h1><p>{o.won ? `${n} of the ${KEYS.length} countries are ${nameOf(o, o.me)}'${/s$/.test(nameOf(o, o.me)) ? '' : 's'}, and no other seat stands.` : by ? `${nameOf(o, by.by)} took ${townOf(land(o, power(o, o.me).seat))} on turn ${by.turn}.` : `It was given up on turn ${o.turn}.`}</p>
+    <div class="cq-last"><h1>{o.won ? 'Nobody is left to fight' : `${nameOf(o, o.me)} ${many(nameOf(o, o.me)) ? 'have' : 'has'} fallen`}</h1><p>{o.won ? `${n} of the ${KEYS.length} countries are ${midOf(o, o.me)}'${/s$/.test(nameOf(o, o.me)) ? '' : 's'}, and no other seat stands.` : by ? `${nameOf(o, by.by)} took ${townOf(land(o, power(o, o.me).seat))} on turn ${by.turn}.` : `It was given up on turn ${o.turn}.`}</p>
       <dl class="cq-sum">{([['Turns', o.turn], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Countries taken', t.taken], ['Seats taken', t.seats]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="row"><button class="btn primary" data-first onClick={leave}>{o.won ? 'Another world' : 'Try again'}</button></div></div>
   </div>;

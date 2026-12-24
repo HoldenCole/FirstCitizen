@@ -154,6 +154,10 @@ export function stage(o: Orbis, h: Host, to: string, id = 'o-odds'): Day | undef
 export function oddsOf(o: Orbis, h: Host, to: string): number | undefined { const d = stage(o, h, to); return d?.c.fight && (d.c.me === 0 ? d.c.fight.p : 1 - d.c.fight.p); }
 
 const tell = (o: Orbis, t: Omit<Told, 'turn'>): void => { o.news.push({ turn: o.turn, ...t }); if (o.news.length > 60) o.news.shift(); };
+/** "The Goths move", and Rome moves. */
+export const many = (n: string): boolean => /^The .*s$| and /.test(n);
+/** A name in the middle of a sentence. */
+export const midOf = (o: Orbis, p: number): string => nameOf(o, p).replace(/^The /, 'the ');
 export const nameOf = (o: Orbis, p: number): string => power(o, p).name;
 /** An army goes next door. A battle that touches the player waits for him in `fight`; any other is fought at once. */
 export function go(o: Orbis, h: Host, to: string): boolean {
@@ -176,7 +180,7 @@ export function evening(o: Orbis): void {
   if (y) { if (b) { back(y, b); if (b.at === 'rear') y.at = REAR(o, d.dp, d.to, d.from) ?? y.at; } else o.hosts = o.hosts.filter((x) => x !== y); }
   if (mineIn) o.tally[won === (d.ap === o.me) ? 'won' : 'lost']++;
   if (taken) seize(o, d.ap, d.to, d.from);
-  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${nameOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : `${l.name} holds against ${nameOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
+  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
 }
 /** A country has a new master; and with a seat goes all that obeyed it. */
 function seize(o: Orbis, p: number, k: string, from?: string): void {
@@ -184,7 +188,7 @@ function seize(o: Orbis, p: number, k: string, from?: string): void {
   tell(o, { p, at: k, ...(from ? { from } : {}), kind: 'take', text: `${nameOf(o, p)} ${verb(o, p, 'take')} ${land(o, k).name.replace(/^The /, 'the ')}`, ...(p === o.me || was === o.me ? { good: p === o.me } : {}) });
   const s = era(o).powers.findIndex((q, i) => q.seat === k && !o.realms[i].fell); if (s >= 0 && s !== p) fall(o, s, p);
 }
-const verb = (o: Orbis, p: number, v: string): string => (/ and /.test(nameOf(o, p)) ? v : `${v}s`);
+const verb = (o: Orbis, p: number, v: string): string => (many(nameOf(o, p)) ? v : `${v}s`);
 /** The seat is taken: whatever obeyed it obeys nobody. */
 export function fall(o: Orbis, p: number, by: number): void {
   const r = o.realms[p]; r.fell = { turn: o.turn, by }; const loot = Math.floor(r.silver / 2); o.realms[by].silver += loot; r.silver = 0;
@@ -206,7 +210,7 @@ export function wake(o: Orbis, p: number): void {
   for (const h of hostsOf(o, p)) if (o.owner[h.at] !== p && --o.garr[h.at] <= 0) seize(o, p, h.at);
   for (const k of landsOf(o, p)) if (!besieged(o, k) && own(o, p, k) && o.garr[k] < (land(o, k).walls ? 5 : 3) && (o.turn + k.length) % 2 === 0) o.garr[k]++;
   // a country that was somebody else's and has one band in it remembers that
-  for (const k of landsOf(o, p)) if (!own(o, p, k) && o.garr[k] < 2 && !hostAt(o, k) && rand(dice(o)) < RISE * Math.max(0, landsOf(o, p).length - 6)) { o.owner[k] = -1; o.garr[k] = 4; tell(o, { p, at: k, kind: 'word', text: `${land(o, k).name} ${/^The /.test(land(o, k).name) ? 'rise' : 'rises'} against ${nameOf(o, p)}`, ...(p === o.me ? { good: false } : {}) }); }
+  for (const k of landsOf(o, p)) if (!own(o, p, k) && o.garr[k] < 2 && !hostAt(o, k) && rand(dice(o)) < RISE * Math.max(0, landsOf(o, p).length - 6)) { o.owner[k] = -1; o.garr[k] = 4; tell(o, { p, at: k, kind: 'word', text: `${land(o, k).name} ${/^The /.test(land(o, k).name) ? 'rise' : 'rises'} against ${midOf(o, p)}`, ...(p === o.me ? { good: false } : {}) }); }
   // a power that has lost its last army calls up what it has
   if (!hostsOf(o, p).length) { const s = power(o, p).seat; if (!hostAt(o, s)) { const x = nextMan(o, p); o.hosts.push({ id: o.next++, p, at: s, units: [band('foot', 85), band('foot', 85), band('foot', 85)], chief: x }); } }
 }

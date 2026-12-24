@@ -56,3 +56,15 @@ All of Conquest used to play to the quiet bed of a life at peace. `bedOf` (`ui/w
 
 ## R761: a march is taken back
 A press on a town of your own sends the army there at once. The march can be taken back (the link under "End the turn", or Z) while it has cost nothing and shown nothing: no dice, no battle, no news, no place in sight that was not in sight before (`engine/conquest/regret.ts`). Nobody scouts with it.
+
+## R762: honours struck as coins
+Each of the twenty-seven honours has a coin of its own (`ui/conquestNummi.ts`), on the page and as two pictures for Steam (`docs/steam/honours`, made by `scripts/steam-honours.mjs`).
+
+## R763: the known world
+A light mode beside the wars: thirty-four countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. Whoever takes a power's seat ends that power: its other countries go free, and half its silver is his. Lose your own seat and it is over.
+- **Where:** countries and powers in `data/conquest/orbis.ts`, rules in `engine/conquest/orbis.ts`, the other powers in `engine/conquest/orbisMind.ts`, pages in `ui/conquestOrbis.tsx` and `ui/conquestOrbisMap.tsx`. It has its own shelf in the browser, so a war and a world can be kept side by side.
+- **A day:** `stage` lends a little war of three or four places to the usual rules, so a battle, a siege or a landing is what it is everywhere, by hand or settled. `evening` writes the day back. Call it after every fight that has closed.
+- **What keeps it open:** walls want a turn before they are stormed (unless a gate is bought, or you hold Massilia's engineers); bands over the first eight cost silver; a country that was taken pays from the third turn on; whoever holds many countries with one band in each will see some rise; everybody is wary of the largest; no power goes for a throne in the first year.
+- **What is not told:** who moves next against whom. Each power draws how bold it is, whom it cannot leave alone and how it likes the sea, and the page never says so. The odds of a day are always told.
+- **Nobody is called to a lost garrison:** a town of yours with no army in it, whose day stands at 8 in a hundred or less (or 95 or more), is settled and told in one line (`decided`).
+- **Measured** (the machine in the player's place, 12 games a power): about one in eight won on Middle, one in four or five on Easy, hardly any on Hard; a win takes 11 to 50 turns, most often 20 to 35.
