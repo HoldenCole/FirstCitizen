@@ -32,6 +32,6 @@ export const SICILY: War = {
     sicca: { name: 'Sicca', at: [8.71, 36.17], rank: 'open', worth: 1, ground: 'hills', of: 2, dry: true, folk: 'The Numidians', sends: ['horse', 'Numidian horse'], look: 'riders', style: 'riders', gives: 'stud', tag: 'b' },
   },
   roads: [['roma', 'neapolis'], ['neapolis', 'tarentum'], ['messana', 'syracusae'], ['syracusae', 'agrigentum'], ['agrigentum', 'lilybaeum'], ['lilybaeum', 'panormus'], ['panormus', 'messana'], ['agrigentum', 'panormus'], ['carthago', 'aspis'], ['carthago', 'sicca']],
-  lanes: [['neapolis', 'messana'], ['neapolis', 'lipara'], ['lipara', 'messana'], ['lipara', 'panormus'], ['roma', 'aleria'], ['aleria', 'carales'], ['carales', 'carthago'], ['roma', 'carales'], ['lilybaeum', 'carthago'], ['aspis', 'melite'], ['melite', 'syracusae'], ['melite', 'agrigentum'], ['tarentum', 'syracusae'], ['lilybaeum', 'aspis']],
-  bare: [[12.5, 44.2], [15.5, 43.6], [19.2, 42], [19, 39.6], [16.4, 39.4], [6.8, 35], [9.5, 34.6], [9.3, 40.6]],
+  lanes: [['neapolis', 'messana'], ['neapolis', 'lipara'], ['lipara', 'messana'], ['lipara', 'panormus'], ['roma', 'aleria'], ['aleria', 'carales'], ['carales', 'carthago'], ['lilybaeum', 'carthago'], ['aspis', 'melite'], ['melite', 'syracusae'], ['melite', 'agrigentum'], ['tarentum', 'syracusae'], ['lilybaeum', 'aspis']],
+  bare: [[12.5, 44.2], [8.6, 44.6], [5.2, 43.8], [1.4, 41.6], [15.5, 43.6], [19.2, 42], [19, 39.6], [16.4, 39.4], [6.8, 35], [9.5, 34.6], [9.3, 40.6]],
 };

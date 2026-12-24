@@ -9,6 +9,7 @@ import { landPaths, linesOf, smoothPath } from './mapGeom';
 import { RELIEF_D } from './map';
 import * as F from './stageFigures';
 import { n } from './titleScene';
+import { campArt, ownMan, ownSign } from './conquestOwn';
 
 type Pt = [number, number];
 export interface Sheet { /** the whole sheet, and the part that must be seen, in the map's own measure */ box: [number, number, number, number]; core: [number, number, number, number]; /** a hundredth of the breadth of the war */ u: number; at: Record<string, Pt> }
@@ -57,10 +58,10 @@ export const roadD = (w: War, a: string, b: string): string => { const s = sheet
 /** The country, without anybody in it. */
 export function countryArt(w: War): string {
   const s = sheetOf(w), [x, y, W, H] = s.box, u = s.u, f = (v: number) => n(v * u);
-  const roads = w.roads.map(([a, b]) => roadD(w, a, b)).join(''), lanes = w.lanes.map(([a, b]) => roadD(w, a, b)).join('');
+  const over = (a: string, b: string) => !!w.crossings?.some(([p, q]) => (p === a && q === b) || (p === b && q === a)), roads = w.roads.filter(([a, b]) => !over(a, b)).map(([a, b]) => roadD(w, a, b)).join(''), lanes = w.lanes.map(([a, b]) => roadD(w, a, b)).join('');
   return `<defs><clipPath id="cq-land"><path d="${LAND_PATH}"/></clipPath></defs><rect x="${n(x)}" y="${n(y)}" width="${n(W)}" height="${n(H)}" fill="var(--cq-sea)"/>`
     + `<path d="${LAND_PATH}" fill="none" stroke="var(--cq-shoal)" stroke-width="${f(1.1)}" stroke-linejoin="round"/><path d="${LAND_PATH}" fill="var(--cq-land)"/><!--cells-->`
-    + `<g clip-path="url(#cq-land)">${RIVERS.map((r) => `<path d="${r.d}" fill="none" stroke="var(--cq-river)" stroke-width="${f(0.26)}" stroke-linejoin="round"/>`).join('')}<path d="${LAKES_PATH}" fill="var(--cq-sea)" stroke="var(--cq-coast)" stroke-width="${f(0.1)}"/><path d="${RELIEF_D}" fill="none" stroke="var(--cq-ink)" stroke-width="${f(0.22)}" stroke-linejoin="round" stroke-linecap="round" opacity=".42"/></g>`
+    + `<g clip-path="url(#cq-land)">${RIVERS.map((r) => `<path d="${r.d}" fill="none" stroke="var(--cq-river)" stroke-width="${f(w.crossings ? 0.7 : 0.26)}" stroke-linejoin="round"/>`).join('')}<path d="${LAKES_PATH}" fill="var(--cq-sea)" stroke="var(--cq-coast)" stroke-width="${f(0.1)}"/><path d="${RELIEF_D}" fill="none" stroke="var(--cq-ink)" stroke-width="${f(0.22)}" stroke-linejoin="round" stroke-linecap="round" opacity=".42"/></g>`
     + `<path d="${LAND_PATH}" fill="none" stroke="var(--cq-coast)" stroke-width="${f(0.2)}" stroke-linejoin="round"/>`
     + `<path d="${roads}" fill="none" stroke="var(--cq-paper)" stroke-width="${f(0.72)}" stroke-linecap="round" opacity=".85"/><path d="${roads}" fill="none" stroke="var(--cq-road)" stroke-width="${f(0.3)}" stroke-linecap="round"/>`
     + `<path d="${lanes}" fill="none" stroke="var(--cq-lane)" stroke-width="${f(0.24)}" stroke-linecap="round" stroke-dasharray="${f(0.1)} ${f(0.72)}"/>`;
@@ -71,7 +72,8 @@ export function heldArt(c: Conquest): string {
   return `<g clip-path="url(#cq-land)">${Object.keys(cells).map((k) => `<path class="cq-cell" d="${cells[k]}" fill="var(--cq-${c.towns[k].owner === 2 ? 'none' : c.towns[k].owner === c.me ? 'mine' : 'his'})" fill-opacity="${c.towns[k].owner === 2 ? 0.55 : 0.34}" stroke="var(--cq-ink)" stroke-opacity=".34" stroke-width="${n(u * 0.12)}"/>`).join('')}</g>`;
 }
 /** A town: roofs in the open, or a wall with its towers, or a seat with its temple on the hill. Forty units broad, standing on 0,0. */
-export function townArt(rank: 'open' | 'walls' | 'seat', whose: string, garr: number): string {
+export function townArt(rank: 'open' | 'walls' | 'seat', whose: string, garr: number, camp?: boolean): string {
+  if (camp) return campArt(whose, garr);
   const p = (d: string, c: string, w = 1.6) => `<path d="${d}" fill="var(--cq-${c})" stroke="var(--cq-ink)" stroke-width="${w}" stroke-linejoin="round"/>`;
   const house = (x: number, y: number, k: number) => p(`M${x} ${y}v${-8 * k}h${13 * k}v${8 * k}Z`, 'wall') + p(`M${x - 1.6 * k} ${y - 8 * k}l${8 * k} ${-6 * k}l${8 * k} ${6 * k}Z`, 'roof');
   const flag = (x: number, y: number) => `<path d="M${x} ${y}v-17" stroke="var(--cq-ink)" stroke-width="1.8" fill="none"/>${p(`M${x} ${y - 17}l13 3.6l-13 4.4Z`, whose, 1.3)}`;
@@ -87,7 +89,7 @@ export function townArt(rank: 'open' | 'walls' | 'seat', whose: string, garr: nu
 /** One man of a kind, of a people, a hundred units tall with his feet on 0,0. He faces right; his shield is painted for his side. */
 export function manArt(c: Conquest, side: Who, k: Kind, name?: string): string {
   const s = sideOf(c, side), w = war(c), l = s.look === 'romans' ? F.romansOf(w.age, w.year) : F.foesOf(s.look, w.age, w.year, s.folk), tone = side === c.me ? 'cq-mine' : 'cq-his';
-  const own = { paint: tone, shieldNear: false }, base = l[0];
+  const own = { paint: tone, shieldNear: false }, base = l[0], alone = name ? undefined : ownMan(s.look, k, tone); if (alone) return alone;
   if (/slingers|Archers|archers|bow|javelins/.test(name ?? '') || k === 'light') return F.warrior({ helm: s.look === 'romans' || s.look === 'tribes' ? 'hair' : 'cap', shield: 'small', ...own, tunic: 'toga2', cloak: tone, arm: /archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? 'bow' : 'throw', ...(/archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? { shield: 'none' as const } : {}) });
   if (k === 'horse') return F.rider({ ...(s.look === 'tribes' ? l[1] : base), ...own, shield: 'round', arm: 'spear', cloak: tone }, side === c.me ? 'roof' : 'edge', s.look === 'mailed');
   if (k === 'beasts') return F.elephant().replace(/--ts-red\b/g, `--ts-${tone}`); // the cloth under the tower is the side's
@@ -97,7 +99,7 @@ export function manArt(c: Conquest, side: Who, k: Kind, name?: string): string {
 /** The leader, on his horse, with his side's sign beside him. */
 export function chiefArt(c: Conquest, side: Who): string {
   const s = sideOf(c, side), w = war(c), base = (s.look === 'romans' ? F.romansOf(w.age, w.year) : F.foesOf(s.look, w.age, w.year, s.folk))[0], tone = side === c.me ? 'cq-mine' : 'cq-his';
-  return `<g transform="translate(-34 -6)">${F.banner(tone)}</g>${F.rider({ ...base, paint: tone, cloak: tone, plume: tone, shield: 'none', arm: 'stand', shieldNear: false }, 'toga', false)}`;
+  return `<g transform="translate(-34 -6)">${ownSign(s.look, tone) ?? F.banner(tone)}</g>${F.rider({ ...base, paint: tone, cloak: tone, plume: tone, shield: 'none', arm: 'stand', shieldNear: false }, 'toga', false)}`;
 }
 /** An army as it stands on the map: its leader, and as many men behind him as it has bands. It faces right. */
 export function armyArt(c: Conquest, side: Who, units: readonly Unit[]): string {

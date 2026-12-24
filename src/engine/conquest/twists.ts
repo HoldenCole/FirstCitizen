@@ -28,7 +28,7 @@ export interface Twist {
   wild?: (c: Conquest, side: Who) => boolean;
   silver?: (c: Conquest, side: Who) => number;
   /** does the other fleet meet every landing of this side; and what this side has over the count of ships */
-  watched?: (c: Conquest, side: Who) => boolean; sea?: (c: Conquest, side: Who) => number;
+  watched?: (c: Conquest, side: Who) => boolean; sea?: (c: Conquest, side: Who) => number; /** whose ships carry the raven */ crow?: Who;
   /** a side's turn begins; it has taken a place; one army has beaten another */
   wake?: (c: Conquest, side: Who) => void; took?: (c: Conquest, side: Who, at: string, was: 0 | 1 | 2) => void; beat?: (c: Conquest, side: Who, win?: Army, lose?: Army) => void;
   /** who has won: by the map, by an army that is gone, and when the seasons run out */
@@ -86,7 +86,7 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     stands: (c) => (c.ships[c.me] < c.ships[other(c.me)] ? 'Your bread does not cross the sea' : c.ships[c.me] > c.ships[other(c.me)] ? 'His bread does not cross the sea' : 'Bread crosses the sea for both'),
     cut: (c, side) => c.ships[side] < c.ships[other(side)],
     watched: (c, side) => c.ships[other(side)] > 0,
-    sea: (_c, side) => (side === 0 ? 0.13 : -0.13),
+    sea: (_c, side) => (side === 0 ? 0.13 : -0.13), crow: 0,
     wake: (c, side) => { if (side === 0 && wintry(c) && c.ships[0] > 1) { c.ships[0]--; say(c, { at: 'messana', by: 0, kind: 'landing', text: 'A winter storm sinks a Roman squadron', good: c.me === 1 }); } },
     lead: 1, fleet: 3.4, prize: 3,
   },
@@ -146,7 +146,7 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     shut: (c, a, b) => crossingAt(c, a, b) && !wintry(c) && !bridged(c, a, b),
     far: (c, a, b) => (crossingAt(c, a, b) && !wintry(c) && !bridged(c, a, b) ? 'The Danube is between: a bridge, or the winter\'s ice.' : undefined),
     took: (c, side, at) => { const o = kept(c), l = o.bridges?.filter((k) => k.split('-').includes(at)) ?? []; if (side !== 1 || !l.length) return; o.bridges = o.bridges!.filter((k) => !l.includes(k)); say(c, { at, by: 1, kind: 'take', text: 'The bridge over the Danube burns', good: c.me === 1 }); },
-    deeds: (c, side, a, to) => (side !== 0 || !holds(c, 0, a.at) ? [] : banks(c, a.at).filter((k) => to === undefined || to === k).map((k) => ({ id: 'bridge', to: k, name: to === undefined ? `Bridge the river to ${placeOf(c, k).name.replace(/^The /, 'the ')}` : 'Bridge the river', say: `${BRIDGE} silver, and his march this turn`, ...(a.steps <= 0 ? { why: 'He has marched' } : c.silver[side] < BRIDGE ? { why: `${BRIDGE} silver` } : {}) }))),
+    deeds: (c, side, a, to) => (side !== 0 || !holds(c, 0, a.at) ? [] : banks(c, a.at).filter((k) => to === undefined || to === k).map((k) => ({ id: 'bridge', to: k, name: to === undefined ? `Bridge to ${placeOf(c, k).name.replace(/^The /, 'the ')}` : 'Bridge the river', say: `${BRIDGE} silver, and his march`, ...(a.steps <= 0 ? { why: 'He has marched' } : c.silver[side] < BRIDGE ? { why: `${BRIDGE} silver` } : {}) }))),
     act: (c, side, a, d) => { c.silver[side] -= BRIDGE; a.steps = 0; (kept(c).bridges ??= []).push(keyOf(a.at, d.to)); say(c, { at: a.at, by: side, kind: 'hold', text: `A bridge stands from ${placeOf(c, a.at).name} to ${placeOf(c, d.to).name.replace(/^The /, 'the ')}`, good: side === c.me }); },
     think: (c, side) => {
       if (side !== 0 || c.silver[0] < BRIDGE || (c.own?.bridges?.length ?? 0) >= 2) return;

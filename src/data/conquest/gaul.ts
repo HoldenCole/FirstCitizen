@@ -1,13 +1,13 @@
 import { c, type War } from './shape';
 
 export const GAUL: War = {
-  id: 'gaul', name: 'Caesar in Gaul', year: -58, season: 0, of: 24, frame: [-5.2, 42.5, 9.4, 51], age: 'cohort', weaker: 1, third: 'the Aedui and the Remi',
+  id: 'gaul', name: 'Caesar in Gaul', year: -58, season: 0, of: 24, frame: [-5.2, 42.5, 9.4, 51], age: 'cohort', weaker: 1, third: 'the Aedui, the Remi, the Aquitani and the Veneti',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 1, general: c('Julius Caesar', 'march'),
       chiefs: [c('Labienus', 'horse'), c('Publius Crassus', 'horse'), c('Decimus Brutus', 'store', -56), c('Quintus Cicero', 'foot', -54), c('Gaius Trebonius', 'walls', -54), c('Gaius Fabius', 'foot', -54), c('Mark Antony', 'voice', -52)],
       armies: [{ at: 'genava', chief: 'Julius Caesar', units: [['guard', 1], ['foot', 3], ['light', 1], ['horse', 1]] }, { at: 'vienna', or: 'tolosa', chief: 'Labienus', units: [['foot', 2], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'The Tenth', horse: 'German horse', light: 'Cretan archers' }, say: 'Few legions, good ones, and all Gaul before them.' },
-    { name: 'The Gauls', people: 'Gallic', colour: '#33643c', dark: '#6fa860', look: 'tribes', style: 'host', silver: 6, ships: 1, general: c('Divico', 'voice'),
+    { name: 'The Gauls', people: 'Gallic', colour: '#33643c', dark: '#6fa860', look: 'tribes', style: 'host', silver: 8, ships: 1, general: c('Divico', 'voice'),
       chiefs: [c('Boduognatus', 'foot'), c('Commius', 'horse'), c('Dumnorix', 'horse'), c('Viridovix', 'store', -56), c('Ambiorix', 'march', -54), c('Vercingetorix', 'walls', -52), c('Lucterius', 'march', -52)],
       armies: [{ at: 'vesontio', chief: 'Divico', units: [['foot', 5], ['horse', 1]] }, { at: 'nervii', or: 'lutetia', chief: 'Boduognatus', units: [['foot', 3], ['guard', 1]] }],
       units: { foot: 'The levy', guard: 'Sworn men', horse: 'Gallic horse', light: 'Archers' }, say: 'More men than Caesar, more towns, and less silver in the hand.' },
@@ -27,8 +27,8 @@ export const GAUL: War = {
     remi: { name: 'Durocortorum', at: [4.03, 49.26], rank: 'open', worth: 1, ground: 'plain', of: 2, folk: 'The Remi', sends: ['foot', 'Reman foot'], look: 'tribes', style: 'host', tag: 'r' },
     nervii: { name: 'The Nervii', at: [3.8, 50.4], rank: 'open', worth: 1, ground: 'forest', of: 1, feeds: 1, tag: 'r', gives: 'recruits' },
     samarobriva: { name: 'Samarobriva', at: [2.3, 49.9], rank: 'open', worth: 1, ground: 'river', of: 1, port: true, tag: 'l', gives: 'corn' },
-    veneti: { name: 'The Veneti', at: [-2.76, 47.66], rank: 'walls', worth: 1, ground: 'hills', of: 1, port: true, tag: 't', gives: 'docks' },
-    burdigala: { name: 'Burdigala', at: [-0.57, 44.84], rank: 'open', worth: 1, ground: 'river', of: 1, port: true, tag: 'l' },
+    veneti: { name: 'The Veneti', at: [-2.76, 47.66], rank: 'walls', worth: 1, ground: 'hills', of: 2, port: true, folk: 'The Veneti', sends: ['foot', 'Venetic crews'], look: 'tribes', style: 'host', tag: 't', gives: 'docks' },
+    burdigala: { name: 'Burdigala', at: [-0.57, 44.84], rank: 'open', worth: 1, ground: 'river', of: 2, port: true, folk: 'The Aquitani', sends: ['horse', 'Aquitanian horse'], look: 'tribes', style: 'host', tag: 'l' },
   },
   roads: [['narbo', 'tolosa'], ['narbo', 'vienna'], ['vienna', 'genava'], ['genava', 'vesontio'], ['vienna', 'gergovia'], ['tolosa', 'gergovia'], ['tolosa', 'burdigala'], ['vienna', 'bibracte'], ['bibracte', 'vesontio'], ['bibracte', 'alesia'], ['bibracte', 'gergovia'], ['bibracte', 'avaricum'], ['gergovia', 'avaricum'], ['avaricum', 'cenabum'], ['cenabum', 'lutetia'], ['alesia', 'remi'], ['vesontio', 'alesia'], ['lutetia', 'remi'], ['lutetia', 'samarobriva'], ['samarobriva', 'nervii'], ['remi', 'nervii'], ['cenabum', 'veneti'], ['burdigala', 'avaricum'], ['alesia', 'lutetia']],
   lanes: [['burdigala', 'veneti'], ['veneti', 'samarobriva']],

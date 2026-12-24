@@ -21,6 +21,8 @@ import { WarMap } from './conquestMap';
 import { Foot } from './conquestFoot';
 import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
+import { goalOf, OwnRule, WarList } from './conquestList';
+import { twistOf } from '../engine/conquest/twists';
 
 // —— the page of choosing ——
 export function ConquestPage({ onBack }: { onBack: () => void }) {
@@ -34,19 +36,17 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
-      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">Two sides, one map. Hold two places in three, and his seat.</span><button class="linkish" data-back onClick={onBack}>Back to the title</button></div>
+      <div class="cq-top"><h1>Conquest</h1><span class="cq-say">{goalOf(sample)}</span><button class="linkish" data-back onClick={onBack}>Back to the title</button></div>
       <div class="cq-pick">
-        <div class="ng-list cq-wars" role="group" aria-label="The war">
-          {old && old.phase !== 'over' && <button class="cq-old" data-first onClick={() => setC(old)}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
-          {WARS.map((x) => <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-first={x.id === id ? true : undefined} onClick={() => setId(x.id)}><b>{x.name}</b><span>{yearLabel(x.year)}{[0, 1].some((k) => best(won, x.id, k as Who)) && <em>won</em>}</span></button>)}
-        </div>
+        <WarList id={id} won={won} pick={setId} old={old && old.phase !== 'over' ? old : undefined} go={() => setC(old)} />
         <div class="cq-tell">
           <WarMap c={sample} quiet />
+          <OwnRule c={sample} />
           <div class="cq-sides" role="group" aria-label="Your side">
             {([0, 1] as const).map((k) => { const s = w.sides[k], b = best(won, id, k); return (
               <button key={k} class={`cq-side ${me === k ? 'on' : 'other'}`} aria-pressed={me === k} onClick={() => setMe(k)}>
                 <Fig art={chiefArt(sample, k)} w={150} h={165} x={-74} y={-158} />
-                <span><b>{s.name}</b><i>{s.general.name}</i><span>{s.say}</span>{b && <em>Won on {LEVELS[b.level][0].toLowerCase()} in {b.turns} turns{praises(b).map((p) => `, ${PRAISE[p]}`).join('')}</em>}</span>
+                <span><b>{s.name}</b>{s.general.name !== s.name && <i>{s.general.name}</i>}<span>{s.say}</span>{b && <em>Won on {LEVELS[b.level][0].toLowerCase()} in {b.turns} turns{praises(b).map((p) => `, ${PRAISE[p]}`).join('')}</em>}</span>
               </button>); })}
           </div>
           <div class="cq-begin">
@@ -62,7 +62,7 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
 // —— the war ——
 function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, he has won.` : ''}` } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, he has won.` : ''}` } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { keepWar(c); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
@@ -129,13 +129,14 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">
         <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small> turn {c.turn} of {c.of}</small></span>
-        <span class="cq-count"><b>{places}</b> of {all} places, {toWin(c)} to win</span>
-        <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span>
+        {twistOf(c)?.goal ? <span class="cq-count">{twistOf(c)!.goal!(c, c.me)}</span> : <><span class="cq-count"><b>{places}</b> of {all} places, {toWin(c)} to win</span>
+        <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span></>}
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span>
-        <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>
+        {w.lanes.length > 0 && <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>}
         <button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button>
       </div>
       <div class="cq-mid"><WarMap c={c} sel={mineTurn ? sel : undefined} aim={aim} onPlace={onPlace} flash={line?.at} />
+      {twistOf(c)?.stands && <p class="cq-stands">{twistOf(c)!.stands!(c)}</p>}
       {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}</div>
       <div class="cq-foot">
         {mineTurn ? <Foot c={c} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}

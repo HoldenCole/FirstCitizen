@@ -201,7 +201,7 @@ export function playStrat(c: Conquest): void {
 }
 /** Where a beaten or a careful army goes: the nearest town of its own beside it with room. */
 export function refuge(c: Conquest, a: Army, not?: string): string | undefined {
-  const l = near(c, a.at).filter((n) => n.to !== not && (c.towns[n.to].owner === a.side || (!!TWISTS[c.war]?.wild?.(c, a.side) && !n.sea && c.towns[n.to].garr <= 0)) && !armyAt(c, n.to)), f = fed(c, a.side);
+  const l = near(c, a.at).filter((n) => n.to !== not && (c.towns[n.to].owner === a.side || (!!TWISTS[c.war]?.wild?.(c, a.side) && !n.sea && (c.towns[n.to].garr <= 0 || c.towns[n.to].owner === 2))) && !armyAt(c, n.to)), f = fed(c, a.side);
   return l.sort((x, y) => Number(x.sea) - Number(y.sea) || Number(f.has(y.to)) - Number(f.has(x.to)) || placeOf(c, y.to).worth - placeOf(c, x.to).worth)[0]?.to;
 }
 /** He may give the place up before a blow is struck. */
@@ -280,7 +280,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
 }
 function flee(c: Conquest, a: Army, not?: string): void {
   const to = refuge(c, a, not) ?? refuge(c, a);
-  if (to) { a.from = a.at; a.at = to; a.steps = 0; c.towns[to].owner = a.side; } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go, and his army lays down its arms`, good: a.side !== c.me }); }
+  if (to) { a.from = a.at; a.at = to; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go, and his army lays down its arms`, good: a.side !== c.me }); }
 }
 /** An army without men is off the map. */
 function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.armies.filter((x) => x !== a); }

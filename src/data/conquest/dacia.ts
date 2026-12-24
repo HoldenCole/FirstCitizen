@@ -5,11 +5,11 @@ import { c, type War } from './shape';
 export const DACIA: War = {
   id: 'dacia', name: 'Trajan in Dacia', year: 101, season: 0, of: 24, frame: [19.2, 42.9, 29.5, 47], age: 'cohort', weaker: 1, third: 'the Iazyges and the Roxolani',
   sides: [
-    { name: 'Trajan', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 12, ships: 1, general: c('Trajan', 'voice'),
+    { name: 'Trajan', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 12, ships: 0, general: c('Trajan', 'voice'),
       chiefs: [c('Laberius Maximus', 'foot'), c('Lusius Quietus', 'horse'), c('Licinius Sura', 'march'), c('Claudius Livianus', 'foot'), c('Sosius Senecio', 'store'), c('Pompeius Longinus', 'walls'), c('Hadrian', 'march', 105)],
       armies: [{ at: 'viminacium', chief: 'Trajan', units: [['guard', 1], ['foot', 4], ['horse', 1], ['light', 1]] }, { at: 'novae', or: 'oescus', chief: 'Laberius Maximus', units: [['foot', 4], ['horse', 1]] }, { at: 'ratiaria', chief: 'Claudius Livianus', units: [['guard', 1], ['foot', 3]] }],
       units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Moorish horse', light: 'Syrian archers' }, say: 'Build a bridge, climb to the passes, and mind your own bank.' },
-    { name: 'Decebalus', minor: 'A Dacian noble', people: 'Dacian', colour: '#33643c', dark: '#6fa860', look: 'dacians', style: 'host', silver: 4, ships: 0, general: c('Decebalus', 'walls'),
+    { name: 'Decebalus', minor: 'A Dacian noble', people: 'Dacian', colour: '#1c5a68', dark: '#6bb6c6', look: 'dacians', style: 'host', silver: 4, ships: 0, general: c('Decebalus', 'walls'),
       chiefs: [c('Susagus', 'march'), c('Diegis', 'foot'), c('Bicilis', 'store')],
       armies: [{ at: 'tapae', or: 'sarmizegetusa', chief: 'Decebalus', units: [['guard', 1], ['foot', 3], ['light', 1]] }, { at: 'buridava', or: 'piroboridava', chief: 'Susagus', units: [['foot', 3]] }],
       units: { foot: 'Dacian foot', guard: 'Falx men', horse: 'Sarmatian lancers', light: 'Dacian archers' }, say: 'Mountains and forts. In winter the whole river is a road.' },
