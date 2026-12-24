@@ -210,7 +210,7 @@ export function yieldGround(c: Conquest): void {
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
   spend(c, f);
-  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) f.x = m.begin(dice(c), c, f); else { f.a = setField(c, f); f.t0 = tide(f.a); }
+  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { f.a = setField(c, f); f.t0 = tide(f.a); }
 }
 function spend(c: Conquest, f: Fight): void { if (f.used.length) c.strat[c.me] = undefined; if (f.hisUsed.length) c.strat[other(c.me)] = undefined; }
 /** The end of a battle that was played. */
@@ -225,8 +225,8 @@ const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(
 /** What the staff would say now, with the battle half fought: less and less by what was thought before it, more and more by who still stands. */
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
-  if (!f.a) { const t = f.x && f.kind !== 'field' ? MODULES[f.kind]?.tide?.(f.x) : undefined; return t ?? f.p; }
-  const d = (f.a.turn - 1) / f.a.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + (logit(tide(f.a)) - logit(f.t0 ?? 0.5) * (1 - d)) * (2 + 6 * d)))), 0.02, 0.98);
+  const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: tide(f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
+  const d = (at.turn - 1) / at.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + (logit(at.tide) - logit(f.t0 ?? 0.5) * (1 - d)) * (2 + 6 * d)))), 0.02, 0.98);
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;

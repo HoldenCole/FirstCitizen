@@ -43,7 +43,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   const chosen = c.armies.find((a) => a.id === sel), look = aim ?? chosen?.at ?? armiesOf(c, c.me)[0]?.at;
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    const lay = () => { const vw = el.clientWidth, vh = el.clientHeight, fit = Math.min(vw / s.core[2], vh / s.core[3]), k = Math.max(fit, quiet ? 0 : Math.min(vh / s.core[3], 6.2 / s.u)); setAt((o) => { const cw = s.core[2] * k, ch = s.core[3] * k, p = look ? s.at[look] : undefined;
+    const lay = () => { const vw = el.clientWidth, vh = el.clientHeight, fit = Math.min(vw / s.core[2], vh / s.core[3]), k = Math.max(fit, quiet ? 0 : 8.6 / s.u); setAt((o) => { const cw = s.core[2] * k, ch = s.core[3] * k, p = look ? s.at[look] : undefined;
       const px = p ? (p[0] - s.box[0]) * k : 0, py = p ? (p[1] - s.box[1]) * k : 0, x0 = s.core[0] * k, y0 = s.core[1] * k;
       const x = cw <= vw + 1 ? (vw - cw) / 2 - x0 : Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, vw / 2 - px)), y = ch <= vh + 1 ? (vh - ch) / 2 - y0 : Math.min(-y0, Math.max(vh - ch - y0, vh / 2 - py));
       // the sheet stays where the finger has put it, as long as what is looked at can be seen
@@ -58,13 +58,13 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   const pos = (k: string) => ({ left: `${((s.at[k][0] - s.box[0]) / s.box[2]) * 100}%`, top: `${((s.at[k][1] - s.box[1]) / s.box[3]) * 100}%` });
   const size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, at.k ? 1.12 / at.k : 0.11 * s.u)), figure = size * 0.37;
   return (
-    <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false }; }} onPointerMove={moved} onPointerUp={() => { setTimeout(() => { drag.current = undefined; }, 0); }} onPointerLeave={() => { drag.current = undefined; }}>
+    <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={(e) => { if (!quiet) drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false }; }} onPointerMove={moved} onPointerUp={() => { setTimeout(() => { drag.current = undefined; }, 0); }} onPointerLeave={() => { drag.current = undefined; }}>
       {at.k > 0 && <div class="cq-sheet" style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: `translate(${at.x}px, ${at.y}px)` }}>
         <svg viewBox={s.box.join(' ')} aria-hidden="true" focusable="false">
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: rest }} />
           {!quiet && c.phase === 'mine' && c.plan.map((p) => { const a = c.armies.find((x) => x.id === p.army); return a && a.at !== p.to ? <g key={`p${p.army}`} dangerouslySetInnerHTML={{ __html: marchArt(w, a.at, p.to, 'cq-plan') }} /> : null; })}
           {chosen && aim && ways.has(aim) && <g dangerouslySetInnerHTML={{ __html: marchArt(w, chosen.at, aim, 'cq-mean') }} />}
-          {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={`cq-town ${flash === k ? 'cq-flash' : ''}`} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr)}` }} />; })}
+          {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={flash === k ? 'cq-flash' : undefined} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr)}` }} />; })}
           {c.armies.map((a) => { const p = s.at[a.at], right = facing(c, a, s.at); return <g key={a.id} class="cq-army" style={{ transform: `translate(${p[0] + (right ? 1 : -1) * size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? '<ellipse class="cq-on" cx="-46" cy="2" rx="92" ry="17"/>' : ''}${armyArt(c, a.side, a.units)}` }} /></g>; })}
         </svg>
         {Object.entries(w.places).map(([k, p]) => {
@@ -226,7 +226,7 @@ function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?:
       <div class="cq-verbs" role="group" aria-label={p.name}>
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}</b>}
         {threat(c, aim) && <em class="cq-threat">{threat(c, aim)}</em>}
-        {way && a && !eats(c, a, aim) && <em class="cq-threat">No bread reaches it: a man in seven would be lost each turn.</em>}
+        {way && a && !eats(c, a, aim) && <em class="cq-threat">No bread there: one man in seven lost each turn.</em>}
         {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Force a landing' : 'March there'} say={way === 'sit' ? `storm next turn ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         {!way && a && t.owner !== 2 && <span class="cq-far">{a.steps > 0 ? `${surname(a.chief.name)} cannot reach it in one step.` : `${surname(a.chief.name)} has marched already.`}</span>}
@@ -238,7 +238,7 @@ function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?:
   return <>
     <div class="cq-about"><h2>{a.chief.name}</h2><Roster c={c} a={a} /></div>
     <div class="cq-verbs" role="group" aria-label={`What ${a.chief.name} can do`}>
-      <b class="fg-whom">{[a.chief.gift && `His gift: ${GIFTS[a.chief.gift]}`, a.aide && `${a.aide.name}: ${GIFTS[a.aide.gift]}`, a.chief.health < 100 && `health ${Math.round(a.chief.health)}`].filter(Boolean).join('. ')}{!fedNow && <em> His men are hungry here.</em>}{before && t.garr > 0 && ` ${placeOf(c, a.at).name} starves in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}.`}{threat(c, a.at) && <em> {threat(c, a.at)}</em>}</b>
+      <b class="fg-whom">{[a.chief.gift && `His gift: ${GIFTS[a.chief.gift]}`, a.aide && `${a.aide.name}: ${GIFTS[a.aide.gift]}`, a.chief.health < 100 && `health ${Math.round(a.chief.health)}`].filter(Boolean).map((x) => `${x}.`).join(' ')}{!fedNow && <em> His men are hungry here.</em>}{before && t.garr > 0 && ` ${placeOf(c, a.at).name} starves in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}.`}{threat(c, a.at) && <em> {threat(c, a.at)}</em>}</b>
       {before && t.garr > 0 && <Verb name="Storm the walls" say={`your chance ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}`} why={canStorm(c, a) ? undefined : a.camped ? 'Next turn: ladders are being made' : 'Not again this turn'} onClick={() => act(() => { storm(c, a); })} />}
       {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
       <Verb name="Levy and buy" say={canLevy(c, a) ? `${missing(a) >= 20 ? 'fill the ranks, ' : ''}new bands, officers, stratagems` : 'stratagems, ships, another army'} onClick={levy} />
@@ -246,6 +246,8 @@ function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?:
     </div>
   </>;
 }
+/** the same, as a place where men fight */
+export const ON = { plain: 'on open ground', hills: 'in the hills', river: 'across a river', forest: 'in the forest' } as const;
 export const GROUND = { plain: 'open ground', hills: 'hills', river: 'a river', forest: 'forest' } as const;
 
 // —— the levy ——
@@ -277,7 +279,7 @@ function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: (id: nu
 function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
   return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
-    <ol class="cq-rules"><li>An army marches one place in a turn. An open town falls to whoever walks in.</li><li>Walls are stormed the turn after you come, or starve: a band a turn.</li><li>Men eat where a road of your own towns leads home. Elsewhere they melt away.</li><li>The side with fewer ships must fight for every landing.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them. After turn {c.of} the one with more places wins.</li></ol>
+    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>The side with fewer ships must fight for every landing.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></ol>
     <button class="btn primary" data-first onClick={shut}>Go on</button>
     <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
     <button class="btn" onClick={settings}>Settings</button>

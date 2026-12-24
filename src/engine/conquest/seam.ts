@@ -9,8 +9,8 @@ import type { Conquest, Fight } from './state';
 export interface BattleModule {
   begin(s: GameState, c: Conquest, f: Fight): unknown;
   over(x: unknown): 'won' | 'lost' | undefined;
-  /** the chance as it stands now, for whoever leaves the rest to the staff */
-  tide?(x: unknown): number;
+  /** which way it is going, 0 all theirs and 1 all yours, and its turn out of how many: the odds of leaving the rest to the staff come from it */
+  at(x: unknown): { tide: number; turn: number; of: number };
   /** a sound general plays it out, for the scripts */
   playOut(s: GameState, x: unknown): void;
   cost(x: unknown): { mine: Cost; foe: Cost };

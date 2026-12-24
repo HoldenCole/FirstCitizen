@@ -90,7 +90,7 @@ export function manArt(c: Conquest, side: Who, k: Kind, name?: string): string {
   const own = { paint: tone, shieldNear: false }, base = l[0];
   if (/slingers|Archers|archers|bow|javelins/.test(name ?? '') || k === 'light') return F.warrior({ helm: s.look === 'romans' || s.look === 'tribes' ? 'hair' : 'cap', shield: 'small', ...own, tunic: 'toga2', cloak: tone, arm: /archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? 'bow' : 'throw', ...(/archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? { shield: 'none' as const } : {}) });
   if (k === 'horse') return F.rider({ ...(s.look === 'tribes' ? l[1] : base), ...own, shield: 'round', arm: 'spear', cloak: tone }, side === c.me ? 'roof' : 'edge', s.look === 'mailed');
-  if (k === 'beasts') return F.elephant();
+  if (k === 'beasts') return F.elephant().replace(/--ts-red\b/g, `--ts-${tone}`); // the cloth under the tower is the side's
   if (k === 'guard') return F.warrior({ ...base, ...own, plume: tone, cloak: tone, coat: 'mail', ...(s.look === 'romans' ? { helm: w.age === 'late' ? 'ridge' as const : 'crested' as const } : { helm: 'bronze' as const }) });
   return F.warrior({ ...l[1], ...own, ...(s.look === 'pikes' ? { arm: 'pike' as const } : {}) });
 }

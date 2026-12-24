@@ -26,7 +26,7 @@ import { titleScene } from './titleScene';
 import { SAMPLES } from '../engine/samples';
 import { trySample } from './sample';
 import { ConquestPage } from './conquest';
-import { keptWar } from './conquestKeep';
+import { warLine } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
 import { tallPlate } from './placeTall';
@@ -63,7 +63,7 @@ export function TitleScreen() {
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, thirty-two, tribune of the plebs. A vote to win in three months.`}</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
-            <button onClick={() => setMode('war')}><b>Conquest</b><span>{keptWar()?.phase === 'mine' ? 'your war goes on' : 'a war by itself: march, fight, take the map'}</span></button>
+            <button onClick={() => setMode('war')}><b>Conquest</b><span>{warLine()}</span></button>
             <button onClick={() => setMode('try')}><b>Try a scene</b><span>a battle, a trial or a debate, at once</span></button>
             <button onClick={() => setWin('saves')}><b>Saved games</b></button>
             <button onClick={() => setWin('settings')}><b>Settings</b></button>
