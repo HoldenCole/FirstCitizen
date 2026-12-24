@@ -1,18 +1,21 @@
-// The game of words (R718): the debate, the trial and the speech played bench by bench. A man who plays it well does clearly
-// better than one who does anything, no single trick wins, and the votes still come out of the numbers the game always used.
+// The speech to the people (R718), since R730 a crowd with a temper (engine/turba.ts). A man who plays it well does clearly better
+// than one who does anything, no single trick wins, and the canvass still comes out of the numbers the game always used. The
+// trial and the debate, which were the same game until R730, are in tests/r730.test.ts.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { act, aimOf, barred, bell, blow, cannotCall, cannotRise, close, look, moves, open, openContio, openCourt, openCuria, playable, REACH, settleCourt, share, sitDown, stale, standing, unbell, wayOf } from '../src/engine/oratio';
+import { cannotCall, canvassOf, close, openContio, REACH, share, sitDown, stale } from '../src/engine/oratio';
+import { assemble, carried, COLD, heatAfter, hisCrowd, HOT, lookCrowd, riotAt, sayings, sumOf, THEMES, unheard, utter } from '../src/engine/turba';
+import { foremost, rivalsNear } from '../src/engine/comitia';
+import { petitio } from '../src/engine/comitiaState';
+import { sampleGame } from '../src/engine/samples';
 import { benchName, benchSaid } from '../src/engine/oratioNames';
-import { hisDeed, meaning, MOVE, yourDeed, HELP, WAY, COST, EAR } from '../src/data/oratioWords';
-import { scheduleTrial, trialChance } from '../src/engine/courts';
-import { courtKind } from '../src/engine/bench';
-import { inHouse } from '../src/engine/curiaDay';
-import { projectedVotes } from '../src/engine/senate';
+import * as W from '../src/data/turbaWords';
+import { SETTLE } from '../src/data/oratioWords';
 import { player } from '../src/engine/util';
-import { anything, only, ownDice, playOut, thinking, TRICKS, type Speaker } from '../src/sim/oratioBots';
-import type { GameState, OrKind, Person } from '../src/engine/types';
+import { ownDice } from '../src/sim/oratioBots';
+import { anyCry, CRY_TRICKS, cryOut, goodCry, onlyCry, type Crier } from '../src/sim/turbaBots';
+import type { CrowdAct, CrowdWill, GameState, Theme } from '../src/engine/types';
 
 const born = new Map<string, GameState>();
 /** a man of the middle sort: a fair speaker, neither famous nor a fool */
@@ -25,139 +28,88 @@ function man(scenario: string, seed: number, gifts = 9): GameState {
   s.player.money = 60_000; s.player.influence = 30;
   return s;
 }
-const other = (s: GameState): Person => Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.exiled)!;
-function court(scenario: string, seed: number, o: { gifts?: number; role?: 'defendant' | 'prosecutor'; charge?: string; p?: number } = {}): GameState {
-  const s = man(scenario, seed, o.gifts), foe = other(s), mine = o.role !== 'prosecutor';
-  scheduleTrial(s, { charge: o.charge ?? 'vis', prosecutorId: mine ? foe.id : s.playerId, defendantId: mine ? s.playerId : foe.id, playerRole: mine ? 'defendant' : 'prosecutor', strength: 0.5 } as Parameters<typeof scheduleTrial>[1]);
-  const t = s.player.trial!; t.prepared = 1; for (let i = 0; i < 9; i++) t.edge = (t.edge ?? 0) + (o.p ?? 0.5) - trialChance(s, 'self');
-  s.pending = [{ eventId: 'trial_day', ctx: {} }];
-  return s;
-}
-function house(scenario: string, seed: number, gifts = 9): GameState {
-  const s = man(scenario, seed, gifts);
-  s.senate.motion = { id: 'm1', lawId: 'lex_agraria', title: 'Lex Agraria', proposerId: other(s).id, support: { optimates: 0.4, moderates: 0.5, populares: 0.6 }, route: 'senate' } as unknown as NonNullable<GameState['senate']['motion']>;
-  return s;
-}
 function stand(seed: number, gifts = 9): GameState { const s = man('gracchi', seed, gifts); s.player.candidacy = { office: 'quaestor', year: s.year, effort: 5, spent: 0, endorsements: [] }; return s; }
-const says = (s: GameState, who: Speaker, seed: number) => { const d = ownDice(seed); while (!s.oratio!.over) { const m = who(s, d)!; if (!m || !act(s, m.k, m.at)) throw new Error(`cannot ${JSON.stringify(m)}`); } };
-const N = 60;
-const chances = (who: Speaker, gifts = 9): number => { let a = 0; for (let i = 0; i < N; i++) { const s = court('gracchi', i, { gifts }); openCourt(s); says(s, who, i); a += standing(s.oratio!); } return a / N; };
-const moved = (make: (i: number) => GameState, begin: (s: GameState) => unknown, who: Speaker): number => { let a = 0; for (let i = 0; i < N; i++) { const s = make(i); begin(s); const was = share(s.oratio!); says(s, who, i); a += share(s.oratio!) - was; } return a / N; };
+const shout = (s: GameState, who: Crier, seed: number, seen?: (a: CrowdAct | 'down') => void) => { const d = ownDice(seed); while (!s.oratio!.over) { const m = who(s, d)!; seen?.(m); if (m === 'down') sitDown(s); else if (!utter(s, m)) throw new Error(`cannot ${JSON.stringify(m)}`); } };
+const N = 200;
+const moved = (who: Crier, gifts = 9): number => { let a = 0; for (let i = 0; i < N; i++) { const s = stand(i, gifts); openContio(s); const was = share(s.oratio!); shout(s, who, i); a += share(s.oratio!) - was; } return a / N; };
 
 describe('playing it well', () => {
-  it('beats doing anything, in an even trial, for a poor speaker and a great one', () => {
-    for (const gifts of [5, 9, 13]) { const good = chances(thinking, gifts), any = chances(anything, gifts); expect(good - any).toBeGreaterThan(0.18); expect(good).toBeLessThan(0.93); }
-    const any = chances(anything); expect(any).toBeGreaterThan(0.3); expect(any).toBeLessThan(0.55);
+  it('is worth more than any one trick', () => { const r = moved(goodCry); expect(r).toBeGreaterThan(0.06); for (const k of CRY_TRICKS) expect(r - moved(onlyCry(k)), k).toBeGreaterThan(0.03); });
+  it('beats doing anything, for a poor speaker and a great one', () => { for (const g of [5, 9, 13]) expect(moved(goodCry, g) - moved(anyCry, g), `${g}`).toBeGreaterThan(0.06); });
+  it('asks for different things at different times', () => { const used = new Map<string, number>(); let all = 0; for (let i = 0; i < N; i++) { const s = stand(i); openContio(s); shout(s, goodCry, i, (a) => { const k = a === 'down' ? a : a.on ?? a.do; used.set(k, (used.get(k) ?? 0) + 1); all++; }); } expect(used.size).toBeGreaterThanOrEqual(9); expect(Math.max(...used.values()) / all).toBeLessThan(0.3); });
+});
+
+describe('the temper of the crowd', () => {
+  it('a word does more to the hot than to the cold', () => {
+    const s = stand(3), o = openContio(s)!, a: CrowdAct = { do: 'speak', on: o.crowd!.themes[0] }, sum = (h: number) => { o.crowd!.heat = h; return lookCrowd(s, o, a).win.reduce((x, y) => x + Math.max(0, y), 0); };
+    expect(sum(70)).toBeGreaterThan(sum(20) * 1.8);
   });
-  it('is worth more than any one trick, in all three places', () => {
-    const good = chances(thinking), h = moved((i) => house('gracchi', i), (s) => openCuria(s, 'for'), thinking), r = moved((i) => stand(i), openContio, thinking);
-    expect(h).toBeGreaterThan(0.05); expect(r).toBeGreaterThan(0.06);
-    for (const k of TRICKS) {
-      expect(good - chances(only(k)), k).toBeGreaterThan(0.1);
-      expect(h - moved((i) => house('gracchi', i), (s) => openCuria(s, 'for'), only(k)), k).toBeGreaterThan(0.02);
-      expect(r - moved((i) => stand(i), openContio, only(k)), k).toBeGreaterThan(0.03);
+  it('cold they walk off, and it is lost with every part', () => { const s = stand(3), o = openContio(s)!; o.crowd!.heat = 5; o.crowd!.will = { k: 'flutes' }; expect(utter(s, { do: 'speak', on: 'fathers' }) || utter(s, { do: 'speak', on: o.crowd!.themes[0] })).toBe(true); expect(o.crowd!.last!.left).toBe(1); expect(o.crowd!.last!.hd!.every((x) => x < 0)).toBe(true); });
+  it('boiling, it turns into a riot as often as it says, and that has its price', () => {
+    let riots = 0, told = 0; const n = 200;
+    for (let i = 0; i < n; i++) {
+      const s = stand(i), o = openContio(s)!; o.crowd!.heat = 78; o.crowd!.will = { k: 'work', at: 0 }; o.benches.forEach((b) => { b.x = Math.min(0.95, b.x + 0.1); });
+      const a: CrowdAct = { do: 'story' }, l = lookCrowd(s, o, a); told += l.p * riotAt(heatAfter(s, o, a)) + (1 - l.p) * riotAt(heatAfter(s, o, a, false)); utter(s, a); if (!o.crowd!.riot) continue;
+      riots++; const dig = player(s).dignitas = 50, unrest = s.world.plebUnrest = 20, e = close(s)!; expect(e.won).toBe(false); expect(player(s).dignitas).toBe(dig - 4); expect(s.world.plebUnrest).toBe(unrest + 8);
     }
+    expect(riots).toBeGreaterThan(20); expect(Math.abs(riots / n - told / n)).toBeLessThan(0.1); expect(riotAt(HOT)).toBe(0); expect(riotAt(COLD)).toBe(0);
   });
-  it('beats doing anything in the House and on the Rostra', () => {
-    expect(moved((i) => house('gracchi', i), (s) => openCuria(s, 'against'), thinking) - moved((i) => house('gracchi', i), (s) => openCuria(s, 'against'), anything)).toBeGreaterThan(0.05);
-    expect(moved((i) => stand(i), openContio, thinking) - moved((i) => stand(i), openContio, anything)).toBeGreaterThan(0.06);
-  });
-  it('asks for more than one or two kinds of move', () => {
-    const used = new Map<OrKind, number>(); let all = 0;
-    for (let i = 0; i < N; i++) { const s = court('gracchi', i); openCourt(s); const d = ownDice(i); while (!s.oratio!.over) { const m = thinking(s, d)!; used.set(m.k, (used.get(m.k) ?? 0) + 1); all++; act(s, m.k, m.at); } }
-    expect(used.size).toBeGreaterThanOrEqual(7); expect(Math.max(...used.values()) / all).toBeLessThan(0.35);
-  });
+  it('he who steps down while they are hot is carried home', () => { const s = stand(2), o = openContio(s)!; o.turn = 3; o.crowd!.heat = 70; const was = share(o); expect(carried(o)).toBe(true); sitDown(s); expect(share(o)).toBeGreaterThan(was); const q = stand(2), r = openContio(q)!; r.turn = 3; r.crowd!.heat = 40; const x = share(r); sitDown(q); expect(share(r)).toBeCloseTo(x, 9); });
 });
 
 describe('the numbers behind it', () => {
-  it('begins at the chance the courts work out, and cannot be carried past its reach', () => {
-    for (const p of [0.1, 0.35, 0.5, 0.8]) {
-      const s = court('gracchi', 3, { p }); openCourt(s); expect(standing(s.oratio!)).toBeCloseTo(p, 1);
-      for (let i = 0; i < 12; i++) { const q = court('gracchi', i, { p, gifts: 15 }); openCourt(q); const was = share(q.oratio!); says(q, thinking, i); expect(Math.abs(share(q.oratio!) - was)).toBeLessThan(REACH.court + 0.05); }
+  it('shows the odds it keeps', () => { let hit = 0, told = 0; const n = 260; for (let i = 0; i < n; i++) { const s = stand(i), o = openContio(s)!, a: CrowdAct = { do: 'speak', on: o.crowd!.themes[0] }; told += lookCrowd(s, o, a).p; utter(s, a); if (o.crowd!.last!.ok) hit++; } expect(Math.abs(hit / n - told / n)).toBeLessThan(0.09); });
+  it('cannot be carried past its reach', () => { for (let i = 0; i < 30; i++) { const s = stand(i, 15); openContio(s); const was = share(s.oratio!); shout(s, goodCry, i); expect(Math.abs(share(s.oratio!) - was)).toBeLessThan(REACH.contio + 0.08); expect(canvassOf(s.oratio!)).toBeLessThanOrEqual(3); } });
+  it('each part wants a thing that can be said, or says so by its noise', () => {
+    for (let i = 0; i < 30; i++) {
+      const s = stand(i), o = openContio(s)!; o.crowd!.wish.forEach((t, j) => expect(THEMES[t].likes).toContain(j));
+      const j = o.benches.findIndex((b, k) => b.seen && o.crowd!.themes.includes(o.crowd!.wish[k])); if (j < 0) continue;
+      const on = o.crowd!.wish[j], good = lookCrowd(s, o, { do: 'speak', on }).win[j]; delete o.benches[j].seen; expect(good).toBeGreaterThan(lookCrowd(s, o, { do: 'speak', on }).win[j] * 1.4);
     }
-    for (const p of [0.05, 0.3, 0.5, 0.95]) expect(bell(unbell(p))).toBeCloseTo(p, 2);
-  });
-  it('gives the verdict by the chance the benches show, and counts votes that agree with it', () => {
-    let won = 0, sum = 0; const n = 160;
-    for (let i = 0; i < n; i++) { const s = court('gracchi', i); openCourt(s); says(s, anything, i); sum += standing(s.oratio!); const e = close(s)!; if (e.won) won++; expect(e.won).toBe(e.yours * 2 > e.all); expect(s.player.trial).toBeUndefined(); expect(s.oratio).toBeUndefined(); expect(s.pending.some((p) => /^trial_/.test(p.eventId))).toBe(false); }
-    expect(Math.abs(won / n - sum / n)).toBeLessThan(0.1);
-  });
-  it('leaves the vote in the House to the House: the same count the Senate page shows', () => {
-    const s = house('gracchi', 2); expect(cannotRise(s)).toBeNull(); openCuria(s, 'for'); says(s, thinking, 2); const e = close(s)!, m = s.senate.motion!;
-    expect(m.playerSpoke).toBe(true); expect(m.playerStance).toBe('for'); expect([e.yours, e.all - e.yours]).toEqual(projectedVotes(s, m)); expect(inHouse(m, projectedVotes(s, m))[0]).toBeGreaterThan(0);
-    expect(cannotRise(s)).toMatch(/already/); expect(openCuria(s, 'for')).toBeUndefined();
-  });
-  it('shows the odds it keeps', () => {
-    let hit = 0, told = 0, n = 0;
-    for (let i = 0; i < 260; i++) { const s = court('gracchi', i); const o = openCourt(s)!, at = o.benches.findIndex((b) => b.seen); if (at < 0) continue; told += look(s, o, 'law', at).p; act(s, 'law', at); n++; if (s.oratio!.last[0].ok) hit++; }
-    expect(Math.abs(hit / n - told / n)).toBeLessThan(0.09);
   });
 });
 
-describe('his turn and yours', () => {
-  it('does what it showed, to the man', () => {
-    for (let i = 0; i < 30; i++) { const s = court('gracchi', i), o = openCourt(s)!; const at = 0; act(s, 'hold', at); const b = s.oratio!.last[0]; expect(b.his).toBeTruthy(); if (b.his!.at === 0) expect(b.hd![0]).toBeCloseTo(0, 6); expect(o.next).toBeTruthy(); }
+describe('his men and yours', () => {
+  it('do what was shown, and nothing else', () => { for (let i = 0; i < 60; i++) { const s = stand(i), o = openContio(s)!, w = structuredClone(o.crowd!.will!), hit = hisCrowd(s, o); utter(s, { do: 'story' }); const b = o.crowd!.last!; expect(b.him).toEqual(w); if (w.k === 'heckle') expect(o.crowd!.heckler).toBe(w.at); if (w.k === 'work') expect(hit[w.at!]).toBeLessThan(0); } });
+  it('a heckler takes his part away until he is answered, or thrown out for a price', () => {
+    let quiet = 0, thrown = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = stand(i, 12), o = openContio(s)!; expect(unheard(o, { do: 'answer' })).toMatch(/Nobody/); o.crowd!.heckler = 2; o.crowd!.will = { k: 'flutes' };
+      expect(lookCrowd(s, o, { do: 'speak', on: 'land' }).win[2]).toBe(0);
+      if (i % 2) { const h = o.crowd!.heat; utter(s, { do: 'throw' }); expect(o.crowd!.heckler).toBeUndefined(); expect(o.crowd!.last!.d[2]).toBeLessThan(0); expect(o.crowd!.last!.heat).toBeGreaterThan(0); if (h) thrown++; }
+      else { utter(s, { do: 'answer' }); if (o.crowd!.last!.ok) { quiet++; expect(o.crowd!.heckler).toBeUndefined(); expect(o.crowd!.last!.d[2]).toBeGreaterThan(0); } else expect(o.crowd!.last!.hd![2]).toBeLessThan(0); }
+    }
+    expect(quiet).toBeGreaterThan(8); expect(thrown).toBe(20);
   });
-  it('stops him when he is answered, and is told what it would have cost', () => {
-    let seen = 0;
-    for (let i = 0; i < 60; i++) { const s = court('gracchi', i, { gifts: 14 }), o = openCourt(s)!; if (barred(s, o, 'answer')) continue; expect(Math.min(...blow(s, o))).toBeLessThan(0); act(s, 'answer'); const l = s.oratio!.last[0]; if (!l.ok) continue; seen++; expect(l.stopped).toBe(1); expect(l.hd!.every((x) => x === 0)).toBe(true); }
-    expect(seen).toBeGreaterThan(10);
-  });
-  it('spends the voice, and gives none of it away for nothing', () => {
-    const s = court('gracchi', 5), o = openCourt(s)!; o.voice = 1; expect(barred(s, o, 'heart')).toMatch(/voice/); expect(barred(s, o, 'law')).toBeNull(); act(s, 'hold', 1); expect(s.oratio!.voice).toBe(2);
-  });
-  it('wins a man only in his own way, and it is remembered', () => {
-    const s = court('gracchi', 4), o = openCourt(s)!, i = o.benches.findIndex((b) => b.man), m = o.benches[i].man!, p = s.people[m.id];
-    m.seen = 1; m.way = 'point'; expect(barred(s, o, 'man', i)).toMatch(/law/);
-    m.way = 'price'; const owed = s.player.favours.length; act(s, 'man', i); expect(m.st).toBe('won'); expect(s.player.favours.length).toBe(owed + 1); expect(s.player.favours.at(-1)).toMatchObject({ personId: p.id, dir: 'owed' });
-    const q = court('gracchi', 4), r = openCourt(q)!, n = r.benches[i].man!; q.player.favours.push({ personId: n.id, dir: 'due', year: q.year, reason: 'x' }); expect(wayOf(q, q.people[n.id])).toBe('debt'); n.way = 'debt'; n.seen = 1; act(q, 'man', i); expect(q.player.favours.some((f) => f.personId === n.id && f.dir === 'due')).toBe(false);
-    n.st = 'open'; n.way = 'fear'; const was = q.people[n.id].opinion; act(q, 'man', i); expect(q.people[n.id].opinion).toBeLessThan(was);
-  });
-  it('pays for what it buys', () => {
-    const s = court('gracchi', 6), o = openCourt(s)!; o.hand = ['purse', 'calls']; const money = s.player.money, inf = s.player.influence, risk = s.player.bribeRisk;
-    act(s, 'purse', 0); act(s, 'calls', 1); expect(s.player.money).toBeLessThan(money); expect(s.player.influence).toBe(inf - 10); expect(s.player.bribeRisk).toBeGreaterThan(risk); expect(barred(s, o, 'purse')).toMatch(/already/);
-  });
+  it('a man speaks of what he has: his scars, and a father who was praetor', () => { const s = stand(1); s.player.decorations = ['civica']; openContio(s); expect(s.oratio!.crowd!.themes).toContain('scars'); const q = stand(1); delete q.player.decorations; player(q).traits = player(q).traits.filter((t) => t !== 'scarred'); openContio(q); expect(q.oratio!.crowd!.themes).not.toContain('scars'); });
+  it('says each thing once', () => { const s = stand(1), o = openContio(s)!, on = o.crowd!.themes[0]; utter(s, { do: 'speak', on }); expect(unheard(o, { do: 'speak', on })).toMatch(/heard/); expect(utter(s, { do: 'speak', on })).toBe(false); expect(sayings(o).some((a) => a.on === on)).toBe(false); expect(sumOf(o, o.benches.map(() => 1))).toBeCloseTo(1, 9); });
 });
 
-describe('every age and both sides', () => {
-  it('opens and closes everywhere, by the same dice each time', () => {
-    const kinds = new Set<string>();
-    for (const [i, sc] of ['hannibal', 'gracchi', 'catiline', 'tiberius', 'trajan', 'decius', 'constantine'].entries()) for (const role of ['defendant', 'prosecutor'] as const) for (const charge of ['repetundae', 'civil', 'vis']) {
-      const s = court(sc, i, { role, charge }); kinds.add(courtKind(s)); expect(playable(s)).toBe(true);
-      const o = openCourt(s)!; expect(o.benches.length).toBe(5); expect(o.of).toBeLessThanOrEqual(7); expect(moves(o).length).toBeLessThanOrEqual(10);
-      const twin = JSON.parse(JSON.stringify(s)) as GameState; // as a save does
-      const a = playOut(s, thinking, i), b = playOut(twin, thinking, i); expect(b).toEqual(a); expect(twin.rng).toBe(s.rng); expect(a!.text).toBeTruthy();
-    }
-    expect(kinds.size).toBeGreaterThanOrEqual(4);
-    for (const sc of ['hannibal', 'catiline', 'tiberius', 'trajan', 'constantine']) for (const side of ['for', 'against'] as const) { const s = house(sc, 1); if (cannotRise(s)) continue; expect(openCuria(s, side)!.benches.length).toBe(6); expect(playOut(s, anything, 3)!.all).toBeGreaterThan(50); }
-  });
+describe('the days it can be done', () => {
   it('calls the people only for a man who stands, once, while they still choose', () => {
-    const s = stand(1), was = s.player.candidacy!.effort; expect(cannotCall(s)).toBeNull(); openContio(s); playOut(s, thinking, 1); expect(s.player.candidacy!.effort).toBeGreaterThanOrEqual(was - 1); expect(s.player.candidacy!.effort).toBeLessThanOrEqual(was + 3);
+    const s = stand(1), was = s.player.candidacy!.effort; expect(cannotCall(s)).toBeNull(); openContio(s); cryOut(s, goodCry, 1); expect(s.oratio).toBeUndefined(); expect(s.player.candidacy!.effort).toBeGreaterThanOrEqual(was - 1); expect(s.player.candidacy!.effort).toBeLessThanOrEqual(was + 3);
     expect(openContio(s)).toBeUndefined(); const e = man('trajan', 1); e.player.candidacy = { office: 'quaestor', year: e.year, effort: 0, spent: 0, endorsements: [] }; expect(openContio(e)).toBeUndefined();
   });
-  it('can be left, and a day whose man is dead is dropped', () => {
-    const s = court('gracchi', 8); openCourt(s); act(s, 'hold', 0); sitDown(s); expect(s.oratio!.over).toBe(1); expect(close(s)!.all).toBe(50);
-    const q = court('gracchi', 8); openCourt(q); expect(stale(q)).toBe(false); q.people[q.oratio!.foe].alive = false; expect(stale(q)).toBe(true);
-  });
-  it('settles by the old three steps, with the odds they had', () => {
-    let won = 0; for (let i = 0; i < 120; i++) { const s = court('gracchi', i); const e = settleCourt(s)!; if (e.won) won++; expect(e.text).toBeTruthy(); expect(s.player.trial).toBeUndefined(); expect(s.pending.some((p) => /^trial_/.test(p.eventId))).toBe(false); }
-    expect(won / 120).toBeGreaterThan(0.38); expect(won / 120).toBeLessThan(0.72);
+  it('twice alike, and a speech of the old kind is dropped', () => { const s = stand(5); openContio(s); const twin = JSON.parse(JSON.stringify(s)) as GameState; expect(cryOut(s, anyCry, 3)).toEqual(cryOut(twin, anyCry, 3)); const old = stand(5); openContio(old); expect(stale(old)).toBe(false); delete old.oratio!.crowd; expect(stale(old)).toBe(true); expect(typeof assemble).toBe('function'); });
+});
+
+describe('the man against you', () => {
+  it('stands for the same place, and is still on the board on polling day', () => {
+    let seen = 0;
+    for (let i = 1; i <= 6; i++) {
+      const s = sampleGame('poll', i)!; delete s.player.candidacy!.contio; delete s.player.candidacy!.rival; const o = openContio(s); if (!o) continue;
+      const g = petitio(s)!, d = g.day!; expect(s.player.candidacy!.face).toBe(o.foe); expect(d.ids).toContain(o.foe); expect(foremost(s).map((r) => r.id)).toContain(o.foe);
+      delete s.oratio; for (const n of [3, 4, 7]) expect(rivalsNear(s, d, n)).toContain(d.ids.indexOf(o.foe)); seen++;
+    }
+    expect(seen).toBeGreaterThan(3);
   });
 });
 
 describe('few words', () => {
   it('twelve at the most on any line', () => {
-    const lines: string[] = [...HELP, ...Object.values(WAY), ...Object.values(COST), ...Object.values(EAR).flatMap((x) => Object.values(x)), ...Object.values(MOVE).flatMap((m) => [m.use, ...Object.values(m.name)])];
-    for (const sc of ['gracchi', 'trajan', 'hannibal']) for (const s of [court(sc, 1), house(sc, 1)]) {
-      const o = s.senate.motion ? openCuria(s, 'for') : openCourt(s); if (!o) continue;
-      for (const b of o.benches) {
-        const at = benchSaid(s, b); lines.push(benchName(s, b));
-        for (const k of ['woo', 'name', 'noise', 'guard', 'storm', 'witness', 'sprung'] as const) for (const x of [true, false]) lines.push(meaning({ k, d: 0 }, o.k, at), hisDeed({ k, d: 0 }, at, x, x));
-        for (const k of Object.keys(MOVE) as OrKind[]) for (const x of [true, false]) for (const w of ['debt', 'fear', 'price', 'proud'] as const) lines.push(yourDeed(k, x, o.k, at, 'P. Cornelius Scipio', false, w), yourDeed(k, x, o.k, at, 'P. Cornelius Scipio', true, w));
-      }
-    }
-    for (const l of lines) expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(12);
-    for (const l of lines) expect(l).not.toMatch(/[—–]/);
+    const s = stand(1), o = openContio(s)!, lines: string[] = [...W.HELP, W.DOWN, W.LEAVE, W.RIOT, SETTLE, ...Object.values(W.MOOD), ...W.SCALE, ...Object.values(W.SPEAK).flatMap((x) => [x.name, x.want, x.said]), ...Object.values(W.DO).flatMap((x) => [x.name, x.use])];
+    for (const b of o.benches) { const at = benchSaid(s, b); lines.push(benchName(s, b)); for (const k of ['heckle', 'work', 'stir', 'flutes'] as CrowdWill['k'][]) lines.push(W.willShout({ k }, at), W.hisNoise({ k }, at)); }
+    for (const k of ['story', 'hush', 'answer', 'throw'] as const) for (const x of [true, false]) lines.push(W.youSaid({ do: k }, x)); for (const on of Object.keys(THEMES) as Theme[]) lines.push(W.youSaid({ do: 'speak', on }, false));
+    for (const l of lines) { expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(12); expect(l).not.toMatch(/[—–]/); }
   });
-  it('has a mark for every move', () => { const s = court('gracchi', 1), o = openCourt(s)!; for (const m of open(s, o)) expect(m.at === undefined).toBe(['foe', 'room'].includes(aimOf(m.k))); });
 });

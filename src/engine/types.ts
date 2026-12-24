@@ -178,6 +178,8 @@ export interface Candidacy {
   endorsements: string[]; // familyIds
   /** the named man running against you (engine/rivalCands.ts) */
   rival?: RivalCandidate;
+  /** the man who stood against him on the Rostra: the board and the day go on showing him (engine/comitia.ts) */
+  face?: string;
   /** votes the prerogative century's omen moved when canvassing could move no more (engine/electionEve.ts) */
   omen?: number;
   /** his one great speech from the Rostra has been made (engine/oratio.ts) */
@@ -837,7 +839,7 @@ export interface ForeignWar {
 export type OrSetting = 'court' | 'curia' | 'contio';
 export type OrKind = 'law' | 'heart' | 'wit' | 'answer' | 'hold' | 'man' | 'stake' | 'witness' | 'pity' | 'friend' | 'calls' | 'purse' | 'advocate' | 'letters';
 /** A man you know, before his bench. There is one way to win him. */
-export interface OrMan { id: string; way: 'debt' | 'fear' | 'point' | 'proud' | 'price'; st: 'open' | 'won' | 'lost'; seen?: 1 }
+export interface OrMan { id: string; way: 'debt' | 'fear' | 'point' | 'proud' | 'price' | 'clause' | 'hush'; st: 'open' | 'won' | 'lost'; seen?: 1; /** he has been sent to bring others over */ sent?: 1; /** the other man has won him */ bought?: 1 }
 export interface OrBench {
   name: string; n: number;
   /** the part of it that is with you, now and when the day began */
@@ -848,19 +850,49 @@ export interface OrBench {
   heard: string;
   /** turns you still stand by it; the case has been proved to it, and what is proved stays so; an adviser who sits alone */
   hold?: number; proof?: 1; alone?: 1;
+  /** a bench of jurors: the kind of proof it goes by (engine/causa.ts) */
+  weighs?: ProofStuff;
   f?: Faction; man?: OrMan;
 }
-/** What the other man is about to do. */
-export interface OrIntent { k: 'woo' | 'name' | 'noise' | 'guard' | 'storm' | 'witness' | 'sprung'; at?: number; d: number; tale?: string; who?: string }
-export interface OrBeat { k: OrKind; at?: number; ok: boolean; d: number[]; read?: 1; his?: OrIntent; hd?: number[]; stopped?: 1 }
 export interface Oratio {
   k: OrSetting; foe: string; side?: 'for' | 'against'; mid?: string;
   turn: number; of: number; voice: number; full: number;
   benches: OrBench[]; hand: OrKind[]; used: Partial<Record<OrKind, number>>;
-  next?: OrIntent; last: OrBeat[]; over?: 1;
+  over?: 1;
   /** the advocate's oratory and who he is; the friend who spoke; the man nobody announced has been; how often the other man was shamed; money and influence spent */
   adv?: number; advocate?: string; friend?: string; sprung?: 1; shamed?: number; paid?: number; spent?: number;
+  /** a trial (engine/causa.ts, R730): his proofs and yours, what he is about to do, and what was last done */
+  mine?: Proof[]; his?: Proof[]; it?: ProofAct; said?: ProofBeat;
+  /** the floor of the House (engine/curiaFloor.ts, R730): before which group each of you stands, the hours gone, what he is about to do, and what was last done */
+  floor?: { me: number; him: number; hours: number; will?: FloorWill; last?: FloorBeat; home?: 1; called?: 1 };
+  /** the people before the Rostra (engine/turba.ts, R730): how hot they are, 0 to 100; what you may still speak of; where a heckler stands; what his men are about to do; what was last done */
+  crowd?: { heat: number; themes: Theme[]; wish: Theme[]; heckler?: number; will?: CrowdWill; last?: CrowdBeat; riot?: 1; left?: number };
 }
+/** What a man may speak of from the Rostra. */
+export type Theme = 'bread' | 'land' | 'debts' | 'fathers' | 'enemy' | 'streets' | 'vote' | 'scars' | 'father';
+export interface CrowdAct { do: 'speak' | 'story' | 'hush' | 'answer' | 'throw'; on?: Theme }
+/** His men: a heckler gets up, they work on a part, they pick a fight, or they send flute players past. */
+export interface CrowdWill { k: 'heckle' | 'work' | 'stir' | 'flutes'; at?: number }
+export interface CrowdBeat { me: CrowdAct; ok: boolean; d: number[]; heat: number; him?: CrowdWill; hd?: number[]; hheat?: number; left?: 1 }
+/** One stroke on the floor of the House. `at` is the group, `from` the group whose leader is sent there. */
+export interface FloorAct { do: 'ask' | 'argue' | 'give' | 'send' | 'friend' | 'calls' | 'stake' | 'talk'; at?: number; from?: number }
+export interface FloorWill { k: 'woo' | 'offer' | 'name' | 'call'; at?: number }
+export interface FloorBeat { me: FloorAct; ok: boolean; d: number[]; read?: 1; far?: 1; his: { will: FloorWill; d: number[]; stopped?: 1; kept?: 1 }[] }
+/** What a proof is made of: a man's oath, a piece of writing, or tears. A writing breaks an oath, an oath breaks tears, tears drown a writing. */
+export type ProofStuff = 'oath' | 'paper' | 'tears' | 'quiet';
+export type ProofKind = 'law' | 'plea' | 'neighbour' | 'witness' | 'accounts' | 'alibi' | 'letters' | 'friend' | 'family' | 'scars' | 'mask' | 'purse' | 'calls' | 'advocate' | 'his_oath' | 'his_paper' | 'his_tears' | 'sprung';
+export interface Proof {
+  k: ProofKind; of: ProofStuff;
+  /** men of fifty it is worth where it is weighed; the chance that it comes off */
+  f: number; p: number;
+  /** on the table, broken, or used up; absent while it is held back */
+  st?: 'laid' | 'broken' | 'spent';
+  /** what it gave to each bench, and the turn it was laid in; it is believed, and nothing breaks it; you know that he has it */
+  d?: number[]; at?: number; firm?: 1; seen?: 1; tale?: string;
+}
+/** One stroke of a trial: a proof laid, a proof that breaks another, questions, an objection, a turn spent listening. `c` is his own proof, `on` the other man's. */
+export interface ProofAct { do: 'lay' | 'answer' | 'question' | 'object' | 'listen'; c?: number; on?: number }
+export interface ProofBeat { me: ProofAct; ok: boolean; d: number[]; him?: ProofAct; hok?: boolean; hd?: number[]; stopped?: 1; /** proofs that are believed at last: the bench, and how far it moved */ sank?: [number, number][] }
 
 export interface GameState {
   /** what you hold against whom (engine/indicia.ts), and the plot you have begun (engine/machinae.ts, R729) */

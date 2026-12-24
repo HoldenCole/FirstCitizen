@@ -15,12 +15,11 @@
 html[data-theme="dark"] .or-man.with { --sn-cloth: #f0dfba; } html[data-theme="dark"] .or-man.even { --sn-cloth: #8d7a62; } html[data-theme="dark"] .or-man.off { --sn-cloth: #4a3d33; }
 .or-you, .or-foe, .or-known { transition: transform 0.9s cubic-bezier(.4, 0, .3, 1); } .or-mine { fill: none; stroke: var(--rubric); stroke-width: 5; stroke-linecap: round; }
 .or-known.lost { opacity: 0.55; }
-.or-guard { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
 .or-bench { position: absolute; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; }
 .or-bench:disabled { cursor: default; }
 .or-lab { display: block; max-width: 100%; padding: 1px 5px 3px; background: color-mix(in srgb, var(--paper-hi) 88%, transparent); text-align: center; font-size: 0.86rem; line-height: 1.22; border-bottom: 2px solid transparent; }
-.or-lab > * { display: block; } .or-lab b { font-family: var(--head); font-weight: 400; font-size: 1rem; } .or-n { font-variant-numeric: lining-nums; } .or-n i { color: var(--ink-soft); } .or-m { font-style: italic; } .or-m.won { color: var(--good); } .or-m.lost { color: var(--ink-soft); }
-.or-see { font-variant-numeric: lining-nums; font-size: 1rem; } .or-see em { font-style: normal; color: var(--good); font-weight: 600; } .or-why { color: var(--ink-soft); font-style: italic; }
+.or-lab > * { display: block; } .or-lab b { font-family: var(--head); font-weight: 400; font-size: 1rem; } .or-n { font-variant-numeric: lining-nums; } .or-n i { color: var(--ink-soft); }
+.or-see { font-variant-numeric: lining-nums; font-size: 1rem; } .or-see em { font-style: normal; color: var(--good); font-weight: 600; }
 .or-hit { color: var(--rubric); font-weight: 600; font-variant-numeric: lining-nums; } .or-hit::before { content: 'he: '; font-weight: 400; }
 .or-bench.can .or-lab { border-bottom-color: color-mix(in srgb, var(--rubric) 45%, transparent); } .or-bench.no { cursor: default; } .or-bench.no .or-lab { opacity: 0.75; }
 .or-bench.on .or-lab, .or-bench:not(:disabled):is(:hover, :focus-visible) .or-lab { border-bottom-color: var(--rubric); background: var(--paper-hi); } .or-bench:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
@@ -37,7 +36,7 @@ html[data-theme="dark"] .or-man.with { --sn-cloth: #f0dfba; } html[data-theme="d
 .modal .or-does { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; margin: 0; }
 .modal .btn.or-do { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 7px; align-items: baseline; text-align: left; margin: 0; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; min-height: 0; line-height: 1.2; }
 .modal .btn.or-do.on { border-bottom-color: var(--rubric); } .modal .btn.or-do.on .or-name { color: var(--rubric); } .modal .btn.or-do:not(:disabled):is(:hover, :focus-visible) .or-name { color: var(--rubric); }
-.or-name { font-size: 1.03rem; } .or-name em { font-style: normal; font-variant-numeric: lining-nums; color: var(--ink-soft); } .or-use { grid-column: 2 / 4; grid-row: 2; font-size: 0.84rem; color: var(--ink-soft); } .or-cost { font-variant-numeric: lining-nums; color: var(--good); }
+.or-name { font-size: 1.03rem; } .or-name em { font-style: normal; font-variant-numeric: lining-nums; color: var(--ink-soft); } .or-use { grid-column: 2 / 4; grid-row: 2; font-size: 0.84rem; color: var(--ink-soft); }
 .or-next { display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 2.3rem; margin: 5px 0 0; }
 .or-end { flex: none; width: min(46rem, 100%); margin: 0 auto; padding: 14px 24px 22px; box-sizing: border-box; text-align: center; } .modal .or-end h2 { font-size: 2.5rem; margin: 0 0 2px; border: 0; padding: 0; } .or-end p { margin: 4px 0; } .or-count { font-family: var(--head); font-size: 1.25rem; font-variant-numeric: lining-nums; }
 .or-after { list-style: none; margin: 8px 0; padding: 0; font-style: italic; } .or-on { margin-top: 10px; }

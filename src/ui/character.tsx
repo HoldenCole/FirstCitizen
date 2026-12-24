@@ -30,6 +30,7 @@ import { mateLines } from '../engine/contubernales';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
 import { nextOffice } from './panels';
+import { artes, whereOf } from '../engine/artes';
 import { nearLines } from '../engine/coniunx';
 
 /** A clickable name that opens the character window. */
@@ -156,7 +157,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
 
 /** A man's own page: who he is, what he wants, what he has lived through, his people; then his gifts; his languages last. */
 function Himself({ s, p }: { s: GameState; p: Person }) {
-  const days = lifeDays(s), near = circle(s, 8), known = [...mateLines(s), ...acquaintanceLines(s)].slice(0, 12);
+  const days = lifeDays(s), near = circle(s, 8), moves = artes(s), known = [...mateLines(s), ...acquaintanceLines(s)].slice(0, 12);
   return (
     <div class="who-page">
       <div class="who-side">
@@ -181,6 +182,9 @@ function Himself({ s, p }: { s: GameState; p: Person }) {
           <Kin s={s} p={p} shown={near.map((x) => x.p.id)} />
         </section>
         <section class="who-part"><h3>Your gifts</h3><Gifts p={p} s={s} /></section>
+        <Fold id="who-moves" name="Your moves" note={moves.length ? `given you by your life: ${moves.length}` : 'none yet'}>
+          {moves.length ? <ul class="stances">{moves.map((a) => <li key={a.id}><b>{a.name}</b>, {whereOf(a)} ({a.from}): {a.use}.</li>)}</ul> : <p class="small muted">A wound, a father who was consul, a man who owes you: each is a move on a great day.</p>}
+        </Fold>
         <Fold id="who-known" name="Men you have known" note={known.length ? `${known.length} who may come back` : 'none yet'}>
           {known.length ? <ul class="stances">{known.map((x, i) => <li key={i}>{x}.</li>)}</ul> : <p class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</p>}
         </Fold>

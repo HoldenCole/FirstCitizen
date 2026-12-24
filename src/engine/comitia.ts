@@ -72,11 +72,14 @@ export function openPetitio(s: GameState): boolean {
 export interface Runner { id: string; name: string; score: number; me: boolean; person?: Person }
 /** The field as far as it is known, the strongest first. */
 export const field = (s: GameState): Runner[] => (s.player.candidacy ? projectRace(s, s.player.candidacy.office).map((r) => ({ id: r.id, name: r.name, score: r.score, me: r.isPlayer, ...(s.people[r.id] ? { person: s.people[r.id] } : {}) })) : []);
+/** The men shown, with those who must be among them: the one he has joined, and the one he has been told is against him. */
+function keeping<T>(out: T[], must: (T | undefined)[]): T[] { for (const x of must) if (x !== undefined && !out.includes(x)) { const drop = [...out].reverse().find((y) => !must.includes(y)); if (drop !== undefined) out = [x, ...out.filter((y) => y !== drop)]; } return out; }
+const against = (s: GameState): string => { const c = s.player.candidacy; return (c?.rival && !c.rival.withdrawn ? c.rival.id : c?.face) ?? ''; };
 /** The rivals with faces: the men round the last place, and the one he has joined. */
 export function foremost(s: GameState, f = field(s), n = 4): Runner[] {
   const g = petitio(s), seats = seatsFor(s, s.player.candidacy!.office), men = f.filter((r) => !r.me && r.person);
-  const from = clamp(seats - 2, 0, Math.max(0, men.length - n)), out = men.slice(from, from + n), pal = men.find((r) => r.id === g?.ally);
-  return pal && !out.includes(pal) ? [pal, ...out.slice(0, n - 1)] : out;
+  const from = clamp(seats - 2, 0, Math.max(0, men.length - n)), foe = against(s);
+  return keeping(men.slice(from, from + n), [men.find((r) => r.id === g?.ally), men.find((r) => r.id === foe)]);
 }
 export interface Stand { /** over the last man named there (above 0), or under him */ by: number; /** that man */ who: Runner | undefined; /** of its units, so many would name you */ like: number }
 /** Where he stands in each part today. */
@@ -255,8 +258,8 @@ function hisNext(s: GameState, g: Petitio, d: Dies): void {
 /** The men round the last place as the count stands: those the board shows. */
 export function rivalsNear(s: GameState, d: Dies, n = 5): number[] {
   const seats = seatsOn(s), by = d.ids.map((_x, i) => i).filter((i) => i).sort((a, b) => (d.b[b] - d.b[a])), from = clamp(seats - Math.ceil(n / 2), 0, Math.max(0, by.length - n));
-  const out = by.slice(from, from + n), pal = d.ids.indexOf(petitio(s)?.ally ?? '');
-  return pal > 0 && !out.includes(pal) ? [pal, ...out.slice(0, n - 1)] : out;
+  const on = (id: string | undefined) => { const i = d.ids.indexOf(id || '-'); return i > 0 ? i : undefined; };
+  return keeping(by.slice(from, from + n), [on(petitio(s)?.ally), on(against(s))]);
 }
 /** His strength over the last man's in a part still to be called, with the day so far in it. */
 export function dayStands(s: GameState): number[] {

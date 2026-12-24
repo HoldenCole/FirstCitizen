@@ -77,7 +77,7 @@ export function rivalCandidate(s: GameState): Person | undefined {
 }
 
 /** The man to beat: the strongest named rival near the line between winning and losing. */
-function pickRival(s: GameState): Person | undefined {
+export function pickRival(s: GameState): Person | undefined {
   const c = s.player.candidacy!;
   const seats = seatsFor(s, c.office);
   // Caesar himself, standing for a consulship, is no one's rival in the canvass: he does not campaign against a private man
