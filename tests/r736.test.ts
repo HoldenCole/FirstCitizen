@@ -1,13 +1,18 @@
 // R736: the rules of Conquest's battles. What the staff say is what comes true, however the battle is fought on.
 import { describe, expect, it } from 'vitest';
 import { WARS } from '../src/data/conquest';
-import { giveOrder, takeTurn as fieldTurn, type Acies, type Order } from '../src/engine/acies';
+import { giveOrder, newAcies, rashOrders, takeTurn as fieldTurn, wiseOrders, type Acies, type Order } from '../src/engine/acies';
+import type { Design } from '../src/engine/consilia';
+import { aftermath, choicesAfter, outcome } from '../src/engine/conquest/after';
+import { arrange, drawFor, drawUp, edgeOf, menOf, moveBand, REAR, shapeLine, SHAPES, siteOf, type Shape } from '../src/engine/conquest/line';
+import { unpack } from '../src/engine/conquest/save';
+import type { GameState } from '../src/engine/types';
 import { giveMove, left, takeTurn as siegeTurn, type Obsidio } from '../src/engine/obsidio';
 import { foretold, plainMoves, plainOrders, playPlain } from '../src/engine/conquest/augur';
 import '../src/engine/conquest/modules';
 import { MODULES } from '../src/engine/conquest/seam';
-import { canGo, chanceNow, march, newConquest, openFight, weigh } from '../src/engine/conquest/rules';
-import { armiesOf, dice, other, type Conquest, type Fight, type Unit, type Who } from '../src/engine/conquest/state';
+import { byNight, canGo, chanceNow, march, newConquest, openFight, settleFight, sweep, weigh } from '../src/engine/conquest/rules';
+import { armiesOf, dice, near, other, type Conquest, type Fight, type Unit, type Who } from '../src/engine/conquest/state';
 
 const bands = (n: number): Unit[] => Array.from({ length: n }, (_, i) => ({ k: i % 4 === 3 ? 'horse' : 'foot', men: 95, vet: 0 }) as Unit);
 /** a siege of so many bands against so many, with the odds that the war itself gives it */
@@ -39,5 +44,60 @@ describe('what the staff say (R736)', () => {
   it('an order too many pushes out the oldest, which is the one that is named', () => {
     const a = { lead: -1, small: false } as Acies, given: Order[] = [{ lane: 1, act: 'reserve' }, { lane: 2, act: 'hold' }], next = (o: Order) => given.filter((x) => !giveOrder(a, given, o).includes(x));
     expect(next({ lane: 3, act: 'press' })).toEqual([given[0]]); expect(next({ lane: 2, act: 'press' })).toEqual([given[1]]); expect(giveMove([{ at: 0, act: 'ram' }, { at: 1, act: 'shoot' }], { at: 2, act: 'ram' })).toEqual([{ at: 1, act: 'shoot' }, { at: 2, act: 'ram' }]);
+  });
+});
+
+/** Two armies of the same men, face to face in the field. */
+function fieldOf(k: number, men = 'ffffhhl', attack = true): Conquest & { fight: Fight } {
+  const c = newConquest(WARS[k % 5].id, (k % 2) as Who, 'even', k * 31 + 5), me = armiesOf(c, c.me)[0], him = armiesOf(c, other(c.me))[0], kind = { f: 'foot', g: 'guard', h: 'horse', l: 'light', b: 'beasts' } as const;
+  for (const a of [me, him]) a.units = [...men].map((x) => ({ k: kind[x as 'f'], men: 95, vet: 0 }) as Unit);
+  c.armies = [me, him]; const at = Object.keys(c.towns)[k % 9]; him.at = at; me.at = Object.keys(c.towns).find((x) => x !== at)!;
+  c.fight = { kind: 'field', at, from: me.at, mine: me.id, foe: him.id, attack, p: 0, used: [], hisUsed: [] }; drawUp(c, c.fight); weigh(c, c.fight); return c as Conquest & { fight: Fight };
+}
+const DESIGNS: Design[] = ['line', 'envelop', 'oblique', 'wedge', 'feign', 'ditch', 'rush', 'harass'];
+const against = (c: Conquest & { fight: Fight }, d: Design, shape: Shape, lane?: number): number => { c.fight.his = drawFor(c, c.fight, d, lane); shapeLine(c, c.fight, shape); return weigh(c, c.fight); };
+describe('the line and the plan (R736)', () => {
+  it('a life has none of it, and fights the battles that it fought', () => {
+    const styles = ['punic', 'host', 'riders', 'mailed', 'pikes', 'hillmen', 'romans', 'slaves'] as const, grounds = ['plain', 'hills', 'river', 'forest'] as const; let h = 7;
+    for (let k = 0; k < 120; k++) {
+      const s = { rng: k * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.2 + (k % 7) / 10, style: styles[k % 8], ground: grounds[k % 4], small: k % 5 === 0, eye: k % 3 === 0, beasts: k % 4 === 1, blind: k % 6 === 0, horse: k % 3 }); for (const x of ['design', 'prize', 'aid', 'late', 'night', 'must']) expect(x in a).toBe(false);
+      while (!a.over) fieldTurn(s, a, k % 2 ? rashOrders(s, a) : k % 9 ? [] : wiseOrders(a)); for (const x of JSON.stringify(a) + s.rng) h = (h * 31 + x.charCodeAt(0)) | 0;
+    }
+    expect(h).toBe(-2109642369); // the same to the letter as before R736
+  });
+  it('the common line is worth what the map said, and every design has a line that answers it and one that does not', () => {
+    const best: Partial<Record<Design, Shape[]>> = { envelop: ['wings'], ditch: ['wings'], oblique: ['left'] };
+    for (const d of DESIGNS) { const gain: Record<string, number> = {}; let base = 0;
+      for (let k = 0; k < 10; k++) { const c = fieldOf(k), even = against(c, d, 'even'); base += even / 10; for (const s of SHAPES) gain[s] = (gain[s] ?? 0) + (against(c, d, s) - even) / 10; }
+      expect(base).toBeGreaterThan(0.3); expect(base).toBeLessThan(0.7); const v = Object.values(gain); expect(gain.even).toBeCloseTo(0, 6);
+      if (d !== 'line') expect(Math.max(...v) - Math.min(...v), d).toBeGreaterThan(0.08); for (const x of v) expect(Math.abs(x), d).toBeLessThan(0.24);
+      for (const s of best[d] ?? []) expect(gain[s], `${d} ${s}`).toBeGreaterThan(0.03);
+    }
+    const c = fieldOf(4); against(c, 'wedge', 'even', 2); const was = c.fight.p; let up = 0; for (let i = 0; i < c.fight.line!.at.length; i++) for (let to = 0; to <= REAR; to++) { const old = c.fight.line!.at[i]; moveBand(c, c.fight, i, to); if (weigh(c, c.fight) > was + 0.04) up++; moveBand(c, c.fight, i, old); } expect(up).toBeGreaterThan(0); // the band that is moved tells at once
+  });
+  it('what is said on the morning comes true, whatever he plans', () => {
+    let said = 0, won = 0; const N = 80;
+    for (let k = 0; k < N; k++) { const c = fieldOf(k), d = DESIGNS[k % 8]; against(c, d, SHAPES[(k * 5) % 6]); openFight(c); said += c.fight.p / N; if (playPlain('field', c.fight.a!, dice(c))) won += 1 / N; }
+    expect(Math.abs(said - won), `said ${said.toFixed(2)} won ${won.toFixed(2)}`).toBeLessThan(0.16);
+  }, 40000);
+  it('he learns: after five battles in one way he comes with the answer to it', () => {
+    const count = (habit?: Shape[]) => { let good = 0, knows = 0; for (let k = 0; k < 60; k++) { const c = fieldOf(k); delete c.fight.line; delete c.fight.his; c.level = 'hard'; if (habit) c.habit = habit; drawUp(c, c.fight); good += edgeOf(menOf(c, c.fight), arrange(menOf(c, c.fight), 'left'), siteOf(c, c.fight.at, true), c.fight.his!); if (c.fight.his!.knows) knows++; } return { good, knows }; };
+    const plain = count(), used = count(['left', 'left', 'left', 'left', 'left']); expect(plain.knows).toBe(0); expect(used.knows).toBeGreaterThan(40); expect(used.good).toBeLessThan(plain.good); expect(count(['left', 'left', 'left']).knows).toBe(0);
+  });
+  it('the night brings the odds nearer to even, and help comes up the road on the fourth turn', () => {
+    const c = fieldOf(6, 'ffffhhl'), day = (c.fight.p = 0, weigh(c, c.fight)); byNight(c); const dark = c.fight.p; expect(Math.abs(dark - 0.5)).toBeLessThanOrEqual(Math.abs(day - 0.5)); byNight(c); expect(c.fight.p).toBeCloseTo(day, 9);
+    let seen = 0; for (let k = 0; k < 12; k++) { const x = fieldOf(k), next = near(x, x.fight.at).find((n) => !n.sea && n.to !== armiesOf(x, x.me)[0].at); if (!next) continue; const without = x.fight.p, own = armiesOf(x, x.me)[0]; x.armies.push({ ...JSON.parse(JSON.stringify(own)), id: 99, at: next.to }); expect(weigh(x, x.fight)).toBeGreaterThan(without); openFight(x); expect(x.fight.a!.aid?.mine?.name).toBe(own.chief.name); let here = false; while (!x.fight.a!.over) { const b = fieldTurn(dice(x), x.fight.a!, []); if (b.says.some((y) => y === `${own.chief.name} is here`)) here = true; } if (here) seen++; }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('the ground is that of the place, seen from your own side', () => {
+    for (const w of WARS) for (const at of Object.keys(w.places)) { const c = newConquest(w.id, 0, 'even', 3), x = siteOf(c, at, true), y = siteOf(c, at, false); expect(x.land).toHaveLength(5); if (x.prize) { expect(x.prize.lane).toBe(4 - y.prize!.lane); if (x.prize.k === 'ford') expect(['ford', 'bridge']).toContain(x.land[x.prize.lane]); } }
+  });
+  it('the evening does what its buttons say, and a war that was kept can be opened again', () => {
+    for (let k = 0; k < 40; k++) {
+      const c = fieldOf(k), r = settleFight(c)!; const l = choicesAfter(c, r); if (r.won && c.armies.some((a) => a.id === r.foe)) expect(l).toEqual(['chase', 'hold', 'camp']);
+      if (!l.length) continue; const x = l[k % l.length], o = outcome(c, r, x), purse = c.silver[c.me], got = aftermath(c, r, x); if (!got.bad) expect([got.mine, got.his, got.silver]).toEqual([o.mine, o.his, o.silver]); expect(c.silver[c.me]).toBe(Math.max(0, purse + o.silver)); sweep(c); expect(c.armies.every((a) => a.units.length > 0)).toBe(true);
+    }
+    const c = fieldOf(2); byNight(c); c.habit = ['wings']; const again = unpack(JSON.stringify(c))!; expect(again.fight!.line).toEqual(c.fight.line); openFight(again); expect(again.fight!.a).toBeTruthy();
+    const old = fieldOf(2); delete old.fight.line; delete old.fight.his; const o2 = unpack(JSON.stringify(old))!; openFight(o2); expect(o2.fight!.a).toBeTruthy(); expect(o2.fight!.a!.design).toBeUndefined();
   });
 });

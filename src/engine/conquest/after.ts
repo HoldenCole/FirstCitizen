@@ -1,0 +1,58 @@
+// Conquest: the evening of a battle (R736). The day is won or lost already; what is left is one choice that the war will feel:
+// ride them down, keep your own men together, or go for the camp; and when it is lost, who pays for getting away. The numbers
+// that the buttons show are the numbers here.
+import { clamp, rand } from '../rng';
+import type { Result } from './rules';
+import { dice, type Army, type Conquest } from './state';
+
+export type After = 'chase' | 'hold' | 'camp' | 'cover' | 'baggage' | 'walk' | 'watch' | 'rest';
+/** What a choice does: shares of a hundred men, silver, men on the walls, and the chance that it goes wrong. */
+export interface Outcome { mine: number; /** of the horse alone */ horse: number; his: number; silver: number; garr: number; risk?: number }
+const horses = (a: Army | undefined): number => a?.units.filter((u) => u.k === 'horse').length ?? 0;
+const armies = (c: Conquest, r: Result): { me?: Army; him?: Army } => ({ me: c.armies.find((a) => a.id === r.mine), him: c.armies.find((a) => a.id === r.foe) });
+
+/** What can still be done this evening. */
+export function choicesAfter(c: Conquest, r: Result): After[] {
+  const { me, him } = armies(c, r); if (r.kind === 'sea' || !me || c.phase === 'over') return [];
+  if (r.kind === 'siege') return r.won ? ['watch', 'rest'] : [];
+  if (r.won) return him ? ['chase', 'hold', 'camp'] : [];
+  if (!him || horses(him) < 1) return [];
+  return [...(horses(me) ? ['cover' as const] : []), ...(c.silver[c.me] >= 2 ? ['baggage' as const] : []), 'walk'];
+}
+/** What it does, before it is done. */
+export function outcome(c: Conquest, r: Result, x: After): Outcome {
+  const { me, him } = armies(c, r), h = Math.min(3, horses(me)), e = Math.min(3, horses(him)), none = { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
+  switch (x) {
+    case 'chase': return { ...none, his: -(r.night ? 6 : 12) - 6 * h, horse: -8, risk: clamp(0.14 + 0.06 * (e - h) + (r.night ? 0.12 : 0), 0.05, 0.4) };
+    case 'hold': return { ...none, mine: 12 };
+    case 'camp': return { ...none, silver: 3 };
+    case 'cover': return { ...none, horse: -18, mine: 0 };
+    case 'baggage': return { ...none, silver: -2, mine: -Math.round(chased(c, r) / 3) };
+    case 'walk': return { ...none, mine: -chased(c, r) };
+    case 'watch': return { ...none, garr: 2, mine: -6 };
+    default: return { ...none, mine: 14 };
+  }
+}
+/** What his horse do to a beaten army that nobody covers. */
+export const chased = (c: Conquest, r: Result): number => 6 + 5 * Math.min(3, horses(armies(c, r).him)) - (r.night ? 5 : 0);
+
+/** One evening, done. Returns what it was, with `bad` when it went wrong. */
+export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: true } {
+  const { me, him } = armies(c, r), o: Outcome & { bad?: true } = outcome(c, r, x);
+  if (!choicesAfter(c, r).includes(x)) return { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
+  // they turn at the first stream, and the riders are too far out
+  if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = -26; }
+  const change = (a: Army | undefined, f: (k: string) => number) => { if (a) for (const u of a.units) u.men = Math.round(clamp(u.men + f(u.k), 5, 100)); };
+  change(me, (k) => o.mine + (k === 'horse' ? o.horse : 0)); change(him, () => o.his);
+  c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.min(5, c.towns[r.at].garr + o.garr);
+  if (x === 'camp' && him) c.silver[him.side] = Math.max(0, c.silver[him.side] - 2);
+  for (const a of [me, him]) if (a) { const n = a.units.length; a.units = a.units.filter((u) => u.men >= 30); if (!a.units.length) a.units = []; const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
+  if (him && !him.units.length) r.destroyed = 'his'; else if (me && !me.units.length) r.destroyed = 'mine';
+  return o;
+}
+/** What a man would do who thinks of the next battle more than of this one. */
+export function wiseAfter(c: Conquest, r: Result): After | undefined {
+  const l = choicesAfter(c, r); if (!l.length) return undefined;
+  const { me } = armies(c, r), men = me ? me.units.reduce((n, u) => n + u.men, 0) / me.units.length : 100;
+  return l.includes('chase') ? (horses(me) >= 2 ? 'chase' : men < 70 ? 'hold' : c.silver[c.me] < 4 ? 'camp' : 'hold') : l.includes('cover') && horses(me) < 2 ? 'cover' : l[l.length - 1];
+}

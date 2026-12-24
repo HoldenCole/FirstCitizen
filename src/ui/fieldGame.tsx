@@ -16,6 +16,7 @@ import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
+import { groundMore, PRIZE, prizeAt, prizeFlag } from './conquestGround';
 import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt } from './fieldArt';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
@@ -74,10 +75,10 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
 }
 
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
-export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void }) {
+export function Field({ a, look, send, done, down, way = WAY[a.style] }: { a: Acies; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void }) {
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
-  const land = useMemo(() => landArt(p, a.land, look), [p, a, look]);
+  const land = useMemo(() => landArt(p, a.land, look) + groundMore(p, a.land, a.prize), [p, a, look]);
   const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
   const sound = () => { if (a.over) { done(); return; } send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
@@ -96,7 +97,7 @@ export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['lo
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
   const art = (
     <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: land }} />
+      <g dangerouslySetInnerHTML={{ __html: land }} />{a.prize?.by && <g dangerouslySetInnerHTML={{ __html: prizeFlag(p, a) }} />}
       {a.foeReserve && <g transform={`translate(${p.W / 2} ${p.sy}) scale(.8)`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true) }} />}
       {a.reserve && <g transform={`translate(${p.W / 2} ${p.ry})`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true) }} />}
       {a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(i, true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, look) }} />)}
@@ -106,7 +107,7 @@ export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['lo
       {beat && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
     </svg>
   );
-  const says = beat?.b.says ?? [], first = !beat, names = a.mine.length === 3 ? SHORT3 : SHORT5;
+  const says = beat?.b.says ?? [], first = !beat, names = a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.design && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x));
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
     <div class="fg-play" ref={box}>
@@ -115,9 +116,10 @@ export function Field({ a, look, send, done, down }: { a: Acies; look: Pugna['lo
           <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{foeWord(a, i)}</b></> : <b>broken</b>}</span></button>)}
         {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${myWord(a, i) || 'steady'}`}>
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
+        {a.prize && <span class="fg-tag fg-prize" data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>
+        <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : way : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${way}` : standing(a)}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {!a.over && <b class="fg-whom">{cap(laneName(a, pick))}</b>}
           {!a.over && can.map((o, k) => { const c = costOf(a, given, o), on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{verbOf(a, o)}</span><span class="n">{c.them}, <i>{c.you}</i></span></button>; })}
