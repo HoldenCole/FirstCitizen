@@ -53,3 +53,6 @@ Twenty-seven honours (`engine/conquest/praemia.ts`, page and line in `ui/conques
 
 ## R759: music of its own
 All of Conquest used to play to the quiet bed of a life at peace. `bedOf` (`ui/warSound.ts`) makes a bed for whoever you lead, in that people's scale and with pieces of its tune: a slow march on the map, a drum that quickens with the turns of a battle, the stroke of the oars at sea, something lower before a wall, and an end that is bright or slow. How fast the drum goes says how late it is and nothing else: never how the day stands, nor what he will do. `useBed` holds it as long as a page is open; a fight lies over the map and an end over both; nothing of it left gives the music back to the mood of the house. The battles of a life have it too. Loudness (65 seconds of each, rendered): -23 to -26 dB, defeat -29; the old beds are -24 and -27.
+
+## R761: a march is taken back
+A press on a town of your own sends the army there at once. The march can be taken back (the link under "End the turn", or Z) while it has cost nothing and shown nothing: no dice, no battle, no news, no place in sight that was not in sight before (`engine/conquest/regret.ts`). Nobody scouts with it.
