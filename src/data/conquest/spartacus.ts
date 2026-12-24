@@ -15,7 +15,7 @@ export const SPARTACUS: War = {
       units: { foot: 'Freed men', guard: 'Gladiators', horse: 'Herdsmen on horseback', light: 'Javelins' }, say: 'Live until the summer of 71 ends, or take Rome.' },
   ],
   places: {
-    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
+    roma: { name: 'Rome', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
     capua: { name: 'Capua', at: [14.21, 41.1], rank: 'walls', worth: 2, ground: 'plain', of: 0, gives: 'arms', tag: 't' },
     vesuvius: { name: 'Vesuvius', at: [14.43, 40.82], rank: 'seat', worth: 1, ground: 'hills', of: 1, camp: true, tag: 'l' },
     venusia: { name: 'Venusia', at: [15.82, 40.96], rank: 'walls', worth: 1, ground: 'hills', of: 0, tag: 't' },

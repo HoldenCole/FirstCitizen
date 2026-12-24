@@ -13,7 +13,7 @@ export const AURELIAN: War = {
       units: { foot: 'Syrian legionaries', guard: 'Temple guards of Bel', horse: 'Mailed horse', light: 'Palmyrene archers' }, say: 'Zenobia\'s horse and archers, and Egypt within reach.' },
   ],
   places: {
-    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
+    roma: { name: 'Rome', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 0, port: true, tag: 'l' },
     mediolanum: { name: 'Mediolanum', at: [9.19, 45.46], rank: 'walls', worth: 2, ground: 'plain', of: 0, tag: 'b' },
     aquileia: { name: 'Aquileia', at: [13.37, 45.77], rank: 'open', worth: 1, ground: 'river', of: 0, tag: 't' },
     sirmium: { name: 'Sirmium', at: [19.61, 44.97], rank: 'walls', worth: 2, ground: 'river', of: 0, feeds: 0, tag: 't', gives: 'arms' },
@@ -22,7 +22,7 @@ export const AURELIAN: War = {
     byzantium: { name: 'Byzantium', at: [28.95, 41.02], rank: 'walls', worth: 2, ground: 'hills', of: 0, port: true, tag: 't' },
     ancyra: { name: 'Ancyra', at: [32.86, 39.93], rank: 'open', worth: 1, ground: 'hills', of: 1, tag: 't' },
     tyana: { name: 'Tyana', at: [34.6, 37.85], rank: 'walls', worth: 1, ground: 'hills', of: 1, tag: 'l', gives: 'stud' },
-    antiochia: { name: 'Antiochia', at: [36.16, 36.2], rank: 'walls', worth: 3, ground: 'river', of: 1, port: true, tag: 'l' },
+    antiochia: { name: 'Antioch', at: [36.16, 36.2], rank: 'walls', worth: 3, ground: 'river', of: 1, port: true, tag: 'l' },
     emesa: { name: 'Emesa', at: [36.71, 34.73], rank: 'open', worth: 1, ground: 'plain', of: 1, dry: true, tag: 'l' },
     palmyra: { name: 'Palmyra', at: [38.27, 34.55], rank: 'seat', worth: 3, ground: 'plain', of: 1, dry: true, tag: 'b', gives: 'archers' },
     bostra: { name: 'Bostra', at: [36.48, 32.52], rank: 'open', worth: 1, ground: 'plain', of: 1, dry: true, tag: 'r' },

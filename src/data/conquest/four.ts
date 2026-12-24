@@ -24,7 +24,7 @@ export const FOUR: War = {
     aquileia: { name: 'Aquileia', at: [13.37, 45.77], rank: 'open', worth: 1, ground: 'river', of: 1, port: true, tag: 't' },
     cremona: { name: 'Cremona', at: [10.02, 45.13], rank: 'walls', worth: 2, ground: 'plain', of: 1, tag: 'l' },
     ravenna: { name: 'Ravenna', at: [12.2, 44.42], rank: 'open', worth: 1, ground: 'river', of: 1, port: true, gives: 'docks', tag: 'r' },
-    roma: { name: 'Roma', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 1, port: true, tag: 'l' },
+    roma: { name: 'Rome', at: [12.48, 41.9], rank: 'seat', worth: 3, ground: 'plain', of: 1, port: true, tag: 'l' },
     capua: { name: 'Capua', at: [14.21, 41.1], rank: 'open', worth: 1, ground: 'plain', of: 1, port: true, gives: 'corn', tag: 'r' },
     lugdunum: { name: 'Lugdunum', at: [4.83, 45.76], rank: 'open', worth: 2, ground: 'river', of: 1, tag: 'r' },
     forum_iulii: { name: 'Forum Julii', at: [6.74, 43.43], rank: 'open', worth: 1, ground: 'hills', of: 2, port: true, folk: 'Southern Gaul', sends: ['foot', 'Old praetorians'], look: 'romans', style: 'romans', tag: 'b' },

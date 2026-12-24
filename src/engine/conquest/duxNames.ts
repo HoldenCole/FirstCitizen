@@ -19,8 +19,8 @@ export const FOREIGN: Record<Exclude<FoeLook, 'romans'>, string[]> = {
 };
 /** After which places a Roman of the Republic was called, and what. */
 export const AGNOMEN: Record<string, string> = {
-  Panormus: 'Panormitanus', Lilybaeum: 'Lilybaetanus', Melite: 'Melitensis', Lipara: 'Liparaeus', Aleria: 'Aleriensis', Carales: 'Caralitanus', Carthago: 'Africanus', Syracusae: 'Syracusanus', Sicca: 'Numidicus',
+  Panormus: 'Panormitanus', Lilybaeum: 'Lilybaetanus', Melite: 'Melitensis', Lipara: 'Liparaeus', Aleria: 'Aleriensis', Carales: 'Caralitanus', Carthage: 'Africanus', Syracuse: 'Syracusanus', Sicca: 'Numidicus',
   Saguntum: 'Saguntinus', 'New Carthage': 'Hispanus', Gades: 'Gaditanus', Cirta: 'Numidicus', Taurini: 'Taurinus',
-  Athenae: 'Atticus', Pergamum: 'Pergamenus', Ephesus: 'Ephesius', Sinope: 'Ponticus', Amaseia: 'Ponticus', Rhodus: 'Rhodius', Nicomedia: 'Bithynicus', Ancyra: 'Galaticus', Mazaca: 'Cappadocicus', Chaeronea: 'Boeotius',
+  Athens: 'Atticus', Corinth: 'Achaicus', Pergamum: 'Pergamenus', Ephesus: 'Ephesius', Sinope: 'Ponticus', Amaseia: 'Ponticus', Rhodes: 'Rhodius', Nicomedia: 'Bithynicus', Ancyra: 'Galaticus', Mazaca: 'Cappadocicus', Chaeronea: 'Boeotius',
   Vesontio: 'Sequanicus', Alesia: 'Gallicus', Gergovia: 'Gallicus', Avaricum: 'Gallicus', Lutetia: 'Parisiacus', 'The Nervii': 'Nervicus', 'The Veneti': 'Veneticus', Burdigala: 'Aquitanicus', Durocortorum: 'Remensis',
 };

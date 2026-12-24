@@ -121,7 +121,7 @@ function join(c: Conquest, side: Who, at: string): void {
   if (p.sends && a) a.units.push(band(...p.sends));
   say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'join' : 'joins'} ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${shortOf(a.chief.name)}` : ''}`, good: side === c.me });
 }
-const plural = (t: string): boolean => /^The (?!Rhine)|s$/.test(t) && !/Rhodes|Massilia/.test(t);
+const plural = (t: string): boolean => /^The (?!Rhine)|s$/.test(t) && !/Rhodes|Athens|Massilia/.test(t);
 export const say = (c: Conquest, n: News): void => { c.news.push(n); if (c.news.length > 24) c.news.shift(); };
 
 // —— the march ——
