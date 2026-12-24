@@ -16,6 +16,7 @@ import { bodyOf, duxArmy, partedLine, type Rival } from '../src/engine/conquest/
 import { amid, canJoin, join, leaveRank, quitRank } from '../src/engine/conquest/rank';
 import { doDeed } from '../src/engine/ordo';
 import { rand } from '../src/engine/rng';
+import { toldOf } from '../src/ui/conquestDuxPicture';
 
 const words = (t: string): number => Math.max(...t.split(/[.;]/).map((x) => x.trim().split(/\s+/).filter(Boolean).length));
 const cp = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -81,6 +82,12 @@ describe('what only he can do', () => {
     let fell = 0; for (let s = 1; s < 60; s++) { const { c, h } = go('hannibal', 0, s, (x) => { manOf(x).role = 1; }); all(c); const a = duxArmy(c)!, k = canGo(c, a)[0]; if (!k) continue; const foe = armiesOf(c, 1)[0]; foe.at = k.to; bodyOf(c)!.health = 38; march(c, a, k.to); const f = c.fight as Conquest['fight']; if (f?.kind !== 'field') continue; give(c, 'swear'); const r = settleFight(c)!; if (r.won) continue; fell++; expect(r.fell).toBe(c.dux!.name); expect(c.dux!.fell).toBeTruthy(); expect(duxArmy(c)).toBeUndefined(); expect(offered(c, 0).some((x) => x.name === c.dux!.name)).toBe(false);
       const p = comeHome(h, c)!; expect(p.fell).toBeTruthy(); expect(manOf(h).died).toBeTruthy(); const n = whoGoes(h, warOf('mithridates'), 0); expect(n.name).not.toBe(manOf(h).name); expect(h.pick).toBeUndefined(); expect(comeHome(h, c)).toBe(p); expect(h.wars.length).toBe(1); }
     expect(fell).toBeGreaterThan(3);
+  });
+});
+describe('the picture', () => {
+  it('says who he was, which war it was and what it took, and what they call him since', () => {
+    const { c, h } = go('hannibal', 0, 3); campaign(c, { rng: 5 }); const p = comeHome(h, c)!, t = toldOf(c, manOf(h).names); expect(t.name).toBe(c.dux!.name); expect(t.war).toContain('218 BC'); expect(t.war).toContain('Publius Scipio'); expect(t.sum).toContain(`${c.tally.turns} turns`); expect(t.fell).toBe(!!p.fell); for (const x of [t.war, t.sum, t.last ?? '']) expect(words(x), x).toBeLessThanOrEqual(12);
+    const n = toldOf(campaign(newConquest('gaul', 1, 'even', 4), { rng: 5 })); expect(n.name.length).toBeGreaterThan(3); expect(n.last).toBeUndefined();
   });
 });
 describe('the long war', () => {
