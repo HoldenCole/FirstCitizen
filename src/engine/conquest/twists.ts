@@ -103,7 +103,7 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
       say(c, { at, by: 1, kind: 'join', text: a && a.units.length <= CAP ? `Men of the country join ${a.chief.name}` : 'The country rises', good: c.me === 1 });
     },
     // the Senate thinks it a matter for the police at first, and pays accordingly
-    silver: (c, side) => (side === 0 ? (c.turn < 5 ? -8 : c.turn < 9 ? -6 : -5) : 1),
+    silver: (c, side) => (side === 0 ? (c.turn < 5 ? -7 : c.turn < 9 ? -5 : -4) : 1),
     wake: (c, side) => { if (side === 0) legions(c); else for (const a of armiesOf(c, 1)) for (const u of a.units) u.men = Math.min(100, u.men + 8); },
     masters: (c, side) => side === 1 && holds(c, 1, 'roma'),
     edge: (c, side) => { const d = steps(c, 'roma'); return side === 1 && armiesOf(c, 1).some((a) => (d[a.at] ?? 9) <= 1) ? 'roma' : undefined; },

@@ -7,11 +7,11 @@ export const SPARTACUS: War = {
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 2, general: c('Marcus Crassus', 'foot', -72),
       chiefs: [c('Publius Varinius', 'store'), c('Gaius Toranius', 'march'), c('Quintus Arrius', 'horse'), c('Gellius Publicola', 'foot', -72), c('Lentulus Clodianus', 'voice', -72), c('Cassius Longinus', 'walls', -72), c('Marcus Lucullus', 'horse', -71), c('Tremellius Scrofa', 'march', -71)],
-      armies: [{ at: 'capua', chief: 'Publius Varinius', units: [['foot', 4], ['horse', 1]] }, { at: 'venusia', or: 'brundisium', chief: 'Gaius Toranius', units: [['foot', 3], ['light', 1]] }],
+      armies: [{ at: 'capua', chief: 'Publius Varinius', units: [['foot', 4]] }, { at: 'venusia', or: 'brundisium', chief: 'Gaius Toranius', units: [['foot', 3]] }],
       units: { foot: 'Legionaries', guard: 'Sulla\'s veterans', horse: 'Italian horse', light: 'Slingers' }, say: 'Destroy Spartacus and his army before the summer of 71 ends.' },
-    { name: 'Spartacus', minor: 'A Thracian', people: 'rebel', colour: '#6d5614', dark: '#c9a052', look: 'slaves', style: 'slaves', silver: 5, ships: 0, general: c('Spartacus', 'voice'),
+    { name: 'Spartacus', minor: 'A Thracian', people: 'rebel', colour: '#33505c', dark: '#8fb7c6', look: 'slaves', style: 'slaves', silver: 5, ships: 0, general: c('Spartacus', 'voice'),
       chiefs: [c('Crixus', 'foot'), c('Gannicus', 'horse', -72), c('Castus', 'march', -72)],
-      armies: [{ at: 'vesuvius', chief: 'Spartacus', units: [['guard', 2], ['foot', 3], ['light', 1]] }, { at: 'thurii', chief: 'Crixus', units: [['guard', 1], ['foot', 3]] }],
+      armies: [{ at: 'vesuvius', chief: 'Spartacus', units: [['guard', 2], ['foot', 3]] }, { at: 'thurii', chief: 'Crixus', units: [['foot', 3]] }],
       units: { foot: 'Freed men', guard: 'Gladiators', horse: 'Herdsmen on horseback', light: 'Javelins' }, say: 'Live until the summer of 71 ends, or take Rome.' },
   ],
   places: {

@@ -5,7 +5,7 @@ import { c, type War } from './shape';
 export const ACTIUM: War = {
   id: 'actium', name: 'Antony and Cleopatra', year: -32, season: 1, of: 20, frame: [10.8, 30.2, 37.2, 45.2], age: 'cohort', weaker: 0, third: 'Epirus, Cyrene, Galatia and Judaea',
   sides: [
-    { name: 'Octavian', people: 'Octavian\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 8, ships: 6, general: c('Octavian', 'voice'),
+    { name: 'Octavian', people: 'Octavian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 9, ships: 6, general: c('Octavian', 'voice'),
       chiefs: [c('Marcus Agrippa', 'march'), c('Statilius Taurus', 'foot'), c('Lucius Arruntius', 'horse'), c('Marcus Titius', 'walls'), c('Valerius Messalla', 'horse', -31), c('Cornelius Gallus', 'store', -30)],
       armies: [{ at: 'brundisium', chief: 'Octavian', units: [['guard', 1], ['foot', 4], ['horse', 1]] }, { at: 'messana', chief: 'Marcus Agrippa', units: [['foot', 4], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Gallic horse', light: 'Slingers' }, say: 'Fewer lands and less silver. Agrippa gives better odds at sea.' },

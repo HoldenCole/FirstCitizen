@@ -250,7 +250,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
     r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
-    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); arrive(c, a, f.at); }
+    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) arrive(c, a, f.at); else drop(c, a); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; return r;
   }
   // he against people of neither side: it is no battle of yours, whoever has the better of it

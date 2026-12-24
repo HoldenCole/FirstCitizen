@@ -7,9 +7,9 @@ export const GAUL: War = {
       chiefs: [c('Labienus', 'horse'), c('Publius Crassus', 'horse'), c('Decimus Brutus', 'store', -56), c('Quintus Cicero', 'foot', -54), c('Gaius Trebonius', 'walls', -54), c('Gaius Fabius', 'foot', -54), c('Mark Antony', 'voice', -52)],
       armies: [{ at: 'genava', chief: 'Julius Caesar', units: [['guard', 1], ['foot', 3], ['light', 1], ['horse', 1]] }, { at: 'vienna', or: 'tolosa', chief: 'Labienus', units: [['foot', 2], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'The Tenth', horse: 'German horse', light: 'Cretan archers' }, say: 'Few legions, good ones, and all Gaul before them.' },
-    { name: 'The Gauls', people: 'Gallic', colour: '#33643c', dark: '#6fa860', look: 'tribes', style: 'host', silver: 8, ships: 1, general: c('Divico', 'voice'),
+    { name: 'The Gauls', people: 'Gallic', colour: '#33643c', dark: '#6fa860', look: 'tribes', style: 'host', silver: 9, ships: 1, general: c('Divico', 'voice'),
       chiefs: [c('Boduognatus', 'foot'), c('Commius', 'horse'), c('Dumnorix', 'horse'), c('Viridovix', 'store', -56), c('Ambiorix', 'march', -54), c('Vercingetorix', 'walls', -52), c('Lucterius', 'march', -52)],
-      armies: [{ at: 'vesontio', chief: 'Divico', units: [['foot', 5], ['horse', 1]] }, { at: 'nervii', or: 'lutetia', chief: 'Boduognatus', units: [['foot', 3], ['guard', 1]] }],
+      armies: [{ at: 'vesontio', chief: 'Divico', units: [['foot', 5], ['horse', 1]] }, { at: 'nervii', or: 'lutetia', chief: 'Boduognatus', units: [['foot', 4], ['guard', 1]] }],
       units: { foot: 'The levy', guard: 'Sworn men', horse: 'Gallic horse', light: 'Archers' }, say: 'More men than Caesar, more towns, and less silver in the hand.' },
   ],
   places: {

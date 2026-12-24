@@ -62,7 +62,10 @@ export function fed(c: Conquest, side: Who): Set<string> {
 export const eats = (c: Conquest, a: Army, at = a.at, f = fed(c, a.side)): boolean => f.has(at) || a.chief.gift === 'store' || a.aide?.gift === 'store' || !!TWISTS[c.war]?.forage?.(c, a.side) || (c.towns[at].owner !== a.side && near(c, at).some((n) => f.has(n.to) && !(n.sea && TWISTS[c.war]?.cut?.(c, a.side))));
 export const worthOf = (c: Conquest, side: Who): number => held(c, side).reduce((n, k) => n + placeOf(c, k).worth, 0);
 /** What comes in with a turn. A place with an enemy before its walls pays nothing. */
-export const income = (c: Conquest, side: Who): number => 3 + Math.floor(held(c, side).filter((k) => !armyAt(c, k, other(side))).reduce((n, k) => n + placeOf(c, k).worth, 0) / 2) + (TWISTS[c.war]?.silver?.(c, side) ?? 0);
+export function income(c: Conquest, side: Who): number {
+  const n = 3 + Math.floor(held(c, side).filter((k) => !armyAt(c, k, other(side))).reduce((x, k) => x + placeOf(c, k).worth, 0) / 2), own = TWISTS[c.war]?.silver?.(c, side);
+  return own === undefined ? n : Math.max(1, n + own);
+}
 export const has = (a: Army, g: Gift): boolean => a.chief.gift === g || a.aide?.gift === g;
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
