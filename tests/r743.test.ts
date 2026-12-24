@@ -108,7 +108,7 @@ const overOf = (f: Fight) => (f.a ?? (f.x as Sea.Navalia)).over;
 
 describe('in a war', () => {
   it('a sound man on land, at a wall and at sea wins about what the staff say, and no more than that by much', () => {
-    for (const kind of ['field', 'siege', 'sea'] as const) { let said = 0; const n = 40, w = count(n, (k) => { const c = war(k, kind); said += c.fight.p / n; openFight(c); while (!overOf(c.fight)) turnOf(c); return overOf(c.fight) === 'won'; }); if (process.env.SHOW) console.log(kind, 'said', said, 'won', w); expect(Math.abs(w - said), kind).toBeLessThan(0.23); }
+    for (const kind of ['field', 'siege', 'sea'] as const) { let said = 0; const n = 60, w = count(n, (k) => { const c = war(k, kind); said += c.fight.p / n; openFight(c); while (!overOf(c.fight)) turnOf(c); return overOf(c.fight) === 'won'; }); if (process.env.SHOW) console.log(kind, 'said', said, 'won', w); expect(Math.abs(w - said), kind).toBeLessThan(0.14); }
   }, 100_000);
   it('one good order in a turn is enough at a wall that is as good as taken', () => {
     let said = 0; const n = 16, w = count(n, (k) => { const c = war(k, 'siege', 1); said += c.fight.p / n; openFight(c); while (!overOf(c.fight)) turnOf(c, true); return overOf(c.fight) === 'won'; }); if (process.env.SHOW) console.log('one order: said', said, 'won', w); expect(said).toBeGreaterThan(0.85); expect(w).toBeGreaterThan(said - 0.12);

@@ -239,9 +239,11 @@ export interface Setup {
 }
 /** What the enemy's way of war is worth to him in the hands of this game, beside a plain fight: the scales are set by it, with the men of
  *  sense of engine/consulta.ts, who do not know his plan (R743). */
-export const EVEN: Record<Style, number> = { punic: 1.12, host: 1.18, riders: 1.29, mailed: 1.12, pikes: 1.36, hillmen: 1.34, romans: 1.24, slaves: 1.08 };
-export const EVEN_SMALL: Record<Style, number> = { punic: 1.06, host: 1.02, riders: 0.95, mailed: 0.96, pikes: 1.27, hillmen: 0.98, romans: 1.08, slaves: 0.82 };
+export const EVEN: Record<Style, number> = { punic: 1.13, host: 1.21, riders: 1.335, mailed: 1.165, pikes: 1.42, hillmen: 1.38, romans: 1.265, slaves: 1.085 };
+export const EVEN_SMALL: Record<Style, number> = { punic: 1.085, host: 1.035, riders: 0.965, mailed: 0.96, pikes: 1.34, hillmen: 1.005, romans: 1.12, slaves: 0.855 };
 const SLOPE = 0.105;
+/** against these the number told would count for too little, in a large fight and in a small one: it is made to count for more */
+const STEEP: Partial<Record<Style, [large: number, small: number]>> = { riders: [0.125, 0.24], mailed: [0.12, 0.155], pikes: [0.145, 0.165] };
 const SHOTS: Partial<Record<Style, number>> = { hillmen: 4, punic: 3, slaves: 1 };
 const LANDS: Record<Setup['ground'], (s: GameState, n: number) => Land[]> = {
   plain: (_s, n) => Array<Land>(n).fill('open'),
@@ -253,7 +255,7 @@ export function newAcies(s: GameState, u: Setup): Acies {
   const n = u.small ? 3 : 5, horsey = u.style === 'riders' || u.style === 'mailed', p = clamp(u.p, 0.05, 0.95);
   // no two armies of one name are the same on the day: what they are worth this morning is seen in how deep they stand
   const luck = rand(s) + rand(s) + rand(s) + rand(s) - 2;
-  const edge = Math.log(p / (1 - p)), q = clamp((u.small ? EVEN_SMALL : EVEN)[u.style] * Math.exp(-edge * SLOPE + luck * 0.16), 0.5, 4);
+  const edge = Math.log(p / (1 - p)), q = clamp((u.small ? EVEN_SMALL : EVEN)[u.style] * Math.exp(-edge * (STEEP[u.style]?.[u.small ? 1 : 0] ?? SLOPE) + luck * 0.16), 0.5, 4);
   const wing = (i: number) => !u.small && (i === 0 || i === n - 1);
   const body = (i: number, k: number, foe: boolean): Body => ({ str: 100, nerve: foe ? 78 : 80, tired: 0, pos: 0, up: true, q: k, ...(wing(i) || (foe && horsey) ? { horse: true } : {}) });
   const a: Acies = {

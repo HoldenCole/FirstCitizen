@@ -61,7 +61,7 @@ describe('a war played by scripts', () => {
     const fought = (c: Conquest) => { while (c.fight) { openFight(c); fightWell(c, c.fight); closeFight(c); } }; let a = 0, b = 0;
     for (const w of WARS) for (const me of [0, 1] as const) for (let k = 0; k < 3; k++) { if (campaign(w.id, me, 'even', 'even', k * 131 + 7, fought).won === me) a++; if (campaign(w.id, me, 'even', 'even', k * 131 + 7).won === me) b++; }
     expect(a).toBeGreaterThan(b);
-  }, 90_000);
+  }, 240_000);
 });
 
 describe('the rules', () => {

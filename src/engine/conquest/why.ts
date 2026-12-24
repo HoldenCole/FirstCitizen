@@ -6,11 +6,11 @@ import type { Kind } from '../../data/conquest';
 import { aidEdge, lineEdge } from './line';
 import { sally } from './orders';
 import { leanFor } from './proelium';
-import { oddsAt, watched, wooChance } from './rules';
+import { oddsAt, seaSharp, watched, wooChance } from './rules';
 import { twistOf } from './twists';
 import { armyAt, near, other, placeOf, sideOf, worthOf, type Army, type Conquest, type Fight, type FightKind, type Intent, type Strat, type Who } from './state';
 
-export type Cause = 'foot' | 'horse' | 'light' | 'beasts' | 'ranks' | 'proved' | 'officer' | 'hunger' | 'wall' | 'trick' | 'ships' | 'lands' | 'fame' | 'wrong' | 'crews' | 'line' | 'road' | 'post';
+export type Cause = 'foot' | 'horse' | 'light' | 'beasts' | 'ranks' | 'proved' | 'officer' | 'hunger' | 'wall' | 'trick' | 'ships' | 'lands' | 'fame' | 'wrong' | 'crews' | 'line' | 'road' | 'post' | /** the level: on Hard he reads you */ 'sharp';
 export interface Reason { what: Cause; /** points of a hundred, for you or against you */ pts: number; /** how many of it you have, and he */ mine?: number; his?: number; /** a name: the officer, the trick */ who?: string }
 export interface Why { p: number; /** where the counting begins: an even fight, or what anybody could hope for */ from: number; l: Reason[] }
 
@@ -23,10 +23,10 @@ const footOf = (k: Kind): boolean => k === 'foot' || k === 'guard';
 /** What stands behind the chance of `a`, who comes on. `me`: whose eyes it is seen with. */
 function split(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[], hisUsed: readonly Strat[], garrA: number, me: Who, p: number, /** help on the road, and how the two lines stand to each other (line.ts), for `a` */ road = 0, lines = 0): Why {
   const l: Reason[] = [], mineIsA = (a?.side ?? other(foe?.side ?? c.me)) === me, sign = mineIsA ? 1 : -1;
-  let A = a, B = foe, U = used, H = hisUsed, bare = false, beside = road + lines, was = leanFor(c, A, B, garr, at, kind, U, H, garrA, false, beside);
-  const all = was, take = (what: Cause, more: Omit<Reason, 'what' | 'pts'> = {}) => { const now = leanFor(c, A, B, garr, at, kind, U, H, garrA, bare, beside); if (Math.abs(was - now) > 1e-9) l.push({ what, pts: (was - now) * sign, ...more }); was = now; };
+  let A = a, B = foe, U = used, H = hisUsed, bare = false, sharp = true, beside = road + lines, was = leanFor(c, A, B, garr, at, kind, U, H, garrA, false, beside);
+  const all = was, take = (what: Cause, more: Omit<Reason, 'what' | 'pts'> = {}) => { const now = leanFor(c, A, B, garr, at, kind, U, H, garrA, bare, beside, sharp); if (Math.abs(was - now) > 1e-9) l.push({ what, pts: (was - now) * sign, ...more }); was = now; };
   const count = (k: (x: Kind) => boolean): Pick<Reason, 'mine' | 'his'> => { const x = bands(a, k), y = bands(foe, k); return mineIsA ? { mine: x, his: y } : { mine: y, his: x }; };
-  beside = road; take('line'); beside = 0; take('road');
+  sharp = false; take('sharp'); beside = road; take('line'); beside = 0; take('road');
   U = []; take('trick', { who: used[0] }); H = []; take('trick', { who: hisUsed[0] });
   // officers first, because one of them may be good at walls
   for (const s of ['A', 'B'] as const) { const x = s === 'A' ? a : foe; if (!x) continue; const who = [x.chief, x.aide].filter((o) => o?.gift && ['foot', 'horse', 'walls'].includes(o.gift)).map((o) => o!.name)[0]; if (s === 'A') A = map(A, plain); else B = map(B, plain); take('officer', who ? { who } : {}); }
@@ -44,8 +44,8 @@ function split(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: nu
 }
 /** The ships by their number, and what a war gives to the crews of one side beside it (the raven, Agrippa). */
 function seaWhy(c: Conquest, side: Who, p: number): Why {
-  const crews = twistOf(c)?.sea?.(c, side) ?? 0, ships = (c.ships[side] - c.ships[other(side)]) * 0.11, sum = crews + ships, k = Math.abs(sum) < 1e-9 ? 0 : ((p - 0.5) * 100) / sum, l: Reason[] = [];
-  if (ships || !crews) l.push({ what: 'ships', pts: ships * k, mine: c.ships[side], his: c.ships[other(side)] }); if (crews) l.push({ what: 'crews', pts: crews * k });
+  const crews = twistOf(c)?.sea?.(c, side) ?? 0, ships = (c.ships[side] - c.ships[other(side)]) * 0.11, sharp = seaSharp(c, side), sum = crews + ships + sharp, k = Math.abs(sum) < 1e-9 ? 0 : ((p - 0.5) * 100) / sum, l: Reason[] = [];
+  if (ships || !crews) l.push({ what: 'ships', pts: ships * k, mine: c.ships[side], his: c.ships[other(side)] }); if (crews) l.push({ what: 'crews', pts: crews * k }); if (sharp) l.push({ what: 'sharp', pts: sharp * k });
   return { p, from: 50, l: l.sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts)) };
 }
 

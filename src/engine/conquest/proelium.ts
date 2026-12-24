@@ -33,12 +33,17 @@ const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.w
 const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
 const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, night: 0, gate: 0.05 };
 
+/** On Hard his generals read you, and the best player wins fewer days by hand. The map says so, and who settles it rolls the same (R743):
+ *  nobody is better off for not playing. In log odds, for the one who comes on; people of neither side are nobody's pupils. */
+export const SHARP = { land: 0.3, sea: 0.07 };
+const sharpness = (c: Conquest, a: Army | undefined, foe: Army | undefined, at: string): number => (c.level !== 'hard' || !a ? 0 : a.side === c.me ? -SHARP.land : (foe ? foe.side : c.towns[at].owner) === c.me ? SHARP.land : 0);
+
 /** What speaks for the one who comes on, `a`, against an army or a garrison, as one sum: nothing is even, and more is better. The
  *  "why" of a chance (why.ts) takes this same sum apart. `bare`: as if there were no wall. */
-export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0): number {
+export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0, /** with what the level makes of him */ sharp = true): number {
   const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind, true));
   const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0) + more;
-  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE;
+  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE + (sharp ? sharpness(c, a, foe, at) : 0);
 }
 /** The chance of the one who comes on, `a`, against an army or a garrison. */
 export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, /** the lines, and help on the road (line.ts) */ more = 0): number {

@@ -98,6 +98,7 @@ function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean): str
     case 'line': return `His line suited yours too well: ${n}%. Draw up another way`;
     case 'road': return `Help was near them, and not near you: ${n}%`;
     case 'post': return `They had dug in, or yours were tired: ${n}%`;
+    case 'sharp': return `On Hard they read you: that was ${n}%`;
     case 'hunger': return `Hungry men fight badly: ${n}%. Keep your road open`;
     case 'officer': return `${x.who ?? `The ${him} leader`} was worth ${n}% to them`;
     case 'proved': return `Their old bands had fought before: that was ${n}%`;
