@@ -86,6 +86,7 @@ export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']
       {b && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.posts.map((k, i) => blowArt(p.cx(i), g.wy - g.h * 0.4, k, out)).join('') + blowArt(p.cx(1), g.camp - 30, b.army, !out) }} />}
     </svg>
   );
+  const nameOf = (m: Move) => `${VERB[m.act]}${m.at >= 0 ? `, ${postName(m.at)}` : ''}`;
   const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : WAY[o.way] : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o);
   return (
     <div class="fg-play fg-siege" ref={box}>
@@ -105,7 +106,7 @@ export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : 'Give the word'}</button>
-          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : 'No orders left'}</span>}
+          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left<span class="fg-next">. One more undoes {nameOf(given[0])}</span></>}</span>}
         </div>
       </div>
     </div>

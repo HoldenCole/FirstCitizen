@@ -1,9 +1,9 @@
 // Conquest: a war, turn by turn (R731). You march, you meet or take what is there, you buy; then he does the same by the same
 // rules (foe.ts), a step at a time, so that each can be seen and what falls on you can be fought. The whole of it is here and
 // in proelium.ts: no screen, no clock, and one seeded die.
-import { tide } from '../acies';
 import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
+import { foretold } from './augur';
 import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
 import { MODULES } from './seam';
 import { armiesOf, armyAt, CAP, dice, eats, fed, has, held, income, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
@@ -212,7 +212,7 @@ export function yieldGround(c: Conquest): void {
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
   spend(c, f);
-  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { f.a = setField(c, f); f.t0 = tide(f.a); }
+  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { f.a = setField(c, f); f.t0 = foretold('field', f.a); }
 }
 function spend(c: Conquest, f: Fight): void { if (f.used.length) c.strat[c.me] = undefined; if (f.hisUsed.length) c.strat[other(c.me)] = undefined; }
 /** The end of a battle that was played. */
@@ -224,11 +224,11 @@ export function closeFight(c: Conquest): Result | undefined {
 }
 /** ...and of one that was left to the staff: from where it stands now, if it was begun. */
 const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(p, 0.02, 0.98)));
-/** What the staff would say now, with the battle half fought: less and less by what was thought before it, more and more by who still stands. */
+/** What the staff would say now, with the battle half fought: how many of the ends from here are his (augur.ts), and less and less by what was thought before it. */
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
-  const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: tide(f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
-  const d = (at.turn - 1) / at.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + (logit(at.tide) - logit(f.t0 ?? 0.5) * (1 - d)) * (2 + 6 * d)))), 0.02, 0.98);
+  const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: foretold('field', f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
+  const d = (at.turn - 1) / at.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + logit(at.tide) - logit(f.t0 ?? 0.5) * (1 - d)))), 0.02, 0.98);
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;

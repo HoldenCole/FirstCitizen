@@ -81,7 +81,7 @@ export function Sea({ n, turn, done }: { n: Navalia; turn: (signals: Signal[]) =
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? 'See what it cost' : 'Make the signals'}</button>
-          {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : 'No signals left'}</span>}
+          {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
         </div>
       </div>
     </div>

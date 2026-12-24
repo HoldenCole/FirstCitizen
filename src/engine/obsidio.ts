@@ -36,6 +36,8 @@ export interface Obsidio {
   /** where they came out last, and the turn: the works sleep in their arms there for a while */
   sallied?: { at: number; on: number };
   eye: boolean; voice: number;
+  /** Conquest: the men that either side had when it began, where they were not full armies (R736) */
+  from?: { out: number; in: number };
   /** the town does not expect him yet */
   surprise?: boolean;
   fate?: 'lost';
@@ -304,8 +306,8 @@ export function tide(o: Obsidio): number {
 }
 /** The share of his men that he still has, and of theirs: what the war outside this file goes by. */
 export function left(o: Obsidio): { mine: number; foe: number } {
-  const g = clamp(o.posts.reduce((n, p) => n + Math.max(0, p.men), 0) / 300, 0, 1), a = clamp(o.out.men / 100, 0, 1);
-  return o.side === 'out' ? { mine: a, foe: g } : { mine: g, foe: a };
+  const town = clamp(o.posts.reduce((n, p) => n + Math.max(0, p.men), 0) / (3 * (o.from?.in ?? 100)), 0, 1), out = clamp(o.out.men / (o.from?.out ?? 100), 0, 1);
+  return o.side === 'out' ? { mine: out, foe: town } : { mine: town, foe: out };
 }
 
 // —— the men who play it, for the tests and for the balance ——
