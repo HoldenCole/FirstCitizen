@@ -16,7 +16,7 @@ import { bodyOf, duxArmy, partedLine, type Rival } from '../src/engine/conquest/
 import { amid, canJoin, join, leaveRank, quitRank } from '../src/engine/conquest/rank';
 import { doDeed } from '../src/engine/ordo';
 import { rand } from '../src/engine/rng';
-import { toldOf } from '../src/ui/conquestDuxPicture';
+import { GOALS, marks, pastLine, toldOf, undone } from '../src/engine/conquest/duxTold';
 
 const words = (t: string): number => Math.max(...t.split(/[.;]/).map((x) => x.trim().split(/\s+/).filter(Boolean).length));
 const cp = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -88,6 +88,16 @@ describe('the picture', () => {
   it('says who he was, which war it was and what it took, and what they call him since', () => {
     const { c, h } = go('hannibal', 0, 3); campaign(c, { rng: 5 }); const p = comeHome(h, c)!, t = toldOf(c, manOf(h).names); expect(t.name).toBe(c.dux!.name); expect(t.war).toContain('218 BC'); expect(t.war).toContain('Publius Scipio'); expect(t.sum).toContain(`${c.tally.turns} turns`); expect(t.fell).toBe(!!p.fell); for (const x of [t.war, t.sum, t.last ?? '']) expect(words(x), x).toBeLessThanOrEqual(12);
     const n = toldOf(campaign(newConquest('gaul', 1, 'even', 4), { rng: 5 })); expect(n.name.length).toBeGreaterThan(3); expect(n.last).toBeUndefined();
+  });
+});
+describe('the hall', () => {
+  it('has goals that each say where they are tried, which nothing marks as done before they are', () => {
+    const none = { houses: [], won: [], days: [] }; expect(undone(none, 7).length).toBe(GOALS.length); expect(undone(none, 7).map((g) => g.id).join()).not.toBe(undone(none, 1234567).map((g) => g.id).join());
+    for (const g of GOALS) { expect(g.done(none)).toBe(false); expect(words(g.say), g.say).toBeLessThanOrEqual(12); expect(words(g.name)).toBeLessThanOrEqual(5); if (g.war) expect(warOf(g.war).id).toBe(g.war); }
+    expect(undone({ ...none, won: [{ war: 'pharsalus', me: 1, level: 'even', turns: 9, bands: 3 }] }, 7).some((g) => g.id === 'pompey')).toBe(false); expect(undone({ ...none, days: [{ id: 'cannae', me: 0, level: 'even', medal: 'turned', turn: 9, share: 0.2 }] }, 7).some((g) => g.id === 'cannae')).toBe(false);
+  });
+  it('shows where he has been, and one line for each of his wars', () => {
+    let seen = 0; for (let s = 1; s < 8; s++) { const { c, h } = go('mithridates', 0, s, (x) => { manOf(x).role = 1; }); campaign(c, { rng: s }); const p = comeHome(h, c)!, l = marks(h); expect(p.fought.length).toBe(c.dux!.won + c.dux!.lost); for (const m of l) expect(Object.values(warOf('mithridates').places).some((q) => q.name === m.name)).toBe(true); expect(new Set(l.map((m) => m.name)).size).toBe(l.length); expect(words(pastLine(p)), pastLine(p)).toBeLessThanOrEqual(14); expect(pastLine(p)).toContain(`${c.turn} turns`); seen += l.length; } expect(seen).toBeGreaterThan(8);
   });
 });
 describe('the long war', () => {

@@ -40,15 +40,16 @@ export function DuxBeside({ c, f, won }: { c: Conquest; f: Fight; won?: boolean 
 
 // —— the page of choosing ——
 /** The man who would go to this war, and the dice for another. Nothing has to be filled in. */
-export function DuxStrip({ w, me, pick }: { w: War; me: Who; pick: (id: WarId, me: Who) => void }) {
+export function DuxStrip({ w, me, pick, hall }: { hall: () => void; w: War; me: Who; pick: (id: WarId, me: Who) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), on = (f: () => void) => () => { f(); play('click'); tick(0); }; if (w.id === FIRST.id) return null;
   if (without()) return <div class="dx-strip none"><p>Without a commander of your own.</p><button class="linkish" onClick={on(() => goWithout(false))}>Send one</button></div>;
   const d = draftFor(w, me), m = d.man, s = w.sides[me], h = d.house, l = houses()[0], road = l?.wars.length ? lettersOf(l).filter((x) => x.war !== w.id || x.me !== me) : [], role = d.letter?.term === 'ill' ? 2 : roleIn(w, me, m.role), old = h.old.slice(0, 2);
   return <div class="dx-strip">
     <DuxFace m={m} year={w.year} cloak={s.colour} />
-    <div class="dx-who"><h2>{m.name}</h2><p>{ROLE(w, me, role).replace(/^./, (x) => x.toUpperCase())}. {whoLine(h, m, w.year)}.</p>
-      <p>{[`His gift: ${GIFTS[m.gift]}`, ...(m.ways.length ? [`known for ${m.ways.map((x) => WAYS[x].name.toLowerCase()).join(', ')}`] : []), ...(old.length && h.now === h.men.indexOf(m) ? [`with ${old.join(' and ')}`] : [])].join('; ')}.{d.letter && <em> {letterSay(d.letter)}</em>}</p></div>
-    <div class="dx-dice">{d.fresh ? <><button class="linkish" onClick={on(anotherName)}>Another name</button><button class="linkish" onClick={on(anotherFace)}>Another face</button></> : road.slice(0, 1).map((x) => <button key={x.war} class="linkish" onClick={() => pick(x.war, x.me)}>A letter: {warOf(x.war).name}</button>)}<button class="linkish" onClick={on(anotherMan)}>Another man</button><button class="linkish" onClick={on(() => goWithout(true))}>Go without him</button></div>
+    <div class="dx-who"><h2>{d.fresh ? m.name : <button class="linkish" onClick={hall}>{m.name}</button>}</h2><p>{ROLE(w, me, role).replace(/^./, (x) => x.toUpperCase())}. {whoLine(h, m, w.year)}.</p>
+      <p>His gift: {GIFTS[m.gift]}.{m.ways.length > 0 && ` Known for ${m.ways.slice(-3).map((x) => WAYS[x].name.toLowerCase()).join(', ')}.`}</p>
+      {d.letter ? <p><em>{letterSay(d.letter)}</em></p> : old.length > 0 && h.now === h.men.indexOf(m) && <p>Old men of his come with him: {old[0].replace(/^The /, 'the ')}.</p>}</div>
+    <div class="dx-dice">{d.fresh ? <><button class="linkish" onClick={on(anotherName)}>Another name</button><button class="linkish" onClick={on(anotherFace)}>Another face</button></> : road.slice(0, 1).map((x) => <button key={x.war} class="linkish dx-letter" onClick={() => pick(x.war, x.me)}>A letter: {warOf(x.war).name}</button>)}<button class="linkish" onClick={on(anotherMan)}>Another man</button><button class="linkish" onClick={on(() => goWithout(true))}>Go without him</button></div>
   </div>;
 }
 

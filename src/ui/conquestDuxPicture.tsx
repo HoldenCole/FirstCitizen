@@ -2,23 +2,13 @@
 // it who he was, which war it was, and what it took. It is drawn from what already lies on the page: nothing is loaded for it.
 import { useState } from 'preact/hooks';
 import { homeward } from './conquestDuxKeep';
-import { sideOf, war, yearAt, type Conquest } from '../engine/conquest/state';
-import { ageIn, ROLE } from '../engine/conquest/dux';
-import { yearLabel } from '../engine/util';
+import { toldOf } from '../engine/conquest/duxTold';
+import { sideOf, war, type Conquest } from '../engine/conquest/state';
 import { compose } from './castArt';
 import { faceOf } from './conquestDux';
 import type { Man } from '../engine/conquest/dux';
-import { LEVELS } from './conquestKit';
 import { chiefFace, rgbOf } from './warScene';
 
-export interface Told { name: string; war: string; sum: string; last?: string; fell: boolean }
-/** What stands under it. */
-export function toldOf(c: Conquest, names: { name?: string; at: string }[] = []): Told {
-  const w = war(c), s = sideOf(c, c.me), d = c.dux, t = c.tally, won = c.won === c.me, n = names[names.length - 1], at = d?.fell && w.places[d.fell.at].name.replace(/^The /, 'the ');
-  return { name: d?.name ?? s.general.name, war: `${w.name}, ${yearLabel(w.year)}${d ? `. ${ROLE(w, c.me, d.role).replace(/^./, (x) => x.toUpperCase())}` : s.name === s.general.name ? '' : `, for ${s.name.replace(/^The /, 'the ')}`}.`,
-    sum: `${won ? 'Won' : 'Lost'} on ${LEVELS[c.level][0].toLowerCase()} in ${t.turns} turns. Battles won: ${t.won} of ${t.won + t.lost}. Bands lost: ${t.bands}; destroyed: ${t.hisBands}.`,
-    ...(at ? { last: `He fell at ${at}, ${ageIn(d!, yearAt(c))} years old.` } : n && d?.took.includes(n.at) ? { last: n.name ? `They call him ${n.name} now.` : `He is the man who took ${n.at.replace(/^The /, 'the ')}.` } : {}), fell: !!at };
-}
 export const PW = 1200, PH = 630, TOP = 400;
 /** The scene is a drawing with colours that the page gives it: they are written into it, so that it can stand alone. */
 async function sceneOf(svg: SVGSVGElement): Promise<HTMLImageElement> {

@@ -31,6 +31,7 @@ export interface Past {
   seed: number; war: WarId; me: Who; level: Level; man: number; role: Role; year: number; age: number;
   how: 'won' | 'lost' | 'left'; fell?: string; turns: number; bands: number; hisBands: number; battles: [number, number]; took: string[]; downs: number;
   /** standards that he brought home, and what he was called after it */ standards: string[]; name?: string; way?: Way;
+  /** where he himself fought, and how it went; the bands of a name that his side lost; the towns that took his word; the leaders whom he struck down */ fought: { at: string; won: boolean }[]; gone: number; gates: number; duels: number; /** he beat the man who had beaten his father */ paid?: true;
 }
 /** One of the other side whom he has met. */
 export interface Foe { name: string; people: People; gift: Gift; born: number; /** he ran from him; he beat him; he was let go; he was kept */ how: 'fled' | 'beat' | 'freed' | 'kept'; at: string; year: number; man: number; /** a man of history, who can only come again himself */ real?: true }
