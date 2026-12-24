@@ -133,7 +133,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
   const seen = () => c.news.length >= 24 ? (c.news.splice(0, 12), c.news.length) : c.news.length;
 
   // a battle stays on the screen until what was left of it has been read
-  const field = useRef(c.fight); if (c.fight) field.current = c.fight; const busy = !!field.current;
+  const field = useRef<Conquest['fight']>(undefined), nth = useRef(0); if (c.fight && !field.current) { field.current = c.fight; nth.current++; } const busy = !!field.current;
   // his turn runs by itself, a step at a time, and stops where you have to answer
   const [beat, setBeat] = useState(0);
   useEffect(() => {
@@ -174,7 +174,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [page, aim, busy, c.phase]);
 
-  if (field.current) return <Fight c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />;
+  if (field.current) return <Fight key={nth.current} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />;
   if (c.phase === 'over') return <End c={c} leave={leave} again={again} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
   const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x));
