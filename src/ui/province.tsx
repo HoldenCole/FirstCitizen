@@ -164,7 +164,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
         <div style={{ marginTop: 8 }}>
           <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {String(Math.min(100, Math.round(war.progress))).replace('-', '\u2212')}/100){war.hist ? ` · ${warStory(war, s)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
           {war && <MapWay s={s} />}
-          {c && war && (
+          {c && war && !s.vita && (
             <div class="grid2">
               <div>
                 <Meter label="Supply" value={c.supply} tip="Falls each month in the field, faster in winter. Hungry armies fight badly and mutiny." />

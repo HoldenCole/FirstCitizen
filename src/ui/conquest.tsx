@@ -132,7 +132,7 @@ export function Campaign({ c, leave, again, life }: { c: Conquest; leave: () => 
   return (
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">
-        <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small> {life ? life.left : `turn ${c.turn} of ${c.of}`}</small></span>
+        <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small>{life ? `, ${life.left}` : ` turn ${c.turn} of ${c.of}`}</small></span>
         <span class="cq-count"><b>{places}</b> of {all} places, {toWin(c)} to win</span>
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span>
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span>

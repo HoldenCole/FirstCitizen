@@ -294,8 +294,7 @@ export function finishWar(s: GameState): string | undefined {
 export function whyNoSilver(s: GameState): string | undefined {
   const v = s.vita; if (!v) return 'There is no war to pay for';
   if (v.sent >= SEND_ALL) return 'The quaestor will take no more';
-  if ((v.sentAt === v.c.turn ? v.sent % SEND_TURN : 0) !== 0) return undefined;
-  if (v.sentAt === v.c.turn && v.sent > 0) return 'Enough for this turn';
+  if (v.sentAt === v.c.turn && v.sent > 0 && v.sent % SEND_TURN === 0) return 'Enough for this turn';
   return s.player.money < DENARII ? 'Not enough money' : undefined;
 }
-export function sendSilver(s: GameState): boolean { const v = openMap(s); if (!v || whyNoSilver(s) || s.player.money < DENARII) return false; s.player.money -= DENARII; v.c.silver[0]++; v.sent++; v.sentAt = v.c.turn; return true; }
+export function sendSilver(s: GameState): boolean { const v = openMap(s); if (!v || whyNoSilver(s)) return false; s.player.money -= DENARII; v.c.silver[0]++; v.sent++; v.sentAt = v.c.turn; return true; }
