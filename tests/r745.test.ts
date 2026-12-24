@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { arrange, drawUp, edgeOf, SHAPE, shapeLine, SHAPES, type Shape } from '../src/engine/conquest/line';
 import { buy, evenly, grown, march, newConquest, oddsAt, playStrat, settleFight, storm, take, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
-import { armiesOf, eats, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
+import { armiesOf, eats, held, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
+import { answerWell } from '../src/engine/conquest/ask';
+import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { adviser } from '../src/engine/conquest/advice';
 import { bodyOf } from '../src/engine/conquest/duxWar';
 import { manOf, newHouse } from '../src/engine/conquest/dux';
@@ -89,4 +91,16 @@ describe('what the map says and what happens', () => {
     }
     expect(two).toBeGreaterThan(5);
   });
+  it('he does not wait for the end of a war in which nobody comes: five quiet turns together are the exception', () => {
+    let long = 0, still = 0; for (const w of WARS) for (const me of [0, 1] as const) for (const k of [1, 2]) {
+      const c = newConquest(w, me, 'even', k * 131), he = me === 0 ? 1 : 0, settle = (): void => { while (c.fight) settleFight(c); }, over = (): boolean => (c.phase as string) === 'over', owns = (): string => Object.values(c.towns).map((t) => t.owner).join(''), walls = (): number => held(c, me).reduce((n, x) => n + c.towns[x].garr, 0); foretell(c); let idle = 0, worst = 0, seen = 0;
+      while (c.phase === 'mine') {
+        answerWell(c); if (over()) break; spendWell(c, me, 'even'); settle(); if (c.turn <= 10) for (const a of [...armiesOf(c, me)]) if (c.phase === 'mine' && c.armies.includes(a)) { act(c, a, 'even'); settle(); } if (over()) break;
+        const own = owns(), days = c.tally.won + c.tally.lost, garr = walls(); handOver(c); while ((c.phase as string) === 'his') { hisStep(c); settle(); }
+        const came = own !== owns() || days !== c.tally.won + c.tally.lost || garr > walls() || armiesOf(c, he).some((a) => c.towns[a.at].owner !== he); if (c.turn > 11) { seen++; idle = came ? 0 : idle + 1; worst = Math.max(worst, idle); }
+      }
+      if (seen >= 5) { long++; if (worst >= 5) still++; }
+    }
+    expect(long).toBeGreaterThan(12); expect(still / long, `${still} of ${long}`).toBeLessThan(0.45); // it was seven in ten
+  }, 120_000);
 });

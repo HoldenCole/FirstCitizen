@@ -164,6 +164,8 @@ export function grown(c: Conquest, a: Army): Army | undefined {
   for (const cost = priceOf(c, { what: 'band', kind: 'foot' }, a); left >= cost && x.units.length < CAP; left -= cost) x.units.push(band('foot'));
   return x;
 }
+/** The last turn on which a side went for something that is not its own. A general who has sat still for long grows impatient (foe.ts). */
+const stir = (c: Conquest, side: Who): void => { const n: [number, number] = [c.stirred?.[0] ?? 0, c.stirred?.[1] ?? 0]; n[side] = c.turn; c.stirred = n; };
 /** An army goes a step. If that brings a battle, it waits in `fight` when it is yours, and is settled when it is not. */
 export function march(c: Conquest, a: Army, to: string): boolean {
   const way = wayTo(c, a, to); if (!way || a.steps <= 0 || c.fight || c.phase === 'over') return false;
@@ -183,7 +185,7 @@ function arrive(c: Conquest, a: Army, to: string): void {
 }
 /** He is there, with nobody in the way: an open town is his, and walls are looked at from outside. */
 function stand(c: Conquest, a: Army, to: string): void {
-  const t = c.towns[to]; a.from = a.at; a.at = to; a.went = c.turn; if (a.side === c.me && dashes(c, to)) did(c, c.me, 'dash');
+  const t = c.towns[to]; a.from = a.at; a.at = to; a.went = c.turn; if (t.owner !== a.side) stir(c, a.side); if (a.side === c.me && dashes(c, to)) did(c, c.me, 'dash');
   if (t.owner === a.side) return;
   if (placeOf(c, to).rank === 'open' || t.garr <= 0) take(c, a.side, to);
   else { a.steps = 0; a.camped = true; }
@@ -222,7 +224,7 @@ export function storm(c: Conquest, a: Army): boolean {
 }
 
 /** Two sides meet. */
-function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): void {
+function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): void { stir(c, a.side);
   const he = other(a.side), foe = armyAt(c, to, he), t = c.towns[to], garr = !foe ? t.garr : t.owner === he ? Math.min(2, t.garr) : 0, attack = a.side === c.me;
   a.struck = true;
   const base = { kind, at: to, from: a.at, attack, garr: kind === 'sea' ? 0 : garr, used: [] as Strat[], hisUsed: [] as Strat[] };

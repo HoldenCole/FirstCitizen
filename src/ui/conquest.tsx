@@ -120,7 +120,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
     const soon = c.turn < firmOf(c);
     const last = his ? (his === true ? (soon ? `One more place, held until turn ${FIRM}, and he has won.` : 'One more place, and he has won.') : soon ? `If ${placeOf(c, his).name} falls, and is his on turn ${FIRM}, he has won.` : `If ${placeOf(c, his).name} falls, he has won.`) : mine ? (mine === true ? (soon ? `One more place, held until turn ${FIRM}, and the war is won.` : 'One more place, and the war is won.') : soon ? `Take ${placeOf(c, mine).name}, hold it until turn ${FIRM}, and the war is won.` : `Take ${placeOf(c, mine).name}, and the war is won.`) : '';
     // the same warning is not given turn after turn, unless he is on his way there
-    const at = typeof his === 'string' ? his : undefined, close = !!at && (showsNext(c) ? c.plan.some((p) => p.to === at) : !!reachOf(c, at)), say = last !== warned.current || close ? last : ''; warned.current = last;
+    const at = typeof his === 'string' ? his : undefined, close = !!at && (showsNext(c) ? c.plan.some((p) => p.to === at) : !!reachOf(c, at)), key = `${last}${close ? '!' : ''}`, say = last !== warned.current.replace('!', '') || (close && !warned.current.endsWith('!')) ? last : ''; warned.current = key;
     if (top.length || say) setLine({ t: [...l.filter((n) => top.includes(n)).map((n) => `${n.text}.`), say].filter(Boolean).join(' '), bad: (!!say && !!his) || top[0]?.good === false, at: top[0]?.at }); else setLine(undefined);
   };
   const seen = () => c.news.length >= 24 ? (c.news.splice(0, 12), c.news.length) : c.news.length;

@@ -47,7 +47,7 @@ export interface Conquest {
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
   asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
   /** since R743: what each side has set out to do (strategy.ts); how the peoples of neither side lean, and what is coming that nobody looks for (begin.ts); what you are known for (habits.ts); where his armies were seen last, and where riders are now (sight.ts) */
-  /** squadrons built this turn (rules.ts YARDS) */ yards?: { turn: number; n: [number, number] };
+  /** the last turn on which each side went for something (rules.ts stir) */ stirred?: [number, number]; /** squadrons built this turn (rules.ts YARDS) */ yards?: { turn: number; n: [number, number] };
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;

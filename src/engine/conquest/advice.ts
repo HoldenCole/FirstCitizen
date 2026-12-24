@@ -31,7 +31,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
       case 'give': return now.me < was.me ? `${T}, ${L}: a step back saves ${was.me - now.me} heart` : undefined;
       case 'hold': return his === 'feign' ? `${T}, ${L}: a trick. Holding costs ${now.me} heart` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me} heart, not ${was.me}` : undefined;
       case 'press': return now.he > was.he ? `${T}, ${L}: ${his === 'rest' ? `pressing spent men takes ${now.he} heart` : `pressing takes ${now.he} heart, not ${was.he}`}` : undefined;
-      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free to take ${now.he} heart` : `${T}: ${L} could wheel in, and he would lose ${now.he} heart`;
+      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free to take ${now.he} heart` : `${T}: ${L} could wheel in and take ${now.he} heart`;
       case 'reserve': return a.mine[o.lane].up ? `${T}: ${L} wavered. The reserve stood idle` : `${T}: ${L} had a hole. The reserve stood idle`;
       case 'volley': return `${T}, ${L}: a volley there takes ${now.he} heart, not ${was.he}`;
       case 'loose': return `${T}: send the elephants at ${L}`;

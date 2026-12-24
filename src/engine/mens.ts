@@ -237,6 +237,7 @@ export function report(a: Acies, m: Mind, name: (i: number) => string): string {
   if (m.dust !== undefined && !(a.foeReserve && a.second === m.dust)) return `The dust behind ${name(m.dust)} is boys with branches`;
   if (a.foeReserve && a.second !== undefined) return 'Their second line has left its place';
   if (e.up && e.tired > 45) return `Those against ${name(i)} are leaning on their shields`;
+  if (e.up && m.sign[i] === 'gaps' && e.tired < 25) return `Those against ${name(i)} leave gaps, and yet they are fresh`; // men who rest are tired; men who lure are not
   if (m.plan === 'heavy' || m.plan === 'through') return `He himself has ridden behind those against ${name(ends(a, m.at) ? inner(a, m.at) : m.at)}`;
   if (m.plan === 'hidden' || (m.plan === 'wait' && a.foeReserve)) return 'He has kept good men behind his line';
   if (m.plan === 'envelop' || m.plan === 'horse') return 'His horse has had water, and tight girths';

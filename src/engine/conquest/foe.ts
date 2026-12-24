@@ -19,6 +19,8 @@ import { look } from './sight';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
 const HEAD: Record<Level, { noise: number; dare: number; purse: number }> = { easy: { noise: 3.4, dare: 0.34, purse: 0.5 }, even: { noise: 0.8, dare: 0.45, purse: 1 }, hard: { noise: 0.25, dare: 0.5, purse: 1 } };
+/** Turns without a stroke, after the first two, that make a general bolder, and no more than these (R745): a war in which he waits for the end is no war. */
+const ITCH = 6;
 const strength = (a: Army): number => a.units.reduce((n, u) => n + power(u), 0);
 const valueOf = (c: Conquest, at: string, side: Who): number => { const p = placeOf(c, at); return p.rank === 'seat' && p.of !== side && !p.camp ? 7 : p.worth + (p.feeds === other(side) ? 2 : 0) + (p.gives ? WANTED[p.gives] : 0) + (TWISTS[c.war]?.worth?.(c, side, at) ?? 0) + bentAt(c, side, at); };
 /** The worst that can fall on a place next turn, as a chance for the one who comes. */
@@ -30,13 +32,13 @@ function threat(c: Conquest, at: string, side: Who, me: Army | undefined): numbe
 export interface Choice { to?: string; storm?: true; /** something else than a march (orders.ts) */ deed?: Deed; v: number; p?: number }
 /** Everything an army can do now, with what it is worth to him. */
 export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice[] {
-  const side = a.side, he = other(side), f = fed(c, side), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) + bentDare(c, side) }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
+  const side = a.side, he = other(side), f = fed(c, side), itch = lvl === 'easy' || isFirst(c) ? 0 : Math.min(ITCH, Math.max(0, c.turn - (c.stirred?.[side] ?? 0) - 2)), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) + bentDare(c, side) - itch * 0.02 }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
   // where the war is to be won from here: worth against the way to it
   /** a town of his own with an enemy before its walls: what it is worth to come to its help, and more when it is nearly over */
   const relief = (k: string): number => (c.towns[k].owner === side && armyAt(c, k, he) ? (k === mySeat ? 13 : placeOf(c, k).worth * 1.3 + 1) * (c.towns[k].garr <= 2 ? 1.25 : 1) * (lvl === 'easy' ? 0.5 : 1) : 0);
   const pull = (from: string): number => { const d = steps(c, from); let best = -9; for (const k of Object.keys(c.towns)) { const help = relief(k); if (c.towns[k].owner === side && !help && !(k === mySeat && threat(c, k, side, undefined) > 0.4)) continue; const e = armyAt(c, k, he); let v = (help || (k === mySeat ? 8 : c.towns[k].owner === 2 ? valueOf(c, k, side) * 0.5 : valueOf(c, k, side))) - (d[k] ?? 9) * 1.5; if (e) v -= Math.max(0, strength(e) - S) * 1.2 - (TWISTS[c.war]?.prey?.(c, side, e) ?? 0); if (armyAt(c, k, side) && armyAt(c, k, side) !== a) v -= 3; best = Math.max(best, v); } return best * 0.55; };
   const stake = TWISTS[c.war]?.stake?.(c, a) ?? 0;
-  const danger = (at: string): number => { const p = threat(c, at, side, a); return p > 0.5 ? (p - 0.5) * (2 + S * 0.7 + stake * 2) : 0; };
+  const danger = (at: string): number => { const p = threat(c, at, side, a); return p > 0.5 ? (p - 0.5) * (2 + S * 0.7 + stake * 2) * (at === a.at ? 1 : 1 - itch * 0.12) : 0; };
   const guard = (at: string, there: boolean): number => { if (c.towns[at].owner !== side) return 0; const p = threat(c, at, side, there ? a : undefined); return p * (at === mySeat ? 7 : placeOf(c, at).worth * 1.3 + 0.5); };
   const home = guard(a.at, false) - guard(a.at, true);
   const sick = missing(a) / 100;
@@ -56,7 +58,7 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
-  for (const x of out) x.v += urge(c, a, x.to);
+  for (const x of out) x.v += urge(c, a, x.to) + (itch && (x.storm || x.deed === 'raid' || (x.to && !x.deed && c.towns[x.to].owner !== side)) ? itch * 0.9 : 0);
   return out;
 }
 /** Where an army of the other side is likely to go: neither knows, and each puts himself in the other's place. */
