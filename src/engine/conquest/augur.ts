@@ -105,8 +105,8 @@ const diceOf = (h: number, k: number): GameState => { let x = Math.imul(h ^ Math
 /** The staff's man is rough: a fair general, who looks at the signs and answers them, does so much better from the first turn on
  *  (in log odds, measured: tests/r743.test.ts). The odds that are said are the fair general's, before the battle and in it, and by them it is settled too. */
 export const FAIR: Record<Kind, number> = { field: 1.8, siege: 1.25, sea: 1.8 };
-/** On Easy the staff are more modest, so that a man who is still learning wins about as often as they say. */
-const MODEST = 0.35;
+/** On Easy they say what their own rough man would do, so that whoever is still learning wins at least as often as they say. */
+const MODEST = 0;
 const lift = (p: number, by: number): number => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)), e = q / (1 - q) * Math.exp(by); return e / (1 + e); };
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;

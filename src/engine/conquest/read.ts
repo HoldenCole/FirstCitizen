@@ -13,7 +13,7 @@ const WHOLE = Symbol('whole');
 export const whole = <T extends object>(x: T): T => (x as { [WHOLE]?: T })[WHOLE] ?? x;
 /** The thing itself, seen without his plan for the turn or his design for the day; what is written to it is written to the thing. */
 export function asSeen<T extends { plan: readonly unknown[] }>(x: T): T {
-  return new Proxy(x, { get: (t, k) => { if (k === WHOLE) return t; const v = Reflect.get(t, k) as unknown; return k === 'plan' ? ('mine' in t && 'style' in t ? (v as unknown[]).map(() => ({ act: 'stand' })) : []) : k === 'second' ? undefined : k === 'design' && v ? { d: 'line', at: 2 } : v; } });
+  return new Proxy(x, { get: (t, k) => { if (k === WHOLE) return t; const v = Reflect.get(t, k) as unknown; return k === 'plan' ? ('mine' in t && 'style' in t ? (v as unknown[]).map(() => ({ act: 'stand' })) : []) : k === 'second' ? undefined : k === 'design' && v ? { d: 'line', at: 2 } : k === 'mind' && v && typeof v === 'object' ? { ...v, plan: '', at: -1, was: [] } : v; } });
 }
 /** What each of his did is kept for the next turn, before it is done. */
 export function noteTurn(f: Fight): void {

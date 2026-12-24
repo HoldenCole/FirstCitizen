@@ -276,7 +276,8 @@ const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
   const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: foretold('field', f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
-  const d = (at.turn - 1) / at.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + logit(at.tide) - logit(f.t0 ?? 0.5) * (1 - d)))), 0.02, 0.98);
+  // one good or bad turn early in the day is not the day: it counts for more the later it is (tests/r743.test.ts: the odds stay true, and seldom move by more than 25 in a turn)
+  const d = (at.turn - 1) / at.of, k = 0.45 + 0.55 * d, was = logit(f.p); return clamp(1 / (1 + Math.exp(-(k * logit(at.tide) + (1 - k) * was - k * (1 - d) * (logit(f.t0 ?? 0.5) - was)))), 0.02, 0.98);
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;

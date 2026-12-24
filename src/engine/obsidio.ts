@@ -288,9 +288,19 @@ function wishOut(o: Obsidio, m: Move, had: readonly Move[]): number {
 }
 
 /** One turn. */
+/** One order for the whole siege is enough: the officers do the plain thing beside it, by what can be seen, and never a storm or a sally. */
+export function officers(o: Obsidio, given: readonly Move[]): Move | undefined {
+  if (given.length !== 1 || o.fate) return undefined; const m = given[0], out = o.side === 'out', all = [0, 1, 2].flatMap((i) => movesFor(o, i)).filter((x) => !same(x, m)), get = (act: Move['act'], at?: number) => all.find((x) => x.act === act && (at === undefined || x.at === at));
+  if (out) {
+    const w = [0, 1, 2].filter((i) => o.posts[i].work).sort((x, y) => o.posts[y].work!.done - o.posts[x].work!.done), hole = [0, 1, 2].filter((i) => access(o, i) >= 0.6).sort((x, y) => o.posts[x].men - o.posts[y].men)[0];
+    return m.act === 'storm' ? get('shoot', m.at) : hole !== undefined ? get('shoot', hole) : w.length ? (m.act === 'guard' ? get('shoot', w[0]) : get('guard', m.act === 'shoot' && w.length > 1 && w[0] === m.at ? w[1] : w[0])) : get('shoot', m.at >= 0 ? m.at : 1) ?? get('ring');
+  }
+  const low = [0, 1, 2].sort((x, y) => o.posts[x].wall - o.posts[y].wall)[0], at = [0, 1, 2].filter((i) => o.posts[i].work).sort((x, y) => o.posts[y].work!.done - o.posts[x].work!.done)[0];
+  return (o.posts[low].wall < 60 ? get('mend', low) ?? get('man', low) : undefined) ?? (at !== undefined ? get('fire', at) ?? get('counter', at) ?? get('man', at) : undefined) ?? get('man', low);
+}
 export function takeTurn(s: Dice, o: Obsidio, moves: readonly Move[]): Beat {
   const m0 = o.mind; if (m0) noted(o, m0, moves);
-  const given = moves.slice(0, ORDERS), die = () => 0.72 + rand(s) * 0.56, first: string[] = [];
+  const more = officers(o, moves), given = [...moves.slice(0, ORDERS), ...(more ? [more] : [])], die = () => 0.72 + rand(s) * 0.56, first: string[] = [];
   for (const m of given) o.done[m.act] = (o.done[m.act] ?? 0) + 1;
   if (given.some((m) => m.act === 'treat') && !o.treated) { o.treated = true; o.truce = rand(s) < treatOdds(o); if (!o.truce) first.push('He sends your envoys back unheard'); }
   const p = yieldOdds(o), asked = given.some((m) => m.act === 'herald');

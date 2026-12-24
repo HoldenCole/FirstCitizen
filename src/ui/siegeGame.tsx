@@ -111,7 +111,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, open = t
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : 'Give the word'}</button>
-          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
+          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left${left === 1 && !o.fate ? '. Or the officers give it' : ''}` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
         </div>
       </div>
     </div>
