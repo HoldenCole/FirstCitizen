@@ -272,10 +272,14 @@ export function openFight(c: Conquest): void {
 function spend(c: Conquest, f: Fight): void { const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); if (f.used.length > n(true)) c.strat[c.me] = undefined; if (f.hisUsed.length > n(false)) c.strat[other(c.me)] = undefined; }
 /** An army whose last men ran in the evening is off the map, and with the last army the war (after.ts). */
 export function sweep(c: Conquest): void { c.armies = c.armies.filter((a) => a.units.length); if (c.phase !== 'over') armiesGone(c); }
+/** The bodies on the field lose fewer men in seven turns than the staff reckon for such a day, and a war is won by what the days leave behind: whoever had to destroy
+ *  an army did it by the button and not by hand. So a day by hand costs the enemy what the staff's day costs him, and one's own men, who are looked after, a little less (R743). */
+const BLOOD = { mine: 1.3, foe: 1.4 };
+const bloody = (x: Cost, k: number): Cost => ({ mid: Math.min(0.9, x.mid * k), wing: Math.min(0.9, x.wing * k) });
 /** The end of a battle that was played. */
 export function closeFight(c: Conquest): Result | undefined {
   const f = c.fight; if (!f) return undefined;
-  if (f.a?.over) { const x = costOfField(f.a); return finish(c, f.a.over === 'won', x.mine, x.foe); }
+  if (f.a?.over) { const x = costOfField(f.a); return finish(c, f.a.over === 'won', bloody(x.mine, BLOOD.mine), bloody(x.foe, BLOOD.foe)); }
   const m = f.kind === 'field' ? undefined : MODULES[f.kind], won = f.x && m ? m.over(f.x) : undefined;
   return won && m ? (({ mine, foe }) => finish(c, won === 'won', mine, foe))(m.cost(f.x)) : undefined;
 }

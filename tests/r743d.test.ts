@@ -6,7 +6,7 @@ import '../src/engine/conquest/modules';
 import { WARS, type Kind as Band } from '../src/data/conquest';
 import { takeTurn as fieldTurn } from '../src/engine/acies';
 import { drawUp } from '../src/engine/conquest/line';
-import { oddsAt, newConquest, openFight, seaChance, watched, weigh } from '../src/engine/conquest/rules';
+import { closeFight, oddsAt, newConquest, openFight, seaChance, settleFight, watched, weigh } from '../src/engine/conquest/rules';
 import { armiesOf, dice, near, other, type Conquest, type Fight, type Level, type Unit, type Who } from '../src/engine/conquest/state';
 import { whyAt, whyFight } from '../src/engine/conquest/why';
 import { soundMoves, soundOrders, soundSignals } from '../src/engine/consulta';
@@ -45,13 +45,23 @@ function tally(what: What, level: Level, n: number, from = 0) {
 describe('a battle that is fought well by hand', () => {
   const sum: Record<string, [number, number]> = {};
   it.each(['field out', 'field in', 'siege out', 'siege in', 'sea'] as const)('is won as often as the button wins it: %s', (what) => {
-    const n = 150, r = tally(what, 'even', n); expect(Math.abs(r.gap), what).toBeLessThan(0.12);
+    const n = 300, r = tally(what, 'even', n); expect(Math.abs(r.gap), what).toBeLessThan(0.1);
     r.by.forEach(([d, q], i) => { const s = (sum[PEOPLES[i]] ??= [0, 0]); s[0] += d; s[1] += q; });
   }, 240_000);
-  it('with Gauls as with a legion and with the men of the east', () => { for (const p of PEOPLES) { expect(sum[p][1]).toBeGreaterThan(200); expect(Math.abs(sum[p][0] / sum[p][1]), p).toBeLessThan(0.1); } });
+  it('with Gauls as with a legion and with the men of the east', () => { for (const p of PEOPLES) { expect(sum[p][1]).toBeGreaterThan(400); expect(Math.abs(sum[p][0] / sum[p][1]), p).toBeLessThan(0.1); } });
   it('on Hard too, where fewer are won and fewer are told', () => {
     let gap = 0; for (const what of ['field out', 'field in', 'siege out', 'siege in', 'sea'] as const) gap += tally(what, 'hard', 50, 900).gap / 5; expect(Math.abs(gap)).toBeLessThan(0.1);
   }, 240_000);
+});
+describe('what a day leaves behind', () => {
+  it('is much the same by hand and by the button: whoever wins by hand has not let the enemy go', () => {
+    const left = (c: Conquest, id?: number): number => (c.armies.find((a) => a.id === id)?.units ?? []).reduce((n, u) => n + u.men, 0) / 700; let his = [0, 0], mine = [0, 0], n = 0;
+    for (let k = 0; k < 90; k++) {
+      const { c } = day('field out', k, 'even'), d = JSON.parse(JSON.stringify(c)) as Conquest, f = c.fight!; if (!byHand(c)) continue; closeFight(c); settleFight(d, 1);
+      his = [his[0] + left(c, f.foe), his[1] + left(d, f.foe)]; mine = [mine[0] + left(c, f.mine), mine[1] + left(d, f.mine)]; n++;
+    }
+    expect(n).toBeGreaterThan(30); expect(Math.abs(his[0] - his[1]) / n).toBeLessThan(0.04); expect((mine[0] - mine[1]) / n).toBeGreaterThan(-0.08);
+  }, 120_000);
 });
 describe('Hard, on the map', () => {
   it('says less for you, by land and by sea, for whoever comes on, and says why', () => {
