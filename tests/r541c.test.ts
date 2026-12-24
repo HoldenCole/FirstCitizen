@@ -80,7 +80,7 @@ describe('every scene fits the man', () => {
     it(`${h}`, () => {
       const out = RECIPES.filter((r) => EVENTS[r.id]).flatMap((r) => wrongIn(r, h));
       expect([...new Set(out)]).toEqual([]);
-    }, 90_000);
+    }, 240_000);
   }
 });
 

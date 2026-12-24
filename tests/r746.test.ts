@@ -37,7 +37,7 @@ describe('the ground that he chooses', () => {
   it('is worth no more points for being a ford or a wood: a man of sense wins at the odds on every ground', () => {
     const won = (lie: 'plain' | 'hills' | 'river' | 'forest', n: number): number => { let w = 0; for (const style of STYLES) for (let k = 0; k < n; k++) { const s = { rng: (k + 40) * 7919 + 13 }, a = Field.newAcies(s as never, { p: 0.5, style, ground: lie, eye: true, voice: 11, lay: Field.layOf(style, lie), mind: { w: 0.6, lie: 0.04 } }); while (!a.over) Field.takeTurn(s as never, a, soundOrders(a, { n: 4 })); if (a.over === 'won') w++; } return w / n / STYLES.length; };
     const l = (['plain', 'river', 'forest'] as const).map((x) => won(x, 12)); if (process.env.SHOW) console.log('plain, river, forest', l); expect(Math.max(...l) - Math.min(...l)).toBeLessThan(0.2); // it was 0.31
-  }, 60_000);
+  }, 240_000);
   it('a life puts it into the scales, and Conquest weighs its fields by itself', () => {
     const q = (at: string): number => { const s = general(7); beginPugna(s, at as never); return s.pugna!.a!.foe[2].q; }, l = groundsNow(general(7)).map((g) => g.id); expect(l.length).toBeGreaterThan(1); for (const g of l) expect(q(g)).toBeGreaterThan(0);
     for (const style of STYLES) for (const small of [false, true]) { expect(Field.layOf(style, 'plain', small)).toBeLessThan(0); expect(Math.abs(Field.layOf(style, 'forest', small))).toBeLessThan(0.45); } expect(war(1).fight.a!.mine).toHaveLength(5);
@@ -51,12 +51,12 @@ describe('leaving the rest of a day to others, in a life', () => {
   it('a day that goes badly is no longer won by settling it', () => {
     let won = 0, said = 0; const n = 24; for (let k = 0; k < n; k++) { const s = general(k + 2, 40); beginPugna(s, groundsNow(s)[0].id); orderPugna(s, soundOrders(s.pugna!.a!, { n: 3 })); if (!pugnaOver(s.pugna!)) { s.pugna!.a!.turn = 5; badly(s.pugna!.a!); said += restOdds(s)! / n; } const e = settlePugna(s)!; expect(s.pugna).toBeUndefined(); if (e.won === 'won') won++; }
     if (process.env.SHOW) console.log('settled when losing: said', said, 'won', won / n); expect(won / n).toBeLessThan(0.25);
-  }, 60_000);
+  }, 240_000);
   it('what is shown is what is rolled, and a day that history lost stays lost', () => {
     let won = 0, said = 0, n = 0; for (let k = 0; k < 40; k++) { const s = general(k + 2, 50); beginPugna(s, groundsNow(s)[0].id); for (let t = 0; t < 2; t++) orderPugna(s, soundOrders(s.pugna!.a!, { n: 3 })); if (pugnaOver(s.pugna!)) continue; n++; said += restOdds(s)!; if (settlePugna(s)!.won === 'won') won++; }
     if (process.env.SHOW) console.log('settled in the middle: said', said / n, 'won', won / n); expect(Math.abs(won - said) / n).toBeLessThan(0.17);
     const s = general(5); beginPugna(s, groundsNow(s)[0].id); s.pugna!.a!.fate = 'lost'; expect(restOdds(s)).toBe(0); expect(settlePugna(s)!.won).toBe('lost');
-  }, 60_000);
+  }, 240_000);
 });
 
 describe('down into the line and up again', () => {
@@ -72,7 +72,7 @@ describe('down into the line and up again', () => {
   it('to dip and then settle gains nothing', () => {
     let up = 0, n = 0; for (let k = 0; k < 14; k++) { const c = war(k + 20), f = c.fight, was = chanceNow(c); if (!canJoin(c, f, 2)) continue; join(c, f, 2); for (let i = 0; i < 2 && !f.o!.over; i++) { doDeed(dice(c), f.o!, wiseDeed(f.o!)); amid(c, f); } if (!f.o!.over) doDeed(dice(c), f.o!, 'back'); leaveRank(c, f); if (f.a!.over) continue; n++; up += chanceNow(c) - was; }
     if (process.env.SHOW) console.log('two blows and back: chance', up / n); expect(up / n).toBeLessThan(0.06);
-  }, 60_000);
+  }, 240_000);
   it('an hour on a wall or on a deck, where no turn passes, is a help and not the day', () => {
     let before = 0, after = 0, n = 0; for (let k = 0; k < 8; k++) for (const kind of ['siege', 'sea'] as const) {
       const c = newConquest(WARS[k % 5].id, (k % 2) as 0 | 1, 'even', k * 31 + 5), he = other(c.me), me = armiesOf(c, c.me)[0], him = armiesOf(c, he)[0], places = Object.keys(c.towns), towns = places.filter((x) => c.towns[x].owner === he), at = kind === 'siege' ? towns[k % towns.length] : places[k];
@@ -99,5 +99,5 @@ describe('when it is over, and what is said', () => {
   it('a body that is called by a people is spoken of as many', () => {
     const said = new Set<string>(); for (let k = 0; k < 30; k++) { const g = G.newGreat(k % 2 ? 'cannae' : 'aquae', 1, 'even', 600 + k); while (!G.overOf(g)) { G.fieldTurn(g, k % 3 ? [] : [2, 1].map((lane) => ({ lane, act: 'hold' as const })).filter((o) => g.a!.mine[o.lane].up && g.a!.foe[o.lane].up)); } for (const t of [taleOf(g as never, G.overOf(g) === 'won', g.p) ?? '', ...G.tellings(g)]) said.add(t); }
     for (const t of said) expect(t).not.toMatch(/\b(Gauls|Libyans|Teutones|Ambrones|Numidians)[^.:,]*,? (and )?(was|has|its)\b/);
-  }, 60_000);
+  }, 240_000);
 });

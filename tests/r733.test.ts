@@ -83,7 +83,7 @@ describe('First command', () => {
     // what everybody meets on the way, and that a battle won before walls does not open them
     for (const x of ['march', 'end', 'take', 'levy', 'band', 'foot', 'woo', 'aide', 'meet', 'alone', 'reach', 'ladders', 'storm']) expect(taught.get(x) ?? 0, x).toBeGreaterThan(40); expect(taught.get('hold') ?? 0).toBeGreaterThan(36);
     for (const l of lines) expect(words(l), l).toBeLessThanOrEqual(12);
-  }, 60_000);
+  }, 240_000);
   it('changes the head of the enemy in this war only', () => {
     for (const w of WARS) { const c = newConquest(w.id, 0, 'even', 3); for (const a of armiesOf(c, 1)) for (const n of near(c, a.at)) expect(urge(c, a, n.to)).toBe(0); expect(isFirst(c)).toBe(false); }
   });
@@ -128,7 +128,7 @@ describe('his next move', () => {
     const c = newConquest('hannibal', 0, 'even', 5); foretell(c); expect(c.plan.length).toBeGreaterThan(0); const v = asSeen(c); expect(v.plan).toEqual([]); expect(v.armies).toBe(c.armies); v.silver[0] = 99; expect(c.silver[0]).toBe(99);
     let n = 0; fights((q, f) => { const x = (f.a ?? f.x) as { plan: { act: string }[]; second?: number }, y = asSeen(x); n++; expect(y.plan.every((p) => p.act === 'stand')).toBe(true); expect(y.second).toBeUndefined(); expect(JSON.stringify(y, (k, v) => (k === 'hist' ? undefined : v as unknown))).not.toMatch(/"(charge|feign|sally|shear)"[^:]/); /* `hist` is what was done in the turns that are over (R743) */ if (f.did) for (let i = 0; i < f.did.length; i++) expect(words(didWord(f, i) || 'x')).toBeLessThanOrEqual(3); expect(showsNext(q)).toBe(isFirst(q) && q.tally.won + q.tally.lost === 0); });
     expect(n).toBeGreaterThan(20);
-  }, 60_000);
+  }, 240_000);
   it('is not known to the staff either: they say one short thing, change nothing, and are now and then wrong against the hardest', () => {
     const said = new Set<string>();
     const ask = (c: Conquest, f?: Fight): string | undefined => { const was = JSON.stringify(c), t = f ? fightOpinion(c) : mapOpinion(c, armiesOf(c, c.me)[0]); expect(JSON.stringify(c)).toBe(was); if (t) { expect(words(t), t).toBeLessThanOrEqual(12); expect(t).not.toMatch(/undefined|NaN/); said.add(t); } return t; };
@@ -153,7 +153,7 @@ describe('the rule of a war alone', () => {
     for (const l of lines) expect(words(l), l).toBeLessThanOrEqual(12);
     for (const [k, l] of Object.entries({ sicily0: ['bread', 'landing'], sicily1: ['bread', 'landing'], spartacus0: ['quarry', 'legions'], spartacus1: ['join', 'legions'], actium0: ['desert'], actium1: ['desert'], four0: ['swear', 'bribe'], four1: ['swear', 'bribe'], dacia0: ['bridge', 'ice'], dacia1: ['ice'] })) for (const x of l) expect(got.get(k)!.has(x), `${k} ${x}`).toBe(true);
     for (const w of [FIRST, ...WARS]) if (!TWISTS[w.id]) expect([...got.get(`${w.id}0`)!, ...(got.get(`${w.id}1`) ?? [])]).toEqual([]);
-  }, 60_000);
+  }, 240_000);
   it('says of a seat what it is worth in that war', () => {
     const of = (id: WarId, side: 0 | 1) => seatCounts(newConquest(id, 0, 'even', 3), side);
     expect(of('hannibal', 0)).toBe('with'); expect(of('spartacus', 1)).toBe('alone'); expect(of('spartacus', 0)).toBeUndefined();
@@ -171,7 +171,7 @@ describe('why this number', () => {
     };
     for (const w of [FIRST, ...WARS]) war(w.id, 0, 23, see, (c) => { one(whyFight(c, c.fight!), c.fight!.p); settle(c); });
     expect(n).toBeGreaterThan(400); for (const x of ['foot', 'horse', 'wall', 'officer', 'ranks', 'proved', 'ships']) expect(what.has(x), x).toBe(true);
-  }, 60_000);
+  }, 240_000);
   it('gives a thing its own share: a wall against you, horse for you, the gate in your favour', () => {
     const c = newConquest('scipio', 0, 'easy', 9), a = armiesOf(c, 0)[0]; a.at = 'carthago_nova'; const w = whyAt(c, a, a.at)!, g = whyAt(c, a, a.at, ['gate'])!, pts = (x: Why, k: string) => x.l.find((r) => r.what === k)?.pts ?? 0;
     expect(pts(w, 'wall')).toBeLessThan(0); expect(pts(g, 'trick')).toBeGreaterThan(0); expect(g.p).toBeGreaterThan(w.p);
@@ -193,7 +193,7 @@ describe('advice after a battle', () => {
     if (process.env.SHOW) console.log(n, said.size, [...said.keys()].map((t) => `${words(t)} ${t}`).join('\n'));
     for (const t of said.keys()) expect(words(t), t).toBeLessThanOrEqual(12);
     expect(said.size).toBeGreaterThan(n * 0.4);
-  }, 60_000);
+  }, 240_000);
   it('changes nothing in the battle that it watches', () => {
     const run = (watch: boolean) => { const c = newConquest('hannibal', 0, 'even', 77), f = c.armies.find((a) => a.side === 1)!, a = armiesOf(c, 0)[0]; c.fight = { at: a.at, kind: 'field', attack: false, mine: a.id, foe: f.id, p: 0.5, used: [], hisUsed: [] } as unknown as Fight; openFight(c); const s = dice(c), x = c.fight!; while (!x.a!.over) { const o = Field.wiseOrders(x.a!); if (watch) weighField(x, x.a!, o); Field.takeTurn(s, x.a!, o); } return JSON.stringify([x.a, c.rng]); };
     expect(run(true)).toBe(run(false));

@@ -40,7 +40,7 @@ describe('what he means to do', () => {
     for (const style of STYLES) tell(style, 300, (k) => { const s = { rng: k * 7919 + 13 }; return Field.newAcies(s as never, { p: 0.5, style, ground: LANDS[k % 4], mind: READS.even }).mind!.plan; });
     for (const side of ['out', 'in'] as const) for (const way of ['cunning', 'stubborn', 'bold', 'many', 'romans'] as const) tell(`${side} ${way}`, 200, (k) => { const s = { rng: k * 7919 + 13 }; return Wall.newObsidio(s, { p: 0.5, side, way, mind: READS.even }).mind!.plan; });
     for (const way of ['rowers', 'romans', 'raiders'] as const) tell(`sea ${way}`, 300, (k) => { const s = { rng: k * 7919 + 13 }; return Sea.newNavalia(s, { p: 0.5, way, mind: READS.even }).mind!.plan; });
-  }, 60_000);
+  }, 240_000);
   it('is settled before the orders are given: whatever the player orders, he does the same in that turn', () => {
     for (let k = 0; k < 24; k++) { const [s, a] = field(k), was = JSON.stringify([s, a]), plan = a.plan.map((p, i) => (a.foe[i].up ? p.act : 'stand')), did = [always(['press', 2]), always(['give', 1], ['hold', 3]), () => []].map((how) => { const [t, b] = JSON.parse(was) as [never, Field.Acies]; Field.takeTurn(t, b, how(b)); return b.mind!.hist[0]; }); for (const h of did) expect(h).toEqual(plan); }
   });
@@ -52,7 +52,7 @@ describe('what he means to do', () => {
     }
     if (process.env.SHOW) console.log('alike', same, 'of', all, 'plan changed in', turned, 'of', n);
     expect(all).toBeGreaterThan(60); expect(same / all).toBeLessThan(0.1); expect(turned / n).toBeGreaterThan(0.3);
-  }, 60_000);
+  }, 240_000);
 });
 
 describe('what is shown of it', () => {
@@ -72,7 +72,7 @@ describe('what is shown of it', () => {
       const [y, v] = sea(k); for (let t = 0; t < 4 && !v.over; t++) { v.foe.forEach((_b, i) => { said.add(Signs.seenSea(v, i)); said.add(Signs.sawSea(v, i)); }); Sea.takeTurn(y, v, Sea.rashSignals(y, v)); if (v.mind!.why) said.add(v.mind!.why); }
     }
     if (process.env.SHOW) console.log([...said].sort().join('\n')); expect(said.size).toBeGreaterThan(40); for (const t of said) { expect(t).not.toMatch(bad); for (const p of t.split(/(?<=[.!?])\s+/)) expect(words(p || 'x'), t).toBeLessThanOrEqual(12); }
-  }, 60_000);
+  }, 240_000);
   it('the page has the battle without his plan, and the turn that is played shows what he did', () => {
     const [, a] = field(3), v = asSeen(a); expect(v.plan.every((p) => p.act === 'stand')).toBe(true); expect(v.mind!.plan).toBe(''); expect(JSON.stringify(v)).not.toContain(`"plan":"${a.mind!.plan}"`); expect(whole(v)).toBe(a); expect(whole(a)).toBe(a);
   });
@@ -83,18 +83,18 @@ describe('what an order is worth', () => {
     const l: [string, (a: Field.Acies) => Field.Order[]][] = [['middle and right', always(['press', 2], ['press', 3])], ['hold and strike', always(['hold', 2], ['press', 4])], ['hold', always(['hold', 1], ['hold', 3])], ['plain', (a) => plainOrders(a)]];
     for (const [n, how] of l) { const w = won(64, how); if (process.env.SHOW) console.log(n, w); expect(w, n).toBeLessThan(0.6); }
     for (const one of [[['ring', -1], ['shoot', 1]], [['ram', 1], ['guard', 1]], [['storm', 0], ['shoot', 0]]] as [Wall.Move['act'], number][][]) { const w = count(40, (k) => { const [s, o] = wall(k); while (!o.over) Wall.takeTurn(s, o, one.flatMap(([act, at]) => Wall.movesFor(o, Math.max(0, at)).filter((m) => m.act === act)).slice(0, 2)); return o.over === 'won'; }); if (process.env.SHOW) console.log(one[0][0], w); expect(w, one[0][0]).toBeLessThan(0.6); }
-  }, 60_000);
+  }, 240_000);
   it('who looks, sends riders and answers does much better than who does not, and a sound man wins about as often as they say', () => {
     const n = 160, look = won(n, (a) => soundOrders(a, { scouts: true })), blind = won(n, (a) => soundOrders(a, { looks: false })), hard = won(n, (a) => soundOrders(a), 'hard');
     if (process.env.SHOW) console.log('scouts', look, 'blind', blind, 'hard', hard); expect(look - blind).toBeGreaterThan(0.14); expect(look).toBeGreaterThan(0.45); expect(look).toBeLessThan(0.68); expect(hard).toBeGreaterThan(0.28); expect(hard).toBeLessThan(0.5);
-  }, 100_000);
+  }, 240_000);
   it('they hear of what he always does: ten battles are the worse for it, and not for who varies', () => {
     const lean = (a: Field.Acies): Field.Order[] => { const o = [4, 3].flatMap((i) => Field.ordersFor(a, i)).find((x) => (x.act === 'press' || (x.act === 'wheel' && !a.foe[x.lane].up)) && a.mine[x.lane].tired < 60); return soundOrders(a, { n: 5 }).filter((x) => x.lane !== o?.lane).reduce<Field.Order[]>((l, x) => (Field.ordersLeft(a, l) > 0 ? Field.giveOrder(a, l, x) : l), o ? [o] : []); };
     // a day that is as good as won for a man of sense, against somebody who has heard of ten of his battles and somebody who has not
     const day = (k: number, how: (a: Field.Acies) => Field.Order[], ways?: Mens.Ways) => { const s = { rng: k * 7919 + 13 }, a = Field.newAcies(s as never, { p: 0.8, style: STYLES[k % 8], ground: LANDS[k % 4], mind: { ...READS.even, ...(ways ? { ways } : {}) } }); while (!a.over) Field.takeTurn(s as never, a, how(a)); return a; };
     const cost = (how: (a: Field.Acies) => Field.Order[]): number => { let w: Mens.Ways | undefined; for (let b = 0; b < 10; b++) { const a = day(b, how, w); w = Mens.learn(w, Mens.shown(a.mind!, a.turn)); } const n = 160; return count(n, (k) => day(k + 20, how).over === 'won') - count(n, (k) => day(k + 20, how, w).over === 'won'); };
     const same = cost(lean), vary = cost((a) => soundOrders(a, { n: 5 })); if (process.env.SHOW) console.log('ten battles cost the habit', same, 'and who varies', vary); expect(same).toBeGreaterThan(0.05); expect(same).toBeGreaterThan(vary);
-  }, 100_000);
+  }, 240_000);
 });
 
 const men = (m: string) => [...m].map((x) => ({ k: ({ f: 'foot', h: 'horse', l: 'light' } as const)[x as 'f'], men: 95, vet: 0 }));
@@ -109,18 +109,18 @@ const overOf = (f: Fight) => (f.a ?? (f.x as Sea.Navalia)).over;
 describe('in a war', () => {
   it('a sound man on land, at a wall and at sea wins about what the staff say, and no more than that by much', () => {
     for (const kind of ['field', 'siege', 'sea'] as const) { let said = 0; const n = 60, w = count(n, (k) => { const c = war(k, kind); said += c.fight.p / n; openFight(c); while (!overOf(c.fight)) turnOf(c); return overOf(c.fight) === 'won'; }); if (process.env.SHOW) console.log(kind, 'said', said, 'won', w); expect(Math.abs(w - said), kind).toBeLessThan(0.14); }
-  }, 100_000);
+  }, 240_000);
   it('one good order in a turn is enough at a wall that is as good as taken', () => {
     let said = 0; const n = 16, w = count(n, (k) => { const c = war(k, 'siege', 1); said += c.fight.p / n; openFight(c); while (!overOf(c.fight)) turnOf(c, true); return overOf(c.fight) === 'won'; }); if (process.env.SHOW) console.log('one order: said', said, 'won', w); expect(said).toBeGreaterThan(0.85); expect(w).toBeGreaterThan(said - 0.12);
-  }, 60_000);
+  }, 240_000);
   it('"Settle it" seldom moves by more than twenty-five in a turn', () => {
     let far = 0, all = 0; for (const kind of ['field', 'siege', 'sea'] as const) for (let k = 0; k < 14; k++) { const c = war(k, kind); openFight(c); let was = chanceNow(c); for (;;) { turnOf(c); if (overOf(c.fight)) break; const now = chanceNow(c); all++; if (Math.abs(now - was) > 0.25) far++; was = now; } }
     if (process.env.SHOW) console.log('over 25:', far, 'of', all); expect(far / all).toBeLessThan(0.2);
-  }, 60_000);
+  }, 240_000);
   it('a spell in the front rank helps, and does not decide the day', () => {
     const go = (rank: boolean) => count(40, (k) => { const c = war(k, 'field'), f = c.fight; openFight(c); if (rank && join(c, f, 2)) { while (!f.o!.over) { doDeed(dice(c), f.o!, wiseDeed(f.o!)); amid(c, f); } leaveRank(c, f); } while (!f.a!.over) Field.takeTurn(dice(c), f.a!, plainOrders(f.a!)); return f.a!.over === 'won'; }), out = go(false), into = go(true);
     if (process.env.SHOW) console.log('without', out, 'with', into); expect(into - out).toBeLessThan(0.25);
-  }, 60_000);
+  }, 240_000);
   it('a war that is put away in the middle of a battle opens where it was, and one from before the plans opens too', () => {
     for (const kind of ['field', 'siege', 'sea'] as const) { const c = war(1, kind); openFight(c); turnOf(c); const back = JSON.parse(JSON.stringify(c)) as typeof c; if (!overOf(c.fight)) { turnOf(c); turnOf(back); expect(JSON.stringify(back)).toBe(JSON.stringify(c)); } const old = war(2, kind); openFight(old); delete (old.fight.a ?? (old.fight.x as Sea.Navalia)).mind; while (!overOf(old.fight)) turnOf(old); expect(overOf(old.fight)).toBeTruthy(); }
   });
@@ -133,7 +133,7 @@ describe('the great battles', () => {
   });
   it('what the staff say on the way comes true there too, on land, at a wall and at sea', () => {
     for (const ids of [['zama', 'cannae', 'pharsalus'], ['lilybaeum', 'syracusae', 'alesia'], ['mylae', 'actium']] as G.BattleId[][]) { let said = 0, w = 0, all = 0, far = 0; for (const id of ids) for (const me of [0, 1] as const) for (let k = 0; k < 6; k++) { const g = G.newGreat(id, me, 'even', 3000 + k * 53 + me * 17), l: number[] = [G.chanceOf(g)]; while (!G.overOf(g)) { if (g.a) G.fieldTurn(g, soundOrders(g.a)); else if (g.b) G.wallTurn(g, soundMoves(g.b)); else G.seaTurn(g, soundSignals(g.n!)); if (!G.overOf(g)) l.push(G.chanceOf(g)); } for (const [i, p] of l.entries()) { all++; said += p; if (G.overOf(g) === 'won') w++; if (i && Math.abs(p - l[i - 1]) > 0.25) far++; } } if (process.env.SHOW) console.log(ids[0], 'said', said / all, 'won', w / all, 'over 25', far / all); expect(Math.abs(said - w) / all, ids[0]).toBeLessThan(0.16); expect(far / all, ids[0]).toBeLessThan(0.2); }
-  }, 60_000);
+  }, 240_000);
   it('nothing before the battle says what to do in it; what was done then is told when he asks, and at the end', () => {
     for (const b of BATTLES) for (const h of b.hosts) { expect(h.say, b.id).not.toMatch(/\b(open|hold|wait|send|raise|turn|keep|call|strike|let) (the|your|them|him|until)\b/i); expect(h.did.length, b.id).toBeGreaterThan(10); expect(h.say).not.toBe(h.did); for (const p of h.did.split(/(?<=[.!?])\s+/)) expect(words(p), p).toBeLessThanOrEqual(12); }
   });

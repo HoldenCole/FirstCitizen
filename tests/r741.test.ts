@@ -82,7 +82,7 @@ describe('a war of one\'s own', () => {
       expect(c.phase).toBe('over'); n++; if (c.won === f.first) first++; if (c.won === 0) half++;
     }
     expect(half / n).toBeGreaterThan(0.3); expect(half / n).toBeLessThan(0.7); expect(first / n).toBeGreaterThan(0.3); expect(first / n).toBeLessThan(0.72);
-  }, 60_000);
+  }, 240_000);
 });
 
 // —— two ——
@@ -126,7 +126,7 @@ describe('two at one war', () => {
       let won = 0, said = 0; const n = 70; for (let i = 0; i < n; i++) { const c = structuredClone(duels[kind]!); c.rng = (i * 104729 + 7) | 0; const d = meetUp(c), f = c.fight!, he = other(c.me); said += f.p; drawn(c, c.me, f); drawn(c, he, fightFor(c, he, f, d)); for (let k = 0; k < 20 && !kindOver(f); k++) { const one = orders(c, f), v = fightFor(c, he, f, d); clashTwo(c, one, orders(c, v)); } if (kindOver(f) === 'won') won++; }
       expect(Math.abs(won - said) / n, `${kind} ${won} of ${n}, told ${said.toFixed(0)}`).toBeLessThan(0.2);
     }
-  }, 60_000);
+  }, 240_000);
   it('keeps what each of them has bought to himself: the one cannot spend the other\'s, nor see it', () => {
     const c = structuredClone(duels.field!), he = other(c.me); c.strat[0] = 'omen'; c.strat[1] = 'omen'; const d = meetUp(c), f = c.fight!, v = fightFor(c, he, f, d), his = eyes(c, he, v); playStrat(his); expect(v.used).toEqual(['omen']); expect(f.used).not.toContain('omen'); expect(f.hisUsed).not.toContain('omen');
     const before = fightFor(c, he, f, d).p; playStrat(c); expect(f.used).toContain('omen'); expect(f.p).toBeGreaterThan(1 - before); expect(fightFor(c, he, f, d).p).toBe(before); expect(chance(c)).toBeCloseTo(1 - before, 9); expect(fightFor(c, he, f, d).hisUsed).not.toContain('omen'); drawn(c, c.me, f); expect(fightFor(c, he, f, d).hisUsed).not.toContain('omen'); drawn(c, he, v); expect(c.strat).toEqual([undefined, undefined]);

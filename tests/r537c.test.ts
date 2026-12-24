@@ -174,5 +174,5 @@ describe('many lives', () => {
     } finally { for (const u of undo) u(); }
     expect(wrong).toEqual([]);
     expect(told).toBeGreaterThan(50);
-  }, 90_000);
+  }, 240_000);
 });

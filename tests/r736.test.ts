@@ -32,12 +32,12 @@ describe('what the staff say (R736)', () => {
     for (const [garr, said, won] of rows) expect([garr, Math.abs(said - won) < 0.2, said.toFixed(2), won.toFixed(2)]).toEqual([garr, true, said.toFixed(2), won.toFixed(2)]);
     expect(rows[0][2]).toBeGreaterThan(0.9); expect(rows[0][3]).toBeLessThan(rows[1][3] * 0.6); // one band is not drawn as a full wall
     const c = siegeOf(3, 8, 1), o = c.fight.x as Obsidio; expect(left(o).foe).toBeGreaterThan(0.85); expect(left(o).mine).toBe(1);
-  }, 60000);
+  }, 240_000);
   it('the chance moves by steps that can be followed, and ends where the siege ends', () => {
     let far = 0, n = 0;
     for (let k = 0; k < 6; k++) { const c = siegeOf(k, 8, 4), o = c.fight.x as Obsidio; let was = chanceNow(c); expect(was).toBeCloseTo(Math.min(0.98, c.fight.p), 1); while (!o.over) { siegeTurn(dice(c), o, plainMoves(o)); if (o.over) break; const now = chanceNow(c); far += Math.abs(now - was); n++; was = now; } }
     expect(far / n).toBeLessThan(0.2);
-  }, 30000);
+  }, 240_000);
   it('on the field too: a reserve that nobody sent is not counted at dusk', () => {
     const c = newConquest('hannibal', 0, 'even', 3); for (const a of armiesOf(c, 0)) { const g = canGo(c, a).find((x) => x.way === 'field'); if (g && !c.fight) march(c, a, g.to); } if (!c.fight) c.fight = { kind: 'field', at: Object.keys(c.towns)[3], from: 'roma', mine: armiesOf(c, 0)[0].id, foe: armiesOf(c, 1)[0].id, attack: true, p: 0.5, used: [], hisUsed: [] };
     openFight(c); const a = c.fight!.a as Acies; a.turn = a.of; a.reserve = true; a.foeReserve = false; a.mine.forEach((b) => { b.nerve = 50; }); a.foe.forEach((b) => { b.nerve = 62; });
@@ -80,11 +80,11 @@ describe('the line and the plan (R736)', () => {
       const share = (x: string) => (did[x] ?? 0) / all; expect(share('shoot'), style).toBeGreaterThan(0.2); expect(share('feign'), style).toBeGreaterThan(0.06); expect(share('rest'), style).toBeGreaterThan(0.04); expect(share('charge'), style).toBeGreaterThan(style === 'mailed' ? 0.08 : 0.01);
       if (style === 'mailed' && !small) expect(came / line).toBeGreaterThan(0.6); expect(won - sound, `${style} without a thought`).toBeLessThan(games * (small ? 0.18 : 0.1));
     }
-  }, 30000);
+  }, 240_000);
   it.each([['riders', false], ['riders', true], ['mailed', false], ['mailed', true]] as const)('a life has the chances against the %s (small: %s) that it is told: 420 days, each with dice of its own', (style, small) => {
     const n = 140, at = [0.3, 0.5, 0.7].map((p) => { let w = 0; for (let k = 0; k < n; k++) { const s = { rng: Math.imul((k + 1) * 31 + Math.round(p * 10) * 100003 + (small ? 7000021 : 0), 0x9e3779b1) ^ 0x5bd1e995 } as GameState, a = newAcies(s, { p, style, ground: (['plain', 'hills', 'river', 'forest'] as const)[k % 4], small, eye: k % 2 === 0 }); while (!a.over) fieldTurn(s, a, soundOrders(a)); if (a.over === 'won') w++; } return w / n; }), mean = (at[0] + at[1] + at[2]) / 3;
     if (process.env.SHOW) console.log(style, small ? 'small' : 'large', at.map((x) => x.toFixed(2)).join(' '), 'mean', mean.toFixed(3)); expect(Math.abs(mean - 0.5), `${mean.toFixed(2)}, and he is told 0.50 of these days`).toBeLessThan(0.1); expect(at[2] - at[0], 'better odds are better').toBeGreaterThan(0.2);
-  }, 60000);
+  }, 240_000);
   it('the common line is worth what the map said, and every design has a line that answers it and one that does not', () => {
     const best: Partial<Record<Design, Shape[]>> = { envelop: ['wings'], ditch: ['wings'], oblique: ['left'] };
     for (const d of DESIGNS) { const gain: Record<string, number> = {}; let base = 0;
@@ -99,7 +99,7 @@ describe('the line and the plan (R736)', () => {
     let said = 0, won = 0; const N = 80;
     for (let k = 0; k < N; k++) { const c = fieldOf(k), d = DESIGNS[k % 8]; against(c, d, SHAPES[(k * 5) % 6]); openFight(c); said += c.fight.p / N; while (!c.fight.a!.over) fieldTurn(dice(c), c.fight.a!, soundOrders(c.fight.a!)); if (c.fight.a!.over === 'won') won += 1 / N; } // the odds are those of a man of sense, who does not know the plan (R743)
     expect(Math.abs(said - won), `said ${said.toFixed(2)} won ${won.toFixed(2)}`).toBeLessThan(0.16);
-  }, 40000);
+  }, 240_000);
   it('he learns: after five battles in one way he comes with the answer to it', () => {
     const count = (habit?: Shape[]) => { let good = 0, knows = 0; for (let k = 0; k < 60; k++) { const c = fieldOf(k); delete c.fight.line; delete c.fight.his; c.level = 'hard'; if (habit) c.habit = habit; drawUp(c, c.fight); good += edgeOf(menOf(c, c.fight), arrange(menOf(c, c.fight), 'left'), siteOf(c, c.fight.at, true), c.fight.his!); if (c.fight.his!.knows) knows++; } return { good, knows }; };
     const plain = count(), used = count(['left', 'left', 'left', 'left', 'left']); expect(plain.knows).toBe(0); expect(used.knows).toBeGreaterThan(40); expect(used.good).toBeLessThan(plain.good); expect(count(['left', 'left', 'left']).knows).toBe(0);

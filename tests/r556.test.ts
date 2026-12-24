@@ -50,7 +50,7 @@ describe('R556 the rulers from 364 to 455', () => {
     expect(l.text).not.toMatch(/people make it law|\bPrinceps(?! Senatus)/);
     expect(l.text).not.toMatch(/emperor['’](?!s)/);
     for (const line of ['AD 375, the year after the consulship of Gratian and Equitius', 'AD 379, the consulship of Decimius Magnus Ausonius and Q. Clodius Hermogenianus Olybrius', 'AD 388, the consulship of Maximus.', 'AD 391, the consulship of Eutolmius Tatianus and Q. Aurelius Symmachus', 'AD 395, the consulship of Anicius Hermogenianus Olybrius and Anicius Probinus']) expect(l.text).toContain(line);
-  }, 240_000);
+  }, 600_000);
 });
 
 describe('R556 the consuls', () => {

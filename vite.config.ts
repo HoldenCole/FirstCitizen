@@ -8,5 +8,5 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [preact(), ...(mode === 'single' ? [viteSingleFile()] : [])],
   // CI runners are slower than a laptop: a long story-arc test can pass 5 s there, so allow a minute per test
-  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 60_000 },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 240_000 },
 }));

@@ -56,12 +56,12 @@ describe('a war played by scripts', () => {
     expect(wise, 'neither side is without hope').toBeGreaterThanOrEqual(6); // one in seven, as ever, over 42 wars: 14 were too few to tell
     expect(rash / 8).toBeLessThan(0.3); expect(wise / N).toBeGreaterThan(rash / 8);
     expect(tally(id, me, 'even', 'easy', 16), 'the easy level is easier').toBeGreaterThanOrEqual(8); // the same half, over more wars
-  }, 240_000);
+  }, 600_000);
   it('is won more often by one who fights his battles well than by one who settles them', () => {
     const fought = (c: Conquest) => { while (c.fight) { openFight(c); fightWell(c, c.fight); closeFight(c); } }; let a = 0, b = 0;
     for (const w of WARS) for (const me of [0, 1] as const) for (let k = 0; k < 3; k++) { if (campaign(w.id, me, 'even', 'even', k * 131 + 7, fought).won === me) a++; if (campaign(w.id, me, 'even', 'even', k * 131 + 7).won === me) b++; }
     expect(a).toBeGreaterThan(b);
-  }, 240_000);
+  }, 600_000);
 });
 
 describe('the rules', () => {

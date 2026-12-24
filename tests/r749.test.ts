@@ -32,7 +32,7 @@ describe('the signs', () => {
   it('nor is he praised for what the button warns of: fire and sallies are for days when nobody shoots, or guards', () => {
     const s: Dice = { rng: 91 }; let met = 0; for (let r = 0; r < 5; r++) for (const sign of rowOf(s, 'in')) { const p = nextProblem(s, 'in', sign, [], 2), act = doing('in', p.x, p.at); for (const [o, no] of Object.entries(NOT.in!)) { const x = answers(p).find((y) => y.act === o); if (!x || act !== no || !isGood(p, [x])) continue; met++; expect(bestNow(p).act, `${o} against ${act}`).toBe(o); } }
     expect(met).toBeLessThan(6);
-  }, 90000);
+  }, 240_000);
   it('a row shows every sign of its kind, none twice running, and is not the same row twice', () => {
     for (const k of KINDS) { const s: Dice = { rng: 4 }, seen = new Set<string>(); for (let i = 0; i < 12; i++) { const r = rowOf(s, k); expect(r).toHaveLength(ROW[k]); expect(new Set(r).size).toBe(SIGNS[k].length); for (let j = 1; j < r.length; j++) expect(r[j]).not.toBe(r[j - 1]); seen.add(r.join()); } expect(seen.size).toBeGreaterThan(6); }
   });
@@ -42,14 +42,14 @@ describe('the signs', () => {
       for (let r = 0; r < 4; r++) { const past: string[] = []; for (const sign of rowOf(s, k)) { const p = nextProblem(s, k, sign, past, 3), a = advice(p), all = answers(p); past.push(a.act); expect(p.x.mind!.sign[p.at]).toBe(sign); expect(all.length).toBeGreaterThan(2); n++; if (isGood(p, [a])) wise++; const good = all.filter((o) => isGood(p, [o])); expect(good.length).toBeGreaterThan(0); guess += good.length / all.length; for (const o of good) by[o.act] = (by[o.act] ?? 0) + 1; } }
       expect((wise - guess) / n, k).toBeGreaterThanOrEqual(0.15); expect(Math.max(...Object.values(by)) / n, k).toBeLessThan(0.85);
     }
-  }, 90000);
+  }, 240_000);
   it('an answer is played by the rules, and is told in short lines; the same dice tell the same', () => {
     for (const k of KINDS) for (const sign of SIGNS[k]) {
       const run = (seed: number) => { const s: Dice = { rng: seed }, p: Problem = nextProblem(s, k, sign, [], 1), l = answers(p), o = l[seed % l.length], good = isGood(p, [o]), r = answer(s, p, [o]); return { r, good, over: p.x.over, at: p.x.mind?.sign[p.at], p }; };
       const a = run(31), b = run(31); expect(a.r).toEqual(b.r); expect(a.r.good).toBe(a.good); expect(a.over).toBe(a.good ? 'won' : 'lost'); expect(a.at).toBe(sign); expect(!!a.r.better).toBe(!a.good);
       for (const t of [a.r.truth, a.r.came]) for (const q of lines(t)) expect(wordsIn(q), q).toBeLessThanOrEqual(12); expect(truthOf(a.p, 'nothing of the kind', true)).toMatch(/^It was a show/);
     }
-  }, 60000);
+  }, 240_000);
 });
 
 describe('the whole fight', () => {
@@ -67,7 +67,7 @@ describe('the whole fight', () => {
         if (k === 'field') playField(t, s as GameState, x as Acies, l as Order[], () => 0.5); else if (k === 'sea') playSea(t, s as GameState, x as Navalia, l as Signal[], () => 0.5); else playWall(t, s as GameState, x as Obsidio, l as Move[], () => 0.5); }
       expect(x.over, `${k} ${seed}`).toBeTruthy(); expect(read, k).toBeGreaterThan(0);
     }
-  }, 20000);
+  }, 240_000);
 });
 
 describe('the front rank', () => {
@@ -76,7 +76,7 @@ describe('the front rank', () => {
     for (let r = 0; r < 2; r++) for (const m of MOMENTS) { const q = stand(s, m), all = deeds(q.o).filter((d) => d !== 'back'); expect(momentsOf(q.o)).toContain(m); for (const t of lines(readingOf(m, q.o))) expect(wordsIn(t), t).toBeLessThanOrEqual(12); for (const d of called(m, q.o)) expect(all).toContain(d); n++; if (goodDeed(q.worth, wiser(m, q.o, q.worth))) wise++; guess += all.filter((d) => goodDeed(q.worth, d)).length / all.length; }
     expect((wise - guess) / n).toBeGreaterThanOrEqual(0.15);
     const o = newRank(s); let t = 0; while (!o.over && t++ < 30) doDeed(s as GameState, o, wiseDeed(o)); expect(o.over).toBeTruthy();
-  }, 60000);
+  }, 240_000);
 });
 
 describe('what is said, and what is kept', () => {

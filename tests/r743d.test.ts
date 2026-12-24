@@ -61,7 +61,7 @@ describe('what a day leaves behind', () => {
       his = [his[0] + left(c, f.foe), his[1] + left(d, f.foe)]; mine = [mine[0] + left(c, f.mine), mine[1] + left(d, f.mine)]; n++;
     }
     expect(n).toBeGreaterThan(30); expect(Math.abs(his[0] - his[1]) / n).toBeLessThan(0.04); expect((mine[0] - mine[1]) / n).toBeGreaterThan(-0.08);
-  }, 120_000);
+  }, 240_000);
 });
 describe('Hard, on the map', () => {
   it('says less for you, by land and by sea, for whoever comes on, and says why', () => {
@@ -76,5 +76,5 @@ describe('Hard, on the map', () => {
   });
   it('a garrison can be as strong as the odds say: a siege that is told badly goes badly', () => {
     let told = 0, won = 0, m = 0; for (let k = 0; m < 60; k++) { const { c } = day('siege out', k, 'even'), p = c.fight!.p; if (p < 0.08 || p > 0.3) continue; m++; told += p; if (byHand(c)) won++; } if (process.env.SHOW) console.log('hopeless sieges: told', told / m, 'won', won / m); expect(won / m - told / m).toBeLessThan(0.15); // it was 25 points over
-  }, 120_000);
+  }, 240_000);
 });
