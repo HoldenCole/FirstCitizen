@@ -85,7 +85,7 @@ function OnMap({ s, v }: { s: GameState; v: Vita }) {
   const him = sideOf(c, 1);
   return <Campaign c={c} leave={home} again={home} life={{
     keep, left: left(s), say: last.said,
-    bar: <><button class="linkish vw-pay" disabled={!!whyNot} title={whyNot} onClick={pay}>One silver from your chest, {coins(DENARII)}</button><button class="linkish vw-rest" onClick={rest}>Leave the rest to your officers</button></>,
+    bar: <><i class="vw-br" aria-hidden="true" /><button class="linkish vw-pay" disabled={!!whyNot} title={whyNot} onClick={pay}>One silver from your chest, {coins(DENARII)}</button><button class="linkish vw-rest" onClick={rest}>Leave the rest to your officers</button></>,
     menu: (shut, settings) => <Modal onClose={shut}><h2>{v.map.name}</h2><div class="cq-menu">
       <ol class="cq-rules"><li>One march a turn, and a turn is {count(PER)} months.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>Arrows show what he means to do next.</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, 1)).name} among them.</li><li>Only ground never held before brings plunder and dignitas.</li></ol>
       <button class="btn primary" data-first onClick={shut}>Go on</button>
