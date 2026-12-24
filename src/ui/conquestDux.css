@@ -1,0 +1,38 @@
+/* Conquest (R740): the player's own commander. Type on the paper, a face, and rules; nothing in a frame. */
+.dx-face { display: block; aspect-ratio: 297 / 360; }
+.dx-strip { flex: none; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; padding: 6px 24px 0; border-top: 1px solid var(--rule); min-height: 82px; }
+.dx-strip .dx-face { align-self: end; height: 78px; width: auto; }
+.dx-strip h2 { margin: 0; text-align: left; font: 400 1.3rem/1.15 var(--head); } .dx-strip p { margin: 1px 0 0; font-size: 1rem; line-height: 1.28; color: var(--ink-2); } .dx-strip em { font-style: normal; color: var(--rubric); }
+.dx-who { min-width: 0; padding-bottom: 4px; }
+.dx-dice { display: grid; grid-template-columns: auto auto; gap: 2px 18px; justify-items: start; } .dx-dice .linkish { min-height: 28px; font-size: 1rem; text-align: left; }
+.dx-strip.none { grid-template-columns: auto auto 1fr; min-height: 0; padding: 7px 24px 8px; } .dx-strip:not(:has(.dx-face)) { grid-template-columns: minmax(0, 1fr) auto; }
+.dx-with { position: relative; flex: 1 1 auto; min-height: 210px; display: flex; } .dx-with > .ws-scene { flex: 1 1 100%; }
+.dx-beside { position: absolute; bottom: 0; left: calc(1.2% + min(66%, 340px) * .2 + 15vw); height: min(44%, 220px); }
+.cq-about:has(.dx-port) { position: relative; padding-left: 82px; } .dx-port { position: absolute; left: 0; bottom: -2px; height: 88px; }
+.dx-stands { display: inline-flex; align-self: center; align-items: center; gap: 12px; height: 50px; margin: -12px 0 -14px; } .dx-stands .dx-face { height: 50px; } .dx-stands b { font: 400 1.12rem/1.2 var(--head); }
+[data-fell] .ws-face.mine { filter: grayscale(1) contrast(.9); }
+.dx-word { flex: 1 0 100%; margin: 2px 0 0; color: var(--rubric); font: 400 1.12rem/1.3 var(--body); }
+.dx-end { flex: none; display: flex; gap: 26px; justify-content: center; align-items: flex-start; padding: 16px 24px 20px; border-top: 1px solid var(--rule); } .dx-end > .dx-face { flex: none; height: 230px; } .dx-dead { filter: grayscale(1) contrast(.9); opacity: .8; }
+.cq-over:has(.dx-end) .ws-scene { height: min(36vh, 38.75vw); min-height: 200px; } .cq-over:has(.dx-end) .cq-last { padding: 10px 24px 12px; gap: 4px; }
+.dx-tale { max-width: 52rem; min-width: 0; } .dx-tale h2 { margin: 0 0 4px; text-align: left; font: 400 1.7rem/1.1 var(--head); } .dx-tale p { margin: 0 0 3px; font-size: 1.08rem; line-height: 1.35; color: var(--ink-2); } .dx-tale h3 { margin: 12px 0 4px; font: 400 1.2rem/1.2 var(--head); }
+.dx-tale .cq-verbs { gap: 6px 34px; } .dx-letters .fg-verb { width: 22rem; max-width: 100%; } .dx-tale .dx-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; } .dx-tale .dx-pick .fg-verb { height: 100%; } .dx-tale .fg-verb { max-width: 22rem; } .dx-tale .fg-verb .n i { font-style: normal; color: var(--ink); }
+@media (max-width: 720px) {
+  .dx-strip { grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; padding: 5px 12px 4px; min-height: 0; } .dx-strip .dx-face { height: 64px; align-self: start; } .dx-strip h2 { font-size: 1.12rem; } .dx-strip p { font-size: .95rem; line-height: 1.22; }
+  .dx-dice { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 0 16px; } .dx-dice .linkish { min-height: 36px; font-size: .98rem; } .dx-dice .dx-letter { grid-column: 1 / -1; } .dx-strip.none { grid-template-columns: 1fr auto; }
+  .cq-about:has(.dx-port) { padding-left: 62px; } .dx-port { height: 70px; }
+  .dx-stands { height: 38px; margin: -6px 0; gap: 8px; } .dx-stands .dx-face { height: 38px; } .dx-stands b { font-size: 1rem; }
+  .dx-beside { left: 31vw; height: 30%; }
+  .dx-end { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px 16px; } .dx-end > .dx-face { height: 170px; align-self: center; } .dx-tale h2, .dx-tale > p { text-align: center; } .dx-tale .cq-verbs { flex-direction: column; } .dx-tale .dx-pick { grid-template-columns: minmax(0, 1fr); gap: 4px; } .dx-tale .fg-verb { max-width: none; min-height: 44px; }
+}
+/* —— the hall —— */
+.dx-strip h2 .linkish { font: inherit; } .cq-top .dx-other { margin-left: 0; font: 400 1.08rem/1.2 var(--head); }
+.dx-rooms { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 27rem; } .dx-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .dx-right { overflow-y: auto; padding: 14px 24px 20px; border-left: 1px solid var(--rule); }
+.dx-world { position: relative; flex: 1 1 auto; min-height: 180px; background: var(--cq-sea); overflow: hidden; } .dx-world svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dx-mark { fill: var(--cq-paper); stroke: var(--ink-2); opacity: .6; } .dx-mark.on { opacity: 1; stroke: var(--cq-mine); } .dx-mark.on.took, .dx-mark.on.won { fill: var(--cq-mine); } .dx-mark.fell { fill: var(--cq-paper); } .dx-mark.on.fell { stroke: var(--cq-his); } .dx-mark text { font-family: var(--head); fill: var(--ink); stroke: var(--cq-land); paint-order: stroke; stroke-linejoin: round; }
+.dx-men { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 8px 18px 10px; border-top: 1px solid var(--rule); } .dx-men button { display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; width: 9.4rem; padding: 0 4px 5px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink); font: 400 1rem/1.25 var(--body); text-align: center; cursor: pointer; } .dx-men button.on { border-bottom-color: var(--cq-mine); } .dx-men button:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
+.dx-men .dx-face { height: 118px; margin: 0 auto; } .dx-men b { display: block; font: 400 1.08rem/1.2 var(--head); } .dx-men span { color: var(--ink-2); }
+.dx-right h2 { margin: 0 0 6px; text-align: left; font: 400 1.5rem/1.15 var(--head); } .dx-right h3 { margin: 16px 0 6px; padding-top: 10px; border-top: 1px solid var(--rule); font: 400 1.2rem/1.2 var(--head); } .dx-right p { margin: 6px 0 0; font-size: 1.05rem; line-height: 1.35; color: var(--ink-2); }
+.dx-wars { list-style: none; margin: 0; padding: 0; } .dx-wars li { padding: 3px 0 6px; } .dx-wars b { display: block; font: 400 1.1rem/1.3 var(--head); } .dx-wars span { color: var(--ink-2); font-size: 1.05rem; line-height: 1.35; } .dx-wars .linkish { min-height: 28px; }
+.dx-spoils { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; } .dx-spoils figure { margin: 0; width: 6.6rem; text-align: center; } .dx-spoils svg { height: 62px; width: 100%; } .dx-spoils figcaption { font-size: .95rem; line-height: 1.2; color: var(--ink-2); } .dx-goals { flex-direction: column; gap: 4px; }
+.dx-again .ws-scene { height: 62vh !important; }
+@media (max-width: 720px) { .cq-top .dx-door { display: none; } .dx-hall { overflow-y: auto; } .dx-rooms { display: block; flex: none; } .dx-world { height: 210px; } .dx-men { padding: 6px 8px 8px; } .dx-men button { width: 7.4rem; font-size: .95rem; } .dx-men .dx-face { height: 92px; } .dx-right { border-left: 0; border-top: 1px solid var(--rule); padding: 12px 14px 24px; } .dx-goals .fg-verb { min-height: 44px; } .dx-wars .linkish { min-height: 40px; } }
