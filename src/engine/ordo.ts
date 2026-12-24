@@ -12,10 +12,20 @@ import { clamp, rand, randInt } from './rng';
 export type Side = 'left' | 'right';
 /** a common man; a big one, whom no shield quite stops; one who opens his guard to be struck at; one who goes for the hurt */
 export type Kind = 'plain' | 'brute' | 'feint' | 'wolf';
-export interface Foe { /** 2 whole, 1 hurt, 0 down */ hp: number; look: 'ready' | 'raise' | 'open'; at?: 'me' | Side; kind?: Kind; /** his open guard is a trick, and it is seen (1); or it may be one (2): which, is found out by striking */ lure?: 1 | 2 }
+export interface Foe { /** 2 whole, 1 hurt, 0 down */ hp: number; look: 'ready' | 'raise' | 'open'; at?: 'me' | Side; kind?: Kind; /** his open guard is a trick, and it is seen (1); or it may be one (2): which, is found out by striking */ lure?: 1 | 2; /** he is the one who is worth it */ rival?: RivalKind }
 export interface Mate { name: string; /** 2 whole, 1 hurt, 0 on the ground */ hp: number; /** turns in which a man on the ground can still be reached */ down?: number; gift?: Gift }
 /** What the centurion wants of the rank today. */
 export type Aim = 'hold' | 'break' | 'home';
+/** Conquest (R736): the man among them who is worth the walk. He comes on his turn, takes more than two blows, and goes for you. */
+export type RivalKind = 'champion' | 'bearer' | 'captain' | 'lancer' | 'elephant';
+export interface Rival { k: RivalKind; /** the turn he comes */ on: number; /** where he stands, once he is there */ at?: number; down?: true }
+/** how far the rank of a general goes before the thing is over, either way: he stays longer than a soldier */
+export const FAR = 5;
+export const RIVAL_HP: Record<RivalKind, number> = { champion: 3, bearer: 2, captain: 2, lancer: 3, elephant: 3 };
+/** ...what he takes from the chance of a blow at him, and how much harder his own go home */
+const PARRY: Record<RivalKind, number> = { champion: 0.12, bearer: 0.02, captain: 0.06, lancer: 0.08, elephant: 0.14 }, WEIGHT: Record<RivalKind, number> = { champion: 1.25, bearer: 0.9, captain: 1.05, lancer: 1.3, elephant: 1.4 };
+const COMES: Record<RivalKind, string> = { champion: 'A big man with a gold torque pushes through to you', bearer: 'Their standard is in front of you, and the man who carries it', captain: 'Their captain is here himself, on foot', lancer: 'A rider in mail comes through, with a long lance', elephant: 'An elephant comes through the line at you' };
+const FALLS: Record<RivalKind, string> = { champion: 'He goes down, and they have seen it', bearer: 'You have their standard', captain: 'Their captain is down, and nobody gives orders', lancer: 'The horse goes over with him', elephant: 'It turns, and goes back through its own men' };
 export type Deed = 'shield' | 'shove' | 'left' | 'right' | 'foe0' | 'foe1' | 'foe2' | 'gap' | 'standard' | 'drag' | 'lead' | 'back';
 export interface Ordo {
   turn: number; of: number; foes: Foe[]; left: Mate; right: Mate;
@@ -40,6 +50,7 @@ export interface Ordo {
   last?: Deed; over?: 'held' | 'broke' | 'driven' | 'out' | 'dead';
   /** those who come up from behind, by name */
   names: string[]; gifts?: Record<string, Gift>;
+  /** Conquest: he is general here, and may stay (engine/conquest/rank.ts) */ rival?: Rival; war?: { deck?: true; /** what his hour has told on the day already */ paid: { foe: number; mine: number }; /** the turn on which the officers last moved the line */ told: number; rival?: true };
 }
 const SIDES: Side[] = ['left', 'right'];
 
@@ -48,6 +59,8 @@ const seesTricks = (o: Ordo): boolean => !!o.eyes || gift(o, 'eyes');
 const fresh = (s: GameState): Foe => { const r = rand(s); return { hp: 2, look: 'ready', kind: r < 0.34 ? 'plain' : r < 0.56 ? 'brute' : r < 0.8 ? 'feint' : 'wolf' }; };
 /** The enemy lift their arms: who strikes whom next, who has left himself open, and whether they all lean on the rank. */
 function lift(s: GameState, o: Ordo): void {
+  const v = o.rival;
+  if (v && !v.down && v.at === undefined && o.turn >= v.on) { v.at = 1; o.foes[1] = { hp: RIVAL_HP[v.k], look: 'ready', kind: v.k === 'bearer' ? 'plain' : 'brute', rival: v.k }; o.says.push(COMES[v.k]); }
   const up = o.foes.filter((f) => f.hp > 0);
   for (const f of o.foes) { f.look = 'ready'; delete f.at; delete f.lure; }
   const n = up.length < 2 ? up.length : rand(s) < 0.62 ? 2 : 1;
@@ -58,6 +71,7 @@ function lift(s: GameState, o: Ordo): void {
     if (f.kind === 'wolf' && weak.length) at = weak[r < 0.5 ? 0 : weak.length - 1];
     if (at === 'me') { const loud = SIDES.find((q) => o[q].hp > 0 && o[q].gift === 'tongue'); if (loud && rand(s) < 0.45) at = loud; } // he shouts what he thinks of their mothers
     if (at !== 'me' && o[at].hp <= 0) at = 'me';
+    if (f.rival && rand(s) < 0.6) at = 'me';
     f.look = 'raise'; f.at = at;
   }
   const one = order[n];
@@ -65,15 +79,16 @@ function lift(s: GameState, o: Ordo): void {
   o.press = rand(s) < 0.34 - o.tide * 0.08;
 }
 export interface OrdoSetup { sword: number; pull: number; lead?: number; health: number; tide: number; names: string[]; wall?: boolean; /** the chance that the standard goes down beside him */ standard?: number;
+  /** Conquest: how long it lasts, and who comes */ of?: number; rival?: Rival; war?: Ordo['war'];
   aim?: Aim; eyes?: boolean; gifts?: Record<string, Gift>; /** those who stand there with a wound not yet closed */ hurt?: string[] }
 export function newOrdo(s: GameState, u: OrdoSetup): Ordo {
   const man = (i: number, or: string): Mate => { const name = u.names[i] ?? or, g = u.gifts?.[name]; return { name, hp: u.hurt?.includes(name) ? 1 : 2, ...(g ? { gift: g } : {}) }; }, a = rand(s);
   const o: Ordo = {
-    turn: 1, of: 6, foes: [fresh(s), fresh(s), fresh(s)], left: man(0, 'the man on your left'), right: man(1, 'the man on your right'),
+    turn: 1, of: u.of ?? 6, foes: [fresh(s), fresh(s), fresh(s)], left: man(0, 'the man on your left'), right: man(1, 'the man on your right'),
     aim: u.aim ?? (u.wall ? 'break' : a < 0.4 ? 'hold' : a < 0.7 ? 'break' : 'home'),
     shield: 3, breath: 3, line: 0, gap: false, standard: 'up', sword: u.sword, pull: u.pull, ...(u.lead !== undefined ? { lead: u.lead } : {}),
     health: u.health, hurt: 0, wounds: 0, kills: 0, covered: 0, saved: 0, went: 0, led: 0, lostMen: 0, gone: [], hurtMen: [], fell: 0, tide: clamp(u.tide, -1, 1), ...(u.wall ? { wall: true as const } : {}), ...(u.eyes ? { eyes: true as const } : {}), ...(u.gifts ? { gifts: u.gifts } : {}), says: [], blows: [], names: u.names.slice(2),
-    ...(rand(s) < (u.standard ?? 0.5) ? { was: 3 + (rand(s) < 0.5 ? 1 : 0) } : {}),
+    ...(rand(s) < (u.standard ?? 0.5) ? { was: 3 + (rand(s) < 0.5 ? 1 : 0) } : {}), ...(u.rival ? { rival: u.rival } : {}), ...(u.war ? { war: u.war } : {}),
   };
   lift(s, o);
   return o;
@@ -94,7 +109,8 @@ const winded = (o: Ordo): number => (o.breath <= 0 ? -0.22 : o.breath === 1 ? -0
 /** The chance that it comes off (1 for what cannot fail). */
 export function chanceOf(o: Ordo, d: Deed): number {
   const i = foeAt(d);
-  if (i >= 0) { const f = o.foes[i]; return clamp(o.sword + (f.look === 'open' ? (f.lure === 1 ? FEINTED : f.lure === 2 ? FEINTED * TRICK + 0.24 * (1 - TRICK) : 0.24) : f.look === 'raise' ? (f.kind === 'wolf' ? 0.12 : 0) : -0.08) - (o.again === i ? 0.12 : 0) + (gift(o, 'eyes') ? 0.03 : 0) + winded(o), 0.05, 0.95); }
+  if (i >= 0) { const f = o.foes[i]; return clamp(o.sword + (f.look === 'open' ? (f.lure === 1 ? FEINTED : f.lure === 2 ? FEINTED * TRICK + 0.24 * (1 - TRICK) : 0.24) : f.look === 'raise' ? (f.kind === 'wolf' ? 0.12 : 0) : -0.08) - (o.again === i ? 0.12 : 0) + (gift(o, 'eyes') ? 0.03 : 0) + winded(o) - (f.rival ? PARRY[f.rival] : 0), 0.05, 0.95); }
+  if (d === 'shove' && o.foes.some((f) => f.rival === 'elephant' && f.hp > 0)) return 0.05;
   if (d === 'shove') return clamp(o.sword + 0.12 + (gift(o, 'ram') ? 0.22 : 0) + winded(o), 0.05, 0.95);
   if (d === 'gap') return clamp(o.sword + 0.06 + winded(o), 0.05, 0.95);
   if (d === 'standard') return clamp(o.sword + 0.12 + winded(o) / 2, 0.05, 0.95);
@@ -104,7 +120,7 @@ export function chanceOf(o: Ordo, d: Deed): number {
 }
 /** The chance that a blow aimed at him, or at a neighbour, goes home if he does this. */
 function lands(o: Ordo, d: Deed, at: 'me' | Side, by: Foe): number {
-  const big = by.kind === 'brute' ? 1.35 : 1;
+  const big = by.rival ? WEIGHT[by.rival] : by.kind === 'brute' ? 1.35 : 1;
   if (at === 'me') return clamp((d === 'shield' ? [0.42, 0.24, 0.16, 0.12][o.shield] : d === 'left' || d === 'right' || d === 'shove' ? 0.34 : d === 'gap' ? 0.62 : d === 'standard' || d === 'drag' ? 0.56 : 0.5) * big * (gift(o, 'shield') ? 0.65 : 1), 0, 0.85);
   return clamp((d === at ? 0.12 : 0.5) * big, 0, 0.8);
 }
@@ -152,7 +168,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   if (i >= 0) {
     const f = o.foes[i], trick = f.lure; o.breath = Math.max(0, o.breath - 1); o.blows.push({ on: i, hit: ok });
     if (!ok && trick && rand(s) < SNARED) { o.says.push('He wanted you to do that'); struck(s, o, d); o.blows.push({ on: 'me', hit: true }); }
-    if (ok) { f.hp -= f.kind !== 'brute' && (f.look === 'open' || rand(s) < 0.3) ? 2 : 1; f.look = 'ready'; delete f.at; if (f.hp <= 0) { f.hp = 0; o.kills++; push += rand(s) < 0.6 ? 1 : 0; o.says.push('He goes down'); } else o.says.push('You cut him, and he steps back'); } else if (!trick || !o.says.length) o.says.push('It goes into his shield');
+    if (ok) { f.hp -= f.rival ? (f.look === 'open' ? 2 : 1) : f.kind !== 'brute' && (f.look === 'open' || rand(s) < 0.3) ? 2 : 1; f.look = 'ready'; delete f.at; if (f.hp <= 0 && f.rival) { f.hp = 0; o.kills++; push += 2; fell(o, f.rival); } else if (f.hp <= 0) { f.hp = 0; o.kills++; push += rand(s) < 0.6 ? 1 : 0; o.says.push('He goes down'); } else o.says.push('You cut him, and he steps back'); } else if (!trick || !o.says.length) o.says.push('It goes into his shield');
   } else if (d === 'shove') {
     o.breath = Math.max(0, o.breath - 1);
     const f = shoved(o);
@@ -170,7 +186,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
     if (ok && downMan) { o.saved++; o.hurtMen.push(o[downMan].name); o.says.push(`You get ${o[downMan].name} out alive`); next(o, downMan); } else if (downMan) o.says.push(`You cannot shift ${o[downMan].name}`);
   } else if (d === 'lead') {
     o.led = 1; o.breath = Math.max(0, o.breath - 1);
-    if (ok) { push += 2; for (const f of o.foes) if (f.hp > 0) { f.hp--; if (!f.hp) o.kills++; } o.says.push('The whole century goes in behind you'); } else { push--; for (const k of SIDES) if (o[k].hp > 0 && rand(s) < 0.5) o[k].hp--; o.says.push('They follow you, and are stopped'); }
+    if (ok) { push += 2; for (const f of o.foes) if (f.hp > 0) { f.hp--; if (!f.hp) o.kills++; } o.says.push(o.war ? 'All of them go in behind you' : 'The whole century goes in behind you'); } else { push--; for (const k of SIDES) if (o[k].hp > 0 && rand(s) < 0.5) o[k].hp--; o.says.push('They follow you, and are stopped'); }
   }
   // what they had their arms up for
   const own = OWN_RISK[d];
@@ -192,22 +208,28 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   }
   // a man on the ground can be reached for two turns, and then no longer
   if (downMan && !o.over && o[downMan].hp <= 0) { const m = o[downMan]; m.down = (m.down ?? 1) - 1; if (m.down <= 0) { o.lostMen++; o.gone.push(m.name); o.says.push(`Nobody can reach ${m.name} any more`); next(o, downMan); } }
-  if (stdDown && o.standard === 'down') { o.standard = 'lost'; push--; o.says.push('Somebody else has the standard, and he is not a Roman'); }
+  if (stdDown && o.standard === 'down') { o.standard = 'lost'; push--; o.says.push(o.war ? 'Somebody else has the standard, and he is not one of yours' : 'Somebody else has the standard, and he is not a Roman'); }
   if (o.press && !(ok && (i >= 0 || d === 'shove' || d === 'gap' || d === 'standard' || d === 'lead'))) { push--; o.says.push('They lean on the rank, and it gives a step'); }
+  if (!o.over && o.rival?.k === 'elephant' && o.rival.at !== undefined && !o.rival.down && !(ok && i >= 0 && o.foes[i].rival) && rand(s) < 0.4) { push--; o.says.push('The rank opens before the elephant'); }
+  if (o.rival?.at !== undefined && o.foes[o.rival.at].hp <= 0) { push += 2; fell(o, o.rival.k); }
   // their line: a hole is there for a moment, and then it is not
   const hole = o.foes.some((f) => f.hp <= 0);
   o.gap = hole && !hadGap;
   if (!o.gap) o.foes = o.foes.map((f) => (f.hp <= 0 ? fresh(s) : f));
   o.again = i >= 0 && o.foes[i].hp > 0 ? i : undefined; if (o.again === undefined) delete o.again;
   const drift = rand(s) - 0.5 + o.tide * 0.35;
-  o.line = clamp(o.line + push + (drift > 0.4 ? 1 : drift < -0.46 ? -1 : 0), -3, 3);
+  const was = o.line, far = o.war ? FAR : 3; o.line = clamp(o.line + push + (drift > 0.4 ? 1 : drift < -0.46 ? -1 : 0), -far, far);
+  if (d === 'shove' && !ok && o.line > was) o.says = o.says.map((x) => (/like pushing a wall/.test(x) ? 'You cannot shift them. On your left they go forward, and you with them' : x));
   if (!o.over && o.was !== undefined && o.turn + 1 === o.was && o.standard === 'up') { o.standard = 'down'; o.says.push('The man with the standard is hit, and it goes over'); }
   if (!o.over) {
-    if (o.line <= -3) { o.over = 'driven'; o.says.push('The rank goes back, all of it, and you with it'); } else if (o.line >= 3) { o.over = 'broke'; o.says.push('There is nobody in front of you'); } else if (o.turn >= o.of) { o.over = 'held'; o.says.push('The trumpet calls the second line up, and you can sit down'); } else { o.turn++; lift(s, o); }
+    if (o.line <= -far) { o.over = 'driven'; o.says.push('The rank goes back, all of it, and you with it'); } else if (o.line >= far) { o.over = 'broke'; o.says.push('There is nobody in front of you'); } else if (o.turn >= o.of) { o.over = 'held'; o.says.push('The trumpet calls the second line up, and you can sit down'); } else { o.turn++; lift(s, o); }
   }
   if (o.over) atEnd(o);
   o.says = o.says.map((x) => x.charAt(0).toUpperCase() + x.slice(1));
   return o;
+}
+function fell(o: Ordo, k: RivalKind): void {
+  o.rival!.down = true; delete o.rival!.at; o.says.push(FALLS[k]); if (k === 'elephant') for (const f of o.foes) if (f.hp > 0) f.hp--;
 }
 function next(o: Ordo, k: Side): void { const name = o.names.shift() ?? 'a man you do not know', g = o.gifts?.[name]; o[k] = { name, hp: 2, ...(g ? { gift: g } : {}) }; }
 /** Who is on the ground when it stops is carried in, if the ground is still theirs; else nobody goes back for him. */
@@ -231,7 +253,7 @@ export function wiseDeed(o: Ordo): Deed {
   for (const d of deeds(o)) {
     const p = chanceOf(o, d), i = foeAt(d);
     const f = i >= 0 ? o.foes[i] : undefined, step = o.aim === 'home' ? 5 : o.line <= -2 ? 24 : o.line >= 2 ? 13 : o.aim === 'break' ? 12 : o.line <= 0 ? 12 : 7, mate = o.aim === 'home' ? 17 : 8;
-    let v = f ? p * ((f.kind !== 'brute' && f.look === 'open' && !f.lure || f.hp === 1 ? 17 : 8) + (f.look === 'raise' ? (f.at === 'me' ? 1 : mate * 0.5) : 0)) : d === 'gap' ? p * (o.wall ? 42 : 36) : d === 'standard' ? p * 32 + 6 : d === 'drag' ? p * 31 + (o[fallen(o)!].down === 1 ? 6 : 0) : d === 'lead' ? p * 28 - 8 : d === 'shove' ? p * (step + (shoved(o) && shoved(o)!.at !== 'me' ? mate * 0.4 : 0)) : d === 'shield' ? (o.breath <= 0 ? 7 : o.breath === 1 ? 3 : 0) - 1.5 : d === 'left' || d === 'right' ? (aimed(d) ? 5 + 0.4 * (o[d].hp === 1 ? mate * 2.4 : mate * 0.8) : -2) : left < 30 ? 6 : -20;
+    let v = f ? p * ((f.kind !== 'brute' && f.look === 'open' && !f.lure || f.hp === 1 ? 17 : 8) + (f.rival ? 9 : 0) + (f.look === 'raise' ? (f.at === 'me' ? 1 : mate * 0.5) : 0)) : d === 'gap' ? p * (o.wall ? 42 : 36) : d === 'standard' ? p * 32 + 6 : d === 'drag' ? p * 31 + (o[fallen(o)!].down === 1 ? 6 : 0) : d === 'lead' ? p * 28 - 8 : d === 'shove' ? p * (step + (shoved(o) && shoved(o)!.at !== 'me' ? mate * 0.4 : 0)) : d === 'shield' ? (o.breath <= 0 ? 7 : o.breath === 1 ? 3 : 0) - 1.5 : d === 'left' || d === 'right' ? (aimed(d) ? 5 + 0.4 * (o[d].hp === 1 ? mate * 2.4 : mate * 0.8) : -2) : left < 30 ? 6 : -20;
     if (o.breath === 1 && (f || d === 'shove')) v -= 2;
     v -= givesStep(o, d) * step;
     v -= hurtOf(o, d) * (left < 35 ? 45 : left < 55 ? 18 : 11);

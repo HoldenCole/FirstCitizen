@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, foresee, giveMove, isReady, movesFor, movesLeft, postName, readyIn, ringFull, same, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
-import { Board, place, useTall } from './fieldGame';
+import { Board, covered, place, useTall } from './fieldGame';
 import { blowArt, planOf } from './fieldArt';
 import { armyArt, groundOf, isCamp, movesArt, ringArt, smokeArt, towersArt, townArt, wallArt, workArt } from './siegeArt';
 import { typing } from './keys';
@@ -55,7 +55,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void }) {
+export function Siege({ o, look, turn, done, down }: { /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const back = useMemo(() => townArt(g, o, look), [g, o.site]), b = beat ? o.last : undefined;
@@ -65,7 +65,7 @@ export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      if (typing(e) || e.repeat || covered()) return;
       const c = act.current;
       if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(2, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.sound(); }
     };
@@ -103,6 +103,7 @@ export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']
         <div class="fg-verbs" role="group" aria-label={`Orders for ${postName(pick)}`}>
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : turns(cornFor(o))}</b></span><span>{out ? 'You must go' : 'Help comes'} in <b>{turns(o.of - o.turn + 1)}</b></span>{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {!o.over && can.map((m, k) => { const on = given.some((x) => same(x, m)); return <button class={`fg-verb ${on ? 'on' : ''}`} key={m.act} aria-pressed={on} onClick={() => give(m)}><span class="v"><kbd class="key">{k + 1}</kbd>{VERB[m.act]}</span><span class="n">{costOf(o, given, m)}</span></button>; })}
+          {!o.over && down?.(pick) && <button class="fg-verb" onClick={down(pick)}><span class="v">{out ? 'Up the ladder yourself' : 'Onto the wall yourself'}</span><span class="n">fight there, <i>and be hurt</i></span></button>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : 'Give the word'}</button>

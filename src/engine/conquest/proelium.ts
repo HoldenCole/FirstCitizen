@@ -72,7 +72,7 @@ export function setField(c: Conquest, f: Fight): Acies {
 }
 
 /** The names of the men beside him, of his own people. */
-const RANK: Record<string, string[]> = {
+export const RANK: Record<string, string[]> = {
   romans: ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Bassus', 'Marcus', 'Quintus', 'Sextus'], punic: ['Gisco', 'Bostar', 'Adherbal', 'Hamilco', 'Mutto', 'Carthalo'], tribes: ['Cotus', 'Litaviccus', 'Brennus', 'Senorix', 'Tasgetius', 'Drappes'],
   pikes: ['Nikias', 'Dromon', 'Pharnakes', 'Kleon', 'Asander', 'Tibios'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Bonne', 'Moqimu'],
 };
