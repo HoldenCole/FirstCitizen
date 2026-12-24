@@ -82,6 +82,8 @@ export interface Prefs {
   /** a kind of game chosen by itself, in a life and in Conquest (ui/playing.ts) */
   each?: Partial<Record<string, 'play' | 'settle'>>;
   eachWar?: Partial<Record<string, 'play' | 'settle'>>;
+  /** a war he commands: month by month as it always was, or on the map of Conquest, asked or at once (ui/vitaWar.tsx) */
+  wars?: 'months' | 'ask' | 'map';
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }

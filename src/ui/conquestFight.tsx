@@ -20,7 +20,7 @@ import { sally } from '../engine/conquest/orders';
 import { honourFacts } from './conquestDeeds';
 import { moveFocus, typing } from './keys';
 import { play } from './sound';
-import { playsWar } from './playing';
+import { plays, playsWar } from './playing';
 
 /** The windows of the battles that are not fields (engine/conquest/seam.ts MODULES): each draws `f.x`, and calls `done` at its end. */
 export const FIGHTS: Partial<Record<'siege' | 'sea', ComponentType<{ c: Conquest; f: FightState; commit: () => void; done: () => void }>>> = {};
@@ -34,7 +34,7 @@ function viewOf(c: Conquest, f: FightState): StageView {
 const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const titleOf = (c: Conquest, f: FightState): string => `${f.kind === 'siege' ? 'The walls of' : f.kind === 'sea' ? 'The sea off' : ''} ${placeOf(c, f.at).name}`.trim();
 
-export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
+export function Fight({ c, f, commit, close, life }: { /** it belongs to a life, whose own column of the settings it goes by (R742) */ life?: boolean; c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { art?: string }>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f]), look = useMemo(() => lookOf(c, f), [f]), w = war(c);
   const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men of ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men of ${p.name}` }; }, [f]);
   const redraw = () => { commit(); tick(0); };
@@ -49,7 +49,7 @@ export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; com
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [step]);
   // whoever settles this kind of fight in Conquest is offered that first (ui/playing.ts); the field stays open to him
-  const quick = !playsWar(f.kind), X = f.x && f.kind !== 'field' ? FIGHTS[f.kind] : undefined;
+  const quick = life ? !plays(f.kind) : !playsWar(f.kind), X = f.x && f.kind !== 'field' ? FIGHTS[f.kind] : undefined;
   if (end) {
     const p = placeOf(c, end.at), facts: Fact[] = [...(f.fleet ? [] : [{ label: 'Your men still in the line', value: pct(end.men), cls: end.men > 0.75 ? 'up' as const : 'down' as const }]), ...(f.kind === 'sea' ? [{ label: end.won ? 'His ships lost' : 'Your ships lost', value: String(end.sunk ?? 0), cls: end.won ? 'up' as const : 'down' as const }] : [{ label: 'His', value: pct(end.his), cls: end.his < 0.6 ? 'up' as const : 'down' as const }]), ...(end.bands ? [{ label: 'Bands lost', value: String(end.bands), cls: 'down' as const }] : []), ...(end.hisBands ? [{ label: 'Bands destroyed', value: String(end.hisBands), cls: 'up' as const }] : []), ...(end.silver ? [{ label: 'Silver', value: `+${end.silver}`, cls: 'up' as const }] : []), ...(end.taken ? [{ label: end.won ? `${p.name} is yours` : `${p.name} is lost`, value: '', cls: end.won ? 'up' as const : 'down' as const }] : []), ...(!f.fleet && !end.taken && end.won && f.attack && placeOf(c, end.at).rank !== 'open' && c.towns[end.at].owner !== c.me && c.towns[end.at].garr > 0 ? [{ label: `The walls of ${p.name} still hold`, value: bandsOf(c.towns[end.at].garr) }] : []), ...(end.destroyed ? [{ label: end.destroyed === 'his' ? 'His army is no more' : 'Your army is no more', value: '', cls: end.destroyed === 'his' ? 'up' as const : 'down' as const }] : []), ...honourFacts(end), ...(end.fell ? [{ label: `${end.fell} fell in the line`, value: '', cls: 'down' as const }] : [])];
     return <div class="cq cq-fight" style={colours(w, c.me)} ref={top}><div class={`fg fg-over fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''}`} data-end={end.won ? 'won' : 'lost'}>{end.art ? <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} /> : <Lines c={c} sea={f.kind === 'sea'} wall={f.kind === 'siege' ? (f.attack ? 'his' : 'mine') : undefined} mine={names.mineUnits} his={names.hisUnits} own={f.foe !== undefined || !f.attack ? 1 : 0} after={end} />}<h2>{end.won ? 'Victory' : 'Defeat'}</h2><p class="fg-title">{titleOf(c, f)}</p><div class="fg-facts"><Facts facts={facts} /></div><button class="btn primary" data-first onClick={leave}>Back to the map</button></div></div>;
@@ -74,7 +74,7 @@ export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; com
             {yieldTo && <Verb name={`Fall back to ${placeOf(c, yieldTo).name}`} say="nobody is lost but the ground" onClick={() => { yieldGround(c); commit(); close(); }} />}
           </div>
         </div>}
-        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} /> : f.a && <Field key="field" a={f.a} look={look} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} down={canGoDown(c, f) ? (lane) => { if (goDown(c, f, lane)) { play('battle'); redraw(); } } : undefined} />)}
+        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} /> : f.a && <Field key="field" a={f.a} look={look} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} down={canGoDown(c, f) && (!life || plays('ranks')) ? (lane) => { if (goDown(c, f, lane)) { play('battle'); redraw(); } } : undefined} />)}
         {step === 'rank' && f.o && <Rank key="rank" o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); redraw(); }} done={() => { comeUp(c, f); redraw(); }} />}
       </div>
     </div>

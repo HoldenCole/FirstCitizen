@@ -313,7 +313,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   return r;
 }
 function flee(c: Conquest, a: Army, not?: string): void {
-  const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < FIRM ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
+  const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < firmOf(c) ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
   // in the first turns nobody is shut in for good: he gets away by night, and leaves half his bands behind
   if (off && a.units.length) { a.units = a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.max(1, Math.ceil(a.units.length / 2))); say(c, { at: off, by: a.side, kind: 'battle', text: `${a.chief.name} slips away to ${placeOf(c, off).name} with half his men`, good: a.side !== c.me }); }
   if (to) { a.from = a.at; a.at = to; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
@@ -323,13 +323,15 @@ function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.ar
 function armiesGone(c: Conquest): void { const own = TWISTS[c.war]?.gone?.(c); if (own !== undefined && !fightsOn(c, other(own), true)) end(c, own, 'army'); for (const w of [0, 1] as const) if (!armiesOf(c, w).length && !(c.silver[w] + income(c, w) * 2 >= 7 && musters(c, w).length) && !fightsOn(c, w, true)) end(c, other(w), 'army'); }
 /** Nobody gives in at the beginning of a war. A side that would have lost it before this turn calls up every man it has, and fights on; what has been won must be held until then. */
 export const FIRM = 7;
+/** ...but a war in a life is as long as it is: a small people beaten in its one valley does not fight on for a year. */
+export const firmOf = (c: Conquest): number => (war(c).months ? 0 : FIRM);
 /** The nearest place without an army where a beaten side can stand: its own, then (for men who live off the country) anybody's open one. */
 function farRefuge(c: Conquest, side: Who, from: string, any = false): string | undefined {
   const d = steps(c, from), wild = any || !!TWISTS[c.war]?.wild?.(c, side), own = (k: string): number => Number(c.towns[k].owner === side);
   return Object.keys(c.towns).filter((k) => k !== from && !armyAt(c, k) && (own(k) || (wild && placeOf(c, k).rank !== 'seat' && c.towns[k].garr <= 0))).sort((x, y) => own(y) - own(x) || (d[x] ?? 99) - (d[y] ?? 99))[0];
 }
 function fightsOn(c: Conquest, side: Who, bare = false): boolean {
-  if (c.turn >= FIRM) return false;
+  if (c.turn >= firmOf(c)) return false;
   const n = ((c.levies ??= [0, 0])[side]);
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
   if (n && !bare) return true;

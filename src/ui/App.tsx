@@ -16,6 +16,7 @@ import type { GameState } from '../engine/game';
 import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
+import { atMap, VitaWar } from './vitaWar';
 import { accounts, monthNews, worthTelling, yearBehind } from './accounts';
 import { monthAhead, monthSaid, toldLine } from './monthSaid';
 import { seasonPlate } from './pageBand';
@@ -95,7 +96,7 @@ function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
   const shut = document.querySelector('.fpop, .sound-toggle--open') ?? topWindow();
   if (a === 'back') {
     if (shut) { if (!(shut === topWindow() && !shut.querySelector('.modal-close'))) escape(); return; }
-    if (!store.game) { press('[data-back]'); return; }
+    if (!store.game || atMap(store.game)) { press('[data-back]'); return; }
     document.querySelector<HTMLElement>('.nav .active')?.focus();
   } else if (a === 'menu') { if (topWindow()?.querySelector('.menu-list')) escape(); else if (!store.game && !store.onMenu) press('[data-back]'); else store.onMenu?.(); }
   else if (shut) return;
@@ -173,7 +174,7 @@ function GameScreen({ s }: { s: GameState }) {
   const endRef = useRef(doEnd); endRef.current = doEnd;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || (atMap(s) && !topWindow())) return; // at the war on his map the keys are the map's (ui/vitaWar.tsx, R742)
       const top = topWindow(), pop = document.querySelector<HTMLElement>('.fpop');
       if (e.key === 'Escape') {
         // the window on top shuts itself; over an event, which cannot be shut, and over the bare page, the menu opens
@@ -267,6 +268,7 @@ function GameScreen({ s }: { s: GameState }) {
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       <RingLayer s={s} />
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
+      <VitaWar s={s} />
       {/* what came of the last answer is read before the next question is put */}
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}

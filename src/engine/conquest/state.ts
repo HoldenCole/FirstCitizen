@@ -83,9 +83,12 @@ export const has = (a: Army, g: Lesson): boolean => (fit(a.chief) && (a.chief.gi
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 /** The season of a turn, counted from the spring of the first year. */
-export const seasonNo = (c: Conquest, turn = c.turn): number => { const w = war(c); return w.season + Math.floor(((turn - 1) * 4) / (w.pace ?? 4)); };
-export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c), n = seasonNo(c, turn), y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
-export const seasonAt = (c: Conquest, turn = c.turn): string => SEASONS[seasonNo(c, turn) % 4];
+/** The seasons of a life's calendar, by the month: its winter runs from November to February, and is one. */
+const MONTHLY = [-1, -1, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3];
+const monthOf = (m: { at: number; turn: number; per: number }, turn: number): number => m.at + (turn - m.turn) * m.per;
+export const seasonNo = (c: Conquest, turn = c.turn): number => { const w = war(c); if (w.months) { const m = monthOf(w.months, turn), y = Math.floor(m / 12); return y * 4 + MONTHLY[m - y * 12]; } return w.season + Math.floor(((turn - 1) * 4) / (w.pace ?? 4)); };
+export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c); if (w.months) { const y = Math.floor(monthOf(w.months, turn) / 12); return y > 0 ? y : y - 1; } const n = seasonNo(c, turn), y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
+export const seasonAt = (c: Conquest, turn = c.turn): string => SEASONS[((seasonNo(c, turn) % 4) + 4) % 4];
 export const wintry = (c: Conquest, turn = c.turn): boolean => seasonAt(c, turn) === 'Winter';
 /** What a side has done, and how often: the enemy learns from it. */
 export const did = (c: Conquest, side: Who, what: string): void => { const l = (c.did ??= [{}, {}])[side]; l[what] = (l[what] ?? 0) + 1; };
