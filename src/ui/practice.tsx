@@ -32,6 +32,7 @@ import { Hand, there } from './practiceHand';
 import { Sea } from './seaGame';
 import { Siege } from './siegeGame';
 import { play } from './sound';
+import { Earned } from './conquestPraemia';
 import './conquest.css';
 import './conquestBattles.css';
 import './practice.css';
@@ -147,6 +148,7 @@ function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: 
     <h2>{fight ? (won ? 'Victory' : 'Defeat') : `${up(count(good))} of ${count(reads.length)}`}</h2>
     <div class="pb-told"><p>{reads.length ? `${fight ? `You read ${count(good)} of ${count(reads.length)}` : `${good === reads.length ? 'Every one read rightly' : good * 2 === reads.length ? 'Half of them read rightly' : good * 2 > reads.length ? 'Most of them read rightly' : 'They fooled you more than once'}`}.` : 'You answered no sign.'}</p>{tale && <p>{tale}</p>}</div>
     {work ? <div class="pr-work">{k !== 'rank' && miss1?.sign && <WorkOn k={k} sign={miss1.sign} />}{miss1?.o && <div class="pr-see"><RankPicture o={miss1.o} /></div>}<div><p>Work on this one: <b>{work}</b></p>{means && k !== 'rank' && <Ten k={k} sign={work} means={means} />}{k !== 'rank' && miss1?.sign ? <Best k={k} sign={miss1.sign} /> : <p>{CALLS[work]}</p>}</div></div> : <p class="pr-work">Nothing fooled you today.</p>}
+    {fight && <Earned />}
     <div class="pb-next"><button class="btn primary" data-first onClick={on}>{onSay}</button><button class="btn" onClick={again}>Again</button>{war && <button class="linkish" onClick={war}>To Conquest</button>}<button class="linkish" onClick={leave}>All lessons</button></div>
   </div></Page>;
 }

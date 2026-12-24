@@ -47,3 +47,6 @@ The player's own wish: draw a line for what a body is to do. It works on every f
 
 ## R757: signals drawn at sea
 The same hand (`ui/ink.tsx`) draws at sea; what a line means there is `readSea` in `ui/drawnOrder.ts`, tested in `tests/r757.test.ts`. Into them is Ram, past their side to the open water behind them is Shear their oars, into them and back again is Grapple and board, into the next of theirs is Fall on the left or right, back is Back water, from the second line is Second line here. Of two that are grappled, over is Over the side and back is Cut loose. Fire and the boat that looks have keys only. A line at sea speaks of this turn only.
+
+## R758: honours of its own
+Twenty-seven honours (`engine/conquest/praemia.ts`, page and line in `ui/conquestPraemia.tsx`), read from what Conquest keeps anyway; the table and the Steam names are in docs/CONQUEST_HONOURS.md. One that is won is said once, under the battle, war, road or lesson that won it. The hard battle honours are not won by the staff (`Record1.staff`).

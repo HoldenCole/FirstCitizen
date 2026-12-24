@@ -24,6 +24,7 @@ import { cue } from './warSound';
 import { play } from './sound';
 import { store } from './store';
 import { EndScene, Story } from './warEnd';
+import { Earned } from './conquestPraemia';
 import './conquestRun.css';
 
 // —— the shelf ——
@@ -61,7 +62,7 @@ export function Road({ back, Campaign }: { back: () => void; /** the table that 
     <div class="cq-top"><h1>War after war</h1><span class="cq-say">{r.wars ? `${wars(r.wars)} won, ${yearLabel(MADE_AGES[r.age].year)} and after` : 'One man, his bands, and one war after another. Lose one, and it ends.'}</span><button class="linkish pb-out" data-back onClick={back}>Back to the wars</button></div>
     <div class="rn-mid">
       <div class="rn-man"><DuxFace m={m} year={MADE_AGES[r.age].year} cloak={side?.colour ?? '#8c2f22'} cls={m.died || r.over ? 'dx-dead' : ''} />
-        <h2>{m.name}</h2><p>{who(m, r)}</p>
+        <h2>{m.name}</h2><p>{who(m, r)}</p>{!r.war && r.wars > 0 && <Earned key={r.wars} />}
         {r.units.length > 0 && !r.over && sample && duxArmy2(sample, r) && <><Roster c={sample} a={duxArmy2(sample, r)!} /><p>{bandsSay(r)}</p></>}
         {!begun && <button class="linkish" onClick={anew}>Another man</button>}{begun && !r.over && <button class="linkish" onClick={anew}>Give up the road</button>}
       </div>

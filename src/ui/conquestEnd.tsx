@@ -16,6 +16,7 @@ import { deedsOf } from './warStory';
 import { nextWar } from './conquestDeeds';
 import type { Letter } from '../engine/conquest/duxRoad';
 import { DuxEnd } from './conquestDux';
+import { Earned } from './conquestPraemia';
 import { KeepPicture } from './conquestDuxPicture';
 import { fromFile } from './conquestDuxKeep';
 import { meant } from '../engine/conquest/strategy';
@@ -44,6 +45,7 @@ export function End({ c, leave, again, live, road }: { road?: (l: Letter, house:
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {meant(c) && <p class="cq-hint">{meant(c)}</p>}
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
+      {won && <Earned />}
       {isMade(c.war) && <p class="cq-note">The code of this war: <b>{codeOf(factumOf(c.war)!)}</b></p>}
       <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div></div>
     {c.dux && road && <DuxEnd c={c} go={road} />}

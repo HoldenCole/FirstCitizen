@@ -604,11 +604,11 @@ export function tellings(g: Great): string[] {
 export const PUGNA = 'PUGNA1:';
 export const packGreat = (g: Great): string => PUGNA + JSON.stringify(g);
 export function unpackGreat(t: string): Great | undefined { try { if (!t.startsWith(PUGNA)) return undefined; const g = JSON.parse(t.slice(PUGNA.length)) as Great, x = BATTLES.find((y) => y.id === g.id); return g.v === 1 && x && typeof g.rng === 'number' && (x.kind === 'field' ? g.a : x.kind === 'siege' ? g.b : g.n) ? g : undefined; } catch { return undefined; } }
-export interface Record1 { id: BattleId; me: Who; level: Level; medal: Medal; turn: number; share: number }
+export interface Record1 { id: BattleId; me: Who; level: Level; medal: Medal; turn: number; share: number; /** the staff fought it, or the end of it */ staff?: true }
 const MEDALS: Medal[] = ['was', 'better', 'turned'], LEVELS: Level[] = ['easy', 'even', 'hard'];
-export const recordOf = (g: Great): Record1 | undefined => { const a = accountOf(g); return a.won && a.medal ? { id: g.id, me: g.me, level: g.level, medal: a.medal, turn: a.turn, share: Math.round(a.mine * 100) / 100 } : undefined; };
+export const recordOf = (g: Great): Record1 | undefined => { const a = accountOf(g); return a.won && a.medal ? { id: g.id, me: g.me, level: g.level, medal: a.medal, turn: a.turn, share: Math.round(a.mine * 100) / 100, ...(a.settled ? { staff: true as const } : {}) } : undefined; };
 /** The best of one side: the better medal, then the harder level, then the smaller cost. */
-export const bestOf = (all: readonly Record1[], id: BattleId, me: Who): Record1 | undefined => all.filter((r) => r.id === id && r.me === me).sort((p, q) => MEDALS.indexOf(q.medal) - MEDALS.indexOf(p.medal) || LEVELS.indexOf(q.level) - LEVELS.indexOf(p.level) || p.share - q.share)[0];
+export const bestOf = (all: readonly Record1[], id: BattleId, me: Who): Record1 | undefined => all.filter((r) => r.id === id && r.me === me).sort((p, q) => MEDALS.indexOf(q.medal) - MEDALS.indexOf(p.medal) || Number(!!p.staff) - Number(!!q.staff) || LEVELS.indexOf(q.level) - LEVELS.indexOf(p.level) || p.share - q.share)[0];
 
 /** A sound general fights it to the end, and one who does not look: for the scripts. `blind`: he fights it like any other battle, and knows nothing of the one thing. */
 /** `wise` goes by the signs and by the ground, and does not know what the other means to do; `blind` fights it like any other battle; `seer` knows it all. */

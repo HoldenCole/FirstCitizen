@@ -103,3 +103,5 @@ Every honour, whichever way it is won, ends up as an id pushed onto `s.player.ac
 4. Never clear an achievement on Steam. The list can shrink (`court.ts` takes `dynasty` back off it when a tyrannicide is acclaimed Princeps, and a new game starts empty), but Steam keeps what was won.
 
 If the engine ever needs to report honours itself (for example to show a Steam overlay toast at the exact moment), the place is the single loop in `checkAchievements` plus the direct grants above; a small `grantAchievement(s, id)` helper in `achievements.ts` that every grant calls would make that one function.
+
+Conquest has honours of its own: docs/CONQUEST_HONOURS.md.
