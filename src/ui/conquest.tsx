@@ -36,6 +36,7 @@ import { Menu, End } from './conquestEnd';
 import { goalOf, OwnRule, WarList } from './conquestList';
 import { twistOf } from '../engine/conquest/twists';
 import type { Letter } from '../engine/conquest/duxRoad';
+import { duxArmy } from '../engine/conquest/duxWar';
 import { duxLine, DuxStrip } from './conquestDux';
 import { Hall } from './conquestDuxHall';
 import { follow, houses, joins, nextStep } from './conquestDuxKeep';
@@ -89,7 +90,7 @@ export interface InLife { keep: () => void; left: string; bar: ComponentChildren
 export function Campaign({ c, leave, again, live: toLife = () => {}, life, road }: { /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
   const keep = () => (life ? life.keep() : keepWar(c));
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => [duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { keep(); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
