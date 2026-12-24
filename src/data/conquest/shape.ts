@@ -6,12 +6,17 @@ import type { FoeLook } from '../../engine/stage';
 import type { Folk } from '../../engine/stageField';
 
 export type WarId = 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian';
+/** What a place gives to the side that holds it, beside its silver: horse country, men who shoot, mines, shipyards, workshops
+ *  that fill the ranks, corn that feeds an army in the field, builders of engines, or many young men. The rules read it; a
+ *  place without one gives only silver. */
+export type Boon = 'stud' | 'archers' | 'mines' | 'docks' | 'arms' | 'corn' | 'engineers' | 'recruits';
 /** an open town falls to whoever marches in; walls must be stormed or starved; with the seat of a side the war is over */
 export type Rank = 'open' | 'walls' | 'seat';
 export type Field = 'plain' | 'hills' | 'river' | 'forest';
 export interface Place { name: string; at: [number, number]; rank: Rank; worth: number; ground: Field; port?: true; dry?: true;
   /** whose it is when the war begins: a side, or nobody's */ of: 0 | 1 | 2;
   /** a side is fed from here as from its own seat */ feeds?: 0 | 1;
+  gives?: Boon;
   /** where its name stands: left, right, above or below the town */ tag?: 'l' | 'r' | 't' | 'b';
   /** a place of neither side: whose people they are, what men it sends to whoever wins it over */ folk?: string; sends?: [Kind, string]; look?: FoeLook; style?: Style }
 /** heavy foot, picked foot, horse, men who shoot, elephants */
