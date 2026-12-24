@@ -1,7 +1,7 @@
 // The battle from the ground (R719): the man in his rank with a comrade on either side, three of the enemy in front of them,
 // and the great battle behind, which goes its own way. The country is the stage's own (ui/stageBattle.ts), the men are the
 // stage's figures. ui/fieldGame.tsx lays what can be done over it.
-import type { Ordo } from '../engine/ordo';
+import type { Ordo, RivalKind } from '../engine/ordo';
 import type { StageView } from '../engine/stage';
 import * as F from './stageFigures';
 import { country, frontAt, posed } from './stageBattle';
@@ -38,8 +38,17 @@ export function rankFront(v: StageView, o: Ordo, key: string): string {
     if (m.hp <= 0) return c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), p.x - 10, p.y, p.k, true);
     return lean(p.x, p.y, m.hp === 1 ? -9 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`u${i}${m.hp}`, () => F.warrior({ ...us[i % us.length], arm: m.hp === 1 ? 'none' : 'sword' }), p.x, p.y, p.k)}</g>`);
   };
+  /** the one who is worth it (R736): a head taller, or on something that is */
+  const rival = (k: RivalKind, f: Ordo['foes'][number], p: { x: number; y: number; k: number }, look: F.Look): string => {
+    const up = f.look === 'raise', arm = up ? 'sword' as const : 'none' as const, big = { ...look, arm, stride: up ? 1.3 : 0.6, ...(f.look === 'open' ? { shield: 'none' as const } : {}) };
+    if (k === 'elephant') return c.put('ele', F.elephant, p.x + 62 * p.k, p.y, p.k * 1.12, true);
+    if (k === 'lancer') return c.put(`lance${f.look}`, () => F.rider({ ...look, arm: up ? 'pike' : 'spear', stride: 1 }, 'edge', true), p.x + 34 * p.k, p.y, p.k * 1.04, true);
+    if (k === 'bearer') return c.put('std', l.foe === 'romans' ? F.standard : F.banner, p.x + 20 * p.k, p.y - 8, p.k * 0.9) + c.put(`bear${f.look}`, () => F.warrior(big), p.x, p.y, p.k * 1.08, true);
+    return c.put(`rival${f.look}`, () => F.warrior({ ...big, plume: 'gold', cloak: 'gold', ...(k === 'captain' ? { helm: 'crested' as const } : {}) }), p.x + 4, p.y, p.k * (k === 'champion' ? 1.24 : 1.1), true);
+  };
   const foe = (i: number): string => {
     const f = o.foes[i], p = spot(o, i), look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
+    if (f.rival && f.hp > 0) return lean(p.x, p.y, f.look === 'raise' ? -5 : f.look === 'open' ? 6 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${rival(f.rival, f, p, look)}</g>`);
     if (f.hp <= 0) return c.put(`fdown${i}`, () => F.fallen(look.tunic ?? 'toga2', look.shield, look.paint), p.x + 22, p.y, p.k);
     const pose = f.look === 'raise' ? { ...look, arm: look.arm === 'spear' || look.arm === 'throw' ? 'throw' as const : 'sword' as const, stride: 1.3 } : f.look === 'open' ? { ...look, shield: 'none' as const, arm: 'none' as const, stride: 0.7 } : { ...look, stride: 0.6 };
     return lean(p.x, p.y, f.look === 'raise' ? -7 : f.look === 'open' ? 10 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`f${i}${f.look}`, () => F.warrior(pose), p.x, p.y, p.k, true)}${f.hp === 1 ? line(`M ${n(p.x - 6 * p.k)} ${n(p.y - 62 * p.k)} l ${n(5 * p.k)} ${n(16 * p.k)}`, 3.4 * p.k, 1, 'red') : ''}</g>`);
