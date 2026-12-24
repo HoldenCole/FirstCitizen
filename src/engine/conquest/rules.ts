@@ -156,6 +156,14 @@ export function oddsAt(c: Conquest, a: Army, at: string, used: readonly Strat[] 
   const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, field ? aidEdge(c, a, at) : 0);
 }
 
+/** The same army when it has filled its ranks and raised what foot its side can pay for by its next turn; nothing, where it can raise nobody (R745):
+    before it marches it may do that, and a number that forgets it is a trap. */
+export function grown(c: Conquest, a: Army): Army | undefined {
+  if (!canLevy(c, a)) return undefined; const x: Army = { ...a, units: a.units.map((u) => ({ ...u })) }; let left = c.silver[a.side] + income(c, a.side, c.turn + 1);
+  const fill = priceOf(c, { what: 'fill' }, a); if (fill && fill <= left) { left -= fill; for (const u of x.units) u.men = 100; }
+  for (const cost = priceOf(c, { what: 'band', kind: 'foot' }, a); left >= cost && x.units.length < CAP; left -= cost) x.units.push(band('foot'));
+  return x;
+}
 /** An army goes a step. If that brings a battle, it waits in `fight` when it is yours, and is settled when it is not. */
 export function march(c: Conquest, a: Army, to: string): boolean {
   const way = wayTo(c, a, to); if (!way || a.steps <= 0 || c.fight || c.phase === 'over') return false;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { arrange, drawUp, edgeOf, SHAPE, shapeLine, SHAPES, type Shape } from '../src/engine/conquest/line';
-import { buy, evenly, march, newConquest, oddsAt, playStrat, settleFight, storm, take, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
+import { buy, evenly, grown, march, newConquest, oddsAt, playStrat, settleFight, storm, take, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
 import { armiesOf, eats, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
 import { adviser } from '../src/engine/conquest/advice';
 import { bodyOf } from '../src/engine/conquest/duxWar';
@@ -80,5 +80,13 @@ describe('what the map says and what happens', () => {
       bodyOf(c)!.knows = ['care', 'purse', 'rock', 'snare']; c.phase = 'over'; c.won = 0; comeHome(h, c); expect(manOf(h).knows).toEqual(['purse', 'rock', 'snare']);
       const d = newConquest('hannibal', 0, 'even', 6); enlist(d, h); expect(bodyOf(d)!.knows).toEqual(['purse', 'rock', 'snare']); bodyOf(d)!.knows!.push('foot'); expect(manOf(h).knows!.length).toBe(3);
     }
+  });
+  it('a beaten army beside its own store may be whole again before it comes, and the second number says so', () => {
+    let two = 0; for (const w of WARS) for (const s of [0, 1] as const) for (const b of armiesOf(newConquest(w, s, 'even', 9), s === 0 ? 1 : 0)) {
+      const c = newConquest(w, s, 'even', 9), he = c.armies.find((x) => x.id === b.id)!, at = near(c, he.at).find((n) => !n.sea && !armiesOf(c, he.side).some((x) => x.at === n.to))?.to, me = armiesOf(c, s)[0]; if (!at || !me) continue;
+      me.at = at; c.towns[at].owner = s; he.units = he.units.slice(0, 4); for (const u of he.units) u.men = 50; c.silver[he.side] = 20; const was = JSON.stringify(c), x = grown(c, he); expect(JSON.stringify(c)).toBe(was); if (!x) continue;
+      two++; expect(x.units.length).toBeGreaterThan(4); expect(x.units.every((u) => u.men === 100)).toBe(true); expect(oddsAt(c, x, at)!).toBeGreaterThanOrEqual(oddsAt(c, he, at)!); c.silver[he.side] = -90; expect(grown(c, he)!.units).toEqual(he.units);
+    }
+    expect(two).toBeGreaterThan(5);
   });
 });

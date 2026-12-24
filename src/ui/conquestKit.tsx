@@ -5,7 +5,7 @@ import type { Praise } from '../engine/conquest/save';
 import { NEXT, showsNext } from '../engine/conquest/first';
 import { reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
-import { oddsAt } from '../engine/conquest/rules';
+import { grown, oddsAt } from '../engine/conquest/rules';
 import { armyAt, sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
 import { manArt } from './conquestArt';
 import { store } from './store';
@@ -42,8 +42,8 @@ export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string; ti
 
 /** Where his next move is not shown: that he could be here next turn, and what it would come to. It is a danger, and not a plan. */
 function near(c: Conquest, at: string): string | undefined {
-  const ours = c.towns[at].owner === c.me || armyAt(c, at, c.me), by = ours ? reachOf(c, at) : undefined, a = by ?? (ours ? comes(c, at) : undefined); if (!a) return undefined; const p = oddsAt(c, a, at);
-  return `${nameIn(c, a)} ${by ? 'is one march away' : 'can be here next turn'}: ${p === undefined ? 'nobody could stop him' : `${pct(1 - p)} is your chance if he comes`}.`;
+  const ours = c.towns[at].owner === c.me || armyAt(c, at, c.me), by = ours ? reachOf(c, at) : undefined, a = by ?? (ours ? comes(c, at) : undefined); if (!a) return undefined; const p = oddsAt(c, a, at), more = grown(c, a), q = more && oddsAt(c, more, at), worse = p !== undefined && q !== undefined && q - p >= 0.05;
+  return `${nameIn(c, a)} ${by ? 'is one march away' : 'can be here next turn'}: ${p === undefined ? 'nobody could stop him' : worse ? `${pct(1 - p)} for you as he stands, ${pct(1 - q!)} if he raises men first` : `${pct(1 - p)} is your chance if he comes`}.`;
 }
 /** What he is seen to be about, at a place, or with an army of his. */
 export function threat(c: Conquest, at: string): string | undefined {
