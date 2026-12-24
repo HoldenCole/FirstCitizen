@@ -3,7 +3,7 @@ import { c, type War } from './shape';
 export const HANNIBAL: War = {
   id: 'hannibal', name: 'Hannibal\'s war', year: -218, season: 2, of: 24, frame: [-7.6, 35.2, 19.2, 46], age: 'manipular', weaker: 1, third: 'Syracuse and the Numidians',
   sides: [
-    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 11, ships: 3, general: c('Publius Scipio', 'foot'),
+    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 15, ships: 3, general: c('Publius Scipio', 'foot'),
       chiefs: [c('Sempronius Longus', 'voice'), c('Marcellus', 'walls'), c('Fabius Maximus', 'store'), c('Claudius Nero', 'march'), c('Gnaeus Scipio', 'horse'), c('Livius Salinator', 'foot'), c('Gaius Laelius', 'horse', -210)],
       armies: [{ at: 'placentia', chief: 'Publius Scipio', units: [['foot', 4], ['horse', 1], ['light', 1]] }, { at: 'lilybaeum', or: 'capua', chief: 'Sempronius Longus', units: [['foot', 3], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'More towns, more silver, and Hannibal already over the Alps.' },
@@ -20,7 +20,7 @@ export const HANNIBAL: War = {
     arretium: { name: 'Arretium', at: [11.88, 43.46], rank: 'open', worth: 2, ground: 'hills', of: 0, tag: 'r', gives: 'arms' },
     placentia: { name: 'Placentia', at: [9.7, 45.05], rank: 'walls', worth: 1, ground: 'river', of: 0, tag: 't' },
     lilybaeum: { name: 'Lilybaeum', at: [12.44, 37.8], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 't' },
-    carales: { name: 'Carales', at: [9.11, 39.25], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'r', gives: 'corn' },
+    carales: { name: 'Carales', at: [9.11, 39.25], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'r' },
     massilia: { name: 'Massilia', at: [5.37, 43.3], rank: 'walls', worth: 1, ground: 'hills', of: 0, port: true, tag: 't' },
     taurini: { name: 'Taurini', at: [7.7, 45.05], rank: 'open', worth: 1, ground: 'hills', of: 1, feeds: 1, tag: 't' },
     saguntum: { name: 'Saguntum', at: [-0.28, 39.68], rank: 'walls', worth: 1, ground: 'hills', of: 1, port: true, tag: 'l' },

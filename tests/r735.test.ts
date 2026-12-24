@@ -11,7 +11,7 @@ import { act, choose, foretell, handOver, hisStep, spendWell } from '../src/engi
 import { riskAt, sail, sailTo, SEARAID } from '../src/engine/conquest/fleet';
 import { fleetTurn, lineOf } from '../src/engine/conquest/mind';
 import { canDig, canForce, canRaid, canSplit, canWatch, dig, FORCED, force, join, POOR, raid, raidGain, split, watch } from '../src/engine/conquest/orders';
-import { buy, canCut, canGo, canStorm, CUT, cutBack, march, newConquest, oddsAt, priceOf, seatOf, settleFight, say, storm } from '../src/engine/conquest/rules';
+import { buy, canCut, canGo, canStorm, CUT, cutBack, march, newConquest, oddsAt, priceOf, seatOf, settleFight, say, storm, take } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { COLD, dawn, STORM, stormOn, tollOf } from '../src/engine/conquest/seasons';
 import { armiesOf, armyAt, held, income, near, other, seasonAt, upkeep, wintry, type Army, type Conquest, type Level, type Who } from '../src/engine/conquest/state';
@@ -132,8 +132,20 @@ describe('news', () => {
   });
   it('is the second answer when the turn is ended without one', () => { const c = newConquest('hannibal', 1, 'even', 2); foretell(c); c.turn = 6; const a = armiesOf(c, 1)[0], was = c.silver[1]; c.asks = [{ id: 'pay', army: a.id, at: a.at }]; handOver(c); expect(c.asks ?? []).toHaveLength(0); expect(c.silver[1]).toBeGreaterThanOrEqual(was - 1); });
   it('an end can be had by terms: the beaten side asks, and either may go on', () => {
-    const c = newConquest('hannibal', 1, 'even', 2); c.turn = 12; for (const k of Object.keys(c.towns)) if (k !== 'roma') c.towns[k].owner = 1; c.armies = c.armies.filter((a) => a.side === 1 || a.chief.name.includes('Publius')); armiesOf(c, 0)[0].units.length = 2; delete c.asks; morning(c); expect(asked(c)?.id).toBe('peace'); expect(c.phase).toBe('mine'); const go = JSON.parse(JSON.stringify(c)) as Conquest;
+    const c = newConquest('hannibal', 1, 'even', 2); c.turn = 12; for (const k of Object.keys(c.towns)) if (k !== 'roma') c.towns[k].owner = 1; c.armies = c.armies.filter((a) => a.side === 1 || a.chief.name.includes('Publius')); armiesOf(c, 0)[0].units.length = 2; const he = armiesOf(c, 0)[0].units.length; delete c.asks; morning(c); expect(JSON.stringify(c).includes('"id":"peace"'), 'the first time he will not hear of it').toBe(false); expect(armiesOf(c, 0)[0].units.length).toBe(he + 1); expect(c.news.some((n) => /no peace/.test(n.text))).toBe(true); c.turn = 16; delete c.asks; morning(c); expect(asked(c)?.id).toBe('peace'); expect(c.phase).toBe('mine'); const go = JSON.parse(JSON.stringify(c)) as Conquest;
     answer(go, false); expect(go.phase).toBe('mine'); answer(c, true); expect(c).toMatchObject({ phase: 'over', won: 1, how: 'terms' });
+  });
+});
+
+describe('the first turns', () => {
+  it('no war is over before turn 7: a side that would have lost it calls up every man, and it is said', () => {
+    const c = newConquest('hannibal', 1, 'even', 4); c.turn = 4; c.armies = c.armies.filter((a) => a.side === 1); for (const k of Object.keys(c.towns)) c.towns[k].owner = k === 'roma' || k === 'capua' ? 0 : 1; take(c, 1, 'roma');
+    expect(c.phase).toBe('mine'); expect(armiesOf(c, 0)).toHaveLength(1); expect(c.news.map((n) => n.text).join('|')).toMatch(/Hold what you have until turn 7/); for (const n of c.news) expect(words(n.text), n.text).toBeLessThanOrEqual(12);
+    c.turn = 6; c.armies = c.armies.filter((a) => a.side === 1); c.phase = 'his'; c.queue = []; c.towns.capua.owner = 1; while (c.phase === 'his' && c.turn < 7) hisStep(c); expect(c).toMatchObject({ phase: 'over', turn: 7, won: 1, how: 'map' });
+  });
+  it('and a beaten army with nowhere to go gets away with half its men', () => {
+    const c = newConquest('spartacus', 0, 'even', 4); c.turn = 3; const s = c.armies.find((a) => a.side === 1 && a.chief.general)!; s.at = 'rhegium'; s.units = s.units.slice(0, 4); const r = c.armies.find((a) => a.side === 0)!; r.at = 'thurii'; r.units = Array.from({ length: 8 }, () => ({ k: 'foot' as const, men: 100, vet: 2 })); for (const k of Object.keys(c.towns)) c.towns[k].owner = 0; c.towns.lucania.garr = 0; c.armies = [s, r]; r.steps = 1;
+    march(c, r, 'rhegium'); if (c.fight) settleFight(c, 1); expect(c.phase).not.toBe('over'); expect(armiesOf(c, 1)[0]?.at).not.toBe('rhegium'); expect(c.news.some((n) => /slips away to .* with half his men/.test(n.text))).toBe(true);
   });
 });
 
