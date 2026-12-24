@@ -3,6 +3,7 @@
 // the eve; and after the war what became of him, what he is known for, and the letters on his table.
 import { useMemo, useReducer, useState } from 'preact/hooks';
 import { FIRST, warOf, type War, type WarId } from '../data/conquest';
+import { LESSONS } from '../engine/conquest/ask';
 import { ageIn, first, houseName, kinWord, ROLE, roleIn, SCARS, short, whoGoes, whoLine, type House, type Man } from '../engine/conquest/dux';
 import { letterSay, type Letter } from '../engine/conquest/duxRoad';
 import { duxArmy, bodyOf, partedLine } from '../engine/conquest/duxWar';
@@ -28,6 +29,8 @@ export function faceOf(m: Pick<Man, 'face' | 'people' | 'born' | 'name'>, year: 
   const hair = roman ? (age > 50 && i === 1 ? 'receding' : pick(['crop', 'fringe', 'swept', 'curls'], 1)) : north ? pick(['long', 'locks'], 1) : pick(['curls', 'locks'], 1), beard = roman ? (year > 117 ? 'stubble' : undefined) : north ? pick(['full', 'long'], 1) : pick(['short', 'full'], 1);
   return { female: false, face: `m_${line}_${i}_${ageBand(age, false)}`, ...(older ? { older: { face: `m_${line}_${i}_${older.band}`, by: older.by } } : {}), skin, eyes: north ? pick(['blue', 'grey', 'hazel'], 1) : 'brown', hair: `m_${hair}`, hairRgb, ...(beard ? { beard: `m_${beard}` } : {}), beardRgb: hairRgb, dress: [{ part: 'm_tunic', rgb: roman ? [214, 200, 172] : [196, 176, 140] }, { part: 'm_cloak', rgb: rgbOf(cloak) }], ...(mood ? { mood } : {}), wall: 0 } as unknown as Portrayed;
 }
+/** What his battles have taught him, as it goes on from war to war. */
+const learntSay = (m: Man): string => (m.knows?.length ? ` He has learnt: ${m.knows.map((x) => LESSONS[x].say).join(', ')}.` : '');
 export const DuxFace = ({ m, year, cloak, mood, cls = '', flip }: { m: Pick<Man, 'face' | 'people' | 'born' | 'name'>; year: number; cloak: string; mood?: Portrayed['mood']; cls?: string; flip?: boolean }) => (facesHere() ? <ChiefFace q={faceOf(m, year, cloak, mood)} cls={`dx-face ${cls}`} flip={flip} /> : null);
 const inWar = (c: Conquest): Pick<Man, 'face' | 'people' | 'born' | 'name'> => c.dux as unknown as Man;
 /** For the pictures of a battle: his own face, where it is he who leads. */
@@ -50,7 +53,7 @@ export function DuxStrip({ w, me, pick, hall }: { hall: () => void; w: War; me: 
   return <div class="dx-strip">
     <DuxFace m={m} year={w.year} cloak={s.colour} />
     <div class="dx-who"><h2>{d.fresh ? m.name : <button class="linkish" onClick={hall}>{m.name}</button>}</h2><p>{ROLE(w, me, role).replace(/^./, (x) => x.toUpperCase())}. {whoLine(h, m, w.year)}.</p>
-      <p>His gift: {GIFTS[m.gift]}.{m.ways.length > 0 && ` Known for ${m.ways.slice(-3).map((x) => WAYS[x].name.toLowerCase()).join(', ')}.`}</p>
+      <p>His gift: {GIFTS[m.gift]}.{learntSay(m)}{m.ways.length > 0 && ` Known for ${m.ways.slice(-3).map((x) => WAYS[x].name.toLowerCase()).join(', ')}.`}</p>
       {d.letter ? <p><em>{letterSay(d.letter)}</em></p> : old.length > 0 && h.now === h.men.indexOf(m) && <p>Old men of his come with him: {old[0].replace(/^The /, 'the ')}.</p>}</div>
     <div class="dx-dice">{d.fresh ? <><button class="linkish" onClick={on(anotherName)}>Another name</button><button class="linkish" onClick={on(anotherFace)}>Another face</button></> : road.slice(0, 1).map((x) => <button key={x.war} class="linkish dx-letter" onClick={() => pick(x.war, x.me)}>A letter: {warOf(x.war).name}</button>)}<button class="linkish" onClick={on(anotherMan)}>Another man</button><button class="linkish" onClick={on(() => goWithout(true))}>Go without him</button></div>
   </div>;
@@ -89,7 +92,7 @@ export function DuxEnd({ c, go }: { c: Conquest; go: (l: Letter, house: number) 
     <DuxFace m={m} year={war(c).year} cloak={sd.colour} mood={m.died ? undefined : c.won === c.me ? 1 : -1} cls={m.died ? 'dx-dead' : ''} />
     <div class="dx-tale"><h2>{m.name}</h2>{line.map((t) => <p key={t}>{t}</p>)}
       {h.pick && <><h3>What will he be known for?</h3><div class="cq-verbs dx-pick">{h.pick.map((w) => <Verb key={w} name={WAYS[w].name} say={h.shown?.includes(w) ? `${WAYS[w].from}: ${WAYS[w].say}` : WAYS[w].say} onClick={() => { known(h, w); play('good'); tick(0); }} />)}</div></>}
-      {!h.pick && m.ways.length > 0 && !m.died && <p>Known for {m.ways.map((w) => WAYS[w].name.toLowerCase()).join(', ')}.</p>}
+      {!h.pick && (m.ways.length > 0 || m.knows?.length) && !m.died && <p>{[m.ways.length ? `Known for ${m.ways.map((w) => WAYS[w].name.toLowerCase()).join(', ')}.` : '', learntSay(m).trim()].filter(Boolean).join(' ')}</p>}
       {!h.pick && (letters.length ? <><h3>{letters.length > 1 ? 'Two letters' : 'A letter'}</h3><div class="cq-verbs dx-letters">{letters.map((l) => <Verb key={l.war} name={`${warOf(l.war).name}, ${yearLabel(warOf(l.war).year)}`} say={<>{letterSay(l)} <i>{goesLine(h, l)}.</i></>} onClick={() => go(l, h.seed)} />)}</div></> : <p>No war comes after this one: the house of {houseName(h.men[0]) || m.name} is at rest.</p>)}
     </div>
   </section>;

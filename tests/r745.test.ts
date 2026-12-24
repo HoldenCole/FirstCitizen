@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { arrange, drawUp, edgeOf, SHAPE, shapeLine, SHAPES, type Shape } from '../src/engine/conquest/line';
-import { buy, evenly, march, newConquest, oddsAt, playStrat, settleFight, storm, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
-import { armiesOf, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
+import { buy, evenly, march, newConquest, oddsAt, playStrat, settleFight, storm, take, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
+import { armiesOf, eats, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
 import { adviser } from '../src/engine/conquest/advice';
+import { bodyOf } from '../src/engine/conquest/duxWar';
+import { manOf, newHouse } from '../src/engine/conquest/dux';
+import { comeHome, enlist } from '../src/engine/conquest/duxRoad';
+import { warOf } from '../src/data/conquest';
 import type { Design } from '../src/engine/consilia';
 
 const WARS = ['aurelian', 'dacia', 'four', 'gaul', 'hannibal', 'mithridates', 'sicily', 'spartacus'] as const;
@@ -60,5 +64,21 @@ describe('what the map says and what happens', () => {
   });
   it('whoever loses at good odds without fighting is told that it was the dice, and not a cause of two in a hundred', () => {
     for (const c of some(10)) { const f = c.fight!; drawUp(c, f); f.p = 0.96; const say = adviser(c, f)(false); expect(say).toBe('At 96% one day in 25 is lost. This was it'); expect(say.split(' ').length).toBeLessThan(13); }
+  });
+  it('an army that loses its bread is told of on the day the town falls, and only if it did lose it', () => {
+    let told = 0, calm = 0; for (const w of WARS) for (const me of [0, 1] as const) for (const at of Object.keys(newConquest(w, me, 'even', 5).towns)) {
+      const c = newConquest(w, me, 'even', 5), foe = me === 0 ? 1 : 0; if (c.towns[at].owner !== me) continue;
+      const mine = armiesOf(c, me).filter((a) => a.at !== at), ate = mine.filter((a) => eats(c, a)); c.news = []; take(c, foe, at);
+      const cut = ate.filter((a) => c.armies.includes(a) && !eats(c, a)), line = c.news.find((n) => n.kind === 'hunger' && n.good === false); expect(!!line, `${w} ${at}`).toBe(cut.length > 0);
+      if (line) { told++; expect(line.text).toMatch(/^No bread comes (from|through) .+ now: .+ (is|are) cut off$/); expect(line.text.split(/[:]/).every((x) => x.trim().split(' ').length <= 12)).toBe(true); } else calm++;
+    }
+    expect(told).toBeGreaterThan(3); expect(calm).toBeGreaterThan(10);
+  });
+  it('what a commander has learnt in one war he knows in the next, whatever his rank is, and three things at the most', () => {
+    for (const role of [0, 1, 2] as const) {
+      const h = newHouse(77 + role, warOf('hannibal'), 0); manOf(h).role = role; const c = newConquest('hannibal', 0, 'even', 5); enlist(c, h); expect(bodyOf(c)!.knows).toBeUndefined();
+      bodyOf(c)!.knows = ['care', 'purse', 'rock', 'snare']; c.phase = 'over'; c.won = 0; comeHome(h, c); expect(manOf(h).knows).toEqual(['purse', 'rock', 'snare']);
+      const d = newConquest('hannibal', 0, 'even', 6); enlist(d, h); expect(bodyOf(d)!.knows).toEqual(['purse', 'rock', 'snare']); bodyOf(d)!.knows!.push('foot'); expect(manOf(h).knows!.length).toBe(3);
+    }
   });
 });

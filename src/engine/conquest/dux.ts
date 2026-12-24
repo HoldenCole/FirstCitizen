@@ -8,7 +8,7 @@ import { WARS, type Gift, type War, type WarId } from '../../data/conquest';
 import { rand } from '../rng';
 import type { FoeLook } from '../stage';
 import { AGNOMEN, COGNOMEN, FOREIGN, NOMEN, PRAENOMEN } from './duxNames';
-import { sideOf, type Level, type Who } from './state';
+import { sideOf, type Lesson, type Level, type Who } from './state';
 import type { Way } from './duxWays';
 import type { Letter } from './duxRoad';
 
@@ -23,7 +23,7 @@ export type Face = [number, number];
 export interface Man {
   name: string; people: People; born: number; face: Face; gift: Gift;
   /** what he was to the man before him */ kin?: 'son' | 'officer' | 'blood'; /** ...and how many generations lie between */ gens?: number;
-  ways: Way[]; scars: Scar[]; /** the names he took, and the places they are from */ names: { at: string; name?: string }[];
+  ways: Way[]; /** what his battles have taught him, the newest last (R745) */ knows?: Lesson[]; scars: Scar[]; /** the names he took, and the places they are from */ names: { at: string; name?: string }[];
   /** what he is given in his next war */ role: Role; son?: Son; died?: { at: string; war: WarId; year: number };
 }
 /** What stays of a war. */

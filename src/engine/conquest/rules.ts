@@ -21,7 +21,7 @@ import { duxAfter, duxFree, duxTook, duxWake } from './duxWar';
 import { befall, LEANS } from './begin';
 import { dashes } from './habits';
 import { isFirst } from './first';
-import { look } from './sight';
+import { look, sees } from './sight';
 import { shortOf } from './strategy';
 import { armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
 
@@ -181,7 +181,7 @@ function stand(c: Conquest, a: Army, to: string): void {
   else { a.steps = 0; a.camped = true; }
 }
 export function take(c: Conquest, side: Who, at: string): void {
-  const p = placeOf(c, at), t = c.towns[at], was = t.owner;
+  const p = placeOf(c, at), t = c.towns[at], was = t.owner, ate = was === 2 ? [] : c.armies.filter((a) => a.side === was && a.at !== at && eats(c, a));
   if (was === 2) c.ill[side]++;
   t.owner = side; t.garr = p.rank === 'open' ? 0 : 1; if (p.of === side) delete t.poor; else t.poor = Math.max(t.poor ?? 0, c.turn + POOR); c.silver[side] += p.rank === 'open' ? 1 : 2;
   if (side === c.me) c.tally.taken++;
@@ -189,6 +189,9 @@ export function take(c: Conquest, side: Who, at: string): void {
   const s = sideOf(c, side), by = s.name === s.general.name ? armyAt(c, at, side)?.chief.name ?? s.name : s.name;
   say(c, { at, by: side, kind: 'take', text: `${side === c.me ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
   if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
+  // the bread that came through it comes no more, and that is told on the day and not when the first man falls down (R745)
+  const starve = ate.filter((a) => c.armies.includes(a) && !eats(c, a) && (a.side === c.me || sees(c, a.at)));
+  if (starve.length) say(c, { at, by: side, kind: 'hunger', text: `No bread comes ${p.rank === 'seat' ? 'from' : 'through'} ${p.name} now: ${starve.length > 1 ? `${starve.length} ${was === c.me ? 'of your' : 'of his'} armies are` : `${starve[0].chief.name} is`} cut off`, good: side === c.me });
   duxTook(c, side, at);
   TWISTS[c.war]?.took?.(c, side, at, was);
   if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map');

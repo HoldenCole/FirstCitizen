@@ -32,7 +32,7 @@ export function bodyOf(c: Conquest): Leader | undefined {
   const d = c.dux; if (!d || d.fell) return undefined; const a = duxArmy(c);
   if (a?.chief.name !== d.name) return d.body;
   // he has just been given men of his own, and brings his wounds with him
-  if (a.chief !== d.body) { if (d.body.health < a.chief.health) a.chief.health = d.body.health; d.body = a.chief; }
+  if (a.chief !== d.body) { if (d.body.health < a.chief.health) a.chief.health = d.body.health; if (d.body.knows) a.chief.knows = [...new Set([...d.body.knows, ...(a.chief.knows ?? [])])]; d.body = a.chief; }
   return a.chief;
 }
 export const isDux = (c: Conquest, name: string | undefined): boolean => !!c.dux && !c.dux.fell && c.dux.name === name;
@@ -91,7 +91,7 @@ export function seat(c: Conquest, d: DuxIn, old: readonly string[] = []): void {
   c.dux = d; const mine = armiesOf(c, c.me), g = sideOf(c, c.me).general, head = mine.find((a) => a.chief.general) ?? mine[0], second = mine.filter((a) => a !== head).sort((x, y) => y.units.length - x.units.length)[0];
   c.hired.push(d.name);
   if (d.role === 0 || (!second && d.role === 1)) head.aide = { name: d.name, gift: d.gift };
-  else { const a = d.role === 2 ? head : second; if (a.chief.name !== g.name) c.hired = c.hired.filter((x) => x !== a.chief.name); a.chief = { name: d.name, gift: d.gift, health: d.body.health, ...(d.role === 2 ? { general: true as const } : {}) }; d.body = a.chief; a.steps = d.gift === 'march' ? 2 : 1; }
+  else { const a = d.role === 2 ? head : second; if (a.chief.name !== g.name) c.hired = c.hired.filter((x) => x !== a.chief.name); a.chief = { name: d.name, gift: d.gift, health: d.body.health, ...(d.body.knows ? { knows: d.body.knows } : {}), ...(d.role === 2 ? { general: true as const } : {}) }; d.body = a.chief; a.steps = d.gift === 'march' ? 2 : 1; }
   const a = duxArmy(c)!; for (const t of old) { const u = band('foot', { vet: 2, title: t, men: 90 }); if (a.units.length < CAP) a.units.push(u); else { const i = a.units.findIndex((x) => x.k === 'foot' && !x.title); if (i >= 0) a.units[i] = u; } }
 }
 /** The man on the other side has a small army of his own, taken from the largest, and stands where nobody else does. */

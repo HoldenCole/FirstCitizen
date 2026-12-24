@@ -6,7 +6,7 @@ import { WARS, warOf, type Gift, type War, type WarId } from '../../data/conques
 import { ageIn, between, calledAfter, canServe, die, draw, GROWN, manOf, plus, roleIn, roll, send, SCARS, type Foe, type House, type Man, type Past, type Role, type ScarId } from './dux';
 import { FOREIGN, COGNOMEN, NOMEN, PRAENOMEN } from './duxNames';
 import { ALL, shown, threeWays, type Way } from './duxWays';
-import { duxArmy, post, seat, type DuxIn, type Rival } from './duxWar';
+import { bodyOf, duxArmy, post, seat, type DuxIn, type Rival } from './duxWar';
 import { armiesOf, armyAt, CAP, held, near, other, placeOf, sideOf, war, yearAt, type Conquest, type Unit, type Who } from './state';
 
 export type Term = 'ill' | 'late' | 'friends' | 'theirs' | 'empty' | 'widow' | 'fever' | 'gate' | 'rot' | 'old' | 'spy' | 'best';
@@ -70,7 +70,7 @@ export function rivalFor(h: House, w: War, me: Who): Rival {
 /** Into the war with him: his rank, his old bands, his silver, the man on the other side, and the terms of the letter. */
 export function enlist(c: Conquest, h: House, letter?: Letter): Man {
   const w = war(c), m = send(h, w, c.me), n = h.wars.length, role = letter?.term === 'ill' ? 2 : roleIn(w, c.me, m.role) as Role, before = h.wars[n - 1], soon = !!before && before.man === h.now && between(before.year, w.year) <= 18;
-  const d: DuxIn = { house: h.seed, name: m.name, gift: m.gift, face: m.face, people: m.people, born: m.born, role, body: { name: m.name, gift: m.gift, health: 100 }, ways: [...m.ways], scars: m.scars.map((x) => x.k), took: [], fought: [], downs: 0, won: 0, lost: 0, starved: 0, stood: 0, hurts: [], favour: 0, silver: 0, ...(m.son && !m.son.fell ? { son: { name: m.son.name, gift: m.son.gift, born: m.son.born } } : {}), ...(before ? { past: h.wars.slice(-2).flatMap((x) => x.took.slice(-1)).filter((_x, _i, l) => between(before.year, w.year) <= 40 && l.length > 0) } : {}), ...(letter ? { terms: letterSay(letter), road: true as const } : {}), ...(h.asked ? { had: h.asked } : {}) };
+  const d: DuxIn = { house: h.seed, name: m.name, gift: m.gift, face: m.face, people: m.people, born: m.born, role, body: { name: m.name, gift: m.gift, health: 100, ...(m.knows?.length ? { knows: [...m.knows] } : {}) }, ways: [...m.ways], scars: m.scars.map((x) => x.k), took: [], fought: [], downs: 0, won: 0, lost: 0, starved: 0, stood: 0, hurts: [], favour: 0, silver: 0, ...(m.son && !m.son.fell ? { son: { name: m.son.name, gift: m.son.gift, born: m.son.born } } : {}), ...(before ? { past: h.wars.slice(-2).flatMap((x) => x.took.slice(-1)).filter((_x, _i, l) => between(before.year, w.year) <= 40 && l.length > 0) } : {}), ...(letter ? { terms: letterSay(letter), road: true as const } : {}), ...(h.asked ? { had: h.asked } : {}) };
   seat(c, d, soon ? h.old : []); if (soon) c.silver[c.me] += h.silver; h.silver = 0; h.old = [];
   const r = rivalFor(h, w, c.me); post(c, r); if (m.scars.some((x) => x.k === 'face') || (r.real && r.was?.how !== 'served')) r.hunts = true;
   // whoever has met him knows how he draws up his men, and each war is harder than the one before
@@ -103,6 +103,8 @@ export function comeHome(h: House, c: Conquest): Past | undefined {
   else {
     // a legate has an army of his own in the next, unless the great man speaks against him; the command goes to one who has won
     m.role = (d.favour < 0 && !won ? Math.max(0, m.role - 1) : m.role === 0 ? 1 : won || d.won >= 3 ? 2 : 1) as Role;
+    // what his battles taught him he knows in the next war too; there is room in one head for three such things
+    const taught = bodyOf(c)?.knows; if (taught?.length) m.knows = taught.slice(-3);
     // a wound that was bad enough stays
     if (d.hurts.length && (d.hurts.length > 1 || roll(h) < 0.6) && m.scars.length < 3) { const l = (Object.keys(SCARS) as ScarId[]).filter((k) => !m.scars.some((x) => x.k === k)); m.scars.push({ k: draw(h, l), at: d.hurts[d.hurts.length - 1] }); }
     const keys = won ? Object.keys(c.towns).filter((k) => c.towns[k].owner === c.me && w.places[k].of !== c.me && d.took.includes(w.places[k].name)).sort((x, y) => Number(!!calledAfter(w, c.me, w.places[y].name)) - Number(!!calledAfter(w, c.me, w.places[x].name)) || w.places[y].worth - w.places[x].worth) : [], at = keys[0] && w.places[keys[0]], name = at && calledAfter(w, c.me, at.name);
