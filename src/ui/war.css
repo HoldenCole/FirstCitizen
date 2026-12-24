@@ -53,3 +53,10 @@ html[data-theme="dark"] .cq-map :is(.cq-who.mine, .cq-name b) { color: color-mix
 .cq-name i { font: 600 .95rem var(--body); margin-left: 4px; color: var(--cq-mine); } .cq-name i.lost { color: var(--cq-his); text-decoration: line-through; } .cq-over .ws-face { height: min(62%, 300px); }
 @media (max-width: 720px) { .ws-after { grid-template-columns: minmax(0, 1fr); } .ws-after .cq-map { height: 260px; } .cq-over .ws-scene { height: 34vh; } .ws-story { padding: 12px 14px 20px; } .cq-over .ws-face { height: 44%; } }
 html[data-theme="dark"] .ws-plate { --ts-shade: #4a4038; }
+/* a battle at sea (ui/warSea.tsx) */
+.wv-wave { animation: wv-wave 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.7s); } @keyframes wv-wave { from { transform: translateX(-16px); } to { transform: translateX(18px); } }
+.wv-swell { animation: wv-swell 2.9s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -.63s); } @keyframes wv-swell { from { transform: translateY(-3px) rotate(-.5deg); } to { transform: translateY(4px) rotate(.6deg); } }
+.wv-oars { animation: wv-oars 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.21s); } @keyframes wv-oars { from { transform: translateY(-5px); } to { transform: translateY(6px); } } .wm-close .wv-oars, .wv-on .wv-oars { animation-duration: .36s; }
+.wv-drift { animation: wv-drift 6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.3s); } @keyframes wv-drift { from { transform: translate(-4px, -2px) rotate(-1.5deg); } to { transform: translate(6px, 5px) rotate(2deg); } }
+.wv-splash { transform-box: fill-box; transform-origin: 50% 100%; animation: wv-splash .7s ease-out both; } @keyframes wv-splash { from { transform: scale(.7, .1); opacity: 1; } 55% { transform: scale(1, 1.15); opacity: 1; } to { transform: scale(1.2, .5); opacity: 0; } }
+html[data-still] :is(.wv-wave, .wv-swell, .wv-oars, .wv-drift, .wv-splash) { animation: none !important; } @media (prefers-reduced-motion: reduce) { :is(.wv-wave, .wv-swell, .wv-oars, .wv-drift, .wv-splash) { animation: none !important; } }

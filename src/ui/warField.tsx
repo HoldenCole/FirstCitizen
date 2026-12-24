@@ -32,16 +32,22 @@ export function litter(p: Plan, look: Pugna['look'], a: Pick<Acies, 'mine' | 'fo
 /** a flight of arrows or javelins, about its own middle, going up the sheet or down it */
 const flight = (w: number, up: boolean, seed: number): string => { const r = series(seed); let d = '', t = ''; for (let k = 0; k < 13; k++) { const x = (r() - 0.5) * w, y = (r() - 0.5) * 46, s = up ? -1 : 1, q = (r() - 0.5) * 3; d += `M${n(x)} ${n(y)}l${n(q)} ${17 * s}`; t += `M${n(x + q)} ${n(y + 17 * s)}l0 ${3 * s}`; } return `<path d="${d}" stroke="var(--fg-line)" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="${t}" stroke="var(--fg-steel)" stroke-width="2.4" stroke-linecap="round" fill="none"/>`; };
 /** the strokes of a clash, as an engraver would put them */
-const sparks = (w: number, seed: number): string => { const r = series(seed); let d = ''; for (let k = 0; k < 9; k++) { const x = (r() - 0.5) * w, y = (r() - 0.5) * 30; for (let q = 0; q < 5; q++) { const a = (q / 5) * 6.28 + r(); d += `M${n(x + Math.cos(a) * 4)} ${n(y + Math.sin(a) * 4)}l${n(Math.cos(a) * 7)} ${n(Math.sin(a) * 7)}`; } } return `<path d="${d}" stroke="var(--fg-white)" stroke-width="2.2" stroke-linecap="round" fill="none"/>`; };
+export const sparks = (w: number, seed: number): string => { const r = series(seed); let d = ''; for (let k = 0; k < 9; k++) { const x = (r() - 0.5) * w, y = (r() - 0.5) * 30; for (let q = 0; q < 5; q++) { const a = (q / 5) * 6.28 + r(); d += `M${n(x + Math.cos(a) * 4)} ${n(y + Math.sin(a) * 4)}l${n(Math.cos(a) * 7)} ${n(Math.sin(a) * 7)}`; } } return `<path d="${d}" stroke="var(--fg-white)" stroke-width="2.2" stroke-linecap="round" fill="none"/>`; };
 
-/** the bands of an army as they stand in the line: how many in each body and with the reserve, and which of them are veterans */
-export interface Ranked { lanes: number[]; reserve: number; light: number; old: string[][] }
+/** the bands of an army as they stand in the line: how many in each body and with the reserve, and who they are */
+export interface Ranked { lanes: number[]; reserve: number; light: number; who: { name: string; vet: number }[][] }
 /** Horse on the ends, foot in the middle and then outwards, the last of the foot held back if there is a reserve. */
 export function ranked(units: readonly { k: string; vet: number; name: string }[], lanes: number, reserve: boolean, horse = true): Ranked {
-  const out: Ranked = { lanes: Array.from({ length: lanes }, () => 0), reserve: 0, light: 0, old: Array.from({ length: lanes }, () => []) }, mid = lanes === 5 ? [2, 1, 3] : [1, 0, 2], ends = lanes === 5 ? [0, 4] : [0, 2]; let f = 0, h = 0;
-  const put = (l: number, u: { vet: number; name: string }) => { out.lanes[l]++; if (u.vet > 0) out.old[l].push(u.name); };
+  const out: Ranked = { lanes: Array.from({ length: lanes }, () => 0), reserve: 0, light: 0, who: Array.from({ length: lanes }, () => []) }, mid = lanes === 5 ? [2, 1, 3] : [1, 0, 2], ends = lanes === 5 ? [0, 4] : [0, 2]; let f = 0, h = 0;
+  const put = (l: number, u: { vet: number; name: string }) => { out.lanes[l]++; out.who[l].push({ name: u.name, vet: u.vet }); };
   for (const u of [...units].sort((a, b) => b.vet - a.vet)) { if (u.k === 'horse' && horse) put(ends[h++ % 2], u); else if (u.k === 'light' || u.k === 'beasts') out.light++; else { if (reserve && f % 4 === 3) out.reserve++; else put(mid[(reserve ? f % 4 : f) % 3], u); f++; } }
   return out;
+}
+
+/** the bands of one body in words, those who have won two battles first: [words, veterans] */
+export function called(l: readonly { name: string; vet: number }[]): [string, boolean][] {
+  const m = new Map<string, number>(); for (const u of l) { const v = u.vet > 1, k = v ? (/^The /.test(u.name) ? `the ${u.name.slice(4)}, veterans` : `veteran ${u.name.replace(/^(Legionaries|Elephants|Horse)/, (x) => x.toLowerCase())}`) : u.name; m.set(`${+v}${k}`, (m.get(`${+v}${k}`) ?? 0) + 1); }
+  return [...m].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([k, q]) => [`${q > 1 ? `${q} ` : ''}${k.slice(1)}`, k[0] === '1']);
 }
 
 export interface FieldView { p: Plan; a: Acies; look: Pugna['look']; given: Order[]; sees: (i: number) => boolean; home: number; show: Show<Before>; beat?: { b: { mine: number[]; foe: number[] }; n: number }; far?: Horizon; /** what bands stand where, when they can be counted */ bands?: [Ranked, Ranked] }
@@ -65,11 +71,11 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
       <g dangerouslySetInnerHTML={{ __html: trash }} />
       {hasF && <g class="fg-body wm-body" style={go(second !== undefined && a.foe[second] ? { x: p.cx(second, true), y: p.fy - p.bh * 0.5 } : { x: p.W / 2, y: p.sy + 26 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(.8)">${bodyOf(p, look, fresh(96), 7, true, { plain: true, ...(bands?.[1].reserve ? { bands: bands[1].reserve } : {}) })}</g>` }} />}
       {order.map((i) => body(i, true))}
-      {(a.shots ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * 1.06} ${p.sy + 30}) scale(.76)`} dangerouslySetInnerHTML={{ __html: once(`ts${JSON.stringify(kitOf(look, true))}`, () => block({ kit: kitOf(look, true), w: 84, h: 32, str: 100, back: false, seed: 71, bows: true })) }} />}
+      {(a.shots ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * 1.06} ${p.sy + 30}) scale(.76)`} dangerouslySetInnerHTML={{ __html: once(`ts${bands?.[1].light}${JSON.stringify(kitOf(look, true))}`, () => block({ kit: kitOf(look, true), w: 84, h: 32, str: 100, back: false, seed: 71, bows: true, ...(bands?.[1].light ? { signs: true, bands: bands[1].light } : {}) })) }} />}
       {!apart && w ? w.plan.map((q, i) => (q.act === 'beasts' && w.foe[i].up ? <g class="fg-body wm-body wm-fights" key={`b${i}`} style={go({ x: p.cx(i), y: (meet?.mine[i].y ?? 0) - p.bh * 0.62 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null)) : a.over ? null : a.plan.map((q, i) => (q.act === 'beasts' && a.foe[i].up && sees(i) ? <g class="fg-body wm-body" key={`b${i}`} style={go({ x: p.cx(i, true), y: y(i, true) + p.bh * 0.5 + 30 })} dangerouslySetInnerHTML={{ __html: elephants('their', false, 3, p.bw) }} /> : null))}
       {order.map((i) => body(i, false))}
       {tusks > 0 && <g class="fg-body wm-body" style={go(loosed ? { x: p.cx(loosed.lane, true), y: (meet?.foe[loosed.lane].y ?? p.fy) + p.bh * 0.9 } : { x: p.W / 2 - p.bw * 1.15, y: p.ry + 34 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(${loosed ? 1 : 0.86})">${elephants('our', true, tusks, 66 * tusks)}</g>` }} />}
-      {(a.volleys ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * (p.bw < 120 ? 1.9 : 1.42)} ${p.ry + 14})`} dangerouslySetInnerHTML={{ __html: once(`tm${JSON.stringify(kitOf(look, false))}`, () => block({ kit: kitOf(look, false), w: 84, h: 32, str: 100, back: true, seed: 72, bows: true })) }} />}
+      {(a.volleys ?? 0) > 0 && <g transform={`translate(${p.W / 2 + p.bw * (p.bw < 120 ? 1.9 : 1.42)} ${p.ry + 14})`} dangerouslySetInnerHTML={{ __html: once(`tm${bands?.[0].light}${JSON.stringify(kitOf(look, false))}`, () => block({ kit: kitOf(look, false), w: 84, h: 32, str: 100, back: true, seed: 72, bows: true, ...(bands?.[0].light ? { signs: true, bands: bands[0].light } : {}) })) }} />}
       {hasR && <g class="fg-body wm-body" style={go(sent ? { x: p.cx(sent.lane), y: (meet?.mine[sent.lane].y ?? p.my) + p.bh * 0.5 } : { x: p.W / 2, y: p.ry + 6 })} dangerouslySetInnerHTML={{ __html: bodyOf(p, look, fresh(100), 8, false, { plain: true, ...(bands?.[0].reserve ? { bands: bands[0].reserve } : {}) }) }} />}
       <g class="wm-signs" dangerouslySetInnerHTML={{ __html: a.over || show.now ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
       <g class="fg-body wm-body" style={go(a.lead >= 0 ? { x: p.cx(a.lead) + p.bw * 0.34, y: (!apart && meet ? meet.mine[a.lead].y : y(a.lead, false)) + p.bh / 2 + 24 } : { x: home, y: p.ry + 22 })} dangerouslySetInnerHTML={{ __html: `<g transform="scale(1.4)">${once(`chief${JSON.stringify(kitOf(look, false))}`, () => leader(kitOf(look, false), true))}</g>` }} />

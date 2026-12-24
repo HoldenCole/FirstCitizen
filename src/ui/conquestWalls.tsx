@@ -2,10 +2,11 @@
 import '../engine/conquest/modules';
 import { takeTurn as siegeTurn, type Obsidio } from '../engine/obsidio';
 import { takeTurn as seaTurn, type Navalia } from '../engine/navalia';
-import { dice, placeOf } from '../engine/conquest/state';
+import { dice, placeOf, war } from '../engine/conquest/state';
 import { FIGHTS, lookOf } from './conquestFight';
 import { Sea } from './seaGame';
 import { Siege } from './siegeGame';
+import { wallKind } from './warWalls';
 
 FIGHTS.siege = ({ c, f, commit, done }) => <Siege o={f.x as Obsidio} look={lookOf(c, f)} name={placeOf(c, f.at).name} turn={(m) => { siegeTurn(dice(c), f.x as Obsidio, m); commit(); }} done={done} />;
-FIGHTS.sea = ({ c, f, commit, done }) => <Sea n={f.x as Navalia} turn={(q) => { seaTurn(dice(c), f.x as Navalia, q); commit(); }} done={done} />;
+FIGHTS.sea = ({ c, f, commit, done }) => <Sea n={f.x as Navalia} coast={{ name: placeOf(c, f.at).name, walls: wallKind({ name: placeOf(c, f.at).name, look: lookOf(c, f).foe }), year: war(c).year }} turn={(q) => { seaTurn(dice(c), f.x as Navalia, q); commit(); }} done={done} />;

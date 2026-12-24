@@ -27,7 +27,7 @@ export function endPlate(c: Conquest): string {
   if (kind === 'triumph') return stagePlate({ kind: 'triumph', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'crowd', groups: [], says: '', look: lookOf(c, 'clear') } as unknown as StageView, key).replace('class="st-plate', 'class="ws-plate st-plate').replace('xMidYMid slice', 'xMidYMax slice');
   const cast = new Cast(key), r = series(Math.abs(war(c).year) * 3 + 11), k = wallKind({ name: seat.name, look: sideOf(c, kind === 'flight' ? c.me : he).look }), side = c.me, man = (u: { k: Parameters<typeof manArt>[2]; name?: string }) => () => manArt(c, side, u.k, u.name);
   let o = country(lookOf(c, kind === 'flight' ? 'dusk' : 'clear'), r, cast);
-  const walls = (x: number, foot: number, s: number, fire: boolean) => `<g transform="translate(${x} ${foot}) scale(${s})">${town(k, -270, 270, -84, 7, seat.name)}${stretch(k, 0, 270, 0, 92, 5)}${gate(k, 0, 0, 92)}${[-250, -92, 92, 250].map((a) => tower(k, a, 4, 92, 27)).join('')}${fire ? burning(-130, -96, 1.7, 1) + burning(70, -120, 2.1, 3) + burning(190, -92, 1.4, 5) : ''}</g>`;
+  const walls = (x: number, foot: number, s: number, fire: boolean) => `<g transform="translate(${x} ${foot}) scale(${s})">${town(k, -270, 270, -84, 7, seat.name, false, war(c).year)}${stretch(k, 0, 270, 0, 92, 5)}${gate(k, 0, 0, 92)}${[-250, -92, 92, 250].map((a) => tower(k, a, 4, 92, 27)).join('')}${fire ? burning(-130, -96, 1.7, 1) + burning(70, -120, 2.1, 3) + burning(190, -92, 1.4, 5) : ''}</g>`;
   if (kind === 'entry') {
     o += walls(1080, 420, 1.62, false);
     // the road to the gate, those who stand beside it, and the men who come in
@@ -39,7 +39,7 @@ export function endPlate(c: Conquest): string {
     return sheet(cast, o);
   }
   // the flight: the town burns against the last light, and what is left of the army goes the other way
-  o += walls(1200, 330, 0.95, true); const l = bandsLeft(c, true).slice(0, 5); let men = '';
+  o += walls(1200, 398, 0.95, true); const l = bandsLeft(c, true).slice(0, 5); let men = '';
   l.forEach((u, i) => { for (let q = 0; q < (u.k === 'horse' ? 1 : 3); q++) { const x = 640 + i * 108 + q * 38 + (r() - 0.5) * 24, y = 440 + (i % 3) * 22 + r() * 16; men += cast.put(`r${u.k}${(u.name ?? '').length}`, () => F.g(manArt(c, side, u.k, u.name), 'rotate(9)'), x, y, 0.82 + (i % 3) * 0.1, true); } });
   o += `<g transform="scale(2.1)">${fallen({ look: sideOf(c, side).look, year: war(c).year, side: 'our' }, Array.from({ length: 26 }, () => ({ x: (420 + r() * 960) / 2.1, y: (410 + r() * 180) / 2.1, v: r() })).sort((a, b) => a.y - b.y))}</g>` + men;
   // his standard, broken off and left in the ground

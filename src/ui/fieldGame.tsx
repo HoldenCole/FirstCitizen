@@ -18,7 +18,7 @@ import { Facts } from './factList';
 import type { Fact } from './facts';
 import { planOf } from './fieldArt';
 import './war.css';
-import { FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
+import { called, FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
 import { fieldLand } from './warLand';
 import { before, useShow, type Before } from './warPlay';
 import { Siege } from './siegeGame';
@@ -107,7 +107,7 @@ export function Field({ a, look, send, done, down, far, bands }: { a: Acies; loo
         {a.foe.map((b, i) => <button class="fg-at" key={`f${i}`} style={hit(i, true)} disabled={!b.up || !!a.over} onClick={() => at(i)} aria-label={`Theirs, against ${laneName(a, i)}: ${foeWord(a, i) || 'standing'}. Heart ${Math.round(b.nerve)}`}>
           <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{foeWord(a, i)}</b></> : <b>broken</b>}</span></button>)}
         {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${myWord(a, i) || 'steady'}`}>
-          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{bands[0].lanes[i]} {bands[0].lanes[i] === 1 ? 'band' : 'bands'}{bands[0].old[i].length > 0 && !tall ? <>, <em>{[...new Set(bands[0].old[i])].join(', ')}</em></> : null}</small>}</span></button>)}
+          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{tall ? `${bands[0].lanes[i]} ${bands[0].lanes[i] === 1 ? 'band' : 'bands'}` : called(bands[0].who[i]).map(([t, old], q) => <>{q > 0 && ', '}{old ? <em>{t}</em> : t}</>)}</small>}</span></button>)}
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>
