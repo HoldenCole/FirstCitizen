@@ -5,9 +5,8 @@
 // Every design has an answer. A crescent wants you in its middle: leave the middle alone and be strong on the wings. A line
 // that comes with one wing has nothing on the other. A wedge has two bare sides. A flight is a trick if they run too well. A
 // ditch has two ends. A rush has one breath (tests/r736.test.ts).
-import type { Acies, Act, Body, FoeAct, FoePlan, Land } from './acies';
-import { clamp, rand } from './rng';
-import type { GameState } from './types';
+import type { Acies, Act, Body, FoeAct, Land } from './acies';
+import { clamp } from './rng';
 
 export type Design = 'line' | 'envelop' | 'oblique' | 'wedge' | 'feign' | 'ditch' | 'rush' | 'harass';
 /** How a body fights: old soldiers, a drilled line that is relieved from behind, a first rush, the long spears, light horse, mailed horse. */
@@ -43,53 +42,6 @@ export const backs = (b: Body): number => (b.kin === 'steady' || b.kin === 'swif
 /** Where a line has not come up yet, there is only shouting. */
 export const farOff = (a: Acies, i: number, my: Act, his: FoeAct): number => (a.late && a.turn <= (a.late[i] ?? 0) && my !== 'press' && !goes(his) && his !== 'close' ? 0.4 : 1);
 
-// —— the enemy's design ——
-export interface Tools { mid: number; foot: number[]; horse: number[]; fresh: (i: number) => boolean; inner: (i: number) => number; set: (i: number, act: FoeAct, to?: number) => void; hit: (k: number, act: FoeAct) => void; ride: (p: number) => void }
-/** One turn of the design. False when it has run its course, and he fights on in the way of his people. */
-export function planDesign(s: GameState, a: Acies, plan: FoePlan[], t: Tools): boolean {
-  const { d, at } = a.design!, up = (i: number) => !!a.foe[i]?.up, c = t.mid;
-  const go = (i: number, act: FoeAct) => { if (up(i) && a.mine[i].up) t.set(i, a.foe[i].tired > 66 ? 'rest' : act); };
-  switch (d) {
-    case 'envelop': { // the middle steps back, and the ends come in
-      if (a.turn > 5) return false;
-      if (a.mine[c].up && a.mine[c].pos >= 1) { for (const i of [c - 1, c + 1]) if (up(i)) t.set(i, 'close', c); } else if (up(c) && a.mine[c].up) { t.set(c, rand(s) < 0.8 ? 'feign' : 'press'); go(rand(s) < 0.5 ? c - 1 : c + 1, 'press'); }
-      t.ride(a.turn >= 2 ? 0.8 : 0.35);
-      return true;
-    }
-    case 'oblique': { // one wing does the work of the day, and the other is kept out of it
-      if (a.turn > 5 || !up(at) && !up(t.inner(at))) return false;
-      const near = t.inner(at);
-      go(near, a.turn % 2 ? 'charge' : 'press'); if (a.turn >= 3 || rand(s) < 0.35) go(c, 'press');
-      if (up(at)) t.set(at, a.mine[near]?.up && (a.turn >= 2 || !a.mine[at].up) ? 'flank' : 'press', a.mine[near]?.up && (a.turn >= 2 || !a.mine[at].up) ? near : undefined);
-      return true;
-    }
-    case 'wedge': { // all of them behind one point
-      if (a.turn > 5 || !up(at) || !a.mine[at].up) return false;
-      t.set(at, a.foe[at].tired > 78 ? 'press' : 'charge'); if (a.turn >= 3) t.ride(0.4);
-      return true;
-    }
-    case 'feign': { // a flight, and what waits behind it
-      if (a.turn > 5) return false;
-      const deep = t.foot.filter((i) => a.mine[i].up && a.mine[i].pos >= 1);
-      for (const i of t.foot) if (deep.includes(i)) for (const j of [i - 1, i + 1]) if (up(j) && !deep.includes(j)) t.set(j, 'close', i);
-      for (const i of t.foot) if (plan[i].act !== 'close' && (a.turn <= 2 ? i !== (at || c) || rand(s) < 0.4 : i === (a.turn + at) % 3 + 1)) t.set(i, 'feign');
-      t.hit(a.turn >= 3 ? 2 : 1, a.turn === 3 ? 'charge' : 'press');
-      t.ride(0.6);
-      return true;
-    }
-    case 'ditch': { // he need only stand there till it is dark
-      for (const i of t.foot) if (a.foe[i].tired > 30) t.set(i, 'rest'); else if (a.mine[i].tired > 52 && rand(s) < 0.6) go(i, 'press');
-      t.ride(0.35);
-      return true;
-    }
-    case 'rush': // everything at once, and then nothing
-      if (a.turn > 4) return false;
-      if (a.turn <= 2) { for (const i of t.foot) if (t.fresh(i)) go(i, rand(s) < 0.75 ? 'charge' : 'press'); t.ride(0.6); } else t.hit(1, 'press');
-      return true;
-    default: return false;
-  }
-}
-
 /** What the turn has done to the ground, and who has come up the road. */
 export function fieldAfter(a: Acies, says: string[], join: (b: Body) => void): void {
   const p = a.prize;
@@ -115,5 +67,3 @@ export function fromHill(a: Acies, mine: number[], foe: number[]): void {
   const p = a.prize; if (p?.k !== 'hill' || !p.by) return;
   for (const j of [p.lane - 1, p.lane, p.lane + 1]) { if (p.by === 'mine' && a.foe[j]?.up) foe[j] += HILL; if (p.by === 'foe' && a.mine[j]?.up) mine[j] += HILL; }
 }
-/** With the crossing in other hands nothing comes over it behind them. */
-export const shut = (a: Acies, who: 'mine' | 'foe'): boolean => a.prize?.k === 'ford' && !!a.prize.by && a.prize.by !== who;

@@ -54,7 +54,7 @@ describe('a war played by scripts', () => {
   it.each(WARS.flatMap((w) => ([0, 1] as const).map((me) => [w.id, me, w.sides[me].name] as const)))('%s, side %i (%s): it ends, thought wins, rashness does not', (id, me) => {
     const wise = tally(id, me, 'even', 'even'), rash = tally(id, me, 'rash', 'even', 8);
     expect(wise, 'neither side is without hope').toBeGreaterThanOrEqual(2); expect(rash / 8).toBeLessThan(0.3); expect(wise / N).toBeGreaterThan(rash / 8);
-    expect(tally(id, me, 'even', 'easy', 6), 'the easy level is easier').toBeGreaterThanOrEqual(3);
+    expect(tally(id, me, 'even', 'easy', 12), 'the easy level is easier').toBeGreaterThanOrEqual(6);
   }, 60_000);
   it('is won more often by one who fights his battles well than by one who settles them', () => {
     const fought = (c: Conquest) => { while (c.fight) { openFight(c); fightWell(c, c.fight); closeFight(c); } }; let a = 0, b = 0;

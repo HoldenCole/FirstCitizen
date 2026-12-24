@@ -53,7 +53,7 @@ function seaWhy(c: Conquest, side: Who, p: number): Why {
 export function whyFight(c: Conquest, f: Fight): Why {
   if (f.kind === 'sea') return seaWhy(c, c.me, f.p);
   const me = c.armies.find((x) => x.id === f.mine), he = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
-  const road = f.kind === 'field' ? aidEdge(c, me, f.at) - aidEdge(c, he, f.at) : 0, e = lineEdge(c, f), lines = e.reduce((n, x) => n + x, 0) / e.length;
+  const road = f.kind === 'field' ? aidEdge(c, me, f.at) - aidEdge(c, he, f.at) : 0, e = lineEdge(c, f), lines = e.reduce((n, [x, w]) => n + x * w, 0);
   return f.attack ? split(c, me, he, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, he ? sally(c, c.me, f.at) : 0, c.me, f.p, road, lines)
     : split(c, he, me, t.owner === c.me || !me ? (me ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, me ? sally(c, other(c.me), f.at) : 0, c.me, f.p, -road, -lines);
 }

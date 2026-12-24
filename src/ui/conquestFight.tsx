@@ -12,7 +12,7 @@ import { canCut, canYield, chanceNow, closeFight, CUT, cutBack, openFight, playS
 import { adviser, weighField } from '../engine/conquest/advice';
 import { isFirst, showsNext } from '../engine/conquest/first';
 import { fightHelp } from '../engine/conquest/facts';
-import { asSeen, didWord, forWhat, LOOKS, noteTurn, nowWord } from '../engine/conquest/read';
+import { asSeen, noteTurn } from '../engine/conquest/read';
 import { fightOpinion } from '../engine/conquest/staff';
 import { Ask, AskKey } from './conquestAsk';
 import { Teach } from './conquestLearn';
@@ -25,8 +25,8 @@ import type { Fact } from './facts';
 import { chiefArt, manArt } from './conquestArt';
 import { colours, GIFTS, ON, pct, surname, TRICKS, Verb } from './conquestKit';
 import { Evening } from './conquestEvening';
-import { clueOf, Lineup } from './conquestLineup';
-import { Field, Rank, type OwnWords } from './fieldGame';
+import { Lineup } from './conquestLineup';
+import { Field, Rank } from './fieldGame';
 import { sally } from '../engine/conquest/orders';
 import { honourFacts } from './conquestDeeds';
 import { moveFocus, typing } from './keys';
@@ -44,8 +44,6 @@ import { plays, playsWar } from './playing';
 /** The windows of the battles that are not fields (engine/conquest/seam.ts MODULES): each draws `f.x`, and calls `done` at its end. */
 export const FIGHTS: Partial<Record<'siege' | 'sea', ComponentType<{ c: Conquest; f: FightState; commit: () => void; done: () => void; /** he goes there himself, where he can (engine/conquest/rank.ts) */ down?: (at: number) => void }>>> = {};
 
-/** What is said of them where their next move is not shown: what they did last, how they stand, and what each order is for (engine/conquest/read.ts). */
-export const readWords = (c: Conquest, f: FightState): OwnWords | undefined => showsNext(c) ? undefined : { ...(f.a ? { line: LOOKS[f.a.style] } : {}), does: (i) => [didWord(f, i), f.a ? nowWord(f.a.foe[i]) : ''].filter(Boolean).join(', '), cost: (act) => forWhat(f, act) };
 export const lookOf = (c: Conquest, f: FightState): Pugna['look'] => { const p = placeOf(c, f.at), dry = !!p.dry; return { ground: f.kind === 'siege' ? 'walls' : f.kind === 'sea' && f.x ? 'sea' : p.ground, foe: foeOf(c, f).look, us: sideOf(c, c.me).look, year: war(c).year, ...(wintry(c) && !dry ? { winter: true } : {}), ...(dry ? { dry: true } : {}) }; };
 /** The scene behind the front rank. */
 function viewOf(c: Conquest, f: FightState): StageView {
@@ -112,7 +110,7 @@ export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a
           </div><Muster2 c={c} side={other(c.me)} name={names.hisName} units={names.hisUnits} cls="his" /></div>
         </div>}
         {step === 'line' && <Lineup c={c} f={f} look={look} far={horizon} commit={redraw} fight={() => { openFight(c); play('battle'); redraw(); }} settle={settle} back={() => setLining(false)} />}
-        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={seen!} own={readWords(c, f)} look={look} far={horizon} bands={bands} way={f.his && clueOf(c, f, f.his)} send={(o) => { weighField(f, f.a!, o); noteTurn(f); takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} downs={2 - (f.downs ?? 0)} down={[0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
+        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={seen!} open={showsNext(c)} him={names.him && surname(names.him.name)} look={look} far={horizon} bands={bands} send={(o) => { weighField(f, f.a!, o); noteTurn(f); takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} downs={2 - (f.downs ?? 0)} down={[0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
         {step === 'rank' && f.o && <Rank key={`rank${f.o.war?.told === 1 && f.o.turn === 1 ? 'n' : ''}`} o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); amid(c, f); redraw(); }} done={() => { leaveRank(c, f); redraw(); }} stay={canStay(c, f) ? () => { stay(c, f); play('battle'); redraw(); } : undefined} day={f.a && f.lane !== undefined ? [cap(laneName(f.a, f.lane)), f.a.mine[f.lane].nerve, f.a.foe[f.lane].nerve] : undefined} />}
       </div>
       <Teach key={step} lessons={step === 'line' ? [] : fightHelp(c, f, [0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)))} turn={`${f.at} ${step} ${turn?.turn ?? 0}`} many={isFirst(c) && (step !== 'field' || !showsNext(c))} />

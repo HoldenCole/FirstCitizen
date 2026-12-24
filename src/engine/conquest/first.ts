@@ -34,6 +34,6 @@ export function spendLittle(c: Conquest, side: Who): boolean {
 /** the army of the other side, for the words of the lessons */
 export const hisArmy = (c: Conquest): Army | undefined => armiesOf(c, other(c.me))[0];
 /** "Show the enemy's next move": off, on the map and in every battle. The one place that a setting has to turn (R743). */
-export const NEXT = { always: false };
+export const NEXT = { always: false }; // the setting (ui/playTable.tsx) sets it, when a war is opened
 /** Is his next move on the page? In the small war until the first battle is over; then never again, in any war. */
 export const showsNext = (c: Conquest): boolean => NEXT.always || (isFirst(c) && c.tally.won + c.tally.lost === 0);

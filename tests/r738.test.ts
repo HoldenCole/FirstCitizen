@@ -71,14 +71,14 @@ describe('the one thing of each', () => {
 describe('how they come out', () => {
   const wise = new Map<string, number>();
   it('a sound general wins the side that won as a rule, and the side that lost now and then', () => {
-    for (const [b, me] of SIDES) wise.set(b.id + me, share(b.id, me, 'wise', 24));
+    for (const [b, me] of SIDES) wise.set(b.id + me, share(b.id, me, 'wise', 40));
     const won = SIDES.filter(([b, me]) => b.winner === me).map(([b, me]) => wise.get(b.id + me)!), lost = SIDES.filter(([b, me]) => b.winner !== me).map(([b, me]) => wise.get(b.id + me)!);
     expect(mean(won)).toBeGreaterThan(0.65); expect(mean(won)).toBeLessThan(0.85); expect(mean(lost)).toBeGreaterThan(0.25); expect(mean(lost)).toBeLessThan(0.5);
     for (const [b, me] of SIDES) { const p = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.96] : [0.12, 0.63]; expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
   }, 600_000);
   it('orders without a thought do much less', () => { const l = SIDES.map(([b, me]) => share(b.id, me, 'rash', 6)); expect(mean(l)).toBeLessThan(0.08); }, 600_000);
   it('who fights it like any other battle does worse', () => {
-    for (const [id, me] of [['zama', 0], ['zama', 1], ['cannae', 1], ['carrhae', 0], ['pharsalus', 0], ['actium', 0], ['teutoburg', 0], ['alesia', 0], ['aquae', 0], ['metaurus', 1]] as [G.BattleId, Side][]) expect(share(id, me, 'blind', 12), `${id}${me}`).toBeLessThan((wise.get(id + me) ?? 1) - 0.1);
+    for (const [id, me] of [['zama', 0], ['zama', 1], ['cannae', 1], ['carrhae', 0], ['pharsalus', 0], ['actium', 0], ['teutoburg', 0], ['alesia', 0], ['aquae', 0], ['metaurus', 1]] as [G.BattleId, Side][]) expect(share(id, me, 'blind', 60), `${id}${me}`).toBeLessThan(share(id, me, 'wise', 60) - 0.1);
   }, 600_000);
   it('easy is easier and hard is harder', () => {
     const some: [G.BattleId, Side][] = [['cannae', 1], ['pharsalus', 1], ['syracusae', 0], ['actium', 0], ['immae', 1]], at = (l: 'easy' | 'hard') => mean(some.map(([id, me]) => share(id, me, 'wise', 12, l)));

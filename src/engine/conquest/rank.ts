@@ -7,7 +7,7 @@ import { access, type Obsidio } from '../obsidio';
 import type { Navalia } from '../navalia';
 import { newOrdo, type Ordo, type RivalKind } from '../ordo';
 import { clamp, rand } from '../rng';
-import { plainOrders } from './augur';
+import { soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
@@ -43,8 +43,8 @@ function tell(f: Fight, o: Ordo): void {
   const w = worth(o), foe = w.foe - o.war!.paid.foe, mine = w.mine - o.war!.paid.mine; o.war!.paid = w;
   const fell = !!o.rival?.down && !o.war!.rival; if (fell) o.war!.rival = true;
   if (f.a) {
-    const t = f.a.foe[f.lane!], b = f.a.mine[f.lane!]; t.nerve = clamp(t.nerve - foe * 0.65, 1, 100); t.str = clamp(t.str - Math.max(0, foe) * 0.3, 20, 110); b.nerve = clamp(b.nerve + mine * 0.8, 1, 100);
-    if (fell) for (const x of f.a.foe) if (x.up) x.nerve = clamp(x.nerve - 8, 1, 100);
+    const t = f.a.foe[f.lane!], b = f.a.mine[f.lane!]; t.nerve = clamp(t.nerve - foe * 0.78, 1, 100); t.str = clamp(t.str - Math.max(0, foe) * 0.35, 20, 110); b.nerve = clamp(b.nerve + mine * 0.9, 1, 100);
+    if (fell) for (const x of f.a.foe) if (x.up) x.nerve = clamp(x.nerve - 6, 1, 100);
   }
 }
 /** The battle goes on over his head: every third turn of his the officers move the line, and he feels it. True when it did. */
@@ -53,8 +53,8 @@ export function amid(c: Conquest, f: Fight): boolean {
   if (o.over && o.over !== 'held' && o.over !== 'broke' || !o.over && o.turn - o.war.told < EVERY || o.over && o.war.told === o.turn) return false;
   tell(f, o); o.war.told = o.turn;
   const lane = f.lane; a.lead = -1; a.busy = false;
-  // the officers do the plain thing, and he sees to his own place
-  const orders = plainOrders(a).filter((x) => x.lane !== lane || x.act === 'reserve').slice(0, 1), own = a.mine[lane].up && a.foe[lane].up ? [{ lane, act: o.line > 0 ? 'press' as const : 'hold' as const }] : [];
+  // the officers do the sound thing, as far as they can see it from where they stand, and he sees to his own place
+  const orders = soundOrders(a, { looks: false, n: 6 }).filter((x) => x.lane !== lane || x.act === 'reserve').slice(0, 1), own = a.mine[lane].up && a.foe[lane].up ? [{ lane, act: o.line > 0 ? 'press' as const : 'hold' as const }] : [];
   takeTurn(dice(c), a, own.reduce((l, x) => giveOrder(a, l, x), orders)); a.busy = true;
   const says = (a.last?.says ?? []).slice(0, 2); o.says.push(...says);
   if (!o.over) {
@@ -81,8 +81,8 @@ export function leaveRank(c: Conquest, f: Fight): void {
   if (o.over === 'dead') me.chief.health = 0;
   if (f.a) { const a: Acies = f.a; delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
     const x = f.x as Obsidio, p = x.posts[lane], foe = Math.max(0, all.foe) + (o.took ? 8 : 0), mine = all.mine;
-    if (x.side === 'out') { p.men = Math.max(4, p.men - foe * 0.9); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? 6 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? 6 : 0), 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
-  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.65 - (o.rival?.down ? 8 : 0)); b.men = clamp(b.men + all.mine * 0.4 - (o.over === 'dead' ? 25 : 0), 5, 100); }
+    if (x.side === 'out') { p.men = Math.max(4, p.men - foe * 0.6); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? 6 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? 6 : 0), 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
+  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.45 - (o.rival?.down ? 8 : 0)); b.men = clamp(b.men + all.mine * 0.4 - (o.over === 'dead' ? 25 : 0), 5, 100); }
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o; delete f.lane;
 }

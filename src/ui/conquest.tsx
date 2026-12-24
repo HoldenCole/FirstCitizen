@@ -4,7 +4,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { FIRST, warOf, type War } from '../data/conquest';
-import { isFirst, showsNext } from '../engine/conquest/first';
+import { isFirst, NEXT, showsNext } from '../engine/conquest/first';
+import { told } from './foeSigns';
 import { mapHelp } from '../engine/conquest/facts';
 import { asSeen, reachOf } from '../engine/conquest/read';
 import { mapOpinion } from '../engine/conquest/staff';
@@ -88,7 +89,7 @@ function WarPage({ onBack, onLive, go: battle }: { onBack: () => void; onLive: (
 /** The same war as a part of a life (ui/vitaWar.tsx, R742): what it is kept by, and what stands in place of the turn's number, the menu and the end. */
 export interface InLife { keep: () => void; left: string; bar: ComponentChildren; say?: string; menu: (shut: () => void, settings: () => void) => ComponentChildren; end: ComponentChildren }
 export function Campaign({ c, leave, again, live: toLife = () => {}, life, road }: { /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
-  const keep = () => (life ? life.keep() : keepWar(c));
+  const keep = () => (life ? life.keep() : keepWar(c)); NEXT.always = told();
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
   const [sel, setSel] = useState<number | undefined>(() => [duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);

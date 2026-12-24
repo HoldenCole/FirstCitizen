@@ -8,9 +8,12 @@ import * as Sea from '../navalia';
 import { canGo, oddsAt } from './rules';
 import { other, placeOf, type Army, type Conquest, type Fight } from './state';
 
+const WHOLE = Symbol('whole');
+/** The thing without the cover: for the picture of a turn that is being played, when the orders of both sides have been given. */
+export const whole = <T extends object>(x: T): T => (x as { [WHOLE]?: T })[WHOLE] ?? x;
 /** The thing itself, seen without his plan for the turn or his design for the day; what is written to it is written to the thing. */
 export function asSeen<T extends { plan: readonly unknown[] }>(x: T): T {
-  return new Proxy(x, { get: (t, k) => { const v = Reflect.get(t, k) as unknown; return k === 'plan' ? ('mine' in t && 'style' in t ? (v as unknown[]).map(() => ({ act: 'stand' })) : []) : k === 'second' ? undefined : k === 'design' && v ? { d: 'line', at: 2 } : v; } });
+  return new Proxy(x, { get: (t, k) => { if (k === WHOLE) return t; const v = Reflect.get(t, k) as unknown; return k === 'plan' ? ('mine' in t && 'style' in t ? (v as unknown[]).map(() => ({ act: 'stand' })) : []) : k === 'second' ? undefined : k === 'design' && v ? { d: 'line', at: 2 } : k === 'mind' && v && typeof v === 'object' ? { ...v, plan: '', at: -1, was: [] } : v; } });
 }
 /** What each of his did is kept for the next turn, before it is done. */
 export function noteTurn(f: Fight): void {
@@ -29,7 +32,7 @@ export const nowWord = (b: Field.Body): string => (!b.up ? '' : b.nerve < 32 ? '
 export const FOR: Record<string, string> = {
   hold: 'against a charge; gets breath back', press: 'against tired men; tires your own', give: 'a charge runs out on it', wheel: 'into the side of the next', volley: 'before they close',
   storm: 'where the wall is open', shoot: 'thins them, and covers the works', guard: 'against a sally or fire', sally: 'burns the work, and costs men', fire: 'burns what is of wood', counter: 'against a mine',
-  ram: 'breaks hulls that cannot turn', shear: 'without oars they cannot turn', board: 'where you have more men', back: 'out of reach of a ram', round: 'into the side of the next', cut: 'away, before their men come over',
+  ram: 'breaks hulls that cannot turn', shear: 'without oars they cannot turn', board: 'where you have more men', back: 'out of reach of a ram', round: 'into the side of the next', cut: 'away, before their men come over', scout: 'signs that are not false, for a while',
 };
 /** What they are, as they stand over against you: not what they mean to do, and not what to do about it. */
 export const LOOKS: Record<Field.Style, string> = {

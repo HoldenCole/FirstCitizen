@@ -7,6 +7,8 @@ import { clamp, rand } from '../rng';
 import type { FoeLook } from '../stage';
 import type { Kind } from '../../data/conquest';
 import { bearing, sally } from './orders';
+import { plainWits } from './wits';
+import { dawn, show } from '../mens';
 import { dress } from './line';
 import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
@@ -59,7 +61,7 @@ export function setField(c: Conquest, f: Fight): Acies {
   const s = dice(c), p = placeOf(c, f.at), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), st = foeOf(c, f), garrMe = me ? (f.attack && him ? sally(c, c.me, f.at) : 0) : c.towns[f.at].garr, garrHim = !f.attack && me ? sally(c, other(c.me), f.at) : 0;
   const m = force(me, garrMe, f.kind, !f.attack), h = force(him, (f.garr ?? 0) + garrHim, f.kind, f.attack), wall = f.kind === 'siege' ? Math.exp((f.attack ? 1 : -1) * wallsOf(c, f.at, f.attack ? me : him, (f.attack ? f.used : f.hisUsed).includes('gate'))) : 1;
   const winter = wintry(c);
-  const setup: Setup = { p: 0.5, style: st.style, ground: p.ground, ...(LANDS[f.kind] ? { lands: LANDS[f.kind] } : {}), eye: true, voice: me ? (me.chief.general ? 13 : 9) + (has(me, 'voice') ? 5 : 0) : 7, ...(winter || (p.dry && f.kind === 'field') ? { hard: true } : {}), ...(h.tusks ? { beasts: true } : {}) };
+  const setup: Setup = { p: 0.5, style: st.style, ground: p.ground, ...(LANDS[f.kind] ? { lands: LANDS[f.kind] } : {}), eye: true, voice: me ? (me.chief.general ? 13 : 9) + (has(me, 'voice') ? 5 : 0) : 7, ...(winter || (p.dry && f.kind === 'field') ? { hard: true } : {}), ...(h.tusks ? { beasts: true } : {}), mind: plainWits(c, f) };
   const a = newAcies(s, setup), norm = Math.sqrt(m.mid * h.mid);
   const full = (x: Army | undefined, k: (u: Unit) => boolean): number => { const l = x?.units.filter(k) ?? []; return l.length ? l.reduce((n, u) => n + u.men, 0) / l.length : 78; };
   const foot = (u: Unit) => u.k === 'foot' || u.k === 'guard' || u.k === 'light', ride = (u: Unit) => u.k === 'horse';
@@ -68,12 +70,14 @@ export function setField(c: Conquest, f: Fight): Acies {
   // what is made up for by the men in it is not told twice
   for (const b of [...a.mine, ...a.foe]) b.q *= 1 / (0.45 + 0.55 * b.str / 100);
   a.reserve = m.reserve; a.foeReserve = h.reserve && a.foeReserve;
-  if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; if (h.volleys && !['riders', 'mailed'].includes(a.style)) a.shots = h.volleys;
+  if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; if (h.volleys && !['riders', 'mailed'].includes(a.style)) a.shots = h.volleys; else if (!['riders', 'mailed'].includes(a.style)) delete a.shots; // he has slingers, or none
   const shake = (l: Acies['foe'], tired: number, nerve: number) => l.forEach((b) => { b.tired += tired; b.nerve = clamp(b.nerve + nerve, 20, 100); });
   if (f.used.includes('ambush')) { shake(a.foe, 26, -12); a.plan = a.plan.map(() => ({ act: 'rest' as const })); } if (f.hisUsed.includes('ambush')) shake(a.mine, 26, -12);
   if (f.used.includes('omen')) shake(a.mine, 0, 14); if (f.hisUsed.includes('omen')) shake(a.foe, 0, 14);
   if (f.used.includes('fresh')) { if (a.reserve) a.spare = true; else a.reserve = true; } if (f.hisUsed.includes('fresh')) { if (a.foeReserve) shake(a.foe, 0, 8); a.foeReserve = true; }
-  if (f.line) { dress(c, f, a); planFoe(s, a); if (f.used.includes('ambush')) a.plan = a.plan.map(() => ({ act: 'rest' as const })); }
+  if (f.line) dress(c, f, a);
+  if (f.line || !a.shots) { dawn(s, a, plainWits(c, f)); planFoe(s, a); }
+  if (f.used.includes('ambush')) { a.plan = a.plan.map(() => ({ act: 'rest' as const })); show(s, a, a.mind!); }
   return a;
 }
 

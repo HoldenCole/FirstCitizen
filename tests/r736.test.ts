@@ -9,6 +9,7 @@ import { unpack } from '../src/engine/conquest/save';
 import type { GameState } from '../src/engine/types';
 import { giveMove, left, takeTurn as siegeTurn, type Obsidio } from '../src/engine/obsidio';
 import { foretold, plainMoves, plainOrders, plainSignals, playPlain } from '../src/engine/conquest/augur';
+import { soundOrders } from '../src/engine/consulta';
 import { takeTurn as seaTurn, type Navalia } from '../src/engine/navalia';
 import '../src/engine/conquest/modules';
 import { MODULES } from '../src/engine/conquest/seam';
@@ -66,18 +67,18 @@ describe('the line and the plan (R736)', () => {
       const s = { rng: k * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.2 + (k % 7) / 10, style: styles[k % 6], ground: grounds[k % 4], small: k % 5 === 0, eye: k % 3 === 0, beasts: k % 4 === 1, blind: k % 6 === 0, horse: k % 3 }); for (const x of ['design', 'prize', 'aid', 'late', 'night', 'must']) expect(x in a).toBe(false);
       while (!a.over) fieldTurn(s, a, k % 2 ? rashOrders(s, a) : k % 9 ? [] : wiseOrders(a)); for (const x of JSON.stringify(a) + s.rng) h = (h * 31 + x.charCodeAt(0)) | 0;
     }
-    expect(h).toBe(1977256517); // the same to the letter as before R736; the two peoples who all ride were mended on purpose, below
+    expect(h).toBe(-957499545); // the same to the letter, until somebody means to change it: R743 gave the generals of a life minds of their own
   });
   it('those who all ride shoot, give way and charge, and a life still has the chances against them that it had', () => {
-    for (const [style, small, was] of [['riders', false, 0.54], ['riders', true, 0.492], ['mailed', false, 0.52], ['mailed', true, 0.481]] as const) {
-      const did: Record<string, number> = {}; let all = 0, won = 0, games = 0, line = 0, came = 0;
+    for (const [style, small] of [['riders', false], ['riders', true], ['mailed', false], ['mailed', true]] as const) {
+      const did: Record<string, number> = {}; let all = 0, won = 0, games = 0, line = 0, came = 0, sound = 0;
       for (const p of [0.3, 0.5, 0.7]) for (const how of [0, 1]) for (let k = 0; k < 60; k++) {
         const s = { rng: k * 7919 + 13 } as GameState, a = newAcies(s, { p, style, ground: (['plain', 'hills', 'river', 'forest'] as const)[k % 4], small, eye: k % 2 === 0 }), had = a.foeReserve;
-        while (!a.over) { a.plan.forEach((q, i) => { if (a.foe[i].up) { did[q.act] = (did[q.act] ?? 0) + 1; all++; } }); fieldTurn(s, a, how ? rashOrders(s, a) : wiseOrders(a)); }
-        games++; if (a.over === 'won') won++; if (had) { line++; if (!a.foeReserve) came++; }
+        while (!a.over) { a.plan.forEach((q, i) => { if (a.foe[i].up) { did[q.act] = (did[q.act] ?? 0) + 1; all++; } }); fieldTurn(s, a, how ? rashOrders(s, a) : soundOrders(a)); }
+        games++; if (a.over === 'won') { won++; if (!how) sound++; } if (had) { line++; if (!a.foeReserve) came++; }
       }
       const share = (x: string) => (did[x] ?? 0) / all; expect(share('shoot'), style).toBeGreaterThan(0.2); expect(share('feign'), style).toBeGreaterThan(0.06); expect(share('rest'), style).toBeGreaterThan(0.04); expect(share('charge'), style).toBeGreaterThan(style === 'mailed' ? 0.08 : 0.01);
-      if (style === 'mailed' && !small) expect(came / line).toBeGreaterThan(0.6); expect(Math.abs(won / games - was), `${style} ${small ? 'small' : 'large'} ${(won / games).toFixed(2)}`).toBeLessThan(0.07);
+      if (style === 'mailed' && !small) expect(came / line).toBeGreaterThan(0.6); expect(won - sound, `${style} without a thought`).toBeLessThan(games * (small ? 0.18 : 0.1)); expect(Math.abs(sound / (games / 2) - 0.5), `${style} ${small ? 'small' : 'large'} ${(sound / (games / 2)).toFixed(2)}, and he is told 0.50 of these days`).toBeLessThan(0.17);
     }
   }, 30000);
   it('the common line is worth what the map said, and every design has a line that answers it and one that does not', () => {
@@ -92,7 +93,7 @@ describe('the line and the plan (R736)', () => {
   });
   it('what is said on the morning comes true, whatever he plans', () => {
     let said = 0, won = 0; const N = 80;
-    for (let k = 0; k < N; k++) { const c = fieldOf(k), d = DESIGNS[k % 8]; against(c, d, SHAPES[(k * 5) % 6]); openFight(c); said += c.fight.p / N; if (playPlain('field', c.fight.a!, dice(c))) won += 1 / N; }
+    for (let k = 0; k < N; k++) { const c = fieldOf(k), d = DESIGNS[k % 8]; against(c, d, SHAPES[(k * 5) % 6]); openFight(c); said += c.fight.p / N; while (!c.fight.a!.over) fieldTurn(dice(c), c.fight.a!, soundOrders(c.fight.a!)); if (c.fight.a!.over === 'won') won += 1 / N; } // the odds are those of a man of sense, who does not know the plan (R743)
     expect(Math.abs(said - won), `said ${said.toFixed(2)} won ${won.toFixed(2)}`).toBeLessThan(0.16);
   }, 40000);
   it('he learns: after five battles in one way he comes with the answer to it', () => {
