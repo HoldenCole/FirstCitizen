@@ -6,7 +6,7 @@ import type { Pugna } from '../engine/pugna';
 import { n } from './titleScene';
 
 /** the same field every time it is drawn */
-function series(seed: number): () => number { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function series(seed: number): () => number { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export interface Plan { W: number; H: number; /** what must be seen: left, top, width, height */ core: [number, number, number, number]; bw: number; bh: number; fy: number; my: number; ry: number; sy: number; step: number; cx: (i: number, foe?: boolean) => number }
 export function planOf(lanes: number, tall: boolean): Plan {
@@ -14,11 +14,11 @@ export function planOf(lanes: number, tall: boolean): Plan {
   const cw = pitch * lanes + (tall ? 8 : 60), h = tall ? 700 : 620;
   return { W, H, core: [W / 2 - cw / 2, tall ? 130 : 96, cw, h], bw: tall ? (lanes === 3 ? 140 : 96) : lanes === 3 ? 230 : 186, bh: tall ? 78 : 74, fy: tall ? 330 : 270, my: tall ? 590 : 500, ry: tall ? 760 : 652, sy: tall ? 180 : 138, step: tall ? 24 : 22, cx: (i, foe) => W / 2 + (i - mid) * pitch * (foe ? 0.94 : 1) };
 }
-const path = (d: string, c: string, w: number, cls = ''): string => `<path d="${d}" fill="none" stroke="var(--fg-${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''}/>`;
-const area = (d: string, c: string, o = 1): string => `<path d="${d}" fill="var(--fg-${c})"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+export const path = (d: string, c: string, w: number, cls = ''): string => `<path d="${d}" fill="none" stroke="var(--fg-${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''}/>`;
+export const area = (d: string, c: string, o = 1): string => `<path d="${d}" fill="var(--fg-${c})"${o < 1 ? ` opacity="${o}"` : ''}/>`;
 
 /** a tree as it is seen from a hill: a round head, its shade beside it */
-const treeTop = (x: number, y: number, k: number): string => area(`M ${n(x - 9 * k)} ${n(y + 7 * k)} q ${n(14 * k)} ${n(9 * k)} ${n(32 * k)} ${n(1 * k)} q ${n(-8 * k)} ${n(-10 * k)} ${n(-20 * k)} ${n(-8 * k)} Z`, 'shade', 0.5)
+export const treeTop = (x: number, y: number, k: number): string => area(`M ${n(x - 9 * k)} ${n(y + 7 * k)} q ${n(14 * k)} ${n(9 * k)} ${n(32 * k)} ${n(1 * k)} q ${n(-8 * k)} ${n(-10 * k)} ${n(-20 * k)} ${n(-8 * k)} Z`, 'shade', 0.5)
   + `<path d="M ${n(x - 13 * k)} ${n(y)} c ${n(-7 * k)} ${n(-12 * k)} ${n(4 * k)} ${n(-22 * k)} ${n(12 * k)} ${n(-20 * k)} c ${n(11 * k)} ${n(-5 * k)} ${n(20 * k)} ${n(5 * k)} ${n(16 * k)} ${n(14 * k)} c ${n(3 * k)} ${n(10 * k)} ${n(-22 * k)} ${n(16 * k)} ${n(-28 * k)} ${n(6 * k)} Z" fill="var(--fg-tree)" stroke="var(--fg-line)" stroke-width="1.3"/>` + path(`M ${n(x - 4 * k)} ${n(y - 5 * k)} q ${n(5 * k)} ${n(-5 * k)} ${n(9 * k)} 0 M ${n(x - 1 * k)} ${n(y + 1 * k)} q ${n(6 * k)} ${n(-4 * k)} ${n(10 * k)} ${n(-1 * k)}`, 'line', 1);
 
 export function landArt(p: Plan, land: readonly Land[], look: Pugna['look']): string {
@@ -56,8 +56,8 @@ function places(w: number, h: number, horse: boolean, seed: number): { x: number
   return out;
 }
 /** One body of men, about its own middle. `up` is the way it faces: -1 up the sheet (ours), 1 down it. */
-export function bodyArt(p: Plan, b: Body, i: number, foe: boolean, look: Pugna['look'], fresh = false): string {
-  const all = places(p.bw, p.bh, !!b.horse, (foe ? 91 : 17) + i * 13), dir = foe ? 1 : -1, shake = Math.max(0, 62 - b.nerve) / 62, left = b.up ? Math.max(0.16, Math.min(1, (b.str - 8) / 92)) : 0;
+export function bodyArt(p: Plan, b: Body, i: number, foe: boolean, look: Pugna['look'], fresh = false, dir = foe ? 1 : -1): string {
+  const all = places(p.bw, p.bh, !!b.horse, (foe ? 91 : 17) + i * 13), shake = Math.max(0, 62 - b.nerve) / 62, left = b.up ? Math.max(0.16, Math.min(1, (b.str - 8) / 92)) : 0;
   const cut = [...all].map((m) => m.q).sort((x, y) => x - y)[Math.min(all.length - 1, Math.floor(all.length * left))] ?? 1;
   let shade = '', a = '', c = '', heads = '', lain = '';
   for (const m of all) {
@@ -74,13 +74,13 @@ export function bodyArt(p: Plan, b: Body, i: number, foe: boolean, look: Pugna['
   return `${lain ? path(lain, `${side}-dim`, 3.4) : ''}${shade ? path(shade, 'shade', 3) : ''}<path d="${a}" fill="var(--fg-${side}${b.horse ? '-horse' : ''})" stroke="var(--fg-line)" stroke-width=".8"/><path d="${c}" fill="var(--fg-${side}2)" stroke="var(--fg-line)" stroke-width=".8"/>${path(heads, b.horse ? side : `${side}-head`, b.horse ? 7 : 4.6)}${fresh ? '' : pole}`;
 }
 
-const tip = (x: number, y: number, dx: number, dy: number, k: number): string => { const l = Math.hypot(dx, dy) || 1, u = dx / l, v = dy / l; return `M ${n(x)} ${n(y)} L ${n(x - u * k - v * k * 0.62)} ${n(y - v * k + u * k * 0.62)} L ${n(x - u * k + v * k * 0.62)} ${n(y - v * k - u * k * 0.62)} Z`; };
+export const tip = (x: number, y: number, dx: number, dy: number, k: number): string => { const l = Math.hypot(dx, dy) || 1, u = dx / l, v = dy / l; return `M ${n(x)} ${n(y)} L ${n(x - u * k - v * k * 0.62)} ${n(y - v * k + u * k * 0.62)} L ${n(x - u * k + v * k * 0.62)} ${n(y - v * k - u * k * 0.62)} Z`; };
 /** an arrow with a bend in it */
-function arrow(x0: number, y0: number, x1: number, y1: number, c: string, w: number, bend = 0, cls = ''): string {
+export function arrow(x0: number, y0: number, x1: number, y1: number, c: string, w: number, bend = 0, cls = ''): string {
   const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2, k = w * 2.6, dx = x1 - mx, dy = y1 - my, l = Math.hypot(dx, dy) || 1;
   return path(`M ${n(x0)} ${n(y0)} Q ${n(mx)} ${n(my)} ${n(x1 - dx / l * k * 0.8)} ${n(y1 - dy / l * k * 0.8)}`, c, w, cls) + area(tip(x1, y1, dx, dy, k), c);
 }
-const puffs = (x: number, y: number, w: number, seed: number): string => { const r = series(seed); let d = ''; for (let i = 0; i < 9; i++) { const a = x - w / 2 + (i / 8) * w, b = y + (r() - 0.5) * 12, k = 9 + r() * 9; d += `M ${n(a - k)} ${n(b)} a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(k * 2)} 0 a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(-k * 2)} 0 Z `; } return `<path d="${d}" fill="var(--fg-dust)" opacity=".75" class="fg-dust"/>`; };
+export const puffs = (x: number, y: number, w: number, seed: number): string => { const r = series(seed); let d = ''; for (let i = 0; i < 9; i++) { const a = x - w / 2 + (i / 8) * w, b = y + (r() - 0.5) * 12, k = 9 + r() * 9; d += `M ${n(a - k)} ${n(b)} a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(k * 2)} 0 a ${n(k)} ${n(k * 0.7)} 0 1 0 ${n(-k * 2)} 0 Z `; } return `<path d="${d}" fill="var(--fg-dust)" opacity=".75" class="fg-dust"/>`; };
 const beast = (x: number, y: number): string => `<g transform="translate(${n(x)} ${n(y)})"><path d="M -15 6 c -5 -18 6 -26 16 -25 c 12 0 18 9 16 25 l -7 3 h -18 Z" fill="var(--fg-beast)" stroke="var(--fg-line)" stroke-width="1.6"/><path d="M -8 8 c 0 10 14 10 15 0 l -3 14 c -2 6 -7 6 -6 0 Z M -14 0 c -9 2 -8 14 0 13 Z M 14 0 c 9 2 8 14 0 13 Z" fill="var(--fg-beast)" stroke="var(--fg-line)" stroke-width="1.5"/><path d="M -7 -20 h 15 v -11 h -15 Z" fill="var(--fg-their)" stroke="var(--fg-line)" stroke-width="1.4"/></g>`;
 
 /** What the enemy is about to do, as far as it can be seen. */

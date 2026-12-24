@@ -13,6 +13,7 @@ import { yearLabel } from '../engine/util';
 import { Modal } from './common';
 import { armyArt, chiefArt, countryArt, heldArt, manArt, marchArt, sheetOf, townArt } from './conquestArt';
 import { Fight } from './conquestFight';
+import './conquestWalls';
 import { crown, keepWar, keptWar, laurels, toFile } from './conquestKeep';
 import { moveFocus, typing } from './keys';
 import { SettingsWindow } from './settings';
@@ -227,7 +228,7 @@ function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?:
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}</b>}
         {threat(c, aim) && <em class="cq-threat">{threat(c, aim)}</em>}
         {way && a && !eats(c, a, aim) && <em class="cq-threat">No bread there: one man in seven lost each turn.</em>}
-        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Force a landing' : 'March there'} say={way === 'sit' ? `storm next turn ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
+        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `storm next turn ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         {!way && a && t.owner !== 2 && <span class="cq-far">{a.steps > 0 ? `${surname(a.chief.name)} cannot reach it in one step.` : `${surname(a.chief.name)} has marched already.`}</span>}
       </div>

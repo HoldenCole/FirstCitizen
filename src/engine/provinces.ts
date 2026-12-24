@@ -657,6 +657,21 @@ const AMBUSH_CHANCE = 0.15;
 /** A month's siege progress before the luck of the works (0 to 10 more). */
 const siegeBase = (s: GameState) => 14 + stat(player(s), 'martial') * 1.5 + stat(player(s), 'stewardship');
 
+/** A storm before the works are done: from how far on, its chance, and what it costs when it fails. */
+export const STORM_FROM = 25;
+const STORM_WORKS = 30, STORM_MEN = 12;
+export const stormOdds = (s: GameState): number => clamp(0.12 + (s.player.command?.campaign?.siege?.progress ?? 0) * 0.006 + stat(player(s), 'martial') * 0.012, 0.1, 0.85);
+/** What came of it: rolled, or played out at the wall (engine/pugna.ts). `spent` is the share of the men that it cost, when it was played. */
+export function stormDone(s: GameState, won: boolean, spent?: number): string {
+  const cmd = s.player.command, c = cmd?.campaign, sg = c?.siege;
+  if (!cmd || !sg) return 'The siege is over.';
+  const men = Math.round(spent === undefined ? (won ? 6 : STORM_MEN) : clamp(spent * 30, 2, 18));
+  for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength - men, 0, 100);
+  if (won) { s.pending.push({ eventId: 'town_falls', ctx: { town: sg.town } }); return `They are over the wall of ${sg.town}. (Every legion's strength −${men})`; }
+  sg.progress = clamp(sg.progress - STORM_WORKS, 0, 100); cmd.loyalty = clamp(cmd.loyalty - 6, 0, 100);
+  return fx.join(`${upper(sg.town)} has thrown you back.`, fx.dignitas(s, -3), `(every legion's strength −${men}, loyalty −6, the works −${STORM_WORKS} → ${Math.round(sg.progress)})`);
+}
+
 // ————————————————— Actions —————————————————
 ACTIONS.push(
   {
@@ -842,6 +857,16 @@ ACTIONS.push(
       }
       return `The siege works creep forward. (${c.siege.town}: ${Math.round(c.siege.progress)}/100; supply → ${Math.round(c.supply)})`;
     },
+  },
+  {
+    // the works are not done, but a wall can be tried before they are (R732): the day is played (engine/pugna.ts)
+    id: 'campaign_storm', name: 'Storm the Town Now', category: 'command',
+    desc: 'Do not wait for the works: go at the wall with what you have. If it fails, the men and a good part of the works are gone.',
+    visible: (s) => !!s.player.command?.war && !!s.player.command.campaign?.siege,
+    blocked: (s) => ((s.player.command?.campaign?.siege?.progress ?? 0) < STORM_FROM ? `The works stand at ${Math.round(s.player.command?.campaign?.siege?.progress ?? 0)}: there is nothing to storm from before ${STORM_FROM}.` : s.pending.some((e) => e.eventId === 'siege_storm') ? 'The ladders are being handed out.' : null),
+    odds: (s) => stormOdds(s),
+    gain: () => `The town falls; otherwise the works −${STORM_WORKS}, every legion's strength −${STORM_MEN}, loyalty −6, dignitas −3.`,
+    run: (s) => { s.pending.push({ eventId: 'siege_storm', ctx: { war: s.player.command!.war!, town: s.player.command!.campaign!.siege!.town } }); return 'You give the order for tomorrow.'; },
   },
   {
     id: 'winter_quarters', name: 'Go into Winter Quarters', category: 'command',
@@ -1221,6 +1246,15 @@ const PROV_EVENTS: Record<string, EventDef> = {
         return 'You fight clear, but the ranks are thinned. (Strength −8 in every legion)';
       } },
       { label: 'Abandon the baggage and run for open ground.', hint: () => 'Supply −25', effect: (s) => { const c = s.player.command!.campaign; if (c) c.supply = clamp(c.supply - 25, 0, 100); return '(Supply −25)'; } },
+    ],
+  },
+  siege_storm: {
+    id: 'siege_storm', image: '🏰', title: (_s, c) => `The Storm of ${String(c.town).replace(/^the /, '')}`,
+    text: (s, c) => `The ladders lie in rows behind the bank. ${upper(String(c.town))} has its men on the wall. The works stand at ${Math.round(s.player.command?.campaign?.siege?.progress ?? 0)} of 100.`,
+    valid: (s) => !!s.player.command?.campaign?.siege,
+    options: [
+      { label: 'Give the word.', hint: (s) => `${pct(stormOdds(s))}: the town is yours; otherwise the works −${STORM_WORKS}, every legion's strength −${STORM_MEN}, loyalty −6, dignitas −3`, effect: (s) => stormDone(s, fx.roll(s, stormOdds(s))) },
+      { label: 'Call it off, and dig.', hint: () => 'Nothing is lost but the day', effect: () => 'The ladders are stacked again behind the bank.' },
     ],
   },
   town_falls: {

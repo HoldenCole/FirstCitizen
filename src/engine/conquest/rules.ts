@@ -234,7 +234,7 @@ export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const r = rollDay(c, p), had = f.a ? costOfField(f.a) : undefined, more = (x: Cost, y?: Cost): Cost => (y ? { mid: Math.max(x.mid, y.mid), wing: Math.max(x.wing, y.wing) } : x);
   return finish(c, r.won, more(r.mine, had?.mine), more(r.foe, had?.foe));
 }
-export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string }
+export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number }
 const menOf = (a: Army | undefined): number => a?.units.reduce((n, u) => n + u.men, 0) ?? 0;
 function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Result {
   const f = c.fight!, me = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), he = other(c.me), t = c.towns[f.at], ownerWas = t.owner;
@@ -242,9 +242,9 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0 };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
-    c.ships[loser] = Math.max(0, c.ships[loser] - 2);
+    r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
-    else { bleed(a, { mid: 0.12, wing: 0.12 }, false); arrive(c, a, f.at); }
+    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); arrive(c, a, f.at); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; return r;
   }
   const real = !!foe || (f.garr ?? 0) >= 2;

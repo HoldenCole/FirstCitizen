@@ -215,7 +215,7 @@ const BRITONS = /brigant|iceni|silures|caledon|pict|britann/i;
 const NUMIDIANS = /numidian|moor|gaetul|jugurtha|quinquegentan/i;
 const ARMOURED = /parthian|sarmatian|roxolan|iazyg|alan/i;
 const SLAVES = /slave|spartacus|eunus/i;
-const PIRATES = /pirate|sea-raider/i;
+export const PIRATES = /pirate|sea-raider/i;
 /** brigands of the hills and the marshes: the Isaurians, the Ituraeans, Sicily's, the Bucoli of the Nile marshes and
  *  the Bagaudae of Gaul (not the Brigantes of Britain) */
 const BRIGANDS = /brigand|bandit|bucoli|bagaud/i;
@@ -405,12 +405,12 @@ function officerFor(s: GameState): string {
 }
 
 /** The verdict of the field, with a line for how it ended. */
-export function decide(s: GameState, extra: number, line: string, conduct: Conduct = {}): { won: boolean; text: string } {
+export function decide(s: GameState, extra: number, line: string, conduct: Conduct = {}, atSea?: string): { won: boolean; text: string } {
   const b = bat(s)!;
   const n = names(s, {});
   const r = fightBattle(s, b.tactic as Tactic, extra, conduct);
-  const end = tell(s, r.won ? ROUTS : DEFEATS, 'battleEndSeen');
-  const ending = end ? end.text(n) : r.won ? 'The enemy line breaks and flees.' : 'Your line buckles and the legions fall back in disorder.';
+  const end = atSea === undefined ? tell(s, r.won ? ROUTS : DEFEATS, 'battleEndSeen') : undefined;
+  const ending = atSea !== undefined ? atSea : end ? end.text(n) : r.won ? 'The enemy line breaks and flees.' : 'Your line buckles and the legions fall back in disorder.';
   return { won: r.won, text: fx.join(line, ending, r.text) };
 }
 

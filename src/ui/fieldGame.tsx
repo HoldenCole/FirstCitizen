@@ -11,12 +11,14 @@ import { stageView, type StageView } from '../engine/stage';
 import { cap, foresee, FRESH, giveOrder, laneName, ordersFor, ordersLeft, seesPlan, tide, turnsBack, TUSKS, voiceAt, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
 import { GIFT } from '../data/papilio';
 import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo } from '../engine/ordo';
-import { battleKind, beginPugna, deedPugna, endPugna, foregone, groundsNow, orderPugna, pugnaNow, pugnaOver, settlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
+import { battleKind, beginPugna, deedPugna, endPugna, foregone, groundsNow, movePugna, orderPugna, pugnaNow, pugnaOver, settlePugna, signalPugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
 import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt } from './fieldArt';
+import { Siege } from './siegeGame';
+import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
 import { typing } from './keys';
 import { play } from './sound';
@@ -45,8 +47,8 @@ export function Board({ w, h, core, art, children, label }: { w: number; h: numb
   }, [w, h, core.join()]);
   return <div class="fg-board" ref={box} role="group" aria-label={label}><div class="fg-sheet" style={{ width: `${w * at.k}px`, height: `${h * at.k}px`, left: `${at.x}px`, top: `${at.y}px`, '--k': String(at.k) }}>{at.k > 0 && <>{art}{children}</>}</div></div>;
 }
-const place = (x: number, y: number, W: number, H: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
-const useTall = (): boolean => { const q = '(max-aspect-ratio: 1/1)', [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
+export const place = (x: number, y: number, W: number, H: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
+export const useTall = (): boolean => { const q = '(max-aspect-ratio: 1/1)', [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
 
 const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'riding round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
 const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? 'dust' : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
@@ -236,16 +238,16 @@ export function FieldWindow({ s }: { s: GameState }) {
   }
   /** the field as it was left stays over what it cost */
   const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = endPugna(s); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
-  const a = g?.a, o = g?.o, turn = a ?? o, look = stageView(s, pe!);
+  const a = g?.a, o = g?.o, turn = a ?? o ?? g?.b ?? g?.n, look = stageView(s, pe!);
   return (
     <Modal size="stage">
-      <div class={`fg fg-on-${g?.look.ground ?? 'plain'} foe-${look?.look.foe ?? 'tribes'} ${look?.look.winter ? 'fg-winter' : ''} ${look?.look.dry || look?.look.ground === 'desert' ? 'fg-dry' : ''}`} ref={top}>
+      <div class={`fg fg-on-${g?.look.ground ?? 'plain'} foe-${g?.look.foe ?? look?.look.foe ?? 'tribes'} ${look?.look.winter ? 'fg-winter' : ''} ${look?.look.dry || look?.look.ground === 'desert' ? 'fg-dry' : ''}`} ref={top}>
         <div class="fg-head">
           <h2>{titled(rulerWords(s, EVENTS[pe!.eventId].title(s, pe!.ctx)))}</h2><span class="fg-place">{look?.place}</span>
           {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
           {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>Settle it quickly</button>}
         </div>
-        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
+        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
       </div>
     </Modal>
   );
