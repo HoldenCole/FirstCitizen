@@ -266,11 +266,10 @@ export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   return finish(c, r.won, more(r.mine, had?.mine), more(r.foe, had?.foe));
 }
 export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number; /** names won and lost, wounds and prisoners (honours.ts) */ honour?: Honour }
-const tell = (c: Conquest, f: Fight, won: boolean, me?: Army, foe?: Army): void => { (c.tale ??= []).push({ turn: c.turn, at: f.at, won, kind: f.kind, ...(me ? { who: me.chief.name } : {}), ...(foe ? { whom: foe.chief.name } : {}) }); if (c.tale.length > 40) c.tale.shift(); };
 const menOf = (a: Army | undefined): number => a?.units.reduce((n, u) => n + u.men, 0) ?? 0;
 function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Result {
   const f = c.fight!, me = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), he = other(c.me), t = c.towns[f.at], ownerWas = t.owner;
-  delete c.fight; if (me || foe && c.towns[f.at].owner === c.me || f.fleet) tell(c, f, won, me, foe);
+  delete c.fight;
   if (f.fleet) return fleetOver(c, f, won, say);
   const was = [me, foe].filter((x): x is Army => !!x).map(before);
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0 };
@@ -288,7 +287,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (foe) r.hisBands = bleed(foe, foeCost, won); else if (won) r.hisBands = f.garr ?? 0; else if (t.garr > 1 && rand(dice(c)) < 0.65) { t.garr--; r.hisBands = 1; }
   if (!third) { c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++; }
   if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
-  if (me && me.chief.health <= 0) { r.fell = me.chief.name; (c.fallen ??= []).push({ name: me.chief.name, of: c.me }); if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? { name: me.aide.name, gift: me.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; delete me.aide; }
+  if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? { name: me.aide.name, gift: me.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; delete me.aide; }
   r.men = me ? (m0 ? menOf(me) / m0 : 0) : won ? 1 : 0; r.his = foe ? (h0 ? menOf(foe) / h0 : 0) : won ? 0 : 1;
   // who has the ground, and where the other goes
   const winner = won ? me : foe, loser = won ? foe : me, came = f.attack ? c.me : he, side: Who = won ? c.me : he;

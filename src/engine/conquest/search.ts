@@ -20,7 +20,7 @@ function finishHis(c: Conquest): void { for (let k = 0; k < 20 && c.phase === 'h
 /** The best of what an army can do, thought through. `keep` is what he has let you see. */
 export function think(c: Conquest, a: Army, keep?: string): Choice {
   const l = choices(c, a, 'hard').sort((x, y) => y.v - x.v), few = l.filter((x, i) => i < LOOK && x.v > l[0].v - 5); if (few.length < 2) return l[0];
-  const side = a.side, was = JSON.stringify({ ...c, news: [], asks: undefined, tale: undefined, plan: [], level: 'even' }); let best = l[0], top = -1e9;
+  const side = a.side, was = JSON.stringify({ ...c, news: [], asks: undefined, plan: [], level: 'even' }); let best = l[0], top = -1e9;
   for (const x of few) {
     let sum = 0;
     for (let r = 0; r < TRIES; r++) {

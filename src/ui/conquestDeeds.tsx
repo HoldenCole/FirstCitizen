@@ -1,19 +1,20 @@
 // Conquest: the orders beside the march, what a place gives, and what wants an answer (R735). Each order lies where it is
 // needed: on the place that is looked at, or with the army that is chosen; each says what it is worth and what it costs.
-import type { Boon } from '../data/conquest';
+import { WARS, type Boon } from '../data/conquest';
 import { asked, answer, defOf, LESSONS } from '../engine/conquest/ask';
 import { shutRoad } from '../engine/conquest/boons';
 import { riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
-import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, raidGain } from '../engine/conquest/orders';
+import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain } from '../engine/conquest/orders';
 import { chanceFor } from '../engine/conquest/proelium';
-import { canGo, say, seaChance } from '../engine/conquest/rules';
+import { canGo, say, seaChance, type Result } from '../engine/conquest/rules';
 import { COLD, stormOn, tollOf } from '../engine/conquest/seasons';
 import { armyAt, CAP, near, other, placeOf, has, wintry, type Army, type Ask, type Conquest } from '../engine/conquest/state';
 import * as F from './stageFigures';
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { Fig, pct, surname, Verb } from './conquestKit';
 import { BOON_ART } from './conquestSigns';
+import type { Fact } from './facts';
 import './conquestDeeds.css';
 
 type Do = (f: () => void) => void;
@@ -40,7 +41,7 @@ export const maybe = (c: Conquest, to: string): Army | undefined => unseen(c, c.
 /** What the season adds to the road there. */
 export function roadSay(c: Conquest, a: Army, to: string): string | undefined {
   const cold = tollOf(c, a, to), storm = stormOn(c, a.at, to);
-  return [cold && `a winter march: ${pct(COLD)} of his men`, storm && `a storm turns him back: ${pct(storm)}`].filter(Boolean).join('; ') || undefined;
+  return [cold && `A winter march: ${pct(COLD)} of his men are lost.`, storm && `A storm turns him back: ${pct(storm)}.`].filter(Boolean).join(' ') || undefined;
 }
 /** Why the road is shut, if it is. */
 export function shutSay(c: Conquest, a: Army, to: string): string | undefined {
@@ -52,10 +53,10 @@ export function shutSay(c: Conquest, a: Army, to: string): string | undefined {
 export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to: string; act: Do; drop: () => void }) {
   const p = placeOf(c, to), own = c.towns[to].owner === c.me, go = (f: () => void) => () => { act(f); drop(); }, ships = sailTo(c, c.me, to), risk = riskAt(c, to);
   return <>
-    {a && canRaid(c, a, to) && <Verb name="Raid the country" say={`${raidGain(c, to)} silver now; it hates you, and his men are tired`} onClick={go(() => { doDeed(c, a, 'raid', to); })} />}
-    {a && canWatch(c, a, to) && <Verb name={own ? 'Cover it' : 'Lie in wait there'} say={own ? `${surname(a.chief.name)} meets whoever comes` : hides(c, a, to) ? 'whoever comes there is ambushed' : 'open ground: he meets whoever comes'} onClick={go(() => { doDeed(c, a, 'watch', to); })} />}
+    {a && canRaid(c, a, to) && <Verb name="Raid the country" say={`${raidGain(c, to)} silver; no pay there for ${POOR} turns; tired men`} onClick={go(() => { doDeed(c, a, 'raid', to); })} />}
+    {a && canWatch(c, a, to) && <Verb name={own ? 'Cover it' : 'Lie in wait there'} say={own ? `${surname(a.chief.name)} meets whoever comes` : hides(c, a, to) ? 'whoever comes is ambushed' : 'he meets whoever comes'} onClick={go(() => { doDeed(c, a, 'watch', to); })} />}
     {a && canSplit(c, a, to) && <Verb name="Send half there" say={`${Math.floor(a.units.length / 2)} bands, under ${a.aide ? a.aide.name : 'a legate'}`} onClick={go(() => { doDeed(c, a, 'split', to); })} />}
-    {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `${SEARAID} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the beaten side loses two ships`} onClick={go(() => { sail(c, c.me, to, say); })} />}
+    {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `${SEARAID} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the loser is two ships fewer`} onClick={go(() => { sail(c, c.me, to, say); })} />}
     {p.folk && c.towns[to].owner === 2 && a && canRaid(c, a, to) && <span class="cq-far">Burnt people are not won over.</span>}
   </>;
 }
@@ -108,3 +109,10 @@ export function Asked({ c, act }: { c: Conquest; act: Do }) {
   </div></div>;
 }
 export { asked };
+/** What a battle did to names: a band that has one now, one that is no more, a general hurt or taken. */
+export function honourFacts(r: Result): Fact[] {
+  const h = r.honour; if (!h) return [];
+  return [...(h.named ? [{ label: `They are ${h.named.replace(/^The /, 'the ')} now`, value: '', cls: 'up' as const }] : []), ...(h.gone ?? []).map(([t]) => ({ label: `${t} fell`, value: '', cls: r.won ? 'up' as const : 'down' as const })), ...(h.hurt ? [{ label: `${h.hurt} is wounded`, value: '', cls: 'down' as const }] : []), ...(h.caught ? [{ label: `${h.caught[0]} is taken`, value: '', cls: r.won ? 'up' as const : 'down' as const }] : [])];
+}
+/** The war that comes after this one in the list, for the one who has just ended it. */
+export const nextWar = (c: Conquest) => WARS[(WARS.findIndex((w) => w.id === c.war) + 1) % WARS.length];

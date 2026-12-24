@@ -19,8 +19,7 @@ import { store } from './store';
 import { still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
 import { WarMap } from './conquestMap';
 import { Foot } from './conquestFoot';
-import { Asked, asked, maybe, roadSay } from './conquestDeeds';
-import { nextWar } from './conquestTale';
+import { Asked, asked, maybe, nextWar, roadSay } from './conquestDeeds';
 import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
 

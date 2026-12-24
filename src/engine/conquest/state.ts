@@ -32,8 +32,7 @@ export interface Conquest {
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
   phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
-  asks?: Ask[]; told?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number };
-  /** the battles of the war, for its story at the end; and the men who fell */ tale?: { turn: number; at: string; won: boolean; kind: FightKind; who?: string; whom?: string }[]; fallen?: { name: string; of: Who }[];
+  asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number };
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */

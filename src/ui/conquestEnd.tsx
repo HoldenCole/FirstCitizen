@@ -7,7 +7,7 @@ import { Modal } from './common';
 import { toFile } from './conquestKeep';
 import { colours, PRAISE } from './conquestKit';
 import { WarMap } from './conquestMap';
-import { nextWar, Tale } from './conquestTale';
+import { nextWar } from './conquestDeeds';
 
 export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
@@ -30,7 +30,6 @@ export function End({ c, leave, again }: { c: Conquest; leave: () => void; again
     <div class="cq-last"><h1>{won ? 'The war is won' : 'The war is lost'}</h1>
       <p>{c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'terms' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} asked for peace, and you have granted it.` : `You have taken his terms, with ${held(c, c.me).length} places left.` : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`}</p>
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      <Tale c={c} />
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
       <div class="row"><button class="btn primary" data-first onClick={again}>Fight it again</button><button class="btn" data-back onClick={leave}>Next: {nextWar(c).name}</button></div></div>
   </div>;

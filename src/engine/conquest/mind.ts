@@ -81,7 +81,7 @@ export function tastes(c: Conquest, side: Who, wants: { b: Buy; a?: Army; v: num
 const LEARNT: [string, number, string][] = [['sprung', 1, 'His scouts go before him from now on'], ['siege', 3, 'He sends more men to his walls'], ['searaid', 2, 'He lays down new keels'], ['raid', 3, 'He leaves men to watch his fields']];
 export function learns(c: Conquest): void {
   if (c.level === 'easy') return;
-  for (const [what, n, text] of LEARNT) if (often(c, c.me, what) >= n && !c.told?.includes(`~${what}`)) { (c.told ??= []).push(`~${what}`); say(c, { at: held(c, other(c.me))[0], by: other(c.me), kind: 'word', text, good: false }); return; }
+  for (const [what, n, text] of LEARNT) if (often(c, c.me, what) >= n && !c.heard?.includes(`~${what}`)) { (c.heard ??= []).push(`~${what}`); say(c, { at: held(c, other(c.me))[0], by: other(c.me), kind: 'word', text, good: false }); return; }
 }
 /** What he does with his ships, once in a turn. */
 export function fleetTurn(c: Conquest, side: Who, lvl: Level): void {

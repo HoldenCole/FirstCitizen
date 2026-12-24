@@ -83,8 +83,8 @@ const OTHER: Record<string, Def> = {
   lesson: { line: (c, k) => `${of(c, k).chief.name} has learnt from this battle.`, a: (_c, k) => LESSONS[k.pick![0]], b: (_c, k) => LESSONS[k.pick![1]], yes: (c, k) => learn(of(c, k), k.pick![0]), no: (c, k) => learn(of(c, k), k.pick![1]), wise: (_c, k) => likes(k.pick!) === k.pick![0] },
   ransom: { line: (_c, k) => `They will sell you ${k.who}.`, a: (c, k) => ({ name: 'Buy him free', say: `${k.n} silver, and he can lead again`, why: pay(c, k.n!) }), b: () => ({ name: 'Leave him', say: 'his war is over' }), yes: (c, k) => { c.silver[c.me] -= k.n!; c.silver[other(c.me)] += k.n!; release(c, k.who!); }, wise: (c, k) => k.n === GENERAL && c.silver[c.me] >= 9 },
   captive: { line: (_c, k) => `They will pay for ${k.who}.`, a: (_c, k) => ({ name: 'Sell him back', say: `${k.n} silver, and he leads again` }), b: () => ({ name: 'Keep him', say: 'his war is over' }), yes: (c, k) => { const n = Math.min(k.n!, c.silver[other(c.me)]); c.silver[c.me] += n; c.silver[other(c.me)] -= n; release(c, k.who!); }, wise: (_c, k) => k.n !== GENERAL },
-  peace: { line: (c) => `${sideOf(c, other(c.me)).name} ${/^The /.test(sideOf(c, other(c.me)).name) ? 'ask' : 'asks'} for peace.`, a: () => ({ name: 'Grant it', say: 'the war is won, here and now' }), b: () => ({ name: 'Fight on', say: `he will not ask again for 4 turns` }), yes: (c) => end(c, c.me, 'terms'), no: (c) => { (c.told ??= []).push(`peace${c.turn}`); }, wise: () => true },
-  yield: { line: (c) => `${sideOf(c, other(c.me)).name} ${/^The /.test(sideOf(c, other(c.me)).name) ? 'offer' : 'offers'} you terms.`, a: () => ({ name: 'Accept them', say: 'the war is lost, and your men go home' }), b: () => ({ name: 'Never', say: `every man at home takes up arms: a band for each army` }), yes: (c) => end(c, other(c.me), 'terms'), no: (c) => { for (const a of mine(c)) add(a, { k: 'foot', men: 80, vet: 0 }); (c.told ??= []).push(`peace${c.turn}`); }, wise: () => false },
+  peace: { line: (c) => `${sideOf(c, other(c.me)).name} ${/^The /.test(sideOf(c, other(c.me)).name) ? 'ask' : 'asks'} for peace.`, a: () => ({ name: 'Grant it', say: 'the war is won, here and now' }), b: () => ({ name: 'Fight on', say: `he will not ask again for 4 turns` }), yes: (c) => end(c, c.me, 'terms'), no: (c) => { (c.heard ??= []).push(`peace${c.turn}`); }, wise: () => true },
+  yield: { line: (c) => `${sideOf(c, other(c.me)).name} ${/^The /.test(sideOf(c, other(c.me)).name) ? 'offer' : 'offers'} you terms.`, a: () => ({ name: 'Accept them', say: 'the war is lost, and your men go home' }), b: () => ({ name: 'Never', say: `every man at home takes up arms: a band for each army` }), yes: (c) => end(c, other(c.me), 'terms'), no: (c) => { for (const a of mine(c)) add(a, { k: 'foot', men: 80, vet: 0 }); (c.heard ??= []).push(`peace${c.turn}`); }, wise: () => false },
 };
 /** A lesson in its own words. */
 export const LESSONS: Record<Lesson, Answer> = {
@@ -110,7 +110,7 @@ export const FIRST = 3, EVERY = 3;
 /** The morning of a turn of yours: a promise falls due, somebody asks for peace, or there is news. */
 export function morning(c: Conquest): void {
   const v = c.vow; if (v) { if (c.tally.won > v.won) { c.silver[c.me] += 6; delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'You promised a victory, and kept your word: 6 silver', good: true }); } else if (c.turn >= v.until) { c.silver[c.me] = Math.max(0, c.silver[c.me] - 4); delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'The victory that you promised has not come: 4 silver less', good: false }); } }
-  const last = Math.max(0, ...(c.told ?? []).filter((x) => /^peace\d/.test(x)).map((x) => Number(x.slice(5)))), x = ahead(c);
+  const last = Math.max(0, ...(c.heard ?? []).filter((x) => /^peace\d/.test(x)).map((x) => Number(x.slice(5)))), x = ahead(c);
   if (c.turn >= 9 && c.turn - last >= 4) {
     // the longer it has lasted, the sooner a beaten side has had enough
     const long = c.turn - 9, lead = 0.34 - 0.012 * long, men = 1.7 - 0.045 * long, enough = toWin(c) - (long > 4 ? 3 : 2);
@@ -119,8 +119,8 @@ export function morning(c: Conquest): void {
     if (x < -lead && h >= enough && might(c, other(c.me)) > men * might(c, c.me)) { (c.asks ??= []).push({ id: 'yield' }); return; }
   }
   if (c.turn < FIRST || c.turn % EVERY || (c.asks?.length ?? 0) > 1) return;
-  const l = Object.keys(NEWS).filter((id) => !c.told?.includes(id)).map((id) => ({ id, k: NEWS[id].find!(c), w: 1 + (NEWS[id].tone ?? 0) * -clampTo(x * 2.2) })).filter((q) => q.k && q.w > 0.05), sum = l.reduce((n, q) => n + q.w, 0);
+  const l = Object.keys(NEWS).filter((id) => !c.heard?.includes(id)).map((id) => ({ id, k: NEWS[id].find!(c), w: 1 + (NEWS[id].tone ?? 0) * -clampTo(x * 2.2) })).filter((q) => q.k && q.w > 0.05), sum = l.reduce((n, q) => n + q.w, 0);
   let r = rand(dice(c)) * sum; const got = l.find((q) => (r -= q.w) <= 0) ?? l[l.length - 1]; if (!got) return;
-  (c.told ??= []).push(got.id); (c.asks ??= []).push({ id: got.id, ...got.k });
+  (c.heard ??= []).push(got.id); (c.asks ??= []).push({ id: got.id, ...got.k });
 }
 const clampTo = (v: number): number => Math.max(-0.95, Math.min(0.95, v));
