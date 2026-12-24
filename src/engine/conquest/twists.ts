@@ -1,0 +1,163 @@
+// Conquest (R734): the one rule that belongs to a war alone and makes it a game of its own. Each is small, keyed by the war,
+// said in one line on the page of choosing (`say`), and asked by the common rules at a few places (state.ts, rules.ts, foe.ts).
+// A war without an entry here has only the common rules. What a rule must keep in mind is in `Conquest.own`, plain JSON.
+import { rand, clamp } from '../rng';
+import type { Kind, WarId } from '../../data/conquest';
+import { say } from './rules';
+import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, sideOf, steps, war, wintry, type Army, type Conquest, type Unit, type Who } from './state';
+
+/** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
+export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number }
+/** Something that can be done in this war only, by an army, towards a place. */
+export interface Deed { id: 'bridge' | 'bribe'; to: string; name: string; say: string; why?: string }
+export interface Twist {
+  /** the rule in a line, at most twelve words */
+  say: string;
+  /** how the war stands by this rule: one short phrase over the map */
+  stands?: (c: Conquest) => string;
+  /** what must be done to win, where it is not two places in three and his seat */
+  goal?: (c: Conquest, side: Who) => string;
+  /** the end in a sentence, where the common ones do not fit */
+  told?: (c: Conquest) => string | undefined;
+  begin?: (c: Conquest) => void;
+  /** a road that nobody can use now, and the word for it */
+  shut?: (c: Conquest, a: string, b: string) => boolean; far?: (c: Conquest, a: string, b: string) => string | undefined;
+  /** a side whose bread does not cross the sea now; whose every place feeds it; that finds its bread wherever it stands */
+  cut?: (c: Conquest, side: Who) => boolean; feeds?: (c: Conquest, side: Who, at: string) => boolean; forage?: (c: Conquest, side: Who) => boolean;
+  /** a side that can fall back on any open country, whoever holds it */
+  wild?: (c: Conquest, side: Who) => boolean;
+  silver?: (c: Conquest, side: Who) => number;
+  /** does the other fleet meet every landing of this side; and what this side has over the count of ships */
+  watched?: (c: Conquest, side: Who) => boolean; sea?: (c: Conquest, side: Who) => number;
+  /** a side's turn begins; it has taken a place; one army has beaten another */
+  wake?: (c: Conquest, side: Who) => void; took?: (c: Conquest, side: Who, at: string, was: 0 | 1 | 2) => void; beat?: (c: Conquest, side: Who, win?: Army, lose?: Army) => void;
+  /** who has won: by the map, by an army that is gone, and when the seasons run out */
+  masters?: (c: Conquest, side: Who) => boolean; gone?: (c: Conquest) => Who | undefined; last?: (c: Conquest) => Who;
+  deeds?: (c: Conquest, side: Who, a: Army, to?: string) => Deed[]; act?: (c: Conquest, side: Who, a: Army, d: Deed) => void;
+  /** for the other side's head: what he does with the rule, what an army of yours is worth to him beyond its size, how many ships he wants more than you have, and how much */
+  think?: (c: Conquest, side: Who) => void; prey?: (c: Conquest, side: Who, e: Army) => number; lead?: number; fleet?: number; /** ...and a landing that is won */ prize?: number; /** what it would cost him to lose this army, beyond its size */ stake?: (c: Conquest, a: Army) => number; /** what a place is worth to a side beyond its silver */ worth?: (c: Conquest, side: Who, at: string) => number;
+}
+
+const kept = (c: Conquest): Kept => (c.own ??= {});
+const band = (k: Kind): Unit => ({ k, men: 100, vet: 0 });
+const holds = (c: Conquest, side: Who, at: string): boolean => c.towns[at]?.owner === side;
+/** the nearest army of a side that has room for more */
+function nearest(c: Conquest, side: Who, at: string): Army | undefined { const d = steps(c, at); return armiesOf(c, side).filter((a) => a.units.length < CAP).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0]; }
+/** the band that is the first to go: foot, and the greenest */
+const waverer = (a: Army): Unit | undefined => a.units.filter((u) => u.k === 'foot' || u.k === 'guard').sort((x, y) => Number(x.k === 'guard') - Number(y.k === 'guard') || x.vet - y.vet || x.men - y.men)[0];
+function crossOver(c: Conquest, from: Army, to: Army | undefined): boolean {
+  const u = waverer(from); if (!u || from.units.length < 2) return false;
+  from.units = from.units.filter((x) => x !== u); if (to && to.units.length < CAP) to.units.push({ k: u.k === 'guard' ? 'foot' : u.k, men: u.men, vet: u.vet }); return true;
+}
+
+// —— Trajan's Danube ——
+export const BRIDGE = 6;
+const keyOf = (a: string, b: string): string => [a, b].sort().join('-');
+export const crossingAt = (c: Conquest, a: string, b: string): boolean => !!war(c).crossings?.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+export const bridged = (c: Conquest, a: string, b: string): boolean => !!c.own?.bridges?.includes(keyOf(a, b));
+const banks = (c: Conquest, at: string): string[] => (war(c).crossings ?? []).flatMap(([x, y]) => (x === at ? [y] : y === at ? [x] : [])).filter((k) => !bridged(c, at, k));
+
+// —— AD 69 ——
+export const BRIBE = 4;
+/** The chance that silver moves men of an army: how the war goes, who has the city, and whether they eat. */
+export const bribeChance = (c: Conquest, side: Who, e: Army): number => { const lead = c.tally.won - c.tally.lost; return clamp(0.34 + (side === c.me ? lead : -lead) * 0.05 + (holds(c, side, 'roma') ? 0.08 : 0) + (e.hungry ? 0.2 : 0) - (e.chief.general ? 0.06 : 0), 0.1, 0.75); };
+
+// —— Rome's legions against Spartacus ——
+const LEGIONS: { turn: number; at: string; chief: string; units: [Kind, number][] }[] = [
+  { turn: 5, at: 'roma', chief: 'Gellius Publicola', units: [['foot', 4], ['horse', 1]] },
+  { turn: 9, at: 'roma', chief: 'Marcus Crassus', units: [['guard', 2], ['foot', 4], ['horse', 1]] },
+  { turn: 13, at: 'brundisium', chief: 'Marcus Lucullus', units: [['foot', 4], ['horse', 1], ['light', 1]] },
+];
+function legions(c: Conquest): void {
+  const o = kept(c), l = LEGIONS[o.came ?? 0]; if (!l || c.turn < l.turn) return;
+  o.came = (o.came ?? 0) + 1;
+  const room = [l.at, 'roma', ...held(c, 0)].find((k) => holds(c, 0, k) && !armyAt(c, k)), w = sideOf(c, 0), g = w.general.name === l.chief, x = [w.general, ...w.chiefs].find((q) => q.name === l.chief);
+  if (!room || armiesOf(c, 0).length >= 4) { c.silver[0] += 8; say(c, { at: l.at, by: 0, kind: 'join', text: 'The Senate votes eight silver for the war', good: c.me === 0 }); return; }
+  const free = !!x && !c.hired.includes(x.name);
+  c.armies.push({ id: c.next++, side: 0, at: room, units: l.units.flatMap(([k, n]) => Array.from({ length: n }, () => band(k))), chief: free ? { name: x.name, gift: x.gift, health: 100, ...(g ? { general: true as const } : {}) } : { name: 'A legate', health: 100 }, steps: 1 });
+  if (free) c.hired.push(x.name);
+  say(c, { at: room, by: 0, kind: 'join', text: `${free ? x.name : 'A legate'} comes to ${placeOf(c, room).name} with new legions`, good: c.me === 0 });
+}
+const spartacus = (c: Conquest): Army | undefined => c.armies.find((a) => a.side === 1 && a.chief.general);
+
+export const TWISTS: Partial<Record<WarId, Twist>> = {
+  sicily: {
+    say: 'Every landing is a sea fight. The weaker fleet\'s armies go hungry.',
+    stands: (c) => (c.ships[c.me] < c.ships[other(c.me)] ? 'Your bread does not cross the sea' : c.ships[c.me] > c.ships[other(c.me)] ? 'His bread does not cross the sea' : 'Bread crosses the sea for both'),
+    cut: (c, side) => c.ships[side] < c.ships[other(side)],
+    watched: (c, side) => c.ships[other(side)] > 0,
+    sea: (_c, side) => (side === 0 ? 0.13 : -0.13),
+    wake: (c, side) => { if (side === 0 && wintry(c) && c.ships[0] > 1) { c.ships[0]--; say(c, { at: 'messana', by: 0, kind: 'landing', text: 'A winter storm sinks a Roman squadron', good: c.me === 1 }); } },
+    lead: 1, fleet: 3.4, prize: 3,
+  },
+  spartacus: {
+    say: 'Every new place gives Spartacus men. Rome\'s legions come late, and many.',
+    stands: (c) => { const l = LEGIONS[c.own?.came ?? 0]; return l ? `New legions in ${Math.max(1, l.turn - c.turn)} ${l.turn - c.turn > 1 ? 'turns' : 'turn'}` : 'All the legions have come'; },
+    goal: (c, side) => (side === 0 ? `Destroy Spartacus' army by turn ${c.of}` : `Hold out past turn ${c.of}, or take Rome`),
+    told: (c) => (c.won === 0 ? 'Spartacus has fallen, and his army with him.' : c.how === 'end' ? 'The summer of 71 is over, and Spartacus is free.' : c.how === 'map' ? 'Spartacus stands in the Forum.' : undefined),
+    begin: (c) => { c.own = { been: ['vesuvius', 'thurii'] }; c.towns.vesuvius.garr = 1; c.towns.roma.garr = 11; },
+    feeds: (_c, side) => side === 1, forage: (_c, side) => side === 1, wild: (_c, side) => side === 1,
+    took: (c, side, at) => {
+      const o = kept(c); if (side !== 1 || o.been?.includes(at)) return; (o.been ??= []).push(at);
+      const a = armyAt(c, at, 1); if (a && a.units.length < CAP) a.units.push(band('foot')); else c.silver[1] += 2;
+      say(c, { at, by: 1, kind: 'join', text: a && a.units.length <= CAP ? `Men of the country join ${a.chief.name}` : 'The country rises', good: c.me === 1 });
+    },
+    // the Senate thinks it a matter for the police at first, and pays accordingly
+    silver: (c, side) => (side === 0 ? (c.turn < 5 ? -8 : c.turn < 9 ? -6 : -5) : 1),
+    wake: (c, side) => { if (side === 0) legions(c); else for (const a of armiesOf(c, 1)) for (const u of a.units) u.men = Math.min(100, u.men + 8); },
+    masters: (c, side) => side === 1 && holds(c, 1, 'roma'),
+    gone: (c) => (spartacus(c) ? undefined : 0),
+    last: () => 1,
+    prey: (_c, side, e) => (side === 0 ? (e.chief.general ? 5 : 1.5) : 0), stake: (_c, a) => (a.side === 1 && a.chief.general ? 4 : 0), worth: (c, side, at) => (side === 1 && !c.own?.been?.includes(at) ? 2 : 0),
+  },
+  actium: {
+    say: 'Egypt pays Antony. While he wins nothing, his Romans desert him.',
+    stands: (c) => { const q = c.own?.quiet ?? 0, left = Math.max(1, 3 - q); return `Antony has ${left} ${left === 1 ? 'turn' : 'turns'} to win something`; },
+    silver: (c, side) => (side === 1 && holds(c, 1, 'alexandria') ? 2 : 0),
+    sea: (_c, side) => (side === 0 ? 0.08 : -0.08), prize: 2.5, lead: 1, fleet: 2.4, worth: (c, side, at) => (side === 1 && !holds(c, 1, at) ? Math.min(3, c.own?.quiet ?? 0) * 0.7 : 0),
+    wake: (c, side) => {
+      if (side !== 1) return; const o = kept(c); o.quiet = (o.quiet ?? 0) + 1; if (o.quiet < 3) return;
+      const a = armiesOf(c, 1).sort((x, y) => y.units.length - x.units.length)[0]; if (!a || !crossOver(c, a, nearest(c, 0, a.at))) return;
+      o.quiet = 1; say(c, { at: a.at, by: 0, kind: 'join', text: `A band leaves ${a.chief.name} for Octavian`, good: c.me === 0 });
+    },
+    took: (c, side) => { if (side === 1) kept(c).quiet = 0; }, beat: (c, side) => { if (side === 1) kept(c).quiet = 0; },
+  },
+  four: {
+    say: 'Beaten men swear to the winner. Silver buys his legions.',
+    beat: (c, _side, win, lose) => { if (win && lose && c.armies.includes(win) && c.armies.includes(lose) && win.units.length < CAP && crossOver(c, lose, win)) say(c, { at: win.at, by: win.side, kind: 'join', text: `A beaten band swears to ${win.chief.name}`, good: win.side === c.me }); },
+    deeds: (c, side, a, to) => {
+      const e = to !== undefined && near(c, a.at).some((n) => n.to === to) ? armyAt(c, to, other(side)) : undefined; if (!e || to === undefined) return [];
+      return [{ id: 'bribe', to, name: 'Buy his men', say: `${BRIBE} silver, ${Math.round(bribeChance(c, side, e) * 100)}%`, ...(c.own?.asked?.[side] === c.turn ? { why: 'Once in a turn' } : c.silver[side] < BRIBE ? { why: `${BRIBE} silver` } : e.units.length < 2 ? { why: 'Only his own guard is left' } : {}) }];
+    },
+    act: (c, side, a, d) => {
+      const e = armyAt(c, d.to, other(side)); if (!e) return; const o = kept(c); (o.asked ??= [0, 0])[side] = c.turn; c.silver[side] -= BRIBE;
+      const ok = rand(dice(c)) < bribeChance(c, side, e) && crossOver(c, e, a);
+      say(c, { at: d.to, by: side, kind: ok ? 'join' : 'refuse', text: ok ? `A band of ${e.chief.name}'s comes over to ${a.chief.name}` : `${e.chief.name}'s men take the silver and stay`, good: ok === (side === c.me) });
+    },
+    think: (c, side) => {
+      if (c.silver[side] < BRIBE + 2) return;
+      for (const a of armiesOf(c, side)) for (const n of near(c, a.at)) { const e = armyAt(c, n.to, other(side)); if (e && a.units.length < CAP && e.units.length > 2 && bribeChance(c, side, e) >= 0.33 && rand(dice(c)) < 0.6) { doOwn(c, side, a, 'bribe', n.to); return; } }
+    },
+  },
+  dacia: {
+    say: 'The Danube is crossed by a bridge, or over the winter\'s ice.',
+    stands: (c) => { const n = (3 - (seasonNo(c) % 4)) % 4; return n === 0 ? 'The Danube is frozen' : `Ice on the Danube in ${n} ${n === 1 ? 'turn' : 'turns'}`; },
+    shut: (c, a, b) => crossingAt(c, a, b) && !wintry(c) && !bridged(c, a, b),
+    far: (c, a, b) => (crossingAt(c, a, b) && !wintry(c) && !bridged(c, a, b) ? 'The Danube is between: a bridge, or the winter\'s ice.' : undefined),
+    took: (c, side, at) => { const o = kept(c), l = o.bridges?.filter((k) => k.split('-').includes(at)) ?? []; if (side !== 1 || !l.length) return; o.bridges = o.bridges!.filter((k) => !l.includes(k)); say(c, { at, by: 1, kind: 'take', text: 'The bridge over the Danube burns', good: c.me === 1 }); },
+    deeds: (c, side, a, to) => (side !== 0 || !holds(c, 0, a.at) ? [] : banks(c, a.at).filter((k) => to === undefined || to === k).map((k) => ({ id: 'bridge', to: k, name: to === undefined ? `Bridge the river to ${placeOf(c, k).name.replace(/^The /, 'the ')}` : 'Bridge the river', say: `${BRIDGE} silver, and his march this turn`, ...(a.steps <= 0 ? { why: 'He has marched' } : c.silver[side] < BRIDGE ? { why: `${BRIDGE} silver` } : {}) }))),
+    act: (c, side, a, d) => { c.silver[side] -= BRIDGE; a.steps = 0; (kept(c).bridges ??= []).push(keyOf(a.at, d.to)); say(c, { at: a.at, by: side, kind: 'hold', text: `A bridge stands from ${placeOf(c, a.at).name} to ${placeOf(c, d.to).name.replace(/^The /, 'the ')}`, good: side === c.me }); },
+    think: (c, side) => {
+      if (side !== 0 || c.silver[0] < BRIDGE || (c.own?.bridges?.length ?? 0) >= 2) return;
+      const l = armiesOf(c, 0).filter((a) => a.steps > 0 && a.units.length >= 4).flatMap((a) => (holds(c, 0, a.at) ? banks(c, a.at) : []).filter((k) => c.towns[k].owner === 1).map((k) => ({ a, k }))).sort((x, y) => placeOf(c, y.k).worth - placeOf(c, x.k).worth)[0];
+      if (l && !wintry(c)) doOwn(c, 0, l.a, 'bridge', l.k);
+    },
+  },
+};
+export const twistOf = (c: Conquest): Twist | undefined => TWISTS[c.war];
+/** What this war alone lets an army do now: where it stands, or towards a place that is looked at. */
+export const ownDeeds = (c: Conquest, side: Who, a: Army, to?: string): Deed[] => (c.fight || c.phase === 'over' ? [] : TWISTS[c.war]?.deeds?.(c, side, a, to) ?? []);
+export function doOwn(c: Conquest, side: Who, a: Army, id: Deed['id'], to: string): boolean {
+  const d = ownDeeds(c, side, a, to).find((x) => x.id === id); if (!d || d.why) return false;
+  TWISTS[c.war]!.act!(c, side, a, d); return true;
+}
