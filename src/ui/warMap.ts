@@ -1,0 +1,60 @@
+// The map of Conquest, kept readable (R737): where the names stand and where the armies stand, so that none of them covers
+// another; the season on the ground; smoke over a town that is shut in; a frontier that moves. Pure, in plain inputs, so that
+// ui/conquestMap.tsx only has to lay out what it is given.
+import type { Conquest } from '../engine/conquest/state';
+import { seasonAt } from '../engine/conquest/state';
+import { series, n } from './titleScene';
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface MapTown { k: string; /** the foot of the town, in pixels */ x: number; y: number; /** how broad its name is, and the side it would rather have */ nw: number; tag?: 'l' | 'r' | 't' | 'b'; /** half the breadth of the town itself */ half: number; /** it is shut in, and smoke stands over it */ smoke?: boolean }
+export interface MapArmy { id: number; at: string; w: number; h: number; /** how broad its leader and his name are without the men */ thin?: number }
+export interface Layout { names: Record<string, Box>; armies: Record<number, Box & { /** it stands off, and a line ties it to its town */ off: boolean; /** there is room for the leader alone */ thin?: boolean }> }
+const over = (a: Box, b: Box, pad = 0): number => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad, h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad; return w > 0 && h > 0 ? w * h : 0; };
+export const townBox = (t: MapTown): Box => ({ x: t.x - t.half, y: t.y - t.half * 1.36, w: t.half * 2, h: t.half * 1.36 + 3 });
+type Stand = Layout['armies'][number];
+const LINE = 19;
+/** Names and armies, each in the best place that is left. Every one is placed, then each in turn looks again while the others stand. */
+export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bounds?: Box): Layout {
+  const by = new Map(towns.map((t) => [t.k, t])), names: Record<string, Box> = {}, men: Layout['armies'] = {}, blocks = towns.map(townBox);
+  const out = (b: Box): number => (bounds ? Math.max(0, bounds.x - b.x) + Math.max(0, b.x + b.w - bounds.x - bounds.w) + Math.max(0, bounds.y - b.y) + Math.max(0, b.y + b.h - bounds.y - bounds.h) : 0) * 60;
+  const nameSpots = (t: MapTown): [Box, number][] => {
+    const h = LINE, H = t.half * 1.36, at = (x: number, y: number): Box => ({ x, y, w: t.nw, h }), want = t.tag ?? 'b', cost = (s: string) => (s === want ? 0 : 26);
+    return [[at(t.x + t.half + 3, t.y - H * 0.62), cost('r')], [at(t.x - t.half - 3 - t.nw, t.y - H * 0.62), cost('l')], [at(t.x - t.nw / 2, t.y + 5), cost('b')], [at(t.x - t.nw / 2, t.y - H - h + 1), cost('t')],
+      [at(t.x + t.half * 0.4, t.y + 5), 34], [at(t.x - t.half * 0.4 - t.nw, t.y + 5), 34], [at(t.x + t.half * 0.4, t.y - H - h + 1), 38], [at(t.x - t.half * 0.4 - t.nw, t.y - H - h + 1), 38], [at(t.x + t.half + 3, t.y - H * 1.1), 40], [at(t.x - t.half - 3 - t.nw, t.y - H * 1.1), 40], [at(t.x + t.half + 3, t.y - 6), 40], [at(t.x - t.half - 3 - t.nw, t.y - 6), 40]];
+  };
+  /** an army belongs to the town it is nearest to: standing nearer to another would tell a lie */
+  const lies = (x: number, y: number, own: MapTown): number => { const d = Math.hypot(x - own.x, y - own.y + own.half * 0.6); let s = 0; for (const t of towns) if (t !== own) { const e = Math.hypot(x - t.x, y - t.y + t.half * 0.6); if (e < d) s += 150 + (d - e) * 5; } return s; };
+  const armySpots = (a: MapArmy): [Stand, number][] => {
+    const t = by.get(a.at)!, l: [Stand, number][] = [], H = t.half * 1.36;
+    for (const thin of a.thin ? [false, true] : [false]) {
+      const w = thin ? a.thin! : a.w, more = thin ? 70 : 0, put = (cx: number, top: number, cost: number, off: boolean) => l.push([{ x: cx - w / 2, y: top, w, h: a.h, off, ...(thin ? { thin } : {}) }, cost + more + lies(cx, top + a.h / 2, t)]);
+      put(t.x + 8, t.y + 4, 0, false); put(t.x - 14, t.y + 4, 8, false); put(t.x + 26, t.y + 4, 14, false); put(t.x + t.half + w / 2 + 2, t.y - a.h * 0.55, 30, false); put(t.x - t.half - w / 2 - 2, t.y - a.h * 0.55, 30, false);
+      for (let ring = 0; ring < 6; ring++) for (let q = 0; q < 16; q++) { const g = (q / 16) * 6.2832 + ring * 0.2, r = 1 + ring * 0.3, cx = t.x + Math.cos(g) * (t.half + w / 2 + 6) * r, cy = t.y - H / 2 + Math.sin(g) * (H / 2 + a.h / 2 + 6) * r; put(cx, cy - a.h / 2, 60 + ring * 90 + Math.abs(Math.sin(g)) * 6, ring > 0); }
+    }
+    return l;
+  };
+  const score = (b: Box, cost: number, self: string): number => {
+    let s = cost + out(b); blocks.forEach((q, i) => { if (self !== `n${towns[i].k}`) s += over(b, q, 1) * 3; });
+    for (const t of towns) if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2;
+    for (const t of towns) if (names[t.k] && self !== `n${t.k}`) s += over(b, names[t.k], 3) * 3; for (const a of armies) if (men[a.id] && self !== `a${a.id}`) s += over(b, men[a.id], 2) * 2.4; return s;
+  };
+  const best = <T extends Box>(l: [T, number][], self: string): T => { let top = l[0][0], low = Infinity; for (const [b, cost] of l) { const s = score(b, cost, self); if (s < low - 0.001) { low = s; top = b; } } return top; };
+  for (let sweep = 0; sweep < 5; sweep++) { for (const a of armies) if (by.has(a.at)) men[a.id] = best(armySpots(a), `a${a.id}`); for (const t of towns) names[t.k] = best(nameSpots(t), `n${t.k}`); }
+  return { names, armies: men };
+}
+/** how much of what must be read lies over something else: nothing, if the map is a good one */
+export function crowded(l: Layout, towns: readonly MapTown[]): number { const all: Box[] = [...Object.values(l.names), ...Object.values(l.armies)]; let s = 0; all.forEach((a, i) => { for (const b of all.slice(i + 1)) s += over(a, b); }); const own = Object.keys(l.names); all.forEach((a, i) => towns.forEach((t) => { if (own[i] !== t.k) s += over(a, townBox(t)); })); return s; }
+
+/** The season on the land: snow and bare strokes, young corn, ripe fields, stubble. `cells` are the countries of the towns (conquestArt.ts cellsOf). */
+export function seasonArt(c: Conquest, at: Record<string, [number, number]>, u: number, box: readonly [number, number, number, number]): string {
+  const s = ['Spring', 'Summer', 'Autumn', 'Winter'].indexOf(seasonAt(c)), r = series(41 + s), f = (v: number) => n(v * u); let field = '', dots = '';
+  if (s === 3) { // drifts, and the tracks of the wind
+    for (let i = 0; i < 260; i++) { const x = box[0] + r() * box[2], y = box[1] + r() * box[3] * 0.62, w = u * (1 + r() * 3); field += `M${n(x)} ${n(y)}q${n(w / 2)} ${n(-w * 0.16)} ${n(w)} 0`; dots += `M${n(x + w * 2)} ${n(y + u)}h.01`; }
+    return `<g clip-path="url(#cq-land)" class="cq-season"><rect x="${n(box[0])}" y="${n(box[1])}" width="${n(box[2])}" height="${n(box[3])}" fill="var(--cq-snow)" opacity=".42"/><path d="${field}" fill="none" stroke="var(--cq-snow)" stroke-width="${f(0.34)}" stroke-linecap="round"/><path d="${dots}" stroke="var(--cq-snow)" stroke-width="${f(0.6)}" stroke-linecap="round"/></g>`;
+  }
+  // the fields round every town, in strips
+  for (const [x, y] of Object.values(at)) for (let i = 0; i < 5; i++) { const a = r() * 6.283, d = u * (4.4 + r() * 3.2), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.7, w = u * (1.2 + r() * 0.9), h = u * (0.55 + r() * 0.35); for (let k = 0; k < 5; k++) field += `M${n(px - w / 2 + (k / 4) * w)} ${n(py - h / 2)}l${n(-u * 0.24)} ${n(h)}`; }
+  return `<g clip-path="url(#cq-land)" class="cq-season"><path d="${field}" fill="none" stroke="var(--cq-${s === 0 ? 'spring' : s === 1 ? 'summer' : 'autumn'})" stroke-width="${f(s === 1 ? 0.3 : 0.22)}" stroke-linecap="round" opacity=".8"/></g>`;
+}
+/** Smoke over a town that is shut in, on the scale of the town (forty units broad, its foot on 0,0). */
+export const siegeSmoke = (seed: number): string => { const r = series(seed + 3), puff = (x: number, y: number, q: number) => `M${n(x - q)} ${n(y)}a${n(q)} ${n(q * 0.8)} 0 1 1 ${n(q * 1.1)} ${n(-q * 0.7)}a${n(q * 0.8)} ${n(q * 0.8)} 0 1 1 ${n(q)} ${n(q * 0.9)}q${n(-q)} ${n(q * 0.7)} ${n(-q * 2.1)} ${n(-q * 0.2)}z`; return [0, 1, 2, 3].map((i) => `<path class="ww-smoke" style="--i:${i + seed}" d="${puff(-5 + i * 5 + r() * 3, -24 - i * 10, 4.4 + i * 2.2)}" fill="var(--cq-ink)" opacity="${n(0.46 - i * 0.08)}"/>`).join('') + '<path d="M-9 -15c-3 -5 1 -7 1 -12c4 3 4 5 5 6c1 -3 0 -5 0 -7c6 4 8 9 4 13z" fill="#d9641f" stroke="var(--cq-ink)" stroke-width="1"/>'; };
