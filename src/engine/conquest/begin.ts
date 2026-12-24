@@ -28,19 +28,19 @@ export function vary(c: Conquest, habits?: Habits): void {
   c.luck = { turn: 2 + Math.floor(rand(s) * 4), id: Math.floor(rand(s) * 1000) };
   if (habits) c.habits = habits;
   const h = c.level === 'easy' ? undefined : knownFor(c), he = other(c.me);
-  if (h) ready(c, he, h, c.level === 'hard' ? 2 : 1);
+  if (h) ready(c, he, h, ((habits?.run?.[h] ?? 2) > 3 ? 2 : 1) + (c.level === 'hard' ? 1 : 0));
   setOut(c, he);
 }
-/** He has heard of you, and has had the winter to think about it: what you did most in your last wars finds him prepared. */
-function ready(c: Conquest, he: Who, h: Habit, much: 1 | 2): void {
+/** He has heard of you, and has had the winter to think about it: what you did most in your last wars finds him prepared, and the better the longer you have done it. */
+function ready(c: Conquest, he: Who, h: Habit, much: number): void {
   const seat = seatOf(c, he), walls = held(c, he).filter((x) => placeOf(c, x).rank !== 'open'), mine = armiesOf(c, he);
-  const more = (a: Army, k: Kind = 'foot'): void => { if (a.units.length < CAP) a.units.push({ k, men: 100, vet: 0 }); };
+  const more = (a: Army, k: Kind = 'foot'): void => { for (let i = 0; i < much; i++) { const u = a.units.length < CAP ? undefined : a.units.find((x) => x.k !== 'guard' && !x.vet); if (u) u.vet = 1; else if (a.units.length < CAP) a.units.push({ k, men: 100, vet: 0 }); } };
   if (h === 'storm') for (const k of walls) c.towns[k].garr += much + (k === seat ? 0 : 1);
-  if (h === 'dash') { c.towns[seat].garr += much; const d = steps(c, seat), a = mine.slice().sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0]; if (a) { a.dug = true; more(a); } }
-  if (h === 'field') for (const a of mine) { a.dug = true; a.units.filter((u) => u.k === 'foot').slice(0, 1 + much).forEach((u) => { u.vet = Math.min(2, u.vet + 1); }); more(a, sideOf(c, he).units.light ? 'light' : 'foot'); }
+  if (h === 'dash') { c.towns[seat].garr += 1 + much; c.silver[he] += 2 * much; const d = steps(c, seat), a = mine.slice().sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99)).slice(0, 2); for (const x of a) { x.dug = true; more(x, sideOf(c, he).units.guard ? 'guard' : 'foot'); } }
+  if (h === 'field') for (const a of mine) { a.dug = true; a.units.filter((u) => u.k === 'foot').slice(0, 2 + much).forEach((u) => { u.vet = Math.min(2, u.vet + 1); }); more(a, sideOf(c, he).units.guard ? 'guard' : 'foot'); }
   if (h === 'ships') c.ships[he] += much;
-  if (h === 'burn') { c.silver[he] += 2 + 2 * much; for (const a of mine) more(a); }
-  if (h === 'sit') { c.silver[he] += 1 + 2 * much; mine.slice(0, much).forEach((a) => more(a)); }
+  if (h === 'burn') { c.silver[he] += 2 + 3 * much; for (const a of mine) more(a); }
+  if (h === 'sit') { c.silver[he] += 2 + 2 * much; for (const a of mine) more(a, sideOf(c, he).units.horse ? 'horse' : 'foot'); }
   if (h === 'court') for (const k of thirds(c)) (c.lean ??= {})[k] = he;
 }
 type Luck = { ok?: (c: Conquest) => boolean; text: string; run: (c: Conquest) => void };
