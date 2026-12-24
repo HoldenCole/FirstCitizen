@@ -1,6 +1,7 @@
 // R749: Practice. The lessons are drawn from the true rules, a right reading pays, every lesson can be finished, and nothing is asked twice.
 import { describe, expect, it, beforeEach } from 'vitest';
-import { advice, answer, answers, bestFor, isGood, meansOf, nextProblem, fairFight, readings, ROW, rowOf, SIGNS, specimen, SUBJECTS, tenths, truthOf, wordsIn, type Dice, type Problem, type Signed } from '../src/engine/conquest/drill';
+import { advice, answer, answers, bestFor, isGood, meansOf, nextProblem, fairFight, readings, ROW, rowOf, SAID, SIGNS, specimen, SUBJECTS, tenths, truthOf, wordsIn, type Dice, type Problem, type Signed } from '../src/engine/conquest/drill';
+import { GOOD } from '../src/engine/signa';
 import { called, goodDeed, MOMENTS, momentsOf, newRank, rankRow, readingOf, stand, wiser } from '../src/engine/conquest/drillRank';
 import { FIRST, IN_FIGHT, WORDS } from '../src/engine/conquest/drillWords';
 import { deeds, doDeed, wiseDeed } from '../src/engine/ordo';
@@ -23,6 +24,10 @@ describe('the signs', () => {
       const ten = tenths(l); expect(ten.reduce((n, [, v]) => n + v, 0)).toBe(10); expect(Math.min(...ten.map(([, v]) => v))).toBeGreaterThan(0);
       expect(bestFor(k, sign).act).toBeTruthy();
     }
+  });
+  it('holds to what the buttons say: whoever does what they commend against a thing has not misread it for that', () => {
+    for (const k of KINDS) for (const o of Object.keys(SAID[k])) expect(GOOD[k === 'field' || k === 'sea' ? k : 'siege'][o], `${k} ${o}`).toBeTruthy();
+    expect(bestFor('field', 'stir').act).toBe('hold'); expect(bestFor('field', 'close').act).toBe('give'); expect(bestFor('out', 'gate').act).toBe('guard'); expect(bestFor('in', 'ladders').act).toBe('man'); expect(bestFor('sea', 'swing').act).toBe('ram');
   });
   it('a row shows every sign of its kind, none twice running, and is not the same row twice', () => {
     for (const k of KINDS) { const s: Dice = { rng: 4 }, seen = new Set<string>(); for (let i = 0; i < 12; i++) { const r = rowOf(s, k); expect(r).toHaveLength(ROW[k]); expect(new Set(r).size).toBe(SIGNS[k].length); for (let j = 1; j < r.length; j++) expect(r[j]).not.toBe(r[j - 1]); seen.add(r.join()); } expect(seen.size).toBeGreaterThan(6); }

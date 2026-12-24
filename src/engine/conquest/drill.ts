@@ -128,11 +128,23 @@ export function rowOf(s: Dice, k: Signed): string[] {
 const scale = (p: Problem, x: Any): [Answer, number][] => answers(p).map((o): [Answer, number] => [o, worthOf(p.k, x, [o])]).sort((a, b) => b[1] - a[1]);
 /** An answer is good if it is the best there was, or so near to it that nobody would quarrel. */
 const NEAR = 0.2;
-const good = (l: readonly [Answer, number][], v: number): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * NEAR); };
-export const isGood = (p: Problem, given: readonly Answer[]): boolean => good(scale(p, p.x), worthOf(p.k, p.x, given));
-/** What a man of sense does, who sees what the player sees and no more: the answer that is worth most over the days that may come. */
-export function advice(p: Problem): Answer { const all = answers(p); let best = all[0], top = -Infinity; for (const o of all) { const v = p.days.reduce((n, d) => n + worthOf(p.k, d, [o]), 0); if (v > top) { top = v; best = o; } } return best; }
-export const bestNow = (p: Problem): Answer => scale(p, p.x)[0][0];
+const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * near); };
+/** What the buttons say of the orders (signa.ts, GOOD: "good if they come on"), as deeds. Whoever goes by the game's own words is not told
+ *  that he misread, as long as the thing was half as good as the best: whether to stand or to go to meet men who come on is a near thing. */
+export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
+const HALF = 0.5, said = (k: Signed, o: Answer, act: string): boolean => !!SAID[k][o.act]?.includes(act);
+const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => good(l, v) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
+/** the order to name to him who gave a worse one: what the words commend against this, if it will do, else the best */
+const named = (k: Signed, l: readonly [Answer, number][], act: string): Answer => (l.find(([o, v]) => said(k, o, act) && good(l, v, HALF)) ?? l[0])[0];
+const passesOn = (p: Problem, x: Any, given: readonly Answer[]): boolean => passes(p.k, scale(p, x), given, worthOf(p.k, x, given), doing(p.k, x, p.at));
+export const isGood = (p: Problem, given: readonly Answer[]): boolean => passesOn(p, p.x, given);
+/** What a man of sense does, who sees what the player sees and no more: the answer that is good on most of the days that may come, and
+ *  of two such the one that is worth more. */
+export function advice(p: Problem): Answer {
+  const sum = new Map<string, { o: Answer; n: number; v: number }>(); for (const d of p.days) { const l = scale(p, d), act = doing(p.k, d, p.at), span = l[0][1] - l[l.length - 1][1] || 1; for (const [o, v] of l) { const x = sum.get(o.act) ?? { o, n: 0, v: 0 }; if (passes(p.k, l, [o], v, act)) x.n++; x.v += (v - l[0][1]) / span; sum.set(o.act, x); } }
+  return [...sum.values()].sort((a, b) => b.n + b.v * 0.5 - (a.n + a.v * 0.5))[0].o;
+}
+export const bestNow = (p: Problem): Answer => named(p.k, scale(p, p.x), doing(p.k, p.x, p.at));
 
 /** The next of a row. One order is not the right one all the time, or he learns to give that and to read nothing: `past` are the best
  *  answers of those before it, and one that was right twice already waits, as long as another can be found. */
@@ -159,19 +171,19 @@ export function truthOf(p: Problem, act: string, lied: boolean): string {
   const v = p.means.find(([a]) => a === act)?.[1] ?? 0, first = p.means[0]?.[0] === act; return first ? `As it mostly is: ${did}.` : v < 0.2 ? `The rare thing this time: ${did}.` : `This time ${did}.`;
 }
 /** ...and where nothing of it is worth a saying, what it cost the two of you. */
-function tallyOf(p: Problem, none: boolean, ok: boolean): string {
+function tallyOf(p: Problem, none: boolean, best: boolean): string {
   const r = Math.round, [mine, his] = p.k === 'field' ? [(p.x as Acies).last!.mine[p.at], (p.x as Acies).last!.foe[p.at]] : p.k === 'sea' ? [(p.x as Navalia).last!.mine[p.at], (p.x as Navalia).last!.foe[p.at]] : p.k === 'out' ? [(p.x as Obsidio).last!.army, (p.x as Obsidio).last!.posts[p.at]] : [(p.x as Obsidio).last!.posts[p.at], (p.x as Obsidio).last!.army];
-  const a = Math.max(0, r(mine)), b = Math.max(0, r(his)); if (!a && !b) return 'Nobody lost a man by it.'; if (ok && a > b) return `It cost you ${a}. No order did much better.`; return `${none ? 'You gave no order, and lost' : 'You lost'} ${a || 'nothing'}, and they ${b || 'nothing'}.`;
+  const a = Math.max(0, r(mine)), b = Math.max(0, r(his)); if (!a && !b) return 'Nobody lost a man by it.'; if (best && a > b) return `It cost you ${a}. No order did much better.`; return `${none ? 'You gave no order, and lost' : 'You lost'} ${a || 'nothing'}, and they ${b || 'nothing'}.`;
 }
 /** What the tale of a turn says of one place; "your right" is not "your right horse". */
 export const sayingOf = (t: Told | undefined, place: string): string | undefined => [...(t?.well ?? []), ...(t?.ill ?? [])].find((q) => q.includes(place) && !(q.includes(`${place} horse`) && !place.endsWith('horse')))?.replace(/, though nobody came$/, ', for little');
 /** He gives his orders, and both sides move. The day ends with the turn: `over` says whether the sign was well read. */
 export function answer(s: Dice, p: Problem, given: readonly Answer[]): Outcome {
-  const act = doing(p.k, p.x, p.at), ok = isGood(p, given), wise = advice(p), better = bestNow(p), lied = !shows(p, act), t: Teller = {}, g = s as GameState, even = (): number => 0.5;
+  const act = doing(p.k, p.x, p.at), ok = isGood(p, given), best = good(scale(p, p.x), worthOf(p.k, p.x, given)), wise = advice(p), better = bestNow(p), lied = !shows(p, act), t: Teller = {}, g = s as GameState, even = (): number => 0.5;
   const place = p.k === 'field' ? Field.laneName(p.x as Acies, p.at) : p.k === 'sea' ? Sea.laneName(p.x as Navalia, p.at).replace(/^the /, 'your ') : Wall.nameOf(p.x as Obsidio, p.at);
   const none = given.length === 0, fair = !ok && given.some((o) => o.act === wise.act);
   if (p.k === 'field') playField(t, g, p.x as Acies, [...given] as Order[], even); else if (p.k === 'sea') playSea(t, g, p.x as Navalia, [...given] as Signal[], even); else playWall(t, g, p.x as Obsidio, [...given, ...(given.length === 1 ? [{ at: -1, act: 'own' as const }] : [])] as Move[], even); // the officers add nothing of their own here
-  const said = sayingOf(t.told?.[0], place), came = said ? `${up(said)}.` : tallyOf(p, none, ok);
+  const line = sayingOf(t.told?.[0], place), came = line ? `${up(line)}.` : tallyOf(p, none, best);
   p.x.over = ok ? 'won' : 'lost'; if (p.x.mind) { delete p.x.mind.why; delete p.x.mind.dust; if (p.x.mind.sign) p.x.mind.sign = p.x.mind.sign.map((_q, i) => (i === p.at ? p.sign : '')); /* the sign that was asked stays over them, not tomorrow's */ } if (p.x.last) p.x.last.says = [];
   return { good: ok, fair, act, lied, truth: truthOf(p, act, lied), came, ...(ok ? {} : { better }) };
 }
@@ -196,7 +208,7 @@ export function readings(k: Signed, x: Any, given: readonly Answer[]): Reading1[
   const out: Reading1[] = []; for (const o of given) {
     const at = 'lane' in o ? o.lane : (o as Move).at, sign = at >= 0 ? x.mind?.sign[at] : ''; if (!sign || out.some((r) => r.at === at) || ['reserve', 'ride', 'scout', 'own'].includes(o.act)) continue;
     const rest = given.filter((q) => ('lane' in q ? q.lane : (q as Move).at) !== at), mine = given.filter((q) => !rest.includes(q)), all = (k === 'field' ? Field.ordersFor(x as Acies, at) : k === 'sea' ? Sea.signalsFor(x as Navalia, at) : Wall.movesFor(x as Obsidio, at).filter((m) => m.at === at)).filter((q) => !['reserve', 'ride', 'scout', 'own', 'volley', 'loose', 'ring', 'herald'].includes(q.act)) as Answer[];
-    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const ok = good(l, worthOf(k, x, [...rest, ...mine])); out.push({ at, sign, act: doing(k, x, at), good: ok, ...(ok ? {} : { better: l[0][0].act }) });
+    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const act = doing(k, x, at), ok = passes(k, l, mine, worthOf(k, x, [...rest, ...mine]), act); out.push({ at, sign, act, good: ok, ...(ok ? {} : { better: named(k, l, act).act }) });
   }
   return out;
 }
@@ -218,7 +230,7 @@ export function bestFor(k: Signed, sign: string): Answer {
   const at = k === 'sea' ? 2 : 1, sum = new Map<string, [Answer, number]>();
   // at sea it hangs much on whose ships they are: it is asked of all of them
   for (const way of k === 'sea' ? [0, 1, 2, 3] : [2]) { for (const [o, v] of against(k, sign, at, way)) { const was = sum.get(o.act); sum.set(o.act, [o, (was?.[1] ?? 0) + v]); } }
-  return [...sum.values()].sort((a, b) => b[1] - a[1])[0][0];
+  return named(k, [...sum.values()].sort((a, b) => b[1] - a[1]), meansOf(k, specimen(k, Array.from({ length: k === 'sea' ? 5 : 3 }, () => sign)), at)[0][0]);
 }
 function against(k: Signed, sign: string, at: number, way: number): [Answer, number][] {
   const x = specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : '')), way), one = alone(x, at), l = meansOf(k, x, at);
