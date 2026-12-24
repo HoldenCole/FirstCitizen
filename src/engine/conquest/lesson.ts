@@ -9,7 +9,7 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, givesStep, wiseDeed, type Ordo } from '../ordo';
 import { COST } from './proelium';
-import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, oneMore, priceOf, seatOf, STRATS, watched, WOO, } from './rules';
+import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, oneMore, priceOf, seatOf, watched, WOO, } from './rules';
 import { hungerLine } from './ownFirsts';
 import { showsNext } from './first';
 import { asSeen, reaches, reachOf, short } from './read';
@@ -50,7 +50,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
     const aide = a.aide ? undefined : (['foot', 'horse', 'walls'] as const).flatMap((g) => offered(c, c.me).filter((x) => x.gift === g))[0];
     if (aide && silver >= priceOf(c, { what: 'aide', name: aide.name })) put('aide', [{ ...door, line: `${silver} silver. An officer makes the whole army better` }, { at: { verb: aide.name }, line: aide.gift === 'walls' ? `${aide.name}: with him, walls count for little` : `${aide.name} makes all your ${aide.gift} better` }, back('He rides with your general. Back to the map')]);
     const walls = near(c, a.at).some((x) => c.towns[x.to].owner !== c.me && placeOf(c, x.to).rank !== 'open') || c.towns[a.at].owner !== c.me;
-    if (!c.strat[c.me] && silver >= STRATS.gate && c.towns[a.at].owner === c.me) put('trick', [{ ...door, line: `${silver} silver. It buys tricks too` }, { at: { verb: walls ? 'A bribed gate' : 'An ambush' }, line: walls ? 'With a bribed gate you storm at once, past the wall' : 'A trick waits here for your next battle' }, back('One trick at a time. Back to the map')]);
+    if (!c.strat[c.me] && silver >= priceOf(c, { what: 'strat', strat: 'gate' }) && c.towns[a.at].owner === c.me) put('trick', [{ ...door, line: `${silver} silver. It buys tricks too` }, { at: { verb: walls ? 'A bribed gate' : 'An ambush' }, line: walls ? 'With a bribed gate you storm at once, past the wall' : 'A trick waits here for your next battle' }, back('One trick at a time. Back to the map')]);
   };
   const muster = musters(c, c.me)[0]; if (!a && muster && silver >= priceOf(c, { what: 'army', at: muster })) put('raise', [{ at: { verb: 'Raise an army' }, line: 'Your army is gone, and the war is not. Raise another' }, { at: { verb: `An army at ${placeOf(c, muster).name}` }, line: 'Two bands, and a man to lead them. More can join' }, { at: { at: SHUT }, line: 'They march next turn. Back to the map' }]);
   if (page === 'levy') {

@@ -274,7 +274,7 @@ export function FieldWindow({ s }: { s: GameState }) {
         <div class="fg-head">
           <h2>{titled(rulerWords(s, EVENTS[pe!.eventId].title(s, pe!.ctx)))}</h2><span class="fg-place">{look?.place}</span>
           {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
-          {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>{begunPugna(s) ? 'Let it run its course' : 'Settle it quickly'}</button>}
+          {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>{begunPugna(s) ? 'Leave the rest' : 'Settle it quickly'}</button>}
         </div>
         {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
       </div>
