@@ -9,11 +9,12 @@ import { newOrdo, type Ordo, type RivalKind } from '../ordo';
 import { clamp, rand } from '../rng';
 import { plainOrders } from './augur';
 import { comeUp, foeOf, RANK } from './proelium';
+import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
 
 /** three of his blows to a turn of the battle; and how long he stands before a second line comes up */
 export const EVERY = 3, STANDS = 9;
-const chief = (c: Conquest, f: Fight): Army | undefined => c.armies.find((a) => a.id === f.mine);
+const chief = (c: Conquest, f: Fight): Army | undefined => whoStands(c, c.armies.find((a) => a.id === f.mine)); // the player's own man goes down, where he rides with them (R740)
 /** Who comes for him: an elephant where there are any, or the man that their people send. */
 export function rivalOf(c: Conquest, f: Fight, lane: number): RivalKind {
   const look = foeOf(c, f).look, him = c.armies.find((a) => a.id === f.foe), beast = f.kind === 'field' && him?.units.some((u, i) => u.k === 'beasts' && (!f.his || Math.abs((f.his.at[i] ?? 2) - lane) <= 1));
@@ -21,7 +22,7 @@ export function rivalOf(c: Conquest, f: Fight, lane: number): RivalKind {
 }
 /** Where he can go down: into a part of the line that stands; up a wall that is being stormed, or is about to be; onto a deck that is held fast. */
 export function canJoin(c: Conquest, f: Fight, at: number): boolean {
-  const me = chief(c, f); if (f.o || !me || me.chief.health < 40) return false;
+  const me = chief(c, f); if (f.o || !me || me.chief.health < 40 || unfit(c, f)) return false;
   if (f.kind === 'field') return !!f.a && !f.a.over && !f.a.busy && !!f.a.mine[at]?.up && !!f.a.foe[at]?.up && (f.downs ?? 0) < 2;
   if ((f.downs ?? 0) >= 2 || !f.x) return false;
   if (f.kind === 'siege') { const o = f.x as Obsidio; return !o.over && !!o.posts[at] && o.posts[at].men > 0 && (o.side === 'out' ? access(o, at) >= 0.6 : o.plan.some((m) => m.at === at && m.act === 'storm')); }
@@ -34,7 +35,7 @@ export function join(c: Conquest, f: Fight, at: number): Ordo | undefined {
   const how = f.a ? (f.a.mine[at].nerve - f.a.foe[at].nerve) / 60 : f.kind === 'siege' ? 0 : ((f.x as Navalia).mine[at].men - (f.x as Navalia).foe[at].men) / 60;
   f.downs = (f.downs ?? 0) + 1; f.lane = at; if (f.a) { f.a.busy = true; f.a.lead = -1; f.a.rode++; }
   f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}) } });
-  return f.o;
+  return stiff(c, f);
 }
 /** What he has done since it was last counted goes into the part of the battle where he stands. */
 const worth = (o: Ordo): { foe: number; mine: number } => (o.over === 'dead' ? { foe: o.war!.paid.foe, mine: -24 } : { foe: o.line * 5 + o.kills * 3 + (o.took ? 12 : 0) + (o.rival?.down ? 6 : 0) + (o.over === 'broke' ? 6 : 0), mine: clamp(3 + o.line * 4 + (o.standard === 'mine' ? 6 : 0) - (o.left0 ? 4 : 0), -18, 24) });
@@ -76,7 +77,7 @@ export function leaveRank(c: Conquest, f: Fight): void {
   const o = f.o; if (!o?.over) return;
   if (!o.war) { comeUp(c, f); return; }
   const me = chief(c, f), lane = f.lane; if (!me || lane === undefined) return;
-  tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt);
+  tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
   if (o.over === 'dead') me.chief.health = 0;
   if (f.a) { const a: Acies = f.a; delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
     const x = f.x as Obsidio, p = x.posts[lane], foe = Math.max(0, all.foe) + (o.took ? 8 : 0), mine = all.mine;

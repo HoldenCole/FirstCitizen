@@ -65,5 +65,5 @@ export function aftermath(c: Conquest, f: Fight, win: Army | undefined, lose: Ar
   return out;
 }
 /** He is among his own again, and can be given an army. */
-export function release(c: Conquest, name: string): void { c.held = (c.held ?? []).filter((x) => x.name !== name); c.hired = c.hired.filter((x) => x !== name && x !== `+${name}`); }
+export function release(c: Conquest, name: string): void { if (c.dux && c.held?.some((x) => x.name === name && x.of !== c.me)) (c.dux.freed ??= []).push(name); c.held = (c.held ?? []).filter((x) => x.name !== name); c.hired = c.hired.filter((x) => x !== name && x !== `+${name}`); }
 export const peopleOf = (c: Conquest, side: Who): string => sideOf(c, side).name;

@@ -1,0 +1,22 @@
+/* Conquest (R740): the player's own commander. Type on the paper, a face, and rules; nothing in a frame. */
+.dx-face { display: block; aspect-ratio: 297 / 360; }
+.dx-strip { flex: none; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; padding: 6px 24px 0; border-top: 1px solid var(--rule); min-height: 82px; }
+.dx-strip .dx-face { align-self: end; height: 78px; width: auto; }
+.dx-strip h2 { margin: 0; text-align: left; font: 400 1.3rem/1.15 var(--head); } .dx-strip p { margin: 1px 0 0; font-size: 1rem; line-height: 1.28; color: var(--ink-2); } .dx-strip em { font-style: normal; color: var(--rubric); }
+.dx-dice { display: grid; grid-template-columns: auto auto; gap: 2px 18px; justify-items: start; } .dx-dice .linkish { min-height: 28px; font-size: 1rem; }
+.dx-strip.none { grid-template-columns: auto auto 1fr; min-height: 0; padding: 7px 24px 8px; } .dx-strip:not(:has(.dx-face)) { grid-template-columns: minmax(0, 1fr) auto; }
+.dx-with { position: relative; flex: 1 1 auto; min-height: 210px; display: flex; } .dx-with > .ws-scene { flex: 1 1 100%; }
+.dx-beside { position: absolute; bottom: 0; left: calc(1.2% + min(66%, 340px) * .2 + 15vw); height: min(44%, 220px); }
+.cq-about:has(.dx-port) { position: relative; padding-left: 82px; } .dx-port { position: absolute; left: 0; bottom: -2px; height: 88px; }
+.dx-word { flex: 1 0 100%; margin: 2px 0 0; color: var(--rubric); font: 400 1.12rem/1.3 var(--body); }
+.dx-end { flex: none; display: flex; gap: 26px; justify-content: center; align-items: flex-start; padding: 16px 24px 20px; border-top: 1px solid var(--rule); } .dx-end > .dx-face { flex: none; height: 230px; } .dx-dead { filter: grayscale(1) contrast(.9); opacity: .8; }
+.cq-over:has(.dx-end) .ws-scene { height: min(36vh, 38.75vw); min-height: 200px; } .cq-over:has(.dx-end) .cq-last { padding: 10px 24px 12px; gap: 4px; }
+.dx-tale { max-width: 52rem; min-width: 0; } .dx-tale h2 { margin: 0 0 4px; text-align: left; font: 400 1.7rem/1.1 var(--head); } .dx-tale p { margin: 0 0 3px; font-size: 1.08rem; line-height: 1.35; color: var(--ink-2); } .dx-tale h3 { margin: 12px 0 4px; font: 400 1.2rem/1.2 var(--head); }
+.dx-tale .cq-verbs { gap: 6px 34px; } .dx-tale .dx-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; } .dx-tale .dx-pick .fg-verb { height: 100%; } .dx-tale .fg-verb { max-width: 22rem; } .dx-tale .fg-verb .n i { font-style: normal; color: var(--ink); }
+@media (max-width: 720px) {
+  .dx-strip { grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; padding: 5px 12px 4px; min-height: 0; } .dx-strip .dx-face { height: 64px; align-self: start; } .dx-strip h2 { font-size: 1.12rem; } .dx-strip p { font-size: .95rem; line-height: 1.22; }
+  .dx-dice { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 0 16px; } .dx-dice .linkish { min-height: 36px; font-size: .98rem; } .dx-strip.none { grid-template-columns: 1fr auto; }
+  .cq-about:has(.dx-port) { padding-left: 62px; } .dx-port { height: 70px; }
+  .dx-beside { left: 31vw; height: 30%; }
+  .dx-end { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px 16px; } .dx-end > .dx-face { height: 170px; align-self: center; } .dx-tale h2, .dx-tale > p { text-align: center; } .dx-tale .cq-verbs { flex-direction: column; } .dx-tale .dx-pick { grid-template-columns: minmax(0, 1fr); gap: 4px; } .dx-tale .fg-verb { max-width: none; min-height: 44px; }
+}

@@ -33,6 +33,7 @@ import { moveFocus, typing } from './keys';
 import { ranked, stood, type Ranked } from './warField';
 import { chiefFace, Muster, rgbOf, type Host } from './warScene';
 import { remember } from './warStory';
+import { DuxBeside, DuxEve, duxFace } from './conquestDux';
 import { farTown, wallKind } from './warWalls';
 import { bandName, VET } from './conquestKit';
 import { play } from './sound';
@@ -64,7 +65,7 @@ export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a
   const bands = useMemo((): [Ranked, Ranked] | undefined => (f.a && f.line && f.his ? [stood(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.line.at), stood(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.his.at)] : f.a ? [ranked(names.mineUnits.map((u) => ({ ...u, name: bandName(c, c.me, u) })), f.a.mine.length, f.a.reserve, f.kind === 'field'), ranked(names.hisUnits.map((u) => ({ ...u, name: bandName(c, other(c.me), u) })), f.a.foe.length, f.a.foeReserve, f.kind === 'field')] : undefined), [f.a, names]);
   const horizon = useMemo(() => { const p = placeOf(c, f.at), dx = f.at.length % 2 ? 330 : -360; return { far: `<g transform="translate(${1100 + dx} 130)">${farTown(wallKind({ name: p.name, look: p.look ?? (p.of < 2 ? sideOf(c, p.of as 0 | 1).look : 'romans') }), p.name, 0.42, w.year)}</g>` }; }, [f]);
   const scene = (e?: Result) => ({ look: { ground: look.ground === 'walls' ? 'plain' : look.ground, foe: look.foe, age: w.age, year: w.year, winter: !!look.winter, ...(look.dry ? { dry: true } : {}) } as never, us: { ...armies[0], ...(e ? { left: e.men } : {}) }, them: { ...armies[1], ...(e ? { left: e.his } : {}) }, town: placeOf(c, f.at).name, ...(f.kind === 'sea' ? { sea: { ships: [c.ships[c.me], c.ships[other(c.me)]] as [number, number], lost: [e && !e.won ? e.sunk ?? 0 : 0, e?.won ? e.sunk ?? 0 : 0] as [number, number] } } : {}), ...(f.kind === 'siege' ? { wall: f.attack ? 'them' as const : 'us' as const } : {}), ...(e ? { end: e.won ? 'won' as const : 'lost' as const } : {}) });
-  const faces = (e?: Result): [ReturnType<typeof chiefFace> | undefined, ReturnType<typeof chiefFace> | undefined] => [names.me && chiefFace(names.me.name, sideOf(c, c.me).look, w.year, rgbOf(sideOf(c, c.me).colour), e ? (e.won ? 1 : -1) : undefined), names.him && chiefFace(names.him.name, sideOf(c, other(c.me)).look, w.year, rgbOf(sideOf(c, other(c.me)).colour), e ? (e.won ? -1 : 1) : undefined)];
+  const faces = (e?: Result): [ReturnType<typeof chiefFace> | undefined, ReturnType<typeof chiefFace> | undefined] => [names.me && (duxFace(c, names.me.name, e ? (e.won ? 1 : -1) : undefined) ?? chiefFace(names.me.name, sideOf(c, c.me).look, w.year, rgbOf(sideOf(c, c.me).colour), e ? (e.won ? 1 : -1) : undefined)), names.him && chiefFace(names.him.name, sideOf(c, other(c.me)).look, w.year, rgbOf(sideOf(c, other(c.me)).colour), e ? (e.won ? -1 : 1) : undefined)];
   const eve = useMemo(() => scene(), [f]), shut = useMemo(() => (end ? scene(end) : undefined), [end]), eveFaces = useMemo(() => faces(), [f]), endFaces = useMemo(() => (end ? faces(end) : undefined), [end]);
   useEffect(() => { cue('theme', f.attack || f.foe === undefined ? sideOf(c, c.me).look : foeOf(c, f).look); }, []);
   const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : lining && f.line ? 'line' : 'eve';
@@ -95,7 +96,7 @@ export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a
           {menu && <button class="linkish fg-menu" data-back onClick={menu}>Menu</button>}
         </div>
         {step === 'eve' && <div class="cq-eve ws-eve">
-          <Muster m={eve} faces={eveFaces} />
+          <div class="dx-with"><Muster m={eve} faces={eveFaces} /><DuxBeside c={c} f={f} /></div>
           <div class="ws-foot"><Muster2 c={c} side={c.me} name={names.myName} units={names.mineUnits} cls="mine" /><div class="ws-mid">
           <p class="cq-odds"><b>{pct(f.p)}</b> <span>your chance, as the staff see it</span></p>
           <p class="cq-hint">{[f.kind === 'sea' ? `${c.ships[c.me]} ${c.ships[c.me] === 1 ? 'ship' : 'ships'} against ${c.ships[other(c.me)]}. The beaten side loses two` : `${bandsOf(names.mineUnits.length)} against ${names.hisUnits.length}, ${f.kind === 'field' ? `${ON[placeOf(c, f.at).ground]}${wintry(c) && !placeOf(c, f.at).dry ? ', in winter' : ''}` : f.kind === 'siege' ? f.attack ? 'and they have the wall' : 'and you have the wall' : ''}`, names.meAide && `${names.meAide.name} is with you: ${GIFTS[names.meAide.gift]}`, names.himAide && `He has ${names.himAide.name}: ${GIFTS[names.himAide.gift]}`, f.lair && f.attack ? 'He was lying in wait: your men begin tired and shaken' : f.hisUsed.length ? `He has ${TRICKS[f.hisUsed[0]][0].toLowerCase()}: ${TRICKS[f.hisUsed[0]][1]}` : '', f.fleet ? f.attack ? 'Win, and its harbour burns' : 'Win, and your harbour is safe' : f.kind === 'sea' ? f.attack ? 'Win, and your army lands' : 'Win, and he cannot land' : f.lair ? f.attack ? '' : 'You were lying in wait: they begin tired and shaken' : sally(c, f.attack ? c.me : other(c.me), f.at) && f.foe !== undefined && f.mine >= 0 && f.kind === 'field' ? f.attack ? 'The garrison comes out to help you' : 'The garrison comes out to help him' : ''].filter(Boolean).map((x) => `${String(x).replace(/\.$/, '')}.`).join(' ')}</p>
@@ -103,6 +104,7 @@ export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a
             <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : f.line ? 'draw up your men, then one to three minutes' : 'one to three minutes'} onClick={() => { if (quick) settle(); else begin(); }} />
             <Verb name={quick ? 'Fight it yourself' : 'Settle it'} say={quick ? 'one to three minutes' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else begin(); }} />
             {trick && trick !== 'night' && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={TRICKS[trick][1]} why={can ? undefined : 'Not in a fight like this'} onClick={() => { playStrat(c); play('click'); redraw(); }} />}
+            <DuxEve c={c} f={f} commit={redraw} />
             {canCut(c) && <Verb name="Cut your way back" say={`${pct(CUT)} of your men are lost`} onClick={() => { cutBack(c); commit(); close(); }} />}
             {yieldTo && <Verb name={`Fall back to ${placeOf(c, yieldTo).name}`} say="nobody is lost but the ground" onClick={() => { yieldGround(c); commit(); close(); }} />}
           </div>

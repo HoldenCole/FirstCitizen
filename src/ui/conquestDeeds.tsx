@@ -92,7 +92,7 @@ function pictureOf(c: Conquest, k: Ask): string {
     case 'youth': case 'tribute': return town(0) + man(-66);
     case 'exchange': return man(-40) + at(40, 0, 0.92, `<g transform="scale(-1 1)">${manArt(c, he, 'foot')}</g>`);
     case 'lesson': return at(0, 0, 0.95, chiefArt(c, me));
-    case 'captive': case 'peace': case 'yield': return at(14, 0, 0.95, chiefArt(c, he));
+    case 'captive': case 'peace': case 'yield': case 'rival': case 'freed': return at(14, 0, 0.95, chiefArt(c, he));
     default: return at(0, 0, 0.95, chiefArt(c, me));
   }
 }

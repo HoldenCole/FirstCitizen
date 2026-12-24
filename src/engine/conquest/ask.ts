@@ -7,12 +7,13 @@ import { shutRoad } from './boons';
 import { GENERAL, learn, likes, release } from './honours';
 import { bearing } from './orders';
 import { power } from './proelium';
+import { DUX, duxMorning } from './duxAsks';
 import { TWISTS } from './twists';
 import { end, FIRM, FULL, say, take, toWin } from './rules';
 import { armiesOf, armyAt, CAP, dice, did, held, near, other, placeOf, sideOf, war, type Army, type Ask, type Conquest, type Lesson, type Unit, type Who } from './state';
 
 export interface Answer { name: string; say: string; /** why it cannot be given */ why?: string }
-interface Def { /** whom it helps: the one behind gets help, the one ahead gets trouble */ tone?: 1 | -1; find?: (c: Conquest) => Partial<Ask> | undefined; line: (c: Conquest, k: Ask) => string; a: (c: Conquest, k: Ask) => Answer; b: (c: Conquest, k: Ask) => Answer; yes: (c: Conquest, k: Ask) => void; no?: (c: Conquest, k: Ask) => void; /** what a sound general says: for the scripts */ wise: (c: Conquest, k: Ask) => boolean }
+export interface Def { /** whom it helps: the one behind gets help, the one ahead gets trouble */ tone?: 1 | -1; find?: (c: Conquest) => Partial<Ask> | undefined; line: (c: Conquest, k: Ask) => string; a: (c: Conquest, k: Ask) => Answer; b: (c: Conquest, k: Ask) => Answer; yes: (c: Conquest, k: Ask) => void; no?: (c: Conquest, k: Ask) => void; /** what a sound general says: for the scripts */ wise: (c: Conquest, k: Ask) => boolean }
 
 const mine = (c: Conquest): Army[] => armiesOf(c, c.me);
 const his = (c: Conquest): Army[] => armiesOf(c, other(c.me));
@@ -93,7 +94,7 @@ export const LESSONS: Record<Lesson, Answer> = {
   foot: { name: 'The foot', say: 'his foot stands better in the line' }, horse: { name: 'The horse', say: 'his horse is worth a third more' }, walls: { name: 'Walls', say: 'a wall counts for less than half' }, march: { name: 'The road', say: 'he marches two places a turn' }, store: { name: 'Bread', say: 'his men are never hungry, nor cold' }, voice: { name: 'His voice', say: 'broken men stand again when he calls' },
   rock: { name: 'The spade', say: 'his men dig in wherever they stop' }, snare: { name: 'The ambush', say: 'he can hide an army on open ground' }, purse: { name: 'The spoils', say: '2 silver more for every victory' }, care: { name: 'The wounded', say: 'two in five of the lost come back' },
 };
-export const defOf = (id: string): Def => NEWS[id] ?? OTHER[id];
+export const defOf = (id: string): Def => NEWS[id] ?? OTHER[id] ?? DUX[id];
 /** An ask whose army or place is no longer what it was is not put. */
 const stands = (c: Conquest, k: Ask): boolean => !!defOf(k.id) && (k.army === undefined || c.armies.some((a) => a.id === k.army && a.side === c.me)) && (k.id !== 'turncoats' || c.armies.some((a) => a.id === k.n));
 export function asked(c: Conquest): Ask | undefined { if (c.phase !== 'mine' || c.fight) return undefined; while (c.asks?.length && !stands(c, c.asks[0])) c.asks.shift(); return c.asks?.[0]; }
@@ -125,7 +126,7 @@ export function morning(c: Conquest): void {
     } else
     if (!life && x < -lead && h >= enough && might(c, other(c.me)) > men * might(c, c.me)) { (c.asks ??= []).push({ id: 'yield' }); return; }
   }
-  if (c.turn < FIRST || c.turn % EVERY || (c.asks?.length ?? 0) > 1) return;
+  if (duxMorning(c) || c.turn < FIRST || c.turn % EVERY || (c.asks?.length ?? 0) > 1) return;
   const l = Object.keys(NEWS).filter((id) => !c.heard?.includes(id)).map((id) => ({ id, k: NEWS[id].find!(c), w: 1 + (NEWS[id].tone ?? 0) * -clampTo(x * 2.2) })).filter((q) => q.k && q.w > 0.05), sum = l.reduce((n, q) => n + q.w, 0);
   let r = rand(dice(c)) * sum; const got = l.find((q) => (r -= q.w) <= 0) ?? l[l.length - 1]; if (!got) return;
   (c.heard ??= []).push(got.id); (c.asks ??= []).push({ id: got.id, ...got.k });
