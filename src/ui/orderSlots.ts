@@ -5,11 +5,12 @@ import './orders.css';
 import { OWN, type Acies, type Order } from '../engine/acies';
 import { OWN as OWN_WALL, ringFull, type Move, type Obsidio } from '../engine/obsidio';
 import { OWN as OWN_SEA, type Navalia, type Signal } from '../engine/navalia';
+import { FEW } from '../engine/conquest/firstDay';
 import { whole } from '../engine/conquest/read';
 
 /** the name of a place: the order, and to which side it goes */
 export const slotOf = (o: { act: string; lane?: number; to?: number }): string => (o.to === undefined ? o.act : `${o.act}${o.to < (o.lane ?? 0) ? '<' : '>'}`);
-const FIELD = ['hold', 'press', 'give', 'ride', 'wheel<', 'wheel>', 'reserve', 'scout', 'volley', 'loose', 'own', 'down'];
+const FIELD = ['hold', 'press', 'give', 'reserve', 'wheel<', 'wheel>', 'ride', 'scout', 'volley', 'loose', 'own', 'down'];
 const OUT = ['ram', 'tower', 'mine', 'storm', 'shoot', 'guard', 'ring', 'herald', 'scout', 'own', 'down'];
 const IN = ['man', 'sally', 'fire', 'mend', 'counter', 'ration', 'treat', 'scout', 'own', 'down'];
 const SEA = ['ram', 'shear', 'board', 'back', 'round<', 'round>', 'fire', 'reserve', 'scout', 'cut', 'own', 'down'];
@@ -21,7 +22,7 @@ function places(x: object, all: readonly string[], can: () => Iterable<{ act: st
   return l;
 }
 /** Those that this battle can ever have; `down`: he may go down there himself, today. */
-export const fieldSlots = (a: Acies, own: boolean, down: boolean): string[] => places(a, FIELD, () => a.mine.flatMap((_b, lane) => {
+export const fieldSlots = (a: Acies, own: boolean, down: boolean, few?: boolean): string[] => few ? FIELD.filter((s) => FEW.includes(s)) : places(a, FIELD, () => a.mine.flatMap((_b, lane) => {
   const l: Order[] = [{ lane, act: 'hold' }, { lane, act: 'press' }, { lane, act: 'give' }, ...[lane - 1, lane + 1].filter((to) => a.mine[to]).map((to): Order => ({ lane, act: 'wheel', to })), { lane, act: 'ride' }, ...(a.mind ? [{ lane, act: 'scout' as const }] : []), ...(a.reserve ? [{ lane, act: 'reserve' as const }] : []), ...(a.volleys ? [{ lane, act: 'volley' as const }] : []), ...(a.tusks ? [{ lane, act: 'loose' as const }] : [])];
   return (a.rule && OWN[a.rule]?.orders?.(a, lane, l)) || l;
 }), own, down);

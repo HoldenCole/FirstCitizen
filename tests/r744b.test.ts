@@ -1,14 +1,32 @@
 // R744, the second half: a newcomer knows what he sees. What a sign can be, and never what it is.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
-import { newAcies, ordersFor, takeTurn, tide, type Acies, type FoeAct, type Order, type Style } from '../src/engine/acies';
+import { laneName, newAcies, ordersFor, takeTurn, tide, type Acies, type FoeAct, type Order, type Style } from '../src/engine/acies';
 import { plainMoves, plainOrders, plainSignals } from '../src/engine/conquest/augur';
 import { looks as fieldLooks, near as fieldNear } from '../src/engine/mens';
 import { looks as seaLooks } from '../src/engine/mensMaris';
 import { looks as wallLooks } from '../src/engine/mensMuri';
 import { newNavalia, tide as seaTide, signalsFor, takeTurn as seaTurn, type Navalia, type Way as SeaWay } from '../src/engine/navalia';
 import { tide as wallTide, movesFor, newObsidio, takeTurn as wallTurn, type Obsidio, type Way } from '../src/engine/obsidio';
-import { newConquest } from '../src/engine/conquest/rules';
+import { masters, newConquest, openFight, weigh } from '../src/engine/conquest/rules';
+import { drawFor } from '../src/engine/conquest/line';
+import type { Design } from '../src/engine/consilia';
+import { abide, abideSays, canAbide } from '../src/engine/conquest/abide';
+import { fightHelp } from '../src/engine/conquest/facts';
+import { fewOrders, firstDay, WAVERS, wiseFew } from '../src/engine/conquest/firstDay';
+import { fieldLessons, mapLessons, siegeLessons, type Lesson } from '../src/engine/conquest/lesson';
+import { amid, join } from '../src/engine/conquest/rank';
+import { carefulMoves, fieldStaff } from '../src/engine/conquest/staff';
+import { armiesOf, dice, type Conquest } from '../src/engine/conquest/state';
+import { doDeed as deed } from '../src/engine/ordo';
+import { BREACH } from '../src/engine/obsidio';
+import { WARS } from '../src/data/conquest';
+import { labelRows } from '../src/ui/conquestAsk';
+import { almost, goalOf } from '../src/ui/conquestList';
+import { byOdds } from '../src/ui/foeSigns';
+import { handBox, lay, shared, type Box } from '../src/ui/handPlace';
+import { lastOf } from '../src/ui/steady';
+import { shortly } from '../src/ui/warField';
 import { aboutOf, causeLine, playField, playSea, playWall, taleOf, type Teller } from '../src/engine/conquest/tale';
 import { fieldLied, fieldMeans, GOOD, goodFor, reasonOf, sayMeans, seaMeans, wallMeans, type Meaning } from '../src/engine/signa';
 import type { GameState } from '../src/engine/types';
@@ -120,5 +138,105 @@ describe('why it was won, and why it was lost', () => {
       const s = { rng: k * 7919 + 1 } as GameState, o = newObsidio(s, { p: 0.5, side: k % 2 ? 'out' : 'in', way: k % 2 ? 'bold' : 'romans' }), f: Teller = {}; while (!o.over) playWall(f, s, o, plainMoves(o), () => wallTide(o)); const t = taleOf(f, o.over === 'won', 0.5)!; expect(words(t), t).toBeLessThanOrEqual(12);
       const z = { rng: k * 7919 + 1 } as GameState, v = newNavalia(z, { p: 0.5, way: 'raiders' }), g: Teller = {}; while (!v.over) playSea(g, z, v, plainSignals(v), () => seaTide(v)); const u = taleOf(g, v.over === 'won', 0.5)!; expect(words(u), u).toBeLessThanOrEqual(12);
     }
+  });
+});
+
+const DESIGNS: Design[] = ['line', 'envelop', 'oblique', 'wedge', 'feign', 'ditch', 'rush', 'harass'];
+const cNames = (a: Acies): string[] => a.mine.map((_b, i) => laneName(a, i));
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+/** a battle of a war, opened: at a place, by the first army */
+const fight = (war: string, me: 0 | 1, seed: number, x: { at: string; kind: 'field' | 'siege' | 'sea'; attack?: boolean; p?: number; garr?: number }, level: 'easy' | 'even' = 'even'): Conquest => {
+  const c = newConquest(war as never, me, level, seed), a = armiesOf(c, me)[0], he = armiesOf(c, me ? 0 : 1)[0]; a.at = x.at;
+  c.fight = { at: x.at, kind: x.kind, attack: x.attack ?? true, mine: a.id, ...(x.kind === 'siege' ? { garr: x.garr ?? 2 } : { foe: he.id }), p: x.p ?? 0.6, used: [], hisUsed: [] } as never; openFight(c); return c;
+};
+describe('the first battle of the first war', () => {
+  it('three orders, and the reserve and the wheel only where there is something to do with them', () => {
+    const c = fight('scipio', 0, 7, { at: 'edeta', kind: 'field' }), a = c.fight!.a!; expect(firstDay(c)).toBe(true); expect(a.mine.map((_b, i) => fewOrders(a, i).map((o) => o.act)).flat().filter((x) => !['hold', 'press', 'give'].includes(x))).toEqual([]);
+    const b = copy(a); b.mine[2].nerve = WAVERS - 1; expect(fewOrders(b, 2).some((o) => o.act === 'reserve')).toBe(true); expect(fewOrders(b, 1).some((o) => o.act === 'reserve')).toBe(false);
+    b.foe[1].up = false; expect(fewOrders(b, 1).some((o) => o.act === 'wheel')).toBe(true); expect(fewOrders(b, 3).some((o) => o.act === 'wheel')).toBe(false);
+    for (const o of wiseFew(b)) expect(fewOrders(b, o.lane).some((x) => x.act === o.act)).toBe(true);
+    c.tally.lost = 1; expect(firstDay(c)).toBe(false); expect(firstDay(newConquest('hannibal', 0, 'even', 5))).toBe(false);
+  });
+  it('the hand there tells of no order that has no button, says which men it means, and in no more than twelve words', () => {
+    let n = 0; for (let k = 1; k < 9; k++) { const c = fight('scipio', 0, k * 13, { at: 'edeta', kind: 'field' }), a = c.fight!.a!; while (!a.over) { for (const l of fieldLessons(a, false, true)) for (const s of l.road) { n++; expect(words(s.line), s.line).toBeLessThanOrEqual(12); expect(s.line).not.toMatch(/^(Now )?choose the (left|right|middle)$/i); if ('verb' in s.at) expect(s.at.verb).toMatch(/^(Hold|Press|Give ground|Send the reserve|Fill the hole|Wheel (left|right))$/); } takeTurn(dice(c), a, wiseFew(a)); } }
+    expect(n).toBeGreaterThan(40);
+  });
+});
+describe('the hand', () => {
+  const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
+  it('lies over no order, sign, name or number while there is any room at all, and nor does its line', () => {
+    let r = 7; const rnd = (n: number) => { r = (r * 1103515245 + 12345) % 2147483648; return r % n; };
+    for (const view of [{ w: 390, h: 844 }, { w: 1366, h: 768 }]) for (let k = 0; k < 40; k++) {
+      const strict = Array.from({ length: 12 }, () => box(rnd(view.w - 100), rnd(view.h - 40), 60 + rnd(60), 20 + rnd(20))), to = strict[0], l = lay(to, [{ w: 240, h: 66 }, { w: 180, h: 84 }, { w: 130, h: 110 }], { strict, weak: [] }, view);
+      const size = [{ w: 240, h: 66 }, { w: 180, h: 84 }, { w: 130, h: 110 }].find((x) => x.w === l.say.w)!, say = box(l.say.x, l.say.y, size.w, size.h); if (l.over > 0) continue;
+      for (const b of strict) expect(shared(b, say)).toBe(0);
+      if (l.size) { const h = handBox(l.tip.x, l.tip.y, l.way, l.size); for (const b of strict) expect(shared(b, h)).toBeLessThanOrEqual(2); }
+    }
+  });
+  it('does not send the only army away from a town whose fall loses the war', () => {
+    const c = newConquest('scipio', 0, 'even', 5), a = armiesOf(c, 0)[0], him = armiesOf(c, 1)[0]; c.turn = 8; c.tally.won = 1; a.at = 'tarraco'; him.at = 'dertosa'; for (const k of Object.keys(c.towns)) c.towns[k] = { ...c.towns[k], owner: k === 'tarraco' ? 0 : 1, garr: 0 };
+    const l = mapLessons(c, a), s = l.find((x) => x.id === 'stay'); expect(s?.road[0].line).toBe('Barca can reach Tarraco. Stay: with it the war is lost');
+    expect(l.filter((x) => ['march', 'take', 'goal', 'tribe'].includes(x.id))).toEqual([]);
+    him.at = 'castulo'; expect(mapLessons(c, a).some((x) => x.id === 'stay')).toBe(false);
+  });
+  it('never names a chance of its own: the number is where the odds are', () => {
+    const l: Lesson[] = []; for (let k = 1; k < 6; k++) { const c = fight('scipio', 0, k * 17, { at: 'castulo', kind: 'siege' }), o = c.fight!.x as Obsidio; while (!o.over) { l.push(...siegeLessons(o, k % 2 === 0), ...fightHelp(c, c.fight!, true)); wallTurn(dice(c), o, carefulMoves(o)); } }
+    expect(l.length).toBeGreaterThan(20); for (const x of l) for (const s of x.road) { expect(s.line).not.toMatch(/%/); expect(words(s.line), s.line).toBeLessThanOrEqual(12); }
+  });
+});
+describe('what wins the war', () => {
+  it('is said whole: how many places, which one by name, and from what turn on', () => {
+    for (const w of WARS) { const t = goalOf(newConquest(w.id, 0, 'even', 3)); expect(t, w.id).toMatch(/turn \d+/); expect(t).not.toMatch(/in three|his seat/); }
+    const c = newConquest('scipio', 0, 'even', 3); expect(goalOf(c)).toMatch(/^Hold \d of the \d places, with New Carthage, on turn 7 or later\.$/); expect(almost(c)).toBeUndefined();
+    for (const k of Object.keys(c.towns)) c.towns[k].owner = 0; expect(masters(c, 0)).toBe(true); expect(almost(c)).toBe('You have it. Hold it until turn 7'); c.turn = 7; expect(almost(c)).toBeUndefined();
+  });
+});
+describe('no turn goes by for nothing', () => {
+  it('a town in the first war, which is always on Easy, has old walls: not one was open after two turns before, now a good part of them are, and it is not sat before for long', () => {
+    let open = 0, turns = 0, won = 0; const N = 48; for (let k = 0; k < N; k++) { const c = fight('scipio', 0, k * 31 + 7, { at: k % 2 ? 'castulo' : 'carthago_nova', kind: 'siege', p: k % 4 < 2 ? 0.75 : 0.9, garr: 1 + (k % 3 ? 1 : 0) }, 'easy'), o = c.fight!.x as Obsidio; let ripe = false; while (!o.over) { if (o.turn <= 3 && (o.food <= 0 || o.posts.some((p) => p.wall <= BREACH))) ripe = true; turns += 1 / N; wallTurn(dice(c), o, carefulMoves(o)); } if (ripe) open++; if (o.over === 'won') won++; }
+    expect(open / N).toBeGreaterThan(0.3); expect(turns).toBeLessThan(3.8); expect(won / N).toBeGreaterThan(0.85);
+  });
+  it('one press waits on, and stops as soon as something has happened, and says what', () => {
+    let n = 0; const why = new Set<string>(); for (let k = 0; k < 60; k++) { const s = { rng: k * 7919 + 1 } as GameState, o = newObsidio(s, { p: 0.6, side: 'out', way: 'bold', food: 3 }); if (!canAbide(o)) continue; const t = o.turn, x = abide(o, (m) => wallTurn(s, o, m)); n++; why.add(x.why); expect(x.n).toBe(o.over ? o.turn - t + (o.turn === t + x.n ? 0 : 1) : o.turn - t); if (!o.over) expect(x.why).toBeTruthy(); expect(words(abideSays(x)), abideSays(x)).toBeLessThanOrEqual(16); }
+    expect(n).toBeGreaterThan(20); expect(why.size).toBeGreaterThan(2);
+  });
+  it('a wall that falls open on the last day is worth one more, where it was asked for, and only once', () => {
+    let more = 0; for (let k = 0; k < 400 && more < 3; k++) { const s = { rng: k * 7919 + 1 } as GameState, make = (grace: boolean): Obsidio => { const o = newObsidio({ ...s }, { p: 0.5, side: 'out', way: 'bold', food: 12 }); if (grace) o.grace = true; o.turn = o.of; o.posts[1].wall = BREACH + 4; o.posts[1].work = { kind: 'ram', done: 9, hp: 100 } as never; return o; };
+      const a = make(true), b = make(false), of = a.of; wallTurn({ ...s }, a, [{ at: 1, act: 'shoot' }]); wallTurn({ ...s }, b, [{ at: 1, act: 'shoot' }]); if (a.posts[1].wall > BREACH || a.over === 'won') continue; if (a.over) continue; more++; expect(b.over).toBeTruthy(); expect(a.of).toBe(of + 1); expect(a.grace).toBeUndefined(); }
+    expect(more).toBeGreaterThan(0);
+  });
+});
+describe('what is said and what is drawn agree', () => {
+  it('a gate is a gate, a breach a breach, and a deck a deck', () => {
+    const at = (post: number, wall: number) => { const c = fight('scipio', 0, 11, { at: 'castulo', kind: 'siege' }), o = c.fight!.x as Obsidio; o.posts[post].wall = wall; o.posts[post].men = 40; o.posts[post].work = { kind: 'tower', done: 9, hp: 100 } as never; return join(c, c.fight!, post)?.war?.open; };
+    expect(at(1, 10)).toBe('gate'); expect(at(0, 10)).toBe('breach'); expect(at(0, 90)).toBeUndefined();
+    const c = fight('scipio', 0, 11, { at: 'castulo', kind: 'siege' }), o = c.fight!.x as Obsidio; o.posts[1].wall = 10; o.posts[1].men = 40; const r = join(c, c.fight!, 1)!; r.gap = true; r.sword = 5; r.foes[1].hp = 0; let said = ''; for (let k = 0; k < 30 && !said; k++) { const q = copy(r); deed({ rng: k * 7919 + 1 } as never, q, 'gap'); said = q.says.find((x) => /through the gate/.test(x)) ?? ''; expect(q.says.join()).not.toMatch(/on the wall/); } expect(said).toBe('You are through the gate, and inside');
+  });
+  it('who stands at the end of the line is called by what he is, and a broken left says whose it was, whatever the enemy has in mind today', () => {
+    const said = new Set<string>(), foot = new Set<string>(); let n = 0;
+    for (const d of DESIGNS) for (const horse of [true, false]) {
+      const c = newConquest('gaul', 0, 'even', 5), a = armiesOf(c, 0)[0], b = armiesOf(c, 1)[0]; a.units = [...(horse ? 'ffffhh' : 'ffffff')].map((x) => ({ k: x === 'h' ? 'horse' : 'foot', men: 95, vet: 0, name: 'x' })) as never; a.at = Object.keys(c.towns)[0];
+      const f = (c.fight = { at: a.at, kind: 'field', attack: true, mine: a.id, foe: b.id, p: 0.6, used: [], hisUsed: [] } as never as NonNullable<Conquest['fight']>); weigh(c, f); f.line = { ...f.line!, at: horse ? [1, 2, 3, 2, 0, 4] : [0, 1, 2, 3, 4, 2] }; f.his = drawFor(c, f, d); openFight(c); const x = f.a!; n++;
+      (horse ? said : foot).add(cNames(x).join()); if (horse) continue;
+      x.mine[1].nerve = 1; x.mine[1].str = 20; x.foe[1].str = 110; x.plan[1] = { act: 'charge' }; takeTurn(dice(c), x, []); expect(x.last!.says.join(), d).toMatch(/Your left (has|have) broken/); expect(x.last!.says.join(), d).not.toMatch(/The left ha/);
+    }
+    expect(n).toBeGreaterThan(12); expect([...foot]).toEqual(['the far left,the left,the middle,the right,the far right']); expect([...said]).toEqual(['the horse on the left,the left,the middle,the right,the horse on the right']);
+  });
+  it('the words under the field go with the chance that is told beside them', () => {
+    expect([0.04, 0.4, 0.5, 0.6, 0.81].map(byOdds)).toEqual(['They have the better of it.', 'They are a little ahead.', 'It is even.', 'You are a little ahead.', 'You have the better of it.']);
+  });
+  it('the staff never send men into those whose sign says that they are coming', () => {
+    let n = 0; fields(300, (a) => { const x = fieldStaff(a); if (x.o?.act !== 'press') return; n++; const m = fieldMeans(a, x.o.lane), on = m.reduce((k, [y, v]) => k + (['press', 'charge', 'flank'].includes(y) ? v : 0), 0); expect(on, meansField(a, x.o.lane)).toBeLessThan(0.5); }); expect(n).toBeGreaterThan(20);
+  });
+  it('while he fights in the rank his officers give an order in all but a few turns, and say so once', () => {
+    let turns = 0, given = 0; for (let k = 0; k < 40; k++) { const c = fight(['scipio', 'gaul', 'hannibal'][k % 3], 0, k * 19 + 3, { at: ['edeta', 'gergovia', 'placentia'][k % 3], kind: 'field' }), f = c.fight!, o = join(c, f, 2); if (!o) continue; let told = 0; for (let t = 0; t < 40 && f.o && !f.o.over && !f.a!.over; t++) { const was = copy(f.a!); deed(dice(c), f.o, 'shield'); f.o.hurt = 0; if (amid(c, f)) { turns++; const l = f.a!; if ([0, 1, 3, 4].some((i) => l.mine[i].tired !== was.mine[i].tired || l.reserve !== was.reserve || l.volleys !== was.volleys)) given++; told += f.o!.says.filter((x) => /Your officers/.test(x)).length; } } expect(told).toBeLessThanOrEqual(1); }
+    expect(turns).toBeGreaterThan(30); expect(given / turns).toBeGreaterThan(0.85);
+  });
+});
+describe('small words', () => {
+  it('under a squad one short name; on the scales no two names in one place; the last that was said, as far as there is room', () => {
+    const l = [{ name: 'The victors of Lilybaeum and Drepana', vet: 2 }, { name: 'Legionaries', vet: 2 }, { name: 'Legionaries', vet: 0 }]; expect(shortly(l)).toEqual([['2 Legionaries', true]]); expect(shortly([{ name: 'The old guard', vet: 2 }, ...l])).toEqual([['The old guard', true]]); expect(shortly([l[0]])).toEqual([['Veterans', true]]);
+    const at = [{ x: 60, w: 80 }, { x: 110, w: 80 }, { x: 160, w: 40 }], rows = labelRows(at); at.forEach((a, i) => at.forEach((b, j) => { if (i < j && rows[i] === rows[j]) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual((a.w + b.w) / 2); })); expect(Math.max(...rows)).toBeLessThan(3);
+    expect(lastOf(['One', 'Two', 'Three'], 12)).toBe('Two. Three.'); expect(lastOf(['A long thing that was said'], 5)).toBe('A long thing that was said.');
   });
 });

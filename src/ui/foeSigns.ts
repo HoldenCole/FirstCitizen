@@ -107,3 +107,5 @@ export function signsSea(p: Plan, v: Navalia, y: (i: number) => number): string 
   });
   return o;
 }
+/** How a battle stands, when nothing has broken: where the chance of the day is told beside it, by that number, so that the two never quarrel (R744) */
+export const byOdds = (p: number): string => (p >= 0.68 ? 'You have the better of it.' : p >= 0.55 ? 'You are a little ahead.' : p > 0.45 ? 'It is even.' : p > 0.32 ? 'They are a little ahead.' : 'They have the better of it.');

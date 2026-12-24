@@ -33,7 +33,8 @@ import { Foot } from './conquestFoot';
 import { Asked, asked, maybe, nextWar, roadSay } from './conquestDeeds';
 import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
-import { goalOf, OwnRule, WarList } from './conquestList';
+import { beginWatch, endWatch, hungerIn, type Watch } from '../engine/conquest/abide';
+import { almost, goalOf, OwnRule, WarList } from './conquestList';
 import { twistOf } from '../engine/conquest/twists';
 import type { Letter } from '../engine/conquest/duxRoad';
 import { duxArmy } from '../engine/conquest/duxWar';
@@ -136,7 +137,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       const from = seen(), was = new Map(c.armies.map((x) => [x.id, x.at])), on = hisStep(c), went = c.armies.find((x) => x.side === he && was.get(x.id) !== undefined && was.get(x.id) !== x.at);
       const saw = went && sees(c, went.at) ? went : undefined; blind.current = !saw && c.news.length === from;
       if (saw || c.news.length > from) { tell(from, saw && `${saw.chief.name} marches to ${placeOf(c, saw.at).name}`); play(c.news.slice(from).some((n) => n.kind === 'take' && n.good === false) ? 'bad' : 'click'); }
-      if (!on && c.phase === 'mine') { report(); const x = armiesOf(c, c.me).find((y) => y.steps > 0); setSel((o) => (c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); }
+      if (!on && c.phase === 'mine') { report(); const x = armiesOf(c, c.me).find((y) => y.steps > 0); setSel((o) => (c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); live.current.watched(); }
       keep(); setBeat((n) => n + 1);
     }, blind.current ? 160 : still() ? 350 : beat ? 950 : 500);
     return () => clearTimeout(t);
@@ -154,7 +155,10 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
     if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k) && !maybe(c, k) && !roadSay(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
   const end = () => { if (c.phase !== 'mine' || c.fight) return; if (two) { two.end(); return; } setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); before.current = new Set(c.news); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
-  const live = useRef({ end, a }); live.current = { end, a };
+  // one press waits on: the turn is ended again and again until something has happened (engine/conquest/abide.ts)
+  const watch = useRef<Watch>(undefined), waitOn = () => { if (!a) return; watch.current = beginWatch(c, a); end(); };
+  const watched = () => { const x = watch.current; if (!x) return; const why = endWatch(c, x, c.news.some((n) => !before.current.has(n) && n.good === false)); if (why === undefined) { setTimeout(() => { if (watch.current === x && c.phase === 'mine' && !c.fight) live.current.end(); }, still() ? 60 : 420); return; } watch.current = undefined; if (why) setLine((l) => ({ ...l, t: `${why}. ${l?.t ?? ''}`.trim() })); };
+  const live = useRef({ end, a, watched }); live.current = { end, a, watched };
   useEffect(() => { const was = store.onEnd; store.onEnd = () => live.current.end(); return () => { store.onEnd = was; }; }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -172,15 +176,16 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   /** the menu lies over the map and over a battle alike */
   const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   const Battle = two?.Fight ?? Fight;
+  if (field.current) watch.current = undefined;
   if (field.current) return <><Battle key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} road={road} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
-  const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x));
+  const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life ? undefined : hungerIn(c, a);
   return (
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">
         <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small>{life ? `, ${life.left}` : ` turn ${c.turn} of ${c.of}`}</small></span>
-        {twistOf(c)?.goal ? <span class="cq-count">{twistOf(c)!.goal!(c, c.me)}</span> : <><span class="cq-count"><b>{places}</b> {places === 1 ? 'place' : 'places'}. To win: {toWin(c)}{c.towns[seatOf(c, he)].owner !== c.me && `, with ${placeOf(c, seatOf(c, he)).name}`}</span>
+        {almost(c) ? <span class="cq-count">{almost(c)}</span> : twistOf(c)?.goal ? <span class="cq-count">{twistOf(c)!.goal!(c, c.me)}</span> : <><span class="cq-count"><b>{places}</b> {places === 1 ? 'place' : 'places'}. To win: {toWin(c)}{c.towns[seatOf(c, he)].owner !== c.me && `, with ${placeOf(c, seatOf(c, he)).name}`}</span>
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span></>}
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me, c.turn + 1)} a turn</span>
         {w.lanes.length > 0 && <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>}
@@ -191,7 +196,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}{life?.say && <p class="vw-say" role="status">{life.say}</p>}</div>
       <div class="cq-foot">
         {mineTurn && !aim && asked(c) ? <Asked c={c} act={act} /> : mineTurn ? <Foot c={v} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] && trickSeen(c) ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
-        <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span></div>
+        <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span>{mineTurn && hunger !== undefined && <button class="linkish cq-waiton" onClick={waitOn}>Wait on, until hunger opens the gate: {hunger} {hunger === 1 ? 'turn' : 'turns'}</button>}</div>
       </div>
       {page === 'levy' && <Levy c={v} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}
       {pages}

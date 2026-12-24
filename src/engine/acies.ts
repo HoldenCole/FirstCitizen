@@ -289,7 +289,13 @@ const join = (b: Body): void => {
 const NAMES5 = ['the horse on the left', 'the left', 'the middle', 'the right', 'the horse on the right'], NAMES3 = ['your left', 'your middle', 'your right'];
 /** the Gauls have, the left has */
 const has = (name: string): string => (/\b(\w+s|men|Chatti|Cherusci|Bructeri|Marsi)\b/.test(name) ? 'have' : 'has');
-export const laneName = (a: Acies, i: number): string => a.names?.[i] ?? (a.mine.length === 3 ? NAMES3 : NAMES5)[i];
+/** Conquest: what stands at the end of the line there need not be horse (R744) */
+/** a field of Conquest, where every body has its depth. Never his design: that he has one today must not be heard in how your own men are called (R744) */
+const inWar = (a: Acies, i: number): boolean => a.mine[i]?.deep !== undefined;
+const afoot = (a: Acies, i: number): string | undefined => (inWar(a, i) && a.mine.length === 5 && (i === 0 || i === 4) && !a.mine[i].horse ? i ? 'the far right' : 'the far left' : undefined);
+export const laneName = (a: Acies, i: number): string => a.names?.[i] ?? afoot(a, i) ?? (a.mine.length === 3 ? NAMES3 : NAMES5)[i];
+/** ...and whose it is, where that could be asked: "The left has broken" is said of neither side */
+const whose = (a: Acies, i: number): string => (inWar(a, i) && !a.names?.[i] ? laneName(a, i).replace(/^the /, 'your ') : laneName(a, i));
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** What it does for a body to see him come. */
@@ -323,7 +329,7 @@ export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat
   { const o = orders.find((x) => x.act === 'scout'); if (o && m) m.look = { at: o.lane, until: a.turn + 3 }; else if (m?.look && m.look.until <= a.turn) delete m.look; }
   if (a.lead >= 0) { const b = a.mine[a.lead]; if (b.up) b.nerve = Math.min(100, b.nerve + (a.small ? 1 : 4)); }
   const shake = (l: Body[], i: number, d: number) => { for (const j of [i - 1, i + 1]) if (l[j]?.up) l[j].nerve = clamp(l[j].nerve + d, 1, 100); };
-  fell.forEach((f, i) => { if (!f) return; shake(a.mine, i, -7); shake(a.foe, i, 4); says.push(`${cap(laneName(a, i))} ${has(laneName(a, i))} broken`); if (a.lead === i) a.lead = -1; });
+  fell.forEach((f, i) => { if (!f) return; shake(a.mine, i, -7); shake(a.foe, i, 4); says.push(`${cap(whose(a, i))} ${has(laneName(a, i))} broken`); if (a.lead === i) a.lead = -1; });
   ran.forEach((f, i) => { if (!f) return; shake(a.foe, i, -7); shake(a.mine, i, 4); says.push(`They are running, over against ${laneName(a, i)}`); });
   x.drawn.forEach((i) => { if (a.mine[i].up) says.push(x.mine[i] > x.foe[i] ? `A trick: ${laneName(a, i)} ${has(laneName(a, i))} followed too far` : `${cap(laneName(a, i))} ${has(laneName(a, i))} caught them as they drew back`); });
   if (a.second !== undefined) { if (a.foeReserve) { join(a.foe[a.second]); a.foeReserve = false; says.push(`Their second line is in, against ${laneName(a, a.second)}`); } a.second = undefined; }

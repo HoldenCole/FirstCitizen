@@ -5,7 +5,9 @@ import { rand } from '../rng';
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
+import { fieldMeans } from '../signa';
 import { asSeen, short } from './read';
+import { fewOrders, firstDay } from './firstDay';
 import { canGo, canLevy, canStorm, missing, oddsAt } from './rules';
 import { armyAt, dice, eats, near, other, placeOf, type Army, type Conquest } from './state';
 
@@ -19,13 +21,15 @@ function errs(c: Conquest, turn: number): boolean { if (c.level !== 'hard') retu
 /** the place in a list of what is lowest there; wrong, it is the one after it */
 function lowest(l: readonly { i: number; v: number }[], off = false): { i: number; v: number } | undefined { const s = [...l].sort((x, y) => x.v - y.v || x.i - y.i); return s[off ? Math.min(1, s.length - 1) : 0]; }
 
+/** what his sign there says to anybody who knows it: that he is coming on, as likely as not (R744). They do not advise against it. */
+const coming = (a: Field.Acies, i: number): boolean => fieldMeans(a, i).reduce((n, [x, v]) => n + (x === 'press' || x === 'charge' || x === 'flank' ? v : 0), 0) >= 0.5;
 /** On the field: what is to be seen, and what they would do about it. */
-export function fieldStaff(a: Field.Acies, off = false): { o?: Field.Order; say: string } {
-  const can = (lane: number, act: Field.Order['act']) => Field.ordersFor(a, lane).find((o) => o.act === act), L = (i: number) => bare(Field.laneName(a, i)), all = a.mine.map((b, i) => ({ b, f: a.foe[i], i })), ours = all.filter((x) => x.b.up);
+export function fieldStaff(a: Field.Acies, off = false, may: (a: Field.Acies, lane: number) => Field.Order[] = Field.ordersFor): { o?: Field.Order; say: string } {
+  const can = (lane: number, act: Field.Order['act']) => may(a, lane).find((o) => o.act === act), L = (i: number) => bare(Field.laneName(a, i)), all = a.mine.map((b, i) => ({ b, f: a.foe[i], i })), ours = all.filter((x) => x.b.up);
   const weak = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: x.b.nerve })), off), spare = weak && weak.v < 42 ? can(weak.i, 'reserve') : undefined; if (spare) return { o: spare, say: `${up(L(weak!.i))} is shaken. We would send the reserve` };
   const hole = all.find((x) => !x.b.up && x.f.up && can(x.i, 'reserve')); if (hole) return { o: can(hole.i, 'reserve'), say: `A hole at ${L(hole.i)}. We would fill it` };
   const free = ours.find((x) => !x.f.up && can(x.i, 'wheel')); if (free) return { o: can(free.i, 'wheel'), say: `Nobody stands before ${L(free.i)}. Wheel it in` };
-  const worn = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: Math.min(x.f.nerve, 110 - x.f.tired) + x.b.tired * 0.5 })), off), press = worn && worn.v < 78 ? can(worn.i, 'press') : undefined; if (press) return { o: press, say: `They are worn before ${L(worn!.i)}. Press them there` };
+  const worn = lowest(ours.filter((x) => x.f.up && !coming(a, x.i)).map((x) => ({ i: x.i, v: Math.min(x.f.nerve, 110 - x.f.tired) + x.b.tired * 0.5 })), off), press = worn && worn.v < 78 ? can(worn.i, 'press') : undefined; if (press) return { o: press, say: `They are worn before ${L(worn!.i)}. Press them there` };
   const tired = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: -x.b.tired })), off), rest = tired && tired.v < -35 ? can(tired.i, 'hold') : undefined; if (rest) return { o: rest, say: `${up(L(tired!.i))} is out of breath. Let it hold` };
   const shoot = ours.find((x) => x.f.up && can(x.i, 'volley')); if (shoot && a.turn <= 3) return { o: can(shoot.i, 'volley'), say: 'The lines are even. We would shoot first' };
   return { say: 'The lines are even. We would keep them so, and watch' };
@@ -49,7 +53,7 @@ function seaStaff(n: Sea.Navalia, off: boolean): string {
 /** What they say in a battle; nothing in the front rank, where there is no staff. */
 export function fightOpinion(c: Conquest): string | undefined {
   const f = c.fight; if (!f || f.o || (!f.a && !f.x)) return undefined; const off = errs(c, f.a?.turn ?? (f.x as { turn: number }).turn);
-  return f.a ? fieldStaff(f.a, off).say : f.kind === 'siege' ? siegeStaff(f.x as Siege.Obsidio, off) : seaStaff(f.x as Sea.Navalia, off);
+  return f.a ? fieldStaff(f.a, off, firstDay(c) ? fewOrders : undefined).say : f.kind === 'siege' ? siegeStaff(f.x as Siege.Obsidio, off) : seaStaff(f.x as Sea.Navalia, off);
 }
 /** What they say in one of the great battles (pugnae.ts), where there is no war round it. */
 export function dayOpinion(g: { a?: Field.Acies; b?: Siege.Obsidio; n?: Sea.Navalia; level: string; rng: number }): string {

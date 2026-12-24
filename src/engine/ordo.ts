@@ -52,7 +52,7 @@ export interface Ordo {
   last?: Deed; over?: 'held' | 'broke' | 'driven' | 'out' | 'dead';
   /** those who come up from behind, by name */
   names: string[]; gifts?: Record<string, Gift>;
-  /** Conquest: he is general here, and may stay (engine/conquest/rank.ts) */ rival?: Rival; war?: { deck?: true; /** what his hour has told on the day already */ paid: { foe: number; mine: number }; /** the turn on which the officers last moved the line */ told: number; rival?: true };
+  /** Conquest: he is general here, and may stay (engine/conquest/rank.ts) */ rival?: Rival; war?: { deck?: true; /** he goes in where the wall is open: at the gate, or over what has fallen (R744) */ open?: 'gate' | 'breach'; /** what his hour has told on the day already */ paid: { foe: number; mine: number }; /** the turn on which the officers last moved the line */ told: number; rival?: true };
 }
 const SIDES: Side[] = ['left', 'right'];
 
@@ -197,7 +197,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
     if (o.foes.some((f) => f.look === 'raise' && f.at === d && f.hp > 0)) { o.covered++; o.says.push(`Your shield takes the blow for ${o[d].name}`); }
   } else if (d === 'gap') {
     o.breath = Math.max(0, o.breath - 1);
-    if (ok) { o.went++; push++; if (o.wall) o.took = true; const f = o.foes.find((x) => x.hp > 0); if (f) f.hp = Math.max(0, f.hp - 1); o.says.push(o.wall ? 'You are up, and on the wall' : 'You are through, and they turn to look at you'); } else o.says.push('It shuts before you are in it');
+    if (ok) { o.went++; push++; if (o.wall) o.took = true; const f = o.foes.find((x) => x.hp > 0); if (f) f.hp = Math.max(0, f.hp - 1); o.says.push(o.wall ? o.war?.open === 'gate' ? 'You are through the gate, and inside' : o.war?.open ? 'You are over the stones, and inside' : 'You are up, and on the wall' : 'You are through, and they turn to look at you'); } else o.says.push('It shuts before you are in it');
   } else if (d === 'standard') {
     o.breath = Math.max(0, o.breath - 1);
     if (ok) { o.standard = 'mine'; push++; o.says.push('The standard is up again, and it is in your hand'); } else o.says.push('You have a hand on the pole, and lose it');

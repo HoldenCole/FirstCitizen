@@ -5,6 +5,7 @@
 import { useEffect, useReducer, useRef } from 'preact/hooks';
 import { lessonNow, type Lesson, type LessonId, type Step, type Target } from '../engine/conquest/lesson';
 import { still } from './conquestKit';
+import { lay, shared, standing, type Box } from './handPlace';
 import { store } from './store';
 import './conquestLearn.css';
 
@@ -35,9 +36,13 @@ const HAND = `<svg viewBox="-2 0 68 42" aria-hidden="true"><path d="M0 7L15 5.50
 
 /** a finger has no pointer to rest, and a controller no question mark */
 const asSaid = (t: string): string => `${t.replace('Point at the number, or press ?', store.pad ? 'Press Y and point at the number' : matchMedia('(hover: none)').matches ? 'Hold a finger on the number' : 'Point at the number, or press ?')}.`.replace('?.', '?');
+/** the line in a box no broader than its words */
+function tight(say: HTMLElement): { w: number; h: number } { say.style.width = ''; const r = document.createRange(); r.selectNodeContents(say.firstChild!); const w = Math.min(say.offsetWidth, Math.ceil(Math.max(r.getBoundingClientRect().width, 96)) + 26); say.style.width = `${w}px`; return { w, h: say.offsetHeight }; }
+/** where there is no room for a hand, a line is drawn round the thing itself */
+function ring(t?: Element): void { document.querySelectorAll('[data-shown]').forEach((e) => { if (e !== t) e.removeAttribute('data-shown'); }); t?.setAttribute('data-shown', ''); }
 /** Lays the first lesson that is not learnt on the screen. `turn`: which turn of what it is, for only one new thing is shown in
  *  each, unless `many`. */
-export function Teach({ lessons: all, turn, many }: { lessons: Lesson[]; turn: string; many?: boolean }) {
+export function Teach({ lessons: all, turn, many, room = many }: { lessons: Lesson[]; turn: string; many?: boolean; /** the war that teaches: a margin is kept free for the hand */ room?: boolean }) {
   const lessons = all.filter((x) => !x.ifThere || find(x.road[0].at));
   const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
   const on = store.prefs.showHow, over = (id: LessonId) => { if (!at.stays) learn(id); at.done++; at.id = undefined; };
@@ -55,6 +60,8 @@ export function Teach({ lessons: all, turn, many }: { lessons: Lesson[]; turn: s
     return !!el?.classList.contains('aim') || at.pressed.has(i) || (!el && !!next && !!find(next.at));
   };
   const stepOf = (l: Lesson): number => { let i = 0; while (i < l.road.length - 1 && past(l.road, i)) i++; return i; };
+  // in the war that teaches there is room for the hand beside every order, whether it stands there now or not: nothing moves for it
+  useEffect(() => { document.documentElement.toggleAttribute('data-taught', !!on && !!room); return () => document.documentElement.removeAttribute('data-taught'); }, [on, room]);
   const live = useRef(now); live.current = now;
   useEffect(() => {
     const press = (e: Event) => {
@@ -68,28 +75,24 @@ export function Teach({ lessons: all, turn, many }: { lessons: Lesson[]; turn: s
   }, []);
   // it stays with its thing: the map slides, the men move, a window opens
   useEffect(() => {
-    if (!now) return; let was = '', brought = '';
-    const lay = () => {
+    if (!now) return; let was = '', brought = '', seen = '', tries = 0;
+    /** something has come to stand under it, or it under something */
+    const lies = (l: readonly Box[]): boolean => { const b = say0.getBoundingClientRect(), q = { x: b.left, y: b.top, w: b.width, h: b.height }; return l.some((x) => shared(x, q) > 4); };
+    const put = () => {
       const l = live.current, el = box.current; if (!l || !el) return;
-      const s = l.road[stepOf(l)], t = find(s.at), r = t?.getBoundingClientRect();
+      const s = l.road[stepOf(l)], t = find(s.at), r = t?.getBoundingClientRect(), hide = () => { el.style.visibility = 'hidden'; was = seen = ''; ring(); };
       // a row further down a page is brought to him, once
-      if (t && r && t.matches('.cq-buy') && brought !== s.line && (r.top < 90 || r.bottom > innerHeight - 90)) { brought = s.line; t.scrollIntoView({ block: 'center' }); return; }
-      if (!r || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight || document.querySelector('.cq-ask') || (l.late && Date.now() - at.since < 6000)) { el.style.visibility = 'hidden'; was = ''; return; }
-      const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = asSaid(s.line); was = ''; }
-      const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at || 'foe' in s.at, top = town ? r.top - 14 : t!.matches('.cq-buy') ? r.top + 18 : r.top, foot = lane ? r.bottom + 26 : r.bottom;
-      // the line stands behind the hand; where that would cover the head of the page, it stands beside it, or the hand comes from below
-      const head = document.querySelector('.cq-top, .fg-head')?.getBoundingClientRect().bottom ?? 0, tight = top - 64 - h < (town || lane ? head + 4 : 4), right = x + 26 + w <= innerWidth - 8, beside = tight && town && (top - 60 >= head || innerHeight - foot <= h + 78) && (right || x - 26 - w >= 8), eve = 'verb' in s.at && !!document.querySelector('.cq-odds') && innerWidth < 721, below = innerHeight - foot > h + 78, tall = (eve || tight) && !beside && below;
-      // on the map it goes where it hides the fewest armies and names
-      const clear = (v: number) => Math.max(8 - x, Math.min(innerWidth - 8 - x - w, v)), hides = (v: number, y: number) => [...document.querySelectorAll('.cq-map:not(.cq-quiet) :is(.cq-army, .cq-who, .cq-name)')].filter((q) => { const b = q.getBoundingClientRect(); return b.width > 0 && b.left < x + v + w && b.right > x + v && b.top < y + h && b.bottom > y; }).length;
-      const lie = (v: number, u: boolean) => ({ v: clear(v), u, n: hides(clear(v), u ? foot + 64 : top - 64 - h) }), ground = document.querySelector('.cq-foot')?.getBoundingClientRect().top ?? innerHeight;
-      const seat = town && !beside ? [tall, ...(!tight && foot + 64 + h < ground ? [!tall] : [])].flatMap((u) => [lie(-w / 2, u), lie(30 - w, u), lie(-30, u)]).sort((a, b) => a.n - b.n)[0] : { v: clear(-w / 2), u: tall };
-      const up = seat.u, tip = up ? foot + 4 : top - 4, back = up ? 60 : -60 - h;
-      const key = [x, tip, up, w, innerWidth, seat.v].map(String).join(); if (key === was) return; was = key;
-      el.dataset.to = up ? 'up' : 'down'; el.style.visibility = 'visible'; el.style.transform = `translate(${Math.round(x)}px, ${Math.round(tip)}px)`;
-      const lx = beside ? (right ? 26 : -26 - w) : seat.v, ly = beside ? Math.max(head + 6 - tip, -30 - h / 2) : back;
-      say.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ly)}px)`;
+      if (t && r && t.matches('.cq-buy') && brought !== s.line && (r.top < 90 || r.bottom > innerHeight - 150)) { brought = s.line; t.scrollIntoView({ block: 'center' }); return; }
+      if (!t || !r || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight || document.querySelector('.cq-ask') || (l.late && Date.now() - at.since < 6000)) { hide(); return; }
+      const what = standing([...document.querySelectorAll('.modal')].pop() ?? document, t), key = [s.line, innerWidth, innerHeight, r.left, r.top, ...what.strict.flatMap((b) => [b.x, b.y, b.w, b.h])].map((x) => (typeof x === 'number' ? Math.round(x) : x)).join();
+      if (key === was) return; if (key !== seen && tries++ < 7) { if (say0.dataset.say !== s.line || lies(what.strict)) hide(); seen = key; return; } was = seen = key; tries = 0; // when all of it stands still
+      const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = asSaid(s.line); }
+      const sizes = [336, 250, 200, 158].filter((w) => w < innerWidth - 16).map((w) => { say.style.maxWidth = `${w}px`; return { ...tight(say), m: w }; }).filter((x, k, q) => !k || x.w < q[k - 1].w - 8);
+      const o = lay({ x: r.left, y: r.top, w: r.width, h: r.height }, sizes, what, { w: innerWidth, h: innerHeight });
+      say.style.maxWidth = `${sizes.find((x) => x.w === o.say.w)?.m ?? 336}px`; tight(say); el.dataset.to = o.way; el.style.setProperty('--s', String(o.size)); el.style.visibility = 'visible'; el.style.transform = `translate(${Math.round(o.tip.x)}px, ${Math.round(o.tip.y)}px)`;
+      say.style.transform = `translate(${Math.round(o.say.x) - Math.round(o.tip.x)}px, ${Math.round(o.say.y) - Math.round(o.tip.y)}px)`; ring(o.size ? undefined : t);
     };
-    lay(); const t = setInterval(lay, 90); addEventListener('resize', lay); return () => { clearInterval(t); removeEventListener('resize', lay); };
+    const say0 = box.current!.querySelector<HTMLElement>('p')!; put(); const t = setInterval(put, 90); addEventListener('resize', put); return () => { clearInterval(t); removeEventListener('resize', put); ring(); };
   }, [now?.id]);
   if (!now) return null;
   return <div class={`cq-hand ${still() ? 'still' : ''}`} ref={box} style={{ visibility: 'hidden' }}><i dangerouslySetInnerHTML={{ __html: HAND }} /><p role="status"><span>{asSaid(now.road[stepOf(now)].line)}</span><button class="linkish" onClick={() => { store.setPrefs({ showHow: false }); tick(0); }}>Leave me to it</button></p></div>;

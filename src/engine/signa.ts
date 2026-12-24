@@ -72,9 +72,9 @@ export const seaLied = (n: Navalia): boolean => !!n.mind && n.foe.some((b, i) =>
  *  "What is this?" says it (ui/conquestAsk.tsx), and so does whatever else tells of an order. */
 type Kind = 'field' | 'siege' | 'sea';
 export const GOOD: Record<Kind, Record<string, string>> = {
-  field: { hold: 'good if they come on', press: 'good if they wait', give: 'good against a charge', wheel: 'good if they come on there', volley: 'good if they come on', scout: 'plain signs, three turns' },
-  siege: { storm: 'good against few men', shoot: 'good against fire, and masons', guard: 'good against a sally or fire', counter: 'good against their mine', mend: 'good while nobody shoots', man: 'good against ladders', scout: 'one true thing, plain signs' },
-  sea: { ram: 'good if they turn their side', shear: 'good if they lie still', board: 'good if few men or no oars', back: 'good against a ram', round: 'good if they are busy', scout: 'plain signs, two turns' },
+  field: { hold: 'good if they come on', press: 'good if they wait', give: 'good against a charge', wheel: 'good if those come on', volley: 'good if they come on', scout: 'plain signs, three turns' },
+  siege: { storm: 'good against few men', shoot: 'stops fire, and masons', guard: 'good against a sally', counter: 'good against their mine', mend: 'good if nobody shoots', man: 'good against ladders', scout: 'plain signs, one turn' },
+  sea: { ram: 'good if they turn', shear: 'good if they lie still', board: 'good if they are few', back: 'good against a ram', round: 'good if they are busy', scout: 'plain signs, two turns' },
 };
 export const goodFor = (kind: Kind, act: string): string | undefined => GOOD[kind][act];
 /** ...and why: one short reason, for "What is this?". The button's own words stand before it. */

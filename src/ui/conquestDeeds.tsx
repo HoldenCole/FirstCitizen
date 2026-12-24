@@ -66,7 +66,7 @@ export function ArmyDeeds({ c, a, act }: { c: Conquest; a: Army; act: Do }) {
   const foe = comes(c, a.at), garr = c.towns[a.at].owner === c.me ? Math.min(2, c.towns[a.at].garr) : 0;
   const now = foe && 1 - chanceFor(c, foe, a, garr, a.at, 'field'), then = foe && 1 - chanceFor(c, foe, { ...a, dug: true }, garr, a.at, 'field'), l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
   return <>
-    {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe ? `${pct(then!)} against ${surname(foe.chief.name)}, not ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
+    {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe && then! - now! >= 0.025 ? `if ${surname(foe.chief.name)} comes: ${pct(then!)}, now ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
     {canForce(c, a) && canNext(c, a) && <Verb name="Force the road" say="one step more; tired, and one man in twenty lost" onClick={() => act(() => { doDeed(c, a, 'force'); })} />}
     {l.map((n) => { const b = armyAt(c, n.to, c.me)!, room = Math.min(a.units.length, CAP - b.units.length); return <Verb key={n.to} name={`Join ${surname(b.chief.name)}`} say={room === a.units.length ? `one army of ${a.units.length + b.units.length} bands` : `${room} of his bands go over`} onClick={() => act(() => { doDeed(c, a, 'join', n.to); })} />; }).slice(0, 1)}
   </>;

@@ -3,7 +3,7 @@
 // chance is answered with a balance: what speaks for you in one pan, what speaks for him in the other, each drawn as large as its
 // share, which is the code's own (engine/conquest/why.ts). The answers hang on the parts of the screens by their names, so that
 // the screens need not know of them.
-import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import * as Field from '../engine/acies';
 import * as Sea from '../engine/navalia';
 import type { Obsidio } from '../engine/obsidio';
@@ -15,6 +15,7 @@ import { reachOf } from '../engine/conquest/read';
 import { goodFor, reasonOf } from '../engine/signa';
 import { meansField, meansSea, meansWall } from './foeSigns';
 import { slotOf } from './orderSlots';
+import { lay, standing } from './handPlace';
 import { seenAt } from '../engine/conquest/sight';
 import { twistOf } from '../engine/conquest/twists';
 import { held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
@@ -27,7 +28,7 @@ export interface Answer { head: string; /** a second line, if there is something
 interface Of { c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number }
 const up = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const bands = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`, r = Math.round;
-const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
+const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews', 'light', 'beasts', 'proved', 'fame', 'line'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
 
 const place = (o: Of, k: string): Answer => { const x = placeSays(o, k), { c } = o, s = k === seatOf(c, other(c.me)), m = k === seatOf(c, c.me); const mine = s ? seatCounts(c, c.me) : undefined, his = m ? seatCounts(c, other(c.me)) : undefined; return mine && c.towns[k].owner !== c.me ? { ...x, more: mine === 'alone' ? 'The wreath is his seat: take it, and you win.' : `The wreath is his seat: with it and ${toWin(c)} places you win.` } : his === 'alone' ? { ...x, more: 'The wreath is your seat. Lose it, and the war is lost.' } : his ? { ...x, more: 'The wreath is your seat. Do not lose it.' } : x; };
 const placeSays = (o: Of, k: string): Answer => {
@@ -44,7 +45,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.fg-quick:not([data-back])', (_e, { c, f, now }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(now ?? chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', () => ({ head: 'When the turns are gone, whoever has more left holds it' })],
   ['.cq-threat', (_e, { c, a, aim }) => { const at = aim ?? a?.at, h = at ? reachOf(c, at) : undefined, p = c.plan.find((x) => x.to === at) ?? (at && h ? { army: h.id, to: at } : undefined), w = p && whyPlan(c, p); return w ? { head: oddsLine(w, 'If he comes'), why: w } : { head: 'Bread comes only through towns of yours that touch' }; }],
-  ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x ? { head: `Against ${x.who} it would be ${pct(x.to.p)}, not ${pct(x.from.p)}`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
+  ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x && pct(x.to.p) !== pct(x.from.p) ? { head: `Against ${x.who}: ${pct(x.to.p)} with this, ${pct(x.from.p)} now`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
   ['.cq-date', (_e, { c }) => ({ head: twistOf(c)?.goal ? `${c.of - c.turn} turns are left` : `${c.of - c.turn} turns are left. After the last, more places wins` })],
   ['.cq-stands', (_e, { c }) => { const t = twistOf(c); return t && { head: t.say.replace(/\.$/, '') }; }],
   ['.cq-bar', (_e, { c }) => ({ head: `Your part, his, and the mark that you must reach: ${toWin(c)}` })],
@@ -75,7 +76,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
     const ours = e.classList.contains('ours'), i = ours ? Number(e.dataset.lane) : nth(e, '.fg-at:not(.ours)'), fa = f?.a, x = f?.x as (Obsidio | Sea.Navalia) | undefined;
     const means = ours || !f || showsNext(o.c) ? '' : fa ? meansField(fa, i) : x && 'posts' in x ? '' : x ? meansSea(x as Sea.Navalia, i) : '';
     if (means) { const b = (fa ? fa.foe : (x as Sea.Navalia).foe)[i]; return { head: means.replace(/\.$/, ''), more: 'nerve' in b ? `Heart ${r(b.nerve)} of 100.${b.tired >= 5 ? ` Tired ${r(b.tired)}.` : ''}` : `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100.` }; }
-    if (fa) { const b = (ours ? fa.mine : fa.foe)[i]; return b && (b.up ? { head: `Heart ${r(b.nerve)} of 100. At none, they run`, more: bodyWords(b) } : { head: 'They have run. Whoever faces them is free' }); }
+    if (fa) { const b = (ours ? fa.mine : fa.foe)[i]; return b && (b.up ? { head: `Heart ${r(b.nerve)} of 100. At none, they run`, more: `${bodyWords(b)}${ours && e.dataset.men ? ` ${up(e.dataset.men)}.` : ''}` } : { head: 'They have run. Whoever faces them is free' }); }
     if (x && 'posts' in x) { const p = x.posts[i]; const m = showsNext(o.c) ? '' : meansWall(x, i), wall = `The wall ${r(p.wall)} of 100, open at 25. ${r(p.men)} of 100 men stand on it`; return p && (m ? { head: m.replace(/\.$/, ''), more: `${wall}.` } : { head: wall }); }
     if (x && 'wind' in x) { const b = (ours ? x.mine : x.foe)[i]; return b && { head: `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100`, more: b.kind === 'heavy' ? 'Heavy ships: slow, and strong when they board.' : 'Light ships: quick, and weak when they are boarded.' }; }
     return undefined;
@@ -102,10 +103,10 @@ export function Ask(o: Of) {
   const flip = () => { const on = !live.current.mode; setMode(on); if (!on) setOpen(undefined); else { const el = document.activeElement?.matches('.cq-sign') ? null : document.activeElement; setOpen(ask(el, live.current.o)); } };
   useEffect(() => { toggle = flip; return () => { toggle = undefined; }; }, []);
   useEffect(() => {
-    let t = 0, held = false; const clear = () => { clearTimeout(t); t = 0; };
-    const over = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const el = e.target as Element; if (box.current?.contains(el)) return; clear(); const x = ask(el, live.current.o); if (!x) { if (!live.current.mode) setOpen(undefined); return; } if (live.current.open && live.current.open.el !== x.el) setOpen(undefined); t = window.setTimeout(() => setOpen(ask(el, live.current.o)), live.current.mode ? 60 : x.say.why ? 420 : 800); };
-    const down = (e: PointerEvent) => { clear(); held = false; if (live.current.mode) return; setOpen(undefined); if (e.pointerType === 'touch') t = window.setTimeout(() => { const x = ask(e.target as Element, live.current.o); if (x) { held = true; setOpen(x); } }, 480); };
-    const move = (e: PointerEvent) => { if (e.pointerType === 'touch' && Math.hypot(e.movementX, e.movementY) > 6) clear(); };
+    let t = 0, held = false, finger = false; /* after a finger, some browsers send the pointer that the page sees where the finger was: nobody rests anything there */ const clear = () => { clearTimeout(t); t = 0; };
+    const over = (e: PointerEvent) => { if (e.pointerType === 'touch' || finger) return; const el = e.target as Element; if (box.current?.contains(el)) return; clear(); const x = ask(el, live.current.o); if (!x) { if (!live.current.mode) setOpen(undefined); return; } if (live.current.open && live.current.open.el !== x.el) setOpen(undefined); t = window.setTimeout(() => setOpen(ask(el, live.current.o)), live.current.mode ? 60 : x.say.why ? 420 : 800); };
+    const down = (e: PointerEvent) => { clear(); held = false; finger = e.pointerType === 'touch'; if (live.current.mode) return; setOpen(undefined); if (e.pointerType === 'touch') t = window.setTimeout(() => { const x = ask(e.target as Element, live.current.o); if (x) { held = true; setOpen(x); } }, 480); };
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'touch' && Math.hypot(e.movementX, e.movementY) > 1) finger = false; if (e.pointerType === 'touch' && Math.hypot(e.movementX, e.movementY) > 6) clear(); };
     const up = () => { if (!live.current.mode) clear(); };
     // while he is asking, a press asks and does nothing else
     const click = (e: MouseEvent) => { const el = e.target as Element; if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!live.current.mode || el.closest('.cq-sign, .cq-ask')) return; e.preventDefault(); e.stopPropagation(); const x = ask(el, live.current.o); if (x) setOpen(x); else { setMode(false); setOpen(undefined); } };
@@ -128,9 +129,16 @@ export function Ask(o: Of) {
     const y = above >= 6 ? above : below + h <= innerHeight - 6 ? below : Math.max(6, innerHeight - h - 6), side = above < 6 && below + h > innerHeight - 6;
     el.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, side ? (q.left > innerWidth / 2 ? q.left - w - 14 : q.right + 14) : q.left + q.width / 2 - w / 2))}px`; el.style.top = `${y}px`; el.style.visibility = 'visible';
   }, [open]);
+  // the first word of it covers nothing that one could want to point at: it stands where there is room, as near to the foot of the map as it can (R744)
+  const first = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = first.current; if (!mode || open || !el) return; const page = [...document.querySelectorAll('.modal')].pop() ?? document, field = (page.querySelector('.cq-map, .fg-board, .cq-shop') ?? document.body).getBoundingClientRect();
+    const sizes = [Math.min(480, innerWidth - 16), 300, 230, 170].filter((w, i, l) => w <= l[0] && l.indexOf(w) === i).map((w) => { el.style.width = `${w}px`; return { w, h: el.offsetHeight }; }), at = lay({ x: field.left + field.width / 2 - 20, y: field.bottom - 30, w: 40, h: 20 }, sizes, standing(page, el), { w: innerWidth, h: innerHeight });
+    el.style.width = `${at.say.w}px`; el.style.left = `${at.say.x}px`; el.style.top = `${at.say.y}px`; el.style.visibility = 'visible';
+  });
   useEffect(() => { if (!mode) return; const f = () => tick(0); addEventListener('resize', f); return () => removeEventListener('resize', f); }, [mode]);
   return <>
-    {mode && !open && <p class="cq-asking" style={{ top: `${(document.querySelector('.modal .cq-top, .fg-head') ?? document.querySelector('.cq-top'))?.getBoundingClientRect().bottom ?? 40}px` }} role="status">Point at anything: it tells you what it is. Press ? to stop.</p>}
+    {mode && !open && <p class="cq-asking" ref={first} role="status">Point at anything: it tells you what it is. Press ? to stop.</p>}
     {open && <div class="cq-ask" ref={box} role="tooltip" key={open.say.head} style={{ visibility: 'hidden' }}><p>{open.say.head}.{open.say.more && <small> {open.say.more}</small>}</p>{open.say.why && <Balance c={o.c} w={open.say.why} />}</div>}
   </>;
 }
@@ -156,15 +164,18 @@ function shareArt(c: Conquest, x: Reason): string {
     default: return `<g fill="none" ${ink} stroke-width="2"><path d="M0 -4C-20 -8 -24 -30 -14 -44M0 -4C20 -8 24 -30 14 -44"/>${[-1, 1].map((d) => [[13, -10], [19, -20], [20, -31], [16, -41]].map(([a, b]) => `<path d="M${d * a} ${b}q${d * 8} -2 ${d * 7} -10q${-d * 8} 1 ${-d * 7} 10Z" fill="var(--cq-${x.pts > 0 ? 'mine' : 'his'})"/>`).join('')).join('')}</g>`;
   }
 }
+/** in which line each name stands, so that no two of them touch: the first that has room for it */
+export const labelRows = (l: readonly { x: number; w: number }[]): number[] => { const at: { row: number; x: number; w: number }[] = []; return l.map((q) => { let row = 0; while (at.some((o) => o.row === row && Math.abs(o.x - q.x) < (o.w + q.w) / 2 + 6)) row++; at.push({ row, ...q }); return row; }); };
 /** The balance: its beam leans as the chance does. Shares too small to be seen are in the last of each pan. */
 export function Balance({ c, w }: { c: Conquest; w: Why }) {
   const tilt = Math.max(-13, Math.min(13, (0.5 - w.p) * 34)), arm = 118, X = 210, Y = 30, rad = (tilt * Math.PI) / 180, end = (d: 1 | -1) => ({ x: X + d * arm * Math.cos(rad), y: Y + d * arm * Math.sin(rad) });
-  const big = w.l.filter((x) => Math.abs(x.pts) >= 1.5), pan = (d: 1 | -1) => {
+  let foot = 214; const big = w.l.filter((x) => Math.abs(x.pts) >= 1.5), pan = (d: 1 | -1) => {
     const all = big.filter((x) => (d === -1 ? x.pts > 0 : x.pts < 0)).slice(0, 4), e = end(d), n = all.length, step = n > 3 ? 44 : 50, half = Math.max(44, (n * step) / 2 + 6), top = e.y + 98;
     const men = all.map((x, i) => { const px = e.x + (i - (n - 1) / 2) * step, k = Math.max(0.45, Math.min(1.12, Math.sqrt(Math.abs(x.pts) / 22))); return `<g transform="translate(${px} ${top}) scale(${k})">${shareArt(c, x)}</g><text x="${px}" y="${top + 19}" class="n">${x.pts > 0 ? '+' : '−'}${Math.max(1, r(Math.abs(x.pts)))}</text>`; }).join('');
-    const say = all.map((x, i) => `<text x="${e.x + (i - (n - 1) / 2) * step}" y="${top + 35 + (n > 2 && i % 2 ? 15 : 0)}">${NAME[x.what].replace(/^(the|a) /, '')}${x.mine !== undefined && x.what !== 'fame' ? ` ${d === -1 ? x.mine : x.his}:${d === -1 ? x.his : x.mine}` : ''}</text>`).join('');
+    const names = all.map((x) => `${NAME[x.what].replace(/^(the|a) /, '')}${x.mine !== undefined && x.what !== 'fame' ? ` ${d === -1 ? x.mine : x.his}:${d === -1 ? x.his : x.mine}` : ''}`), spots = names.map((t, i) => { const w = t.length * 7.2; return { x: Math.max(w / 2 + 2, Math.min(418 - w / 2, e.x + (i - (n - 1) / 2) * step)), w }; }), rows = labelRows(spots);
+    foot = Math.max(foot, top + 46 + 15 * Math.max(0, ...rows)); const say = names.map((t, i) => `<text x="${spots[i].x}" y="${top + 35 + rows[i] * 15}">${t}</text>`).join('');
     return `<path d="M${e.x} ${e.y}L${e.x - half} ${top}M${e.x} ${e.y}L${e.x + half} ${top}" ${ink} stroke-width="1.2" fill="none" opacity=".7"/>${men}<path d="M${e.x - half - 6} ${top}H${e.x + half + 6}C${e.x + half} ${top + 9} ${e.x - half} ${top + 9} ${e.x - half - 6} ${top}Z" fill="var(--cq-road)" ${ink} stroke-width="1.6"/>`.replace(men, '') + men.replace(/y="[\d.]+" class="n"/g, `y="${top + 23}" class="n"`) + say.replace(/y="([\d.]+)"/g, (_m, y: string) => `y="${Number(y) + 5}"`);
   };
-  const a = end(-1), b = end(1);
-  return <div class="cq-why"><svg viewBox="0 0 420 214" role="img" aria-label={big.map((x) => `${NAME[x.what]} ${x.pts > 0 ? 'plus' : 'minus'} ${r(Math.abs(x.pts))}`).join(', ')} dangerouslySetInnerHTML={{ __html: `<path d="M${X} ${Y - 14}V196M${X - 26} 204H${X + 26}L${X} 188Z" fill="var(--cq-road)" ${ink} stroke-width="2.4"/>${pan(-1)}${pan(1)}<path d="M${a.x} ${a.y}L${X} ${Y - 5}L${b.x} ${b.y}L${X} ${Y + 5}Z" fill="var(--cq-road)" ${ink} stroke-width="1.8"/><circle cx="${X}" cy="${Y}" r="4.500" fill="var(--cq-paper)" ${ink} stroke-width="1.8"/>` }} /><p><span>for you</span><b>{pct(w.p)}</b><span>for them</span></p></div>;
+  const a = end(-1), b = end(1), pans = pan(-1) + pan(1);
+  return <div class="cq-why"><svg viewBox={`0 0 420 ${Math.ceil(foot)}`} role="img" aria-label={big.map((x) => `${NAME[x.what]} ${x.pts > 0 ? 'plus' : 'minus'} ${r(Math.abs(x.pts))}`).join(', ')} dangerouslySetInnerHTML={{ __html: `<path d="M${X} ${Y - 14}V196M${X - 26} 204H${X + 26}L${X} 188Z" fill="var(--cq-road)" ${ink} stroke-width="2.4"/>${pans}<path d="M${a.x} ${a.y}L${X} ${Y - 5}L${b.x} ${b.y}L${X} ${Y + 5}Z" fill="var(--cq-road)" ${ink} stroke-width="1.8"/><circle cx="${X}" cy="${Y}" r="4.500" fill="var(--cq-paper)" ${ink} stroke-width="1.8"/>` }} /><p><span>for you</span><b>{pct(w.p)}</b><span>for them</span></p></div>;
 }

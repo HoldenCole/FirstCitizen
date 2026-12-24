@@ -6,6 +6,7 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, meant, type At, type Ordo } from '../ordo';
 import { isFirst, showsNext } from './first';
+import { firstDay } from './firstDay';
 import { canGo, canLevy, canStorm, musters, oddsAt, priceOf, watched } from './rules';
 import { short } from './read';
 import { hungerLine, ownLessons } from './ownFirsts';
@@ -101,7 +102,7 @@ export const mapHelp = (c: Conquest, a: Army | undefined, page?: 'levy'): Lesson
 export function fightHelp(c: Conquest, f: Fight, down = false): Lesson[] {
   const first = isFirst(c), shown = showsNext(c), x = f.x as (Siege.Obsidio & Sea.Navalia) | undefined;
   if (f.o) return first && shown ? rankLessons(f.o) : rankFacts(f.o);
-  if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
+  if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down, firstDay(c)) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
   if (!x) return first ? eveLessons(c) : eveFacts(c);
   return f.kind === 'sea' ? (first ? seaLessons(x, shown) : seaFacts(x)) : first ? siegeLessons(x, shown) : siegeFacts(x);
 }

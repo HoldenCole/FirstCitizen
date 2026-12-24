@@ -137,7 +137,7 @@ function twistFor(f: Factum): Twist {
   const last = (c: Conquest): Who => { const d = held(c, 0).length - held(c, 1).length || worthOf(c, 0) - worthOf(c, 1) || c.silver[0] - c.silver[1]; return d > 0 ? 0 : 1; }, t: Twist = { say: '', ...base, last };
   if (win === 'most') return t;
   const seatName = (c: Conquest, w: Who): string => placeOf(c, seatOf(c, w)).name, n = (c: Conquest): number => Object.keys(c.towns).length;
-  return win === 'seat' ? { ...t, goal: (c, w) => `Take ${seatName(c, other(w))} before turn ${c.of + 1}, and keep ${seatName(c, w)}`, masters: (c, w) => c.towns[seatOf(c, other(w))].owner === w, edge: (c, w) => seatOf(c, other(w)) }
+  return win === 'seat' ? { ...t, goal: (c, w) => `${c.turn < 7 ? `Hold ${seatName(c, other(w))} on any turn from 7 to ${c.of}` : `Take ${seatName(c, other(w))} before turn ${c.of + 1}`}, and keep ${seatName(c, w)}`, masters: (c, w) => c.towns[seatOf(c, other(w))].owner === w, edge: (c, w) => seatOf(c, other(w)) }
     : { ...t, goal: (c) => `Take all ${n(c)} places, or hold more after turn ${c.of}`, masters: (c, w) => held(c, w).length === n(c), edge: (c, w) => (held(c, w).length === n(c) - 1 ? Object.keys(c.towns).find((k) => c.towns[k].owner !== w) : undefined) };
 }
 /** The map, the men and the rule of a war that was made. The same spec gives the same war, on any machine. */

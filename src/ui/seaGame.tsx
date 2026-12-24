@@ -9,7 +9,7 @@ import { moves, useShow } from './warPlay';
 import { useHeard, type WarCue } from './warSound';
 import { seaBefore, seaPlan, SeaPicture, type Coast, type SeaBefore } from './warSea';
 import { whole } from '../engine/conquest/read';
-import { meansSea, sawSea, seenSea, temperLine, told, whyLine } from './foeSigns';
+import { byOdds, meansSea, sawSea, seenSea, temperLine, told, whyLine } from './foeSigns';
 import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { inPlace, seaSlots } from './orderSlots';
@@ -27,20 +27,20 @@ const stateOf = (n: Navalia, i: number, b: Squad): string => !b.up ? (b.taken ? 
 function costOf(n: Navalia, o: Signal): string {
   const good = goodFor('sea', o.act);
   switch (o.act) {
-    case 'board': return n.locked[o.lane] ? `your ${Math.round(n.mine[o.lane].men)} men against their ${Math.round(n.foe[o.lane].men)}` : n.crow ? 'the bridge holds them fast' : good!;
-    case 'fire': return n.wind === 'theirs' ? 'it blows back on you' : `${n.wind === 'ours' ? 'the wind carries it' : 'no wind to carry it'}, ${n.pots} left`;
+    case 'board': return n.locked[o.lane] ? `men: your ${Math.round(n.mine[o.lane].men)}, their ${Math.round(n.foe[o.lane].men)}` : n.crow ? 'the bridge holds them' : good!;
+    case 'fire': return n.wind === 'theirs' ? 'it blows back on you' : `${n.wind === 'ours' ? 'with the wind' : 'no wind'}, ${n.pots} left`;
     case 'back': return n.shallows && o.lane === 0 && n.mine[0].kind === 'heavy' ? 'rocks behind you' : good!;
-    case 'cut': return 'the hooks are off, they shoot';
+    case 'cut': return 'loose, under arrows';
     case 'reserve': return `+${FRESH.hull} hulls, +${FRESH.men} men, once`;
     default: return good ?? '';
   }
 }
 /** how it stands, when nothing is lost */
-const standing = (n: Navalia): string => { const t = tide(n); return t > 0.6 ? 'You have the better of it.' : t > 0.53 ? 'You are a little ahead.' : t >= 0.47 ? 'It is even.' : t >= 0.4 ? 'They are a little ahead.' : 'They have the better of it.'; };
+const standing = (n: Navalia, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(n); return t > 0.6 ? 'You have the better of it.' : t > 0.53 ? 'You are a little ahead.' : t >= 0.47 ? 'It is even.' : t >= 0.4 ? 'They are a little ahead.' : 'They have the better of it.'; };
 export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over === 'won' ? 'It grows dark, and they row for home.' : 'It grows dark, and the water is theirs.') : n.over === 'won' ? 'What is left of them turns and rows.' : 'What is left of yours turns and rows.';
 
 /** One battle at sea. `turn` carries the signals out (engine/navalia.ts takeTurn) and saves; `done` is what comes after it. */
-export function Sea({ n, turn, done, down, coast, own, him, lied, said, open = told() }: { /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
+export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, open = told() }: { /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: boolean; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
   const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
@@ -63,7 +63,7 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, open = t
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), seaY(p, n, i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${((n.locked[i] ? 74 : tagH) / p.H) * 100}%` });
   const art = <SeaPicture p={p} n={n} given={given} show={show} beat={beat} coast={coast} own={own} open={open} />;
   const says = b?.says ?? [], q = (x: Squad) => (x.up ? <><b>{Math.round(x.hull)}</b> hulls, <b>{Math.round(x.men)}</b> men, <b class={x.oars < 35 ? 'bad' : ''}>{Math.round(x.oars)}</b> oars</> : <b>gone</b>);
-  const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : `${temperLine(n.mind, him)} ${own?.line ?? (n.crow ? 'Your ships carry the spiked bridge.' : n.foeCrow ? 'Their ships carry a spiked bridge.' : WAY[n.way])}`.trim()) : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n));
+  const line = n.over ? own?.end ?? seaEndLine(n) : !beat && n.turn === 1 ? (n.fate === 'lost' ? 'This day cannot be won. Bring your ships off.' : `${temperLine(n.mind, him)} ${own?.line ?? (n.crow ? 'Your ships carry the spiked bridge.' : n.foeCrow ? 'Their ships carry a spiked bridge.' : WAY[n.way])}`.trim()) : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : standing(n, odds));
   return (
     <div class="fg-play fg-sea" ref={box}>
       <Board w={p.W} h={p.H} core={[p.core[0], tall ? 130 : 62, p.core[2], tall ? 740 : 712]} art={art} label="The sea">
