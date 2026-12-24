@@ -113,6 +113,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <th>A battle you are in<div class="small muted">Play it on the field, or leave it to the dice.</div></th>
             <td><Seg value={p.battles} opts={[{ v: 'play', label: 'Play it' }, { v: 'settle', label: 'Settle it at once' }]} onPick={(v) => set({ battles: v })} /></td>
           </tr>
+          <tr>
+            <th>The pointing hand<div class="small muted">Shows each thing of war once, when it first turns up.</div></th>
+            <td><Seg value={p.showHow ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => set({ showHow: v === 1 })} /></td>
+          </tr>
       </tbody></table>
 
       <h3>What you are told, and how</h3>

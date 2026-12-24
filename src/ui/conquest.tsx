@@ -2,7 +2,11 @@
 // rules are engine/conquest/, the battles are drawn by ui/conquestFight.tsx. What can be done is always a button that lies on
 // the map or under it, so that mouse, touch, keys and controller work the same ones.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { WARS, type War } from '../data/conquest';
+import { FIRST, warOf, WARS, type War } from '../data/conquest';
+import { isFirst } from '../engine/conquest/first';
+import { mapLessons } from '../engine/conquest/lesson';
+import { Ask, AskKey } from './conquestAsk';
+import { Teach, unlearn } from './conquestLearn';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
 import { canGo, canStorm, march, newConquest, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
@@ -23,14 +27,14 @@ import { Levy } from './conquestLevy';
 import { Menu, End } from './conquestEnd';
 
 // —— the page of choosing ——
-export function ConquestPage({ onBack }: { onBack: () => void }) {
+export function ConquestPage({ onBack, onLive }: { onBack: () => void; /** "Live in this war" */ onLive: (w: War) => void }) {
   const [c, setC] = useState<Conquest | undefined>(), [kept] = useState(keptWar);
-  const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' ? kept.war : 'hannibal'), [me, setMe] = useState<Who>(0), [level, setLevel] = useState<Level>('even');
-  const w = WARS.find((x) => x.id === id)!, won = laurels(), sample = useMemo(() => newConquest(id, me, 'even', 11), [id, me]), top = useRef<HTMLDivElement>(null);
+  const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' ? kept.war : laurels().length ? 'hannibal' : FIRST.id), [me, setMe] = useState<Who>(0), [level, setLevel] = useState<Level>('even');
+  const w = warOf(id), first = id === FIRST.id, won = laurels(), all = won.length ? [...WARS, FIRST] : [FIRST, ...WARS], sample = useMemo(() => newConquest(id, me, 'even', 11), [id, me]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c]);
-  if (c) return <Campaign c={c} leave={() => setC(undefined)} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
-  const start = () => { const go = () => { const n = newConquest(id, me, level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); play('battle'); setC(n); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
+  if (c) return <Campaign c={c} live={() => onLive(war(c))} leave={() => { if (isFirst(c) && c.won === c.me) { setId('hannibal'); setMe(0); } setC(undefined); }} again={() => { const n = newConquest(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); setC(n); }} />;
+  const start = () => { const go = () => { if (first) unlearn(); const n = newConquest(id, me, first ? 'easy' : level, Math.floor(Math.random() * 2 ** 31)); foretell(n); keepWar(n); play('battle'); setC(n); }; const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.`, yes: 'Begin', run: go }); else go(); };
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
@@ -38,19 +42,19 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
       <div class="cq-pick">
         <div class="ng-list cq-wars" role="group" aria-label="The war">
           {old && old.phase !== 'over' && <button class="cq-old" data-first onClick={() => setC(old)}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
-          {WARS.map((x) => <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-first={x.id === id ? true : undefined} onClick={() => setId(x.id)}><b>{x.name}</b><span>{yearLabel(x.year)}{[0, 1].some((k) => best(won, x.id, k as Who)) && <em>won</em>}</span></button>)}
+          {all.map((x) => <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-first={x.id === id ? true : undefined} onClick={() => { setId(x.id); if (x === FIRST) setMe(0); }}><b>{x === FIRST ? 'First command' : x.name}</b><span>{x === FIRST ? `${x.name}, ${yearLabel(x.year)}` : yearLabel(x.year)}{x === FIRST && !won.length && <em>begin here</em>}{[0, 1].some((k) => best(won, x.id, k as Who)) && <em>won</em>}</span></button>)}
         </div>
         <div class="cq-tell">
           <WarMap c={sample} quiet />
-          <div class="cq-sides" role="group" aria-label="Your side">
-            {([0, 1] as const).map((k) => { const s = w.sides[k], b = best(won, id, k); return (
+          <div class={`cq-sides ${first ? 'one' : ''}`} role="group" aria-label="Your side">
+            {(first ? [0] as const : [0, 1] as const).map((k) => { const s = w.sides[k], b = best(won, id, k); return (
               <button key={k} class={`cq-side ${me === k ? 'on' : 'other'}`} aria-pressed={me === k} onClick={() => setMe(k)}>
                 <Fig art={chiefArt(sample, k)} w={150} h={165} x={-74} y={-158} />
                 <span><b>{s.name}</b><i>{s.general.name}</i><span>{s.say}</span>{b && <em>Won on {LEVELS[b.level][0].toLowerCase()} in {b.turns} turns{praises(b).map((p) => `, ${PRAISE[p]}`).join('')}</em>}</span>
               </button>); })}
           </div>
           <div class="cq-begin">
-            <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{LEVELS[l][0]}</b><span>{LEVELS[l][1]}</span></button>)}</div>
+            {first ? <p class="cq-first">Six places, one army, a quarter of an hour. A hand shows the way.</p> : <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{LEVELS[l][0]}</b><span>{LEVELS[l][1]}</span></button>)}</div>}
             <button class="btn primary cq-go" onClick={start}>To war</button>
           </div>
         </div>
@@ -60,7 +64,7 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
 }
 
 // —— the war ——
-function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
+function Campaign({ c, leave, again, live: toLife }: { c: Conquest; leave: () => void; again: () => void; live: () => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
   const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places` } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
@@ -113,7 +117,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
   }, [page, aim, busy, c.phase]);
 
   if (field.current) return <Fight key={nth.current} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />;
-  if (c.phase === 'over') return <End c={c} leave={leave} again={again} />;
+  if (c.phase === 'over') return <End c={c} leave={leave} again={again} live={toLife} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
   const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x));
   return (
@@ -124,7 +128,7 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span>
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span>
         <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>
-        <button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button>
+        <AskKey /><button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button>
       </div>
       <div class="cq-mid"><WarMap c={c} sel={mineTurn ? sel : undefined} aim={aim} onPlace={onPlace} flash={line?.at} />
       {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}</div>
@@ -135,6 +139,8 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
       {page === 'levy' && <Levy c={c} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}
       {page === 'menu' && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}
       {page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}
+      {(!page || page === 'levy') && <Teach lessons={mapLessons(c, a, page)} turn={`${c.turn}`} many={isFirst(c)} />}
+      <Ask c={c} a={a} aim={aim} />
     </div>
   );
 }

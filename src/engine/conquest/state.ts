@@ -3,6 +3,7 @@
 import { warOf, type Chief, type Gift, type Kind, type Place, type Side, type War, type WarId } from '../../data/conquest';
 import type { Acies } from '../acies';
 import type { Ordo } from '../ordo';
+import type { Slip } from './advice';
 import type { GameState } from '../types';
 
 export type Who = 0 | 1;
@@ -16,7 +17,7 @@ export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands
 export interface Intent { army: number; to: string; p?: number; /** he wants you to think so */ feint?: true }
 export type FightKind = 'field' | 'siege' | 'sea';
 /** A battle that waits for you, or is being fought. `p` is your chance, as the staff see it. */
-export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line */ lane?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[] }
+export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line */ lane?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[]; /** the turns that could have gone better, for the advice at its end (advice.ts) */ slips?: Slip[] }
 /** Something that happened on the map, for the picture and its one line. */
 export interface News { at: string; by: 0 | 1 | 2; kind: 'take' | 'battle' | 'hold' | 'hunger' | 'join' | 'refuse' | 'landing' | 'starve'; text: string; good?: boolean; from?: string }
 export interface Tally { turns: number; won: number; lost: number; bands: number; hisBands: number; taken: number; line: number }

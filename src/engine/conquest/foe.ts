@@ -6,6 +6,7 @@ import { rand } from '../rng';
 import type { Kind } from '../../data/conquest';
 import { chanceFor, power, usable } from './proelium';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
+import { spendLittle, urge } from './first';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
 const HEAD: Record<Level, { noise: number; dare: number; feint: number; purse: number }> = { easy: { noise: 2.6, dare: 0.36, feint: 0, purse: 0.6 }, even: { noise: 0.8, dare: 0.45, feint: 0, purse: 1 }, hard: { noise: 0.25, dare: 0.5, feint: 0.3, purse: 1 } };
@@ -41,6 +42,7 @@ export function choices(c: Conquest, a: Army, lvl: Level): Choice[] {
     if (!eatsAt(c, a, to, f)) v -= 2.6;
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
+  for (const x of out) x.v += urge(c, a, x.to);
   return out;
 }
 const eatsAt = (c: Conquest, a: Army, to: string, f: Set<string>): boolean => f.has(to) || a.chief.gift === 'store' || a.aide?.gift === 'store' || near(c, to).some((n) => f.has(n.to));
@@ -53,6 +55,7 @@ export function choose(c: Conquest, a: Army, lvl: Level, keep?: string): Choice 
 
 /** What he does with his silver. */
 export function spendWell(c: Conquest, side: Who, lvl: Level): void {
+  if (spendLittle(c, side)) return;
   const s = dice(c), h = HEAD[lvl], put = (b: Buy, a?: Army): boolean => !whyNot(c, side, b, a) && buy(c, side, b, a);
   const count = (a: Army, k: Kind) => a.units.filter((u) => u.k === k).length, u = sideOf(c, side).units, armies = armiesOf(c, side).sort((x, y) => Number(!!y.chief.general) - Number(!!x.chief.general));
   if (!armies.length || (armies.length < 2 && c.silver[side] >= 9)) { const seat = musters(c, side).sort((x, y) => threat(c, y, side, undefined) - threat(c, x, side, undefined) || placeOf(c, y).worth - placeOf(c, x).worth)[0]; if (seat) put({ what: 'army', at: seat }); }

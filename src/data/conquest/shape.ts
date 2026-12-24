@@ -5,7 +5,7 @@ import type { Style } from '../../engine/acies';
 import type { FoeLook } from '../../engine/stage';
 import type { Folk } from '../../engine/stageField';
 
-export type WarId = 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian';
+export type WarId = 'scipio' | 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian';
 /** What a place gives to the side that holds it, beside its silver: horse country, men who shoot, mines, shipyards, workshops
  *  that fill the ranks, corn that feeds an army in the field, builders of engines, or many young men. The rules read it; a
  *  place without one gives only silver. */
@@ -17,6 +17,7 @@ export interface Place { name: string; at: [number, number]; rank: Rank; worth: 
   /** whose it is when the war begins: a side, or nobody's */ of: 0 | 1 | 2;
   /** a side is fed from here as from its own seat */ feeds?: 0 | 1;
   gives?: Boon;
+  /** the men on its walls, where they are fewer than such a place has: at the beginning, and at most */ men?: number;
   /** where its name stands: left, right, above or below the town */ tag?: 'l' | 'r' | 't' | 'b';
   /** a place of neither side: whose people they are, what men it sends to whoever wins it over */ folk?: string; sends?: [Kind, string]; look?: FoeLook; style?: Style }
 /** heavy foot, picked foot, horse, men who shoot, elephants */

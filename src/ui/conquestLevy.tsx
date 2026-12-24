@@ -10,7 +10,7 @@ import { colours, GIFTS, TRICKS, KINDS, surname, Fig, Man, VET, bandName } from 
 
 export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: (id: number) => void; act: (f: () => void, sound?: 'coin') => void; close: () => void }) {
   const s = sideOf(c, c.me), at = a && canLevy(c, a), get = (b: Buy) => act(() => { buy(c, c.me, b, a); }, 'coin'), no = (b: Buy) => whyNot(c, c.me, b, a), mine = armiesOf(c, c.me);
-  const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = no(b); return <button class="cq-buy" data-key disabled={!!why} onClick={() => get(b)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(c, b, a)}</span></button>; };
+  const Row = ({ b, name, say, art }: { b: Buy; name: string; say: string; art?: ComponentChildren }) => { const why = no(b); return <button class="cq-buy" data-key data-buy={JSON.stringify(b)} disabled={!!why} onClick={() => get(b)}>{art}<span class="v"><b>{name}</b><span>{why && why !== 'Not enough silver' ? why : say}</span></span><span class="cq-price">{priceOf(c, b, a)}</span></button>; };
   return (
     <Modal size="stage" onClose={close}><div class="cq cq-levy" style={colours(war(c), c.me)}>
       <div class="cq-top"><h1>The levy</h1><span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span><span class="cq-armies">{mine.map((x) => <button key={x.id} class={x.id === a?.id ? 'on' : ''} aria-pressed={x.id === a?.id} onClick={() => pick(x.id)}>{surname(x.chief.name)}, {placeOf(c, x.at).name}</button>)}</span></div>
