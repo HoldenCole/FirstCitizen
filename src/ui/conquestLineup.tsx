@@ -38,11 +38,11 @@ const CLUES: Record<Shape, ((at: string) => string)[]> = {
 };
 const EARTH = ['Fresh earth and stakes before his line, none at the ends.', 'He has dug a ditch before his line, but not at the ends.', 'A ditch in front of him, and open ground beside it.'], DUST = ['Dust over all his line. Nobody can count him.', 'Too much dust to see how he stands.', 'You have no riders to look behind the dust.'];
 export function clueOf(c: Conquest, f: Fight, h: FoeLine): string {
-  const i = (c.seed + c.turn * 5 + f.mine) % 3; if (h.dust || h.or) return DUST[i]; if (h.d === 'ditch') return EARTH[i];
+  const i = (c.seed + c.turn * 5 + f.mine) % 3; if (h.dust || h.or) return DUST[c.two ? i % 2 : i]; if (h.d === 'ditch') return EARTH[i];
   const as = h.as ?? 'even', n = [0, 1, 2, 3, 4].map((x) => h.at.filter((y) => y === x).length), l = as === 'deep' ? [1, 2, 3].sort((x, y) => n[y] - n[x] || Math.abs(x - 2) - Math.abs(y - 2))[0] : 2; return CLUES[as][i](LANES[l]);
 }
 
-export function Lineup({ c, f, look, far, commit, fight, settle, back }: { c: Conquest; f: Fight; look: Pugna['look']; /** the town on the horizon, as it will stand there in the battle */ far?: Horizon; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
+export function Lineup({ c, f, look, far, commit, fight, settle, back, say }: { /** two at one battle: what the button of settling says */ say?: string; c: Conquest; f: Fight; look: Pugna['look']; /** the town on the horizon, as it will stand there in the battle */ far?: Horizon; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
   const tall = useTall(), p = useMemo(() => planOf(5, tall), [tall]), [hand, setHand] = useState<number>(), top = useRef<HTMLDivElement>(null), he = other(c.me);
   const units = menOf(c, f), him = c.armies.find((a) => a.id === f.foe), his = him?.units ?? garrisonMen(f.garr ?? 1), line = f.line!, foe = f.his!, dust = !!(foe.dust || foe.or), key = line.at.join() + f.night;
   const a = useMemo(() => { const x = JSON.parse(JSON.stringify(c)) as Conquest, g = x.fight!; if (g.his?.or) g.his = drawFor(x, g, 'line'); return setField(x, g); }, [key]);
@@ -94,7 +94,7 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back }: { c: Co
           {trick && usable(trick, 'field', f.attack) && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={TRICKS[trick][1]} onClick={() => { playStrat(c); play('click'); commit(); }} />}
           {(mh || fh) && <p class="cq-hint">{[mh && `${mh.chief.name} comes to you on the fourth turn.`, fh && `${fh.chief.name} comes to him on the fourth turn.`].filter(Boolean).join(' ')}</p>}
         </div>
-        <div class="fg-go"><button class="btn primary fg-trumpet" data-first onClick={fight}>Sound the advance</button><button class="linkish" onClick={settle}>Settle it, {pct(f.p)}</button><button class="linkish cq-back" onClick={back}>Back</button></div>
+        <div class="fg-go"><button class="btn primary fg-trumpet" data-first onClick={fight}>Sound the advance</button><button class="linkish" onClick={settle}>{say ?? <>Settle it, {pct(f.p)}</>}</button><button class="linkish cq-back" onClick={back}>Back</button></div>
       </div>
     </div>
   );

@@ -90,7 +90,7 @@ export function pressed(i: number, pick: number, given: number, choose: (i: numb
 }
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
-export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
+export interface OwnWords { /** two at one battle: what stands on the trumpet when the turn does not play yet */ horn?: string; names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
 /** What only this battle has stands behind the orders that every battle has: no order is put first as the right one. */
 export const ownLast = <T extends { act: string }>(l: T[]): T[] => [...l.filter((o) => o.act !== 'own'), ...l.filter((o) => o.act === 'own')];
@@ -141,7 +141,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
           {!a.over && !can.length && <span class="muted">{own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'}</span>}
         </div>
         <div class="fg-go">
-          <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : 'Sound the trumpet'}</button>
+          <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : own?.horn ?? 'Sound the trumpet'}</button>
           {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(a, given[0])}, {laneName(a, given[0].lane)}</span>}</>}</span>}
         </div>
       </div>

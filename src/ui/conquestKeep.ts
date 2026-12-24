@@ -6,13 +6,14 @@ import { inWords } from '../engine/house';
 import { pack, unpack, laurelOf, type Laurel } from '../engine/conquest/save';
 import { remember, type Habits } from '../engine/conquest/habits';
 import type { Conquest } from '../engine/conquest/state';
+import { isMade } from '../engine/conquest/factum';
 import { homeward, withHouse } from './conquestDuxKeep';
 
 const KEY = 'first-citizen-conquest-v1', WON = 'first-citizen-conquest-laurels', KNOWN = 'first-citizen-conquest-habits';
 export function keptWar(): Conquest | undefined { try { const t = localStorage.getItem(KEY); return t ? unpack(t) : undefined; } catch { return undefined; } }
 export function keepWar(c: Conquest | undefined): void { if (c?.dux) homeward(c); try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch { /* it lasts as long as the page is open */ } }
 export function laurels(): Laurel[] { try { const l = JSON.parse(localStorage.getItem(WON) ?? '[]') as Laurel[]; return Array.isArray(l) ? l : []; } catch { return []; } }
-export function crown(c: Conquest): void { if (c.won !== c.me) return; try { localStorage.setItem(WON, JSON.stringify([...laurels(), laurelOf(c)].slice(-60))); } catch { /* unremembered */ } }
+export function crown(c: Conquest): void { if (c.won !== c.me || isMade(c.war)) return; try { localStorage.setItem(WON, JSON.stringify([...laurels(), laurelOf(c)].slice(-60))); } catch { /* unremembered */ } }
 /** What you are known for, from one war to the next. */
 export function habits(): Habits | undefined { try { const h = JSON.parse(localStorage.getItem(KNOWN) ?? 'null') as Habits | null; return h && typeof h.n === 'number' && h.of ? h : undefined; } catch { return undefined; } }
 export function learnHabits(c: Conquest): void { try { localStorage.setItem(KNOWN, JSON.stringify(remember(habits(), c))); } catch { /* nobody talks */ } }

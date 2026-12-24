@@ -2,13 +2,13 @@
 // towns or armies, and by which road they came. Of the others you know where they were seen last. On the easy level everybody
 // is seen; on the hard one only what is near your armies, or before your gates. For a silver riders look at one place more.
 import { shutRoad } from './boons';
-import { armiesOf, armyAt, has, near, other, placeOf, type Army, type Conquest } from './state';
+import { armiesOf, armyAt, has, near, other, placeOf, war, type Army, type Conquest } from './state';
 
 export interface Glimpse { at: string; turn: number; n: number }
 export const RIDERS = 1;
 /** Do your men look on this place now? */
 export function sees(c: Conquest, at: string): boolean {
-  if (c.level === 'easy' || c.phase === 'over') return true;
+  if (c.level === 'easy' || c.phase === 'over' || war(c).clear) return true;
   const r = c.riders; if (r && r.turn === c.turn && (r.at === at || near(c, r.at).some((n) => n.to === at))) return true;
   const own = (k: string): boolean => c.towns[k].owner === c.me || !!armyAt(c, k, c.me);
   if (own(at)) return true;

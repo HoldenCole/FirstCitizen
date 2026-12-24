@@ -1,4 +1,5 @@
 // Conquest: the menu of a war, and its end.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { doorOf } from '../engine/conquest/door';
 import { isFirst } from '../engine/conquest/first';
@@ -18,15 +19,16 @@ import { DuxEnd } from './conquestDux';
 import { KeepPicture } from './conquestDuxPicture';
 import { fromFile } from './conquestDuxKeep';
 import { meant } from '../engine/conquest/strategy';
+import { factumOf, codeOf, homeOf, isMade } from '../engine/conquest/factum';
 
-export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
+export function Menu({ c, shut, leave, settings, open, more }: { /** what else can be done here (ui/conquestDuo.tsx) */ more?: ComponentChildren; c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
   return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
-    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li>{!twistOf(c)?.watched && <li>The side with fewer ships must fight for every landing.</li>}{twistOf(c) && <li>{twistOf(c)!.say}</li>}<li>Winter shuts the passes, and a march then costs one man in ten.</li><li>{c.level === 'easy' ? 'You see all his armies.' : 'You see his armies a step from yours. Riders look farther.'} What he means to do, nobody shows you.</li>{twistOf(c)?.goal ? <li>{twistOf(c)!.goal!(c, c.me)}.</li> : <><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></>}</ol>
+    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li>{!twistOf(c)?.watched && <li>The side with fewer ships must fight for every landing.</li>}{twistOf(c)?.say && <li>{twistOf(c)!.say}</li>}<li>Winter shuts the passes, and a march then costs one man in ten.</li><li>{c.level === 'easy' || war(c).clear ? 'You see all his armies.' : 'You see his armies a step from yours. Riders look farther.'} What he means to do, nobody shows you.</li>{twistOf(c)?.goal ? <li>{twistOf(c)!.goal!(c, c.me)}.</li> : <><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></>}</ol>
     <button class="btn primary" data-first onClick={shut}>Go on</button>
     <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
     <button class="btn" onClick={settings}>Settings</button>
-    <button class="btn" onClick={leave}>Leave the war</button>
+    {more}<button class="btn" onClick={leave}>Leave the war</button>
     <button class="btn" onClick={() => file.current?.click()}>Open a file</button><input ref={file} type="file" hidden accept=".txt,text/plain" onChange={(e) => { void (e.target as HTMLInputElement).files?.[0]?.text().then((t) => { const x = unpack(t); if (x) open(fromFile(x)); else setBad(true); }); }} />
     <label class="cq-code"><span>Or paste a war</span><input value={code} placeholder="CONQUEST1:" onInput={(e) => { const t = (e.target as HTMLInputElement).value; setCode(t); const x = t.length > 40 ? unpack(t) : undefined; if (x) open(fromFile(x)); }} /></label>
     {bad && <p class="bad">That is not a war of Conquest.</p>}
@@ -42,7 +44,8 @@ export function End({ c, leave, again, live, road }: { road?: (l: Letter, house:
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {meant(c) && <p class="cq-hint">{meant(c)}</p>}
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
-      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(war(c)).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>Next: {nextWar(c).name}</button>}<KeepPicture c={c} /></div></div>
+      {isMade(c.war) && <p class="cq-note">The code of this war: <b>{codeOf(factumOf(c.war)!)}</b></p>}
+      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div></div>
     {c.dux && road && <DuxEnd c={c} go={road} />}
     <div class="ws-after"><WarMap c={c} quiet marks={deedsOf(c).map((d) => ({ at: d.at, won: d.won }))} /><Story c={c} /></div>
   </div>;

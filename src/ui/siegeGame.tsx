@@ -110,7 +110,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, open = t
           {!o.over && down?.(pick) && <button class="fg-verb" onClick={down(pick)}><span class="v">{out ? 'Up the ladder yourself' : 'Onto the wall yourself'}</span><span class="n">fight there, <i>and be hurt</i></span></button>}
         </div>
         <div class="fg-go">
-          <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : 'Give the word'}</button>
+          <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? 'See what it cost' : own?.horn ?? 'Give the word'}</button>
           {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left${left === 1 && !o.fate ? '. Or the officers give it' : ''}` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
         </div>
       </div>

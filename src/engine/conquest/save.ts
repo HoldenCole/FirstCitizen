@@ -2,13 +2,16 @@
 // it is never mistaken for a life, nor a life for it.
 import { warOf, WARS, type WarId } from '../../data/conquest';
 import { type Conquest, type Level, type Who } from './state';
+import './factum'; // a war that was made is read from its name
+import { LONGEST, sane } from './factumWard';
 
 export const CODE = 'CONQUEST1:';
 export const pack = (c: Conquest): string => CODE + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
 export function unpack(t: string): Conquest | undefined {
   try {
+    if (t.length > LONGEST) return undefined;
     const x = t.trim(), raw = x.startsWith(CODE) ? decodeURIComponent(escape(atob(x.slice(CODE.length)))) : x, c = JSON.parse(raw) as Conquest, w = warOf(c.war);
-    if (c.v !== 1 || !w || !Array.isArray(c.armies) || !Array.isArray(c.news) || typeof c.rng !== 'number' || Object.keys(w.places).some((k) => !c.towns?.[k]) || c.armies.some((a) => !w.places[a.at])) return undefined;
+    if (c.v !== 1 || !w || !Array.isArray(c.armies) || !Array.isArray(c.news) || typeof c.rng !== 'number' || Object.keys(w.places).some((k) => !c.towns?.[k]) || c.armies.some((a) => !w.places[a.at]) || !sane(c, w)) return undefined;
     return c;
   } catch { return undefined; }
 }
