@@ -7,33 +7,46 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, givesStep, wiseDeed, type Ordo } from '../ordo';
 import { COST } from './proelium';
-import { canGo, canLevy, canStorm, missing, oddsAt, WOO, wooChance } from './rules';
+import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, priceOf, seatOf, STRATS, WOO, wooChance } from './rules';
 import { isFirst } from './first';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
-export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick'
+export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise'
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line, a deed in the front rank, or a part of the screen. */
 export type Target = { place: string } | { verb: string } | { lane: number } | { deed: number } | { at: string };
 export interface Step { at: Target; line: string }
 export interface Lesson { id: LessonId; road: Step[]; /** only to be seen: it is over with the next press, whatever that is */ look?: true }
 
+const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const pct = (p: number): string => `${Math.round(p * 100)}%`, short = (t: string): string => t.split(' ').pop()!, turns = (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 /** the names of the buttons, as the screens have them */
 export const ENDS = '.cq-end .btn', TRUMPET = '.fg-trumpet', SHUT = '.cq-shut', ODDS = '.cq-odds b';
 
 /** In "First command" a thing waits for its turn, so that each turn brings one that is new. */
-const NOT_BEFORE: Partial<Record<LessonId, number>> = { take: 2, levy: 3, band: 3, woo: 3, fleet: 5, trick: 5, use: 5 };
+const NOT_BEFORE: Partial<Record<LessonId, number>> = { take: 2, levy: 3, band: 3, foot: 3, woo: 3, tribe: 3, goal: 3, aide: 4, fleet: 5, trick: 5, use: 5 };
+/** how many marches it is on foot */
+function byLand(c: Conquest, from: string, to: string): number { const d: Record<string, number> = { [from]: 0 }, q = [from]; while (q.length) { const k = q.shift()!; for (const n of near(c, k)) if (!n.sea && d[n.to] === undefined) { d[n.to] = d[k] + 1; q.push(n.to); } } return d[to] ?? 99; }
 /** What can be learnt on the map now, the most pressing first. */
 export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Lesson[] {
   const out: Lesson[] = [], he = other(c.me), put = (id: LessonId, road: Step[], look?: true) => { if (!isFirst(c) || c.turn >= (NOT_BEFORE[id] ?? 1)) out.push({ id, road, ...(look ? { look } : {}) }); };
   if (c.phase !== 'mine' || c.fight) return out;
   const silver = c.silver[c.me], units = sideOf(c, c.me).units;
+  // what is bought is shown from the map on: the door to the levy, the row, and the way back
+  const shop = (): void => {
+    if (!a || !canLevy(c, a)) return; const door: Step = { at: { verb: 'Levy and buy' }, line: '' }, back = (line: string): Step => ({ at: { at: SHUT }, line });
+    const aide = a.aide ? undefined : (['foot', 'horse', 'walls'] as const).flatMap((g) => offered(c, c.me).filter((x) => x.gift === g))[0];
+    if (aide && silver >= priceOf(c, { what: 'aide', name: aide.name })) put('aide', [{ ...door, line: `${silver} silver. An officer makes the whole army better` }, { at: { verb: aide.name }, line: aide.gift === 'walls' ? `${aide.name}: with him, walls count for little` : `${aide.name} makes all your ${aide.gift} better` }, back('He rides with your general. Back to the map')]);
+    const walls = near(c, a.at).some((x) => c.towns[x.to].owner !== c.me && placeOf(c, x.to).rank !== 'open') || c.towns[a.at].owner !== c.me;
+    if (!c.strat[c.me] && silver >= STRATS.gate && c.towns[a.at].owner === c.me) put('trick', [{ ...door, line: `${silver} silver. It buys tricks too` }, { at: { verb: walls ? 'A bribed gate' : 'An ambush' }, line: walls ? 'With a bribed gate you storm at once, past the wall' : 'A trick waits here for your next battle' }, back('One trick at a time. Back to the map')]);
+  };
+  const muster = musters(c, c.me)[0]; if (!a && muster && silver >= priceOf(c, { what: 'army', at: muster })) put('raise', [{ at: { verb: 'Raise an army' }, line: 'Your army is gone, and the war is not. Raise another' }, { at: { verb: `An army at ${placeOf(c, muster).name}` }, line: 'Two bands, and a man to lead them. More can join' }, { at: { at: SHUT }, line: 'They march next turn. Back to the map' }]);
   if (page === 'levy') {
     if (!a || !canLevy(c, a)) return out;
-    const n = (k: string) => a.units.filter((u) => u.k === k).length, walls = near(c, a.at).some((x) => c.towns[x.to].owner !== c.me && placeOf(c, x.to).rank !== 'open') || c.towns[a.at].owner !== c.me;
-    if (a.units.length < CAP && silver >= COST.foot) { const horse = n('horse') < 2 && silver >= COST.horse; put('band', [{ at: { verb: horse ? units.horse! : units.foot! }, line: horse ? `Horse stands on both wings. You have ${n('horse') || 'none'}: two are good` : 'Foot holds the middle of the line. Buy a band' }, { at: { at: SHUT }, line: 'He has them at once. Back to the map' }]); }
-    if (!c.strat[c.me] && silver >= 4) put('trick', [{ at: { verb: walls ? 'A bribed gate' : 'An ambush' }, line: walls ? 'With a bribed gate you storm at once, past the wall' : 'A trick waits here for your next battle' }, { at: { at: SHUT }, line: 'One trick at a time. Back to the map' }]);
+    const n = (k: string) => a.units.filter((u) => u.k === k).length;
+    if (a.units.length < CAP && n('horse') < 2 && units.horse && silver >= COST.horse) put('band', [{ at: { verb: units.horse }, line: `Horse stands on both wings. You have ${n('horse') || 'none'}: two are good` }]);
+    if (a.units.length < CAP && units.foot && silver >= COST.foot) put('foot', [{ at: { verb: units.foot }, line: 'Foot holds the middle of the line. Buy a band' }, { at: { at: SHUT }, line: 'He has them at once. Back to the map' }]);
+    shop();
     return out;
   }
   const hungry = c.armies.find((x) => x.side === c.me && !eats(c, x)); if (hungry) put('hunger', [{ at: { place: hungry.at }, line: 'No road of your own towns reaches him: his men starve' }], true);
@@ -41,13 +54,21 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   if (plan) { const x = c.armies.find((y) => y.id === plan.army)!; put('arrow', [{ at: { place: plan.to }, line: `The arrow is ${short(x.chief.name)}: he means to go to ${placeOf(c, plan.to).name}` }], true); }
   if (!a) return out;
   const t = c.towns[a.at], before = t.owner !== c.me && t.garr > 0, ways = canGo(c, a), way = (w: string) => ways.find((x) => x.way === w && eats(c, a, x.to));
+  // the first time that an army is beaten before walls: the day is won, and the town is not
+  const news = c.news.filter((x) => x.at === a.at).pop(); if (before && a.camped && news?.kind === 'battle' && news.good) put('hold', [{ at: { place: a.at }, line: `You beat the army, not the town: ${t.garr} ${t.garr === 1 ? 'band holds' : 'bands hold'} the walls` }], true);
   if (before) { if (canStorm(c, a)) put('storm', [{ at: { verb: 'Storm the walls' }, line: `Storm at ${pct(oddsAt(c, a, a.at) ?? 0)}, or wait ${turns(t.garr)}: hunger opens the gate` }]); else if (a.camped) put('ladders', [{ at: { at: ENDS }, line: 'Ladders take a turn, and inside they are eating. End it' }]); return out; }
   const move = way('move'), take = way('take'), meet = ways.find((x) => x.way === 'field' && c.armies.some((y) => y.side === he && y.at === x.to)), sit = way('sit'), folk = near(c, a.at).find((x) => c.towns[x.to].owner === 2 && !c.armies.some((y) => y.at === x.to));
   if (canLevy(c, a) && silver >= COST.foot && (a.units.length < CAP || missing(a) >= 45)) put('levy', [{ at: { verb: 'Levy and buy' }, line: `${silver} silver, and men to be had here: open the levy` }]);
+  shop();
   if (folk && !c.sent[c.me] && silver >= WOO) { const p = placeOf(c, folk.to), who = p.folk ?? p.name; put('woo', [{ at: { place: folk.to }, line: `${who} ${/^The .*(i|s|ns)$/.test(who) ? 'serve' : 'serves'} nobody yet. Look at them` }, { at: { verb: 'Win them over' }, line: `Three silver, and ${pct(wooChance(c, c.me))}. Or fight them` }]); }
-  if (meet) { const p = oddsAt(c, a, meet.to), x = c.armies.find((y) => y.side === he && y.at === meet.to)!; put('meet', [{ at: { place: meet.to }, line: `${short(x.chief.name)} is in reach: ${pct(p ?? 0)} is your chance` }, { at: { verb: 'Give battle' }, line: 'You see his bands. March, and you fight him' }]); }
+  // they would not come over, or he never asked: then they are fought for
+  const wild = folk && ways.find((x) => x.to === folk.to && x.way === 'field'), at = wild && oddsAt(c, a, wild.to); if (wild && c.sent[c.me] && at! >= 0.5) put('tribe', [{ at: { place: wild.to }, line: `They would not have you. You can still take them, at ${pct(at!)}` }, { at: { verb: 'Give battle' }, line: 'March in upon them, and it is a battle' }]);
+  const reach = meet && oddsAt(c, a, meet.to); if (meet && reach! >= (isFirst(c) ? 0.72 : 0.5)) { const p = reach, x = c.armies.find((y) => y.side === he && y.at === meet.to)!; put('meet', [{ at: { place: meet.to }, line: `${short(x.chief.name)} is in reach: ${pct(p ?? 0)} is your chance` }, { at: { verb: 'Give battle' }, line: placeOf(c, meet.to).rank !== 'open' && c.towns[meet.to].owner === he ? `Beat him, and the walls still hold: ${bandsOf(c.towns[meet.to].garr)}` : 'You see his bands. March, and you fight him' }]); }
   if (take) put('take', [{ at: { place: take.to }, line: `${placeOf(c, take.to).name} has no walls. March in, and it is yours` }]);
-  if (sit) put('walls', [{ at: { place: sit.to }, line: `${placeOf(c, sit.to).name} has walls, and ${c.towns[sit.to].garr} bands on them` }, { at: { verb: 'March to its walls' }, line: 'Stand before it: then storm it, or starve it' }]);
+  if (sit) put('walls', [{ at: { place: sit.to }, line: `${placeOf(c, sit.to).name} has walls, and ${bandsOf(c.towns[sit.to].garr)} on them` }, { at: { verb: 'March to its walls' }, line: 'Stand before it: then storm it, or starve it' }]);
+  // where the war is won, and the next step on the way there
+  const seat = seatOf(c, he), on = isFirst(c) ? near(c, a.at).filter((x) => !x.sea).sort((x, y) => byLand(c, x.to, seat) - byLand(c, y.to, seat))[0] : undefined;
+  if (a.steps > 0 && c.towns[seat].owner !== c.me && on && on.to !== seat && c.towns[on.to].owner === c.me) put('goal', [{ at: { place: on.to }, line: `${placeOf(c, seat).name} wins the war. March on, by ${placeOf(c, on.to).name}` }]);
   if (move) put('march', [{ at: { place: move.to }, line: `Press ${placeOf(c, move.to).name}: your army marches one place a turn` }]);
   const lane = near(c, a.at).find((x) => x.sea && c.towns[x.to].owner !== c.me); if (lane && a.steps > 0) put('fleet', [{ at: { place: lane.to }, line: c.ships[c.me] >= c.ships[he] ? `Your ships are ${c.ships[c.me]} to ${c.ships[he]}: land where you like` : `He has more ships: you must fight before you land` }], true);
   if (!c.armies.some((x) => x.side === c.me && (x.steps > 0 || canStorm(c, x)))) put('end', [{ at: { at: ENDS }, line: 'Everyone has marched. End the turn, and he moves' }]);
@@ -71,11 +92,11 @@ export function fieldLessons(a: Field.Acies, down = false): Lesson[] {
   const charge = see('charge', true); if (charge >= 0) answer('charge', charge, 'give', `They charge ${L(charge)}. Choose it`, 'Step back: the charge runs out, and they tire');
   const weak = a.mine.findIndex((b, i) => (!b.up || b.nerve < 40) && a.foe[i].up); if (weak >= 0 && a.reserve) answer('reserve', weak, 'reserve', `${Field.cap(L(weak))} ${a.mine[weak].up ? 'is wavering' : 'is gone'}. Choose it`, 'You have one reserve. This is the hour for it');
   const free = a.mine.findIndex((b, i) => b.up && !a.foe[i].up && Field.ordersFor(a, i).some((o) => o.act === 'wheel')); if (free >= 0) answer('free', free, 'wheel', `Nobody stands before ${L(free)} now. Choose it`, 'Wheel in upon the side of the next');
-  const spent = see('rest'); if (spent >= 0) answer('spent', spent, 'press', `They are out of breath at ${L(spent)}. Choose it`, 'Press them now, before they have it back');
+  const spent = see('rest'); if (spent >= 0) answer('spent', spent, 'press', `They are spent at ${L(spent)}. Choose it`, 'Press them now, before they have it back');
   const lure = a.eye ? see('feign') : -1; if (lure >= 0) answer('lure', lure, 'hold', `They draw back at ${L(lure)}: a trick. Choose it`, 'Do not follow them. Hold, and get your breath');
   const bows = see('shoot', true); if (bows >= 0) answer('arrows', bows, 'hold', `They shoot at ${L(bows)}. Choose it`, 'Shields up: hold. Horse could ride them down');
-  // the first turn of the first battle: the best order there is, whatever it be
-  const w = Field.wiseOrders(a)[0]; if (w && a.turn <= 2) { const x = Field.foresee(a, [], w); out.unshift({ id: 'orders', road: [{ at: { lane: w.lane }, line: `Red shows what they do next. Choose ${L(w.lane)}` }, { at: { verb: verbOfOrder(a, w) }, line: w.act === 'reserve' || w.act === 'ride' ? 'That is the best order now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }, { at: { at: TRUMPET }, line: a.lead >= 0 || n === 3 ? 'One order a turn. Sound the trumpet' : 'Two orders a turn. Give another, or sound the trumpet' }] }); }
+  // the first turn of the first battle: the best order there is, at a body that has to be chosen first (the middle is, from the start)
+  const mid = Math.floor(n / 2), good = Field.wiseOrders(a), w = good.find((o) => o.lane !== mid) ?? a.mine.flatMap((_b, i) => (i === mid ? [] : Field.ordersFor(a, i))).map((o) => ({ o, v: Field.worth(a, [o]) })).sort((x, y) => y.v - x.v)[0]?.o ?? good[0]; if (w && a.turn <= 2) { const x = Field.foresee(a, [], w); out.unshift({ id: 'orders', road: [{ at: { lane: w.lane }, line: `The arrows are their next moves. Choose ${L(w.lane)}` }, { at: { verb: verbOfOrder(a, w) }, line: w.act === 'reserve' || w.act === 'ride' ? 'That is the best order now' : `They lose ${x.foe} heart by it, and you ${x.mine}` }, { at: { at: TRUMPET }, line: a.lead >= 0 || n === 3 ? 'One order a turn. Sound the trumpet' : 'Two orders a turn. Give another, or sound the trumpet' }] }); }
   if (down && a.turn >= 3) out.push({ id: 'down', look: true, road: [{ at: { verb: 'Down into the line' }, line: 'Once a battle you may fight in the rank yourself' }] });
   return out;
 }
@@ -114,7 +135,7 @@ export function seaLessons(n: Sea.Navalia): Lesson[] {
   const out: Lesson[] = [], L = (i: number) => Sea.laneName(n, i), go: Step = { at: { at: TRUMPET }, line: 'Two signals a turn. Then make them' };
   const verb = (o: Sea.Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Over the side' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
   const put = (id: LessonId, o: Sea.Signal, what: string, how: string) => out.push({ id, road: [{ at: { lane: o.lane }, line: what }, { at: { verb: verb(o) }, line: how }, go] });
-  const w = Sea.wiseSignals(n)[0]; if (w && n.turn <= 2) { const v = Sea.foresee(n, [], w); put('signals', w, `Red shows what they do next. Choose ${L(w.lane)}`, w.act === 'reserve' ? 'That is the best signal now' : `They lose ${v.foe} by it, and you ${v.mine}`); }
+  const w = Sea.wiseSignals(n).find((o) => o.lane !== 2) ?? Sea.wiseSignals(n)[0]; if (w && n.turn <= 2) { const v = Sea.foresee(n, [], w); put('signals', w, `The arrows are their next moves. Choose ${L(w.lane)}`, w.act === 'reserve' ? 'That is the best signal now' : `They lose ${v.foe} by it, and you ${v.mine}`); }
   const held = n.locked.findIndex((x, i) => x && n.mine[i].up); if (held >= 0) put('grapple', { lane: held, act: 'board' }, `${L(held).replace(/^t/, 'T')} is grappled. Choose it`, 'More men on deck: go over the side. Fewer: cut loose');
   if (n.wind === 'ours' && n.pots > 0) { const f = n.mine.findIndex((b, i) => b.up && !n.locked[i] && n.foe[i].up); if (f >= 0) put('wind', { lane: f, act: 'fire' }, 'The wind is behind you. Choose a squadron', 'Fire flies with the wind, and never against it'); }
   return out;

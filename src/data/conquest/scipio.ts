@@ -13,7 +13,7 @@ export const SCIPIO: War = {
       units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'His first army, and three of theirs in Spain. New Carthage is almost empty.' },
     { name: 'Carthage', people: 'Punic', colour: '#5c3f86', dark: '#9d7fd0', look: 'punic', style: 'punic', silver: 3, ships: 1, general: c('Hasdrubal Barca', 'march'),
       chiefs: [c('Mago Barca', 'foot'), c('Hasdrubal Gisco', 'store')],
-      armies: [{ at: 'castulo', chief: 'Hasdrubal Barca', units: [['foot', 2], ['guard', 1], ['horse', 1]] }],
+      armies: [{ at: 'castulo', chief: 'Hasdrubal Barca', units: [['foot', 1], ['horse', 1]] }],
       units: { foot: 'Spanish foot', guard: 'Libyan foot', horse: 'Numidian horse', light: 'Balearic slingers', beasts: 'Elephants' }, say: 'Three armies, and all of them ten days from New Carthage.' },
   ],
   places: {

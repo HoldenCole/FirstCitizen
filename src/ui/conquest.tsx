@@ -133,7 +133,7 @@ function Campaign({ c, leave, again, live: toLife }: { c: Conquest; leave: () =>
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">
         <h1>{w.name}</h1><span class="cq-date">{seasonAt(c)} {yearLabel(yearAt(c))}<small> turn {c.turn} of {c.of}</small></span>
-        <span class="cq-count"><b>{places}</b> of {all} places, {toWin(c)} to win</span>
+        <span class="cq-count"><b>{places}</b> {places === 1 ? 'place' : 'places'}. To win: {toWin(c)}{c.towns[seatOf(c, he)].owner !== c.me && `, with ${placeOf(c, seatOf(c, he)).name}`}</span>
         <span class="cq-bar" aria-hidden="true"><i class="mine" style={{ width: `${(places / all) * 100}%` }} /><i class="his" style={{ width: `${(held(c, he).length / all) * 100}%` }} /><u style={{ left: `${(toWin(c) / all) * 100}%` }} /></span>
         <span class="cq-count"><b>{c.silver[c.me]}</b> silver, +{income(c, c.me)} a turn</span>
         <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>

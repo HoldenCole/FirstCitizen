@@ -5,7 +5,7 @@
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
-import { whyFight, heaviest, type Reason } from './why';
+import { whyFight, heaviest, type Reason, type Why } from './why';
 import { other, sideOf, type Conquest, type Fight } from './state';
 
 /** A turn that could have gone better, or went well: what it was worth, and the line that tells it. */
@@ -40,7 +40,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   if (x) { const say = words(x.o); if (say) keep(f, { turn: a.turn, gain: x.gain, say }); }
   // ...and the order that did most of what was done
   const paid = given.map((o) => ({ o, gain: Field.worth(a, given) - Field.worth(a, given.filter((q) => q !== o)) })).sort((p, q) => q.gain - p.gain)[0];
-  if (paid && paid.gain > 6) { const o = paid.o, L = Field.laneName(a, o.lane), n = at(o, given), say = o.act === 'press' ? `Well done: ${L} pressed on turn ${a.turn}, and took ${n.he}` : o.act === 'give' ? `Well done: ${L} stepped back on turn ${a.turn}, for only ${n.me}` : o.act === 'wheel' ? `Well done: ${L} wheeled on turn ${a.turn}, and took ${n.he}` : o.act === 'reserve' ? `Well done: the reserve came to ${L} on turn ${a.turn}` : o.act === 'volley' ? `Well done: the volley at ${L} came on the right turn` : undefined; if (say) keep(f, { turn: a.turn, gain: paid.gain, say, good: true }); }
+  if (paid && paid.gain > 6) { const o = paid.o, L = Field.laneName(a, o.lane), n = at(o, given), W = `Well done, turn ${a.turn}:`, say = o.act === 'press' || o.act === 'wheel' ? `${W} ${L} took ${n.he}` : o.act === 'give' ? `${W} ${L} lost only ${n.me}` : o.act === 'reserve' ? `${W} the reserve came in time` : o.act === 'volley' ? `${W} the volley took ${n.he}` : undefined; if (say) keep(f, { turn: a.turn, gain: paid.gain, say, good: true }); }
 }
 /** ...of a siege. */
 export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Move[]): void {
@@ -48,11 +48,11 @@ export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Mov
   const x = missed(Siege.wiseMoves(o), given, Siege.same, (l) => Siege.worth(o, l), (l, m) => Siege.giveMove(l, m)); if (!x) return;
   const m = x.o, P = Siege.postName(m.at), T = `Turn ${o.turn}`, see = () => Siege.foresee(o, given, m), ready = (w: Siege.Work) => Siege.readyIn(o, w);
   const say = ({
-    ram: () => `${T}: a ram for ${P} is ready in ${ready('ram')}. You waited`, tower: () => `A tower takes ${ready('tower')} turns. Begin it on turn ${o.turn}`, mine: () => `A mine takes ${ready('mine')} turns. Begin it on turn ${o.turn}`,
-    storm: () => `${T}: ${P} was ripe. A storm takes ${see().them} of them`, shoot: () => `${T}: engines at ${P} keep fire off your works`, guard: () => `${T}: a guard at ${P} meets those who come out`,
-    ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} turns, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)} in a hundred`,
+    ram: () => `On turn ${o.turn}, a ram to ${P}: ready in ${ready('ram')}`, tower: () => `A tower takes ${ready('tower')} turns. Begin it on turn ${o.turn}`, mine: () => `A mine takes ${ready('mine')} turns. Begin it on turn ${o.turn}`,
+    storm: () => `${T}: a storm at ${P} takes ${see().them} of them`, shoot: () => `${T}: engines at ${P} keep fire off your works`, guard: () => `${T}: a guard at ${P} meets those who come out`,
+    ring: () => `${T}: with the ring dug, their corn lasts ${Siege.cornFor(o, o.ring + 1)} turns, not ${Siege.cornFor(o)}`, herald: () => `${T}: a herald had ${r(Siege.yieldOdds(o) * 100)}%`,
     sally: () => `${T}: a sally at ${P} costs their work ${see().work}`, fire: () => `${T}: fire on the work at ${P} takes ${see().work} of it`, counter: () => `${T}: digging back at ${P} spoils their mine`,
-    mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One turn more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)} in a hundred`,
+    mend: () => `${T}: ${P} could be built up by ${Math.max(0, see().wall)}`, man: () => `${T}: ${P} wanted men from the other two`, ration: () => `${T}: cut bread early. One turn more was wanted`, treat: () => `${T}: a truce had ${r(Siege.treatOdds(o) * 100)}%`,
   } as Record<Siege.OutAct | Siege.InAct, () => string>)[m.act]();
   keep(f, { turn: o.turn, gain: x.gain, say });
 }
@@ -65,32 +65,34 @@ export function weighSea(f: Fight, n: Sea.Navalia, given: readonly Sea.Signal[])
   keep(f, { turn: n.turn, gain: x.gain, say });
 }
 
-const of = (n: number | undefined, k: string): string => `${n || 'no'} ${n === 1 ? 'band' : 'bands'} of ${k}`;
+const of = (n: number | undefined, k: string): string => (n ? `${n} ${n === 1 ? 'band' : 'bands'} of ${k}` : `no ${k}`);
+/** how much better, or worse, the chance would have been without it */
+const worthOfIt = (w: Why, x: Reason): number => { const L = Math.log(w.p / (1 - w.p)), own = Math.abs(w.p - 0.5) < 1e-6 ? x.pts / 25 : (x.pts * L) / ((w.p - 0.5) * 100); return Math.max(1, Math.abs(r((w.p - 1 / (1 + Math.exp(own - L))) * 100))); };
 /** What weighed most in the armies, and what can be done about it before the next one. */
-function ofArmies(c: Conquest, x: Reason | undefined, won: boolean): string | undefined {
+function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean): string | undefined {
   if (!x) return undefined;
-  const him = `${sideOf(c, other(c.me)).people}`, n = Math.abs(r(x.pts));
+  const him = `${sideOf(c, other(c.me)).people}`, n = worthOfIt(w, x);
   if (won && x.pts > 0) switch (x.what) {
     case 'horse': return `Your horse won it: ${of(x.mine, 'it')} against ${x.his || 'none'}`;
     case 'foot': return `Weight won it: ${of(x.mine, 'foot')} against ${x.his || 'none'}`;
-    case 'trick': return `Your trick was worth ${n} in a hundred`;
-    case 'light': return `Your volleys were worth ${n} in a hundred`;
-    case 'officer': return `${x.who ?? 'Your officer'} was worth ${n} in a hundred today`;
-    case 'proved': return `Your old bands were worth ${n} in a hundred. Keep them alive`;
+    case 'trick': return `Your trick was worth ${n}%`;
+    case 'light': return `Your volleys were worth ${n}%`;
+    case 'officer': return `${x.who ?? 'Your officer'} was worth ${n}% today`;
+    case 'proved': return `Your old bands were worth ${n}%. Keep them alive`;
     case 'ranks': return `His ranks were thin already. Strike again before he fills them`;
     default: return undefined;
   }
   switch (x.what) {
     case 'horse': return `Your wings: ${of(x.mine, 'horse')} against their ${x.his}. Levy horse`;
-    case 'foot': return `Your line: ${of(x.mine, 'foot')} against their ${x.his}. Levy before you march`;
-    case 'wall': return `The wall cost you ${n} in a hundred. Starve them, or buy a gate`;
-    case 'trick': return `Their trick cost you ${n} in a hundred. Buy one yourself`;
-    case 'light': return `They could shoot and you could not: ${n} in a hundred`;
-    case 'beasts': return `The elephants cost you ${n} in a hundred. Broken ground stops them`;
-    case 'ranks': return `Your ranks were thin: ${n} in a hundred. Fill them first`;
-    case 'hunger': return `Hungry men fight badly: ${n} in a hundred. Keep your road open`;
-    case 'officer': return `${x.who ?? `The ${him} leader`} was worth ${n} in a hundred to them`;
-    case 'proved': return `Their old bands had fought before: ${n} in a hundred`;
+    case 'foot': return `Your line: ${of(x.mine, 'foot')} against their ${x.his}. Levy first`;
+    case 'wall': return `The wall cost you ${n}%. Starve them, or buy a gate`;
+    case 'trick': return `Their trick cost you ${n}%. Buy one yourself`;
+    case 'light': return `They could shoot and you could not: ${n}%`;
+    case 'beasts': return `The elephants cost you ${n}%. Broken ground stops them`;
+    case 'ranks': return `Your ranks were thin: ${n}%. Fill them first`;
+    case 'hunger': return `Hungry men fight badly: ${n}%. Keep your road open`;
+    case 'officer': return `${x.who ?? `The ${him} leader`} was worth ${n}% to them`;
+    case 'proved': return `Their old bands had fought before: that was ${n}%`;
     case 'ships': return `${x.mine} ${x.mine === 1 ? 'ship' : 'ships'} against ${x.his}. Build before you sail`;
     default: return undefined;
   }
@@ -100,8 +102,8 @@ export function adviser(c: Conquest, f: Fight): (won: boolean) => string {
   const w = whyFight(c, f), slip = f.slips?.find((x) => !x.good), deed = f.slips?.find((x) => x.good), p = f.p, fought = !!f.slips, a = f.a, idle = !!a?.reserve && !!a.over;
   return (won) => {
     const against = heaviest(w, true), heavy = against && against.pts <= -12;
-    if (!won) return (slip && slip.gain >= 8 && !(heavy && slip.gain < 14) ? slip.say : undefined) ?? (idle ? 'You lost with the reserve still standing behind the line' : undefined) ?? ofArmies(c, against, false) ?? (slip?.say || `At ${r(p * 100)} in a hundred, this happens. Fight it yourself`);
+    if (!won) return (slip && slip.gain >= 8 && !(heavy && slip.gain < 14) ? slip.say : undefined) ?? (idle ? 'You lost with the reserve still standing behind the line' : undefined) ?? ofArmies(c, w, against, false) ?? (slip?.say || `At ${r(p * 100)}%, this happens. Fight it yourself`);
     if (slip && slip.gain >= 16) return slip.say;
-    return (fought && deed ? deed.say : undefined) ?? (p < 0.45 ? `You won at ${r(p * 100)} in a hundred. Do not count on it` : undefined) ?? ofArmies(c, heaviest(w, false), true) ?? slip?.say ?? ofArmies(c, against, false) ?? `The staff gave you ${r(p * 100)} in a hundred, and were right`;
+    return (fought && deed ? deed.say : undefined) ?? (p < 0.45 ? `You won at ${r(p * 100)}%. Do not count on it` : undefined) ?? ofArmies(c, w, heaviest(w, false), true) ?? slip?.say ?? ofArmies(c, w, against, false) ?? `The staff gave you ${r(p * 100)}%, and were right`;
   };
 }

@@ -62,7 +62,7 @@ export function Teach({ lessons, turn, many }: { lessons: Lesson[]; turn: string
       const s = l.road[stepOf(l)], t = find(s.at), r = t?.getBoundingClientRect();
       if (!r || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight || document.querySelector('.cq-ask')) { el.style.visibility = 'hidden'; was = ''; return; }
       const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = `${s.line}.`; was = ''; }
-      const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at, top = town ? r.top - 14 : r.top, foot = lane ? r.bottom + 26 : r.bottom, up = top < h + 78 && innerHeight - foot > h + 78, tip = up ? foot + 4 : top - 4;
+      const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at, top = town ? r.top - 14 : t!.matches('.cq-buy') ? r.top + 18 : r.top, foot = lane ? r.bottom + 26 : r.bottom, up = top < h + 78 && innerHeight - foot > h + 78, tip = up ? foot + 4 : top - 4;
       const key = [x, tip, up, w, innerWidth].map(String).join(); if (key === was) return; was = key;
       el.dataset.to = up ? 'up' : 'down'; el.style.visibility = 'visible'; el.style.transform = `translate(${Math.round(x)}px, ${Math.round(tip)}px)`;
       // the line stands behind the hand; where that would cover the head of the page, it stands beside it
