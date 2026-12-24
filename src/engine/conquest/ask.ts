@@ -29,9 +29,9 @@ const short = (t: string): string => t.replace(/ the (Great|Frank)$/, '').split(
 
 export const NEWS: Record<string, Def> = {
   horse: { tone: 1, find: (c) => { const k = Object.keys(c.towns).find((x) => c.towns[x].owner === 2 && placeOf(c, x).sends?.[0] === 'horse'), a = roomy(c, c.me); return k && a ? { at: k, army: a.id } : undefined; },
-    line: (c, k) => `${placeOf(c, k.at!).folk} offer a band of horse.`, a: (c, k) => ({ name: 'Take them', say: `3 silver, and they ride to ${short(of(c, k).chief.name)}`, why: pay(c, 3) }), b: () => ({ name: 'Send them away', say: '50%: they ride to him instead' }),
+    line: (c, k) => `${placeOf(c, k.at!).folk} will lend you a band of horse.`, a: (c, k) => ({ name: 'Take them', say: `3 silver, and they ride to ${short(of(c, k).chief.name)}`, why: pay(c, 3) }), b: () => ({ name: 'Send them away', say: '50%: they ride to him instead' }),
     yes: (c, k) => { c.silver[c.me] -= 3; add(of(c, k), { k: 'horse', men: 100, vet: 0, name: placeOf(c, k.at!).sends![1] }); tell(c, k, `${placeOf(c, k.at!).sends![1]} ride to ${of(c, k).chief.name}`, true); },
-    no: (c, k) => { if (roll(c, 0.5) && add(roomy(c, other(c.me)), { k: 'horse', men: 100, vet: 0, name: placeOf(c, k.at!).sends![1] })) tell(c, k, `${placeOf(c, k.at!).folk} have sent their horse to him`, false); }, wise: (c) => c.silver[c.me] >= 3 },
+    no: (c, k) => { if (roll(c, 0.5) && add(roomy(c, other(c.me)), { k: 'horse', men: 100, vet: 0, name: placeOf(c, k.at!).sends![1] })) tell(c, k, `${placeOf(c, k.at!).folk} sent their horse to him`, false); }, wise: (c) => c.silver[c.me] >= 3 },
   pay: { tone: -1, find: (c) => { const a = mine(c).filter((x) => x.units.length >= 5).sort((x, y) => (x.chief.wins ?? 0) - (y.chief.wins ?? 0))[0]; return a ? { at: a.at, army: a.id } : undefined; },
     line: (c, k) => `${short(of(c, k).chief.name)}'s men will not march without their pay.`, a: (c) => ({ name: 'Pay them', say: '4 silver, and every heart is higher', why: pay(c, 4) }), b: () => ({ name: 'Refuse', say: '45%: a band goes home' }),
     yes: (c, k) => { c.silver[c.me] -= 4; delete of(c, k).shaken; tell(c, k, `${of(c, k).chief.name}'s men are paid`, true); },
