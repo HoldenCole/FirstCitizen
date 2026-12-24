@@ -6,7 +6,7 @@ import { WARS, warOf } from '../src/data/conquest';
 import { newAcies, rashOrders, takeTurn as fieldTurn, wiseOrders, type Order } from '../src/engine/acies';
 import { answerWell } from '../src/engine/conquest/ask';
 import { openWar } from '../src/engine/conquest/begin';
-import { chance, clashTwo, drawn, endDuel, eyes, fightFor, forTwo, hand, isDuel, kindOver, meetUp, offers, sound as orders, stepOf, under, yieldWar } from '../src/engine/conquest/duo';
+import { chance, clashTwo, drawn, endDuel, eyes, fightFor, forTwo, gaveWay, hand, isDuel, kindOver, meetUp, offers, sound as orders, stepOf, under, yieldWar } from '../src/engine/conquest/duo';
 import { mirror } from '../src/engine/conquest/duoField';
 import { beginMade, change, codeOf, dealOne, factumOf, idOf, isReal, pairsOf, readCode, sound, titleOf, WINS, type Factum } from '../src/engine/conquest/factum';
 import { FAIR } from '../src/engine/conquest/factumFair';
@@ -14,7 +14,7 @@ import { LANDS, landsOf, MADE_AGES } from '../src/engine/conquest/factumMaps';
 import { act, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import '../src/engine/conquest/modules';
 import { asSeen } from '../src/engine/conquest/read';
-import { settleFight } from '../src/engine/conquest/rules';
+import { canYield, playStrat, settleFight, yieldGround } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { sees } from '../src/engine/conquest/sight';
 import { armiesOf, other, type Conquest, type Who } from '../src/engine/conquest/state';
@@ -122,6 +122,16 @@ describe('two at one war', () => {
       expect(Math.abs(won - said) / n, `${kind} ${won} of ${n}, told ${said.toFixed(0)}`).toBeLessThan(0.2);
     }
   }, 60_000);
+  it('keeps what each of them has bought to himself: the one cannot spend the other\'s, nor see it', () => {
+    const c = structuredClone(duels.field!), he = other(c.me); c.strat[0] = 'omen'; c.strat[1] = 'omen'; const d = meetUp(c), f = c.fight!, v = fightFor(c, he, f, d), his = eyes(c, he, v); playStrat(his); expect(v.used).toEqual(['omen']); expect(f.used).not.toContain('omen'); expect(f.hisUsed).not.toContain('omen');
+    const before = fightFor(c, he, f, d).p; playStrat(c); expect(f.used).toContain('omen'); expect(f.p).toBeGreaterThan(1 - before); expect(fightFor(c, he, f, d).p).toBe(before); expect(chance(c)).toBeCloseTo(1 - before, 9); expect(fightFor(c, he, f, d).hisUsed).not.toContain('omen'); drawn(c, c.me, f); expect(fightFor(c, he, f, d).hisUsed).not.toContain('omen'); drawn(c, he, v); expect(c.strat).toEqual([undefined, undefined]);
+  });
+  it('lets the second give the ground up, and tells the first of it as he has to hear it', () => {
+    let seen = 0; for (let i = 0; i < 40 && seen < 2; i++) playTwo(forTwo(beginMade(dealOne(i * 31 + 5), 0, 'even', i)), (c) => {
+      const he = other(c.me), had = [...c.news], d = meetUp(c), v = fightFor(c, he, c.fight!, d), his = eyes(c, he, v); if (!canYield(his)) { delete c.two!.duel; return false; } const at = c.fight!.at, a = c.armies.find((x) => x.id === v.mine)!; seen++;
+      yieldGround(his); expect(c.fight).toBeUndefined(); expect(a.at).not.toBe(at); gaveWay(c, had); expect(c.two!.duel).toBeUndefined(); const l = c.news.filter((n) => !had.includes(n)); expect(l.length).toBeGreaterThan(0); expect(l.some((n) => /falls back/.test(n.text) && n.good === true)).toBe(true); expect(l.some((n) => n.good === false), l.map((n) => n.text).join()).toBe(false); return true;
+    }); expect(seen).toBe(2);
+  });
   it('shows the second the same field from the other end', () => {
     const c = structuredClone(duels.field!), d = meetUp(c), f = c.fight!, he = other(c.me); drawn(c, c.me, f); drawn(c, he, fightFor(c, he, f, d)); const a = f.a!, v = mirror(a, d.own!); expect(v.mine.map((b) => b.str)).toEqual(a.foe.map((b) => b.str).reverse()); expect(v.foe.map((b) => b.nerve)).toEqual(a.mine.map((b) => b.nerve).reverse()); expect(eyes(c, he, f).me).toBe(he); expect(eyes(c, c.me, f)).toBe(c);
   });

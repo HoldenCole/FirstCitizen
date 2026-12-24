@@ -3,7 +3,7 @@
 // the other has given his orders too. By letter the whole war goes to and fro as a text.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import type { Order } from '../engine/acies';
-import { call, chance, change, clashTwo, drawn, endDuel, eyes, fightFor, forTwo, hand, isDuel, meetUp, offers, stepOf, turnedEnd, under, yieldWar } from '../engine/conquest/duo';
+import { call, chance, change, clashTwo, drawn, endDuel, eyes, fightFor, forTwo, gaveWay, hand, isDuel, meetUp, offers, stepOf, turnedEnd, under, yieldWar } from '../engine/conquest/duo';
 import { beginMade, codeOf, factumOf, isMade, type Factum } from '../engine/conquest/factum';
 import { asSeen } from '../engine/conquest/read';
 import type { Result } from '../engine/conquest/rules';
@@ -34,6 +34,12 @@ export function twoAt(f: Factum, me: Who, letter?: boolean): Conquest { const c 
 /** the letter as it goes out: on the other's table it is not on its way any more */
 const letterOf = (c: Conquest): string => { const two = { ...c.two! }; delete two.sent; return pack({ ...c, two }); };
 
+/** The arrows go from one thing to the next, and Escape is the way out where there is one. */
+function useKeys(out?: () => void): void {
+  const live = useRef(out); live.current = out;
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.defaultPrevented || e.repeat || typing(e) || document.querySelector('.modal')) return; if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (e.key === 'Escape' && live.current) { e.preventDefault(); live.current(); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
+}
+
 // —— the curtain ——
 /** Cloth, hung in folds: the colour is that of the one who sits down behind it. */
 function Cloth({ side }: { side: 'left' | 'right' }) {
@@ -49,7 +55,7 @@ function Curtain({ c, who, say, open, first, leave }: { c: Conquest; who: Who; /
   const s = sideOf(c, who), name = s.general.name, [gone, go] = useState(false), top = useRef<HTMLDivElement>(null);
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   const draw = () => { if (gone) return; play('call' as never); if (still()) open(); else { go(true); setTimeout(open, 520); } }, live = useRef(draw); live.current = draw;
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.defaultPrevented || e.repeat || typing(e) || document.querySelector('.modal')) return; if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
+  useKeys(leave);
   return <div class={`cq du-curtain ${gone ? 'gone' : ''}`} ref={top} style={{ ...colours(war(c), c.me), '--du': s.colour }} data-curtain={who}>
     <Cloth side="left" /><Cloth side="right" />
     <div class="du-words"><div class="du-man" aria-hidden="true"><Fig art={chiefArt(c, who)} w={150} h={165} x={-74} y={-158} /></div><h1>{first ? s.name : `Hand it to ${small(s.name)}`}</h1><p>{say}</p><button class="du-draw" data-first onClick={draw}>I am {name}. Draw the curtain</button>{leave && <button class="du-out" data-back onClick={leave}>Leave the war</button>}</div>
@@ -68,17 +74,19 @@ export function DuoFight(p: Parameters<typeof Fight>[0]) {
   return mine ? <Duel {...p} /> : <Fight {...p} life={undefined} close={close} />;
 }
 function Duel({ c, f, commit, close, menu }: Parameters<typeof Fight>[0]) {
-  const [d] = useState(() => meetUp(c)), [who, sit] = useState<Who>(d.at), [down, setDown] = useState(false), [ended, setEnded] = useState<Result>(), [, tick] = useReducer((n: number) => n + 1, 0), home = useRef(false);
+  const [d] = useState(() => meetUp(c)), [who, sit] = useState<Who>(d.at), [down, setDown] = useState(false), [ended, setEnded] = useState<Result>(), [, tick] = useReducer((n: number) => n + 1, 0), home = useRef(false), had = useRef([...c.news]);
   /** the battle from the chair of the one who sits here now; the orders that lie face down are under it for the picture of the turn */
   const see = () => { const v = fightFor(c, who, f, d); if (c.fight) under(v, d.given && d.given.by !== who ? d.given.orders : undefined); return v; }, v = useMemo(see, [who]), her = useMemo(() => eyes(c, who, v), [who, v]);
   const fresh = () => { if (v === f) { if (c.fight) under(v, undefined); return; } const x = fightFor(c, who, f, d); for (const k of ['a', 'x'] as const) if (v[k] && x[k]) renew(v[k] as object, x[k] as object); else (v as unknown as Record<string, unknown>)[k] = x[k]; if (x.line) { v.line = x.line; v.his = x.his; } v.p = x.p; };
   const to = (w: Who) => { call(c, w); commit(); setDown(true); sit(w); }, he = other(who), name = sideOf(c, he).name, odds = () => { const q = chance(c); return pct(who === c.me ? q : 1 - q); };
+  /** what the one who sits down saw of the last turn, or how far the day has gone */
+  const told = (): string => { const x = v.a ?? (v.x as Obsidio | Navalia | undefined), l = d.says?.[who === c.me ? 0 : 1]?.[0]; return l ? `${l}.` : !x || x.turn < 2 ? `${name} ${many(name) ? 'have' : 'has'} given orders. Now yours.` : x.turn >= x.of ? 'The last turn.' : `Turn ${x.turn}. ${'posts' in x ? (x.posts.every((q) => q.wall > 0) ? 'The walls still stand.' : 'There is a gap in the wall.') : ![...x.mine, ...x.foe].every((q) => q.up) ? 'It is not decided.' : f.kind === 'sea' ? 'Both lines hold.' : 'Nobody has given way.'}`; };
   const end = (r: Result) => { const w = r.won ? c.me : other(c.me); setEnded(w === c.me ? r : turnedEnd(r)); sit(w); play('victory'); commit(); };
   const send = (o: readonly (Order | Move | Signal)[]) => {
     if (!d.given) { d.given = { by: who, orders: [...o] }; to(he); return; }
     const first = d.given.orders; if (who === c.me) clashTwo(c, o, first); else clashTwo(c, first, o); fresh(); commit(); tick(0);
   };
-  const horn = d.given ? undefined : 'Give the orders', live = useRef({ send, horn }); live.current = { send, horn }; const X = useMemo(() => (q: { c: Conquest; f: FightState; done: () => void }) => (f.kind === 'siege' ? <Walls {...q} {...live.current} send={(o) => live.current.send(o)} /> : <Ships {...q} {...live.current} send={(o) => live.current.send(o)} />), [f]);
+  const horn = d.given ? undefined : 'Give the orders, unseen', live = useRef({ send, horn }); live.current = { send, horn }; const X = useMemo(() => (q: { c: Conquest; f: FightState; done: () => void }) => (f.kind === 'siege' ? <Walls {...q} {...live.current} send={(o) => live.current.send(o)} /> : <Ships {...q} {...live.current} send={(o) => live.current.send(o)} />), [f]);
   const pair: Pair = {
     ready: () => { const go = drawn(c, who, v); if (go) { fresh(); play('battle'); commit(); tick(0); } else to(he); },
     settle: () => { const both = d.offer[he], r = offers(c, who); if (r) end(r); else { play('click'); if (!f.a && !f.x && !both) { to(he); return; } commit(); tick(0); } },
@@ -87,14 +95,14 @@ function Duel({ c, f, commit, close, menu }: Parameters<typeof Fight>[0]) {
     horn, way: (d.says?.[who === c.me ? 0 : 1] ?? []).slice(0, 2).map((x) => `${x}.`).join(' ') || (d.says ? 'Neither line gave way.' : `${sideOf(c, he).general.name} has drawn up his men.`),
     X, ...(ended ? { end: ended, head: `Victory for ${small(sideOf(c, who).name)}` } : {}),
   };
-  const back = (say?: string) => { if (!c.fight) delete c.two!.duel; if (who === c.me) { close(say); return; } home.current = true; setDown(true); sit(c.me); };
-  if (down) return <Curtain key={`${who}${home.current}`} c={c} who={who} say={home.current ? 'Back to the map.' : d.given ? `${name} ${many(name) ? 'have' : 'has'} given orders${d.offer[he] ? ', and would leave it to the staff' : '. Now yours'}.` : d.offer[he] ? 'He offers to leave it to the staff.' : !f.a && !f.x ? `${name} ${many(name) ? 'come' : 'comes'} to ${placeOf(c, f.at).name}.` : 'Your orders.'} open={() => { if (home.current) close(); else setDown(false); }} />;
+  const back = (say?: string) => { if (!c.fight && !ended && who !== c.me) gaveWay(c, had.current); else if (!c.fight) delete c.two!.duel; if (who === c.me) { close(say); return; } home.current = true; setDown(true); sit(c.me); };
+  if (down) return <Curtain key={`${who}${home.current}`} c={c} who={who} say={home.current ? 'The map is yours again.' : d.offer[he] ? 'He offers to leave it to the staff.' : d.given ? told() : !f.a && !f.x ? `${name} ${many(name) ? 'come' : 'comes'} to ${placeOf(c, f.at).name}.` : 'Your orders.'} open={() => { if (home.current) close(); else setDown(false); }} />;
   return <Fight key={`${who}${ended ? 'e' : ''}`} c={her} f={v} commit={commit} close={back} menu={menu} pair={pair} />;
 }
 
 // —— by letter ——
 function Letter({ c, answer, leave }: { c: Conquest; answer: (x: Conquest) => void; leave: () => void }) {
-  const t = useMemo(() => letterOf(c), [c.turn, c.me, c.phase]), [said, setSaid] = useState(''), [typed, setTyped] = useState(''), s = sideOf(c, c.me), top = useRef<HTMLDivElement>(null), area = useRef<HTMLTextAreaElement>(null);
+  const t = useMemo(() => letterOf(c), [c.turn, c.me, c.phase]), [said, setSaid] = useState(''), [typed, setTyped] = useState(''), s = sideOf(c, c.me), top = useRef<HTMLDivElement>(null), area = useRef<HTMLTextAreaElement>(null); useKeys(leave);
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   const copy = () => { const ok = () => setSaid('Copied. Send it to your friend.'), by = () => { area.current?.select(); setSaid(document.execCommand?.('copy') ? 'Copied. Send it to your friend.' : 'It is marked: copy it by hand.'); }; if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(ok, by); else by(); };
   const read = (x: string) => { setTyped(x); if (x.trim().length < 40) { setSaid(''); return; } const n = unpack(x); setSaid(''); if (!n?.two?.letter) setSaid('That is no letter of this war.'); else if (n.seed !== c.seed || n.war !== c.war) setSaid('That letter belongs to another war.'); else if (stepOf(n) <= stepOf(c)) setSaid('That letter is older than yours.'); else answer(n); };
@@ -126,11 +134,11 @@ export function Duo({ c, go, leave }: { c: Conquest; /** another war begins, or 
 }
 /** The end, for both to see. */
 function Peace({ c, go, leave, letter }: { c: Conquest; go: (c: Conquest) => void; leave: () => void; letter?: () => void }) {
-  const w = c.won ?? c.me, l = other(w), a = sideOf(c, w), b = sideOf(c, l), t = w === c.me ? c.tally : c.two!.away.tally ?? c.tally, seen = useMemo(() => eyes(c, w, undefined), [c, w]), f = factumOf(c.war), top = useRef<HTMLDivElement>(null);
+  const w = c.won ?? c.me, l = other(w), a = sideOf(c, w), b = sideOf(c, l), t = w === c.me ? c.tally : c.two!.away.tally ?? c.tally, seen = useMemo(() => eyes(c, w, undefined), [c, w]), f = factumOf(c.war), top = useRef<HTMLDivElement>(null); useKeys(leave);
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   const how = c.how === 'army' ? `${b.name} ${many(b.name) ? 'have' : 'has'} no army left.` : c.how === 'terms' ? `${b.name} ${many(b.name) ? 'give' : 'gives'} the war up.` : c.how === 'end' ? `The seasons have run out: ${held(c, w).length} places to ${held(c, l).length}.` : `${a.name} ${many(a.name) ? 'hold' : 'holds'} ${held(c, w).length} places of ${Object.keys(c.towns).length}.`;
   const again = (turn: boolean) => { if (!f) return; const g = turn ? { ...f, first: 1 - f.first } : f; go(twoAt(g, turn ? other(w) : w, !!c.two?.letter)); };
-  return <div class="cq cq-over du-peace" style={colours(war(c), w)} ref={top} data-won={w}><EndScene c={seen} />
+  return <div class="cq cq-over" style={colours(war(c), w)} ref={top} data-won={w}><EndScene c={seen} />
     <div class="cq-last"><h1>{a.name} {many(a.name) ? 'have' : 'has'} won the war</h1><p>{how}</p>
       <dl class="cq-sum">{([['Turns', t.turns || c.turn], ['Battles won', `${t.won} to ${t.lost}`], ['Bands lost', `${t.bands} to ${t.hisBands}`]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {f && <p class="cq-note">The code of this war: <b>{codeOf(f)}</b></p>}

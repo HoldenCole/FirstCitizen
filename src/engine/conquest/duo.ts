@@ -26,7 +26,7 @@ const HIS = ['tally', 'habit', 'ways', 'heard', 'vow', 'asks', 'seen', 'riders',
 type Away = Partial<Pick<Conquest, (typeof HIS)[number]>>;
 /** A battle between the two: who is at the screen, who has drawn up, who gives his orders first in this turn, what one has given and the other
  *  does not know, who has offered to leave it to the staff, and what each has to say of the last turn. */
-export interface Duel { at: Who; ready: [boolean, boolean]; offer: [boolean, boolean]; given?: { by: Who; orders: (Order | Move | Signal)[] }; own?: Own; says?: [string[], string[]]; turn?: number }
+export interface Duel { at: Who; ready: [boolean, boolean]; offer: [boolean, boolean]; given?: { by: Who; orders: (Order | Move | Signal)[] }; own?: Own; says?: [string[], string[]]; turn?: number; /** the chance of the one whose map it is, before either has bought or hidden anything: this is told to both */ p?: number }
 export interface Two { /** who moves first in every turn */ first: Who; letter?: true; /** by letter: it is on its way to the other */ sent?: true; /** the last letter has gone */ closed?: true; away: Away; duel?: Duel; /** what the other has done since one was last at the map */ told?: News[] }
 
 const blank = (): Tally => ({ turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, taken: 0, line: 0 });
@@ -75,10 +75,12 @@ const flipLane = (at: readonly number[]): number[] => at.map((x) => (x === REAR 
 const hisMen = (c: Conquest, f: Fight): Unit[] => c.armies.find((a) => a.id === f.foe)?.units ?? garrisonMen(f.garr ?? 1);
 /** Nobody has seen the other's line, nor what he has bought. */
 const unseen = (units: readonly Unit[]): FoeLine => ({ at: arrange(units, 'even'), d: 'line', lane: 2, dust: true });
+/** what lies in wait is known to both when it has sprung; what else either has bought is his own affair */
+const bareHands = (f: Fight): void => { f.used = f.lair && !f.attack ? ['ambush'] : []; f.hisUsed = f.lair && f.attack ? ['ambush'] : []; };
 export function meetUp(c: Conquest): Duel {
   const f = c.fight!, two = c.two!; if (two.duel) return two.duel;
-  f.hisUsed = f.lair && f.attack ? ['ambush'] : []; if (f.line) { f.line = { at: arrange(menOf(c, f), 'even'), shape: 'even' }; f.his = unseen(hisMen(c, f)); } weigh(c, f);
-  return (two.duel = { at: c.me, ready: [false, false], offer: [false, false] });
+  bareHands(f); if (f.line) { f.line = { at: arrange(menOf(c, f), 'even'), shape: 'even' }; f.his = unseen(hisMen(c, f)); } weigh(c, f);
+  return (two.duel = { at: c.me, ready: [false, false], offer: [false, false], p: f.p });
 }
 const turnWall = (o: Obsidio, says: string[]): Obsidio => { const { mind, over, last, ...x } = o; void mind; return { ...x, side: o.side === 'out' ? 'in' : 'out', plan: [], eye: false, ...(last ? { last: { ...last, says } } : {}), ...(over ? { over: over === 'won' ? 'lost' as const : 'won' as const } : {}) }; };
 const turnWind = (w: Navalia['wind']): Navalia['wind'] => (w === 'ours' ? 'theirs' : w === 'theirs' ? 'ours' : w);
@@ -89,13 +91,13 @@ function turnSea(n: Navalia, says: string[]): Navalia {
 /** The battle as the second of the two sees it, from his own side; `line` and `used` are what he has done with it before the first blow. */
 export function fightFor(c: Conquest, who: Who, f: Fight = c.fight!, d: Duel | undefined = c.two?.duel): Fight {
   if (who === c.me) return f; const n = d?.says?.[1] ?? [];
-  return { kind: f.kind, at: f.at, from: f.from, mine: f.foe ?? -1, foe: f.mine, attack: !f.attack, p: 1 - f.p, garr: f.attack ? 0 : f.garr, used: [...f.hisUsed], hisUsed: f.lair && f.attack ? [] : f.lair ? ['ambush'] : [], ...(f.lair ? { lair: true as const } : {}), ...(f.fleet ? { fleet: true as const } : {}), ...(f.night ? { night: true as const } : {}),
+  return { kind: f.kind, at: f.at, from: f.from, mine: f.foe ?? -1, foe: f.mine, attack: !f.attack, p: 1 - (f.a || f.x ? f.p : d?.p ?? f.p), garr: f.attack ? 0 : f.garr, used: [...f.hisUsed], hisUsed: f.lair && f.attack ? [] : f.lair ? ['ambush'] : [], ...(f.lair ? { lair: true as const } : {}), ...(f.fleet ? { fleet: true as const } : {}), ...(f.night ? { night: true as const } : {}),
     ...(f.line && f.his ? { line: { at: flipLane(f.his.at), shape: 'even' as const }, his: f.a ? { at: flipLane(f.line.at), d: 'line' as const, lane: 2 } : unseen(menOf(c, f)) } : {}),
     ...(f.a && d?.own ? { a: mirror(f.a, d.own, n) } : {}), ...(f.x ? { x: f.kind === 'siege' ? turnWall(f.x as Obsidio, n) : turnSea(f.x as Navalia, n) } : {}) };
 }
 /** The war through his eyes: everything as it is, but that he is `me`, and that the battle is seen from his side. */
 export function eyes(c: Conquest, who: Who, f: Fight | undefined): Conquest {
-  return who === c.me ? c : new Proxy(c, { get: (t, k) => (k === 'me' ? who : k === 'fight' ? f && t.fight : k === 'tally' ? t.two?.away.tally ?? blank() : k === 'seen' || k === 'riders' || k === 'habits' || k === 'ways' || k === 'habit' ? t.two?.away[k] : Reflect.get(t, k) as unknown), set: (t, k, v) => (k === 'me' || k === 'fight' ? true : Reflect.set(t, k, v)) });
+  return who === c.me ? c : new Proxy(c, { get: (t, k) => (k === 'me' ? who : k === 'fight' ? t.fight && f : k === 'tally' ? t.two?.away.tally ?? blank() : k === 'seen' || k === 'riders' || k === 'habits' || k === 'ways' || k === 'habit' ? t.two?.away[k] : Reflect.get(t, k) as unknown), set: (t, k, v) => (k === 'me' || k === 'fight' ? true : Reflect.set(t, k, v)) });
 }
 /** He has drawn up his men, seen from his side; when both have, the battle begins. */
 export function drawn(c: Conquest, who: Who, mine: Fight): boolean {
@@ -105,8 +107,10 @@ export function drawn(c: Conquest, who: Who, mine: Fight): boolean {
 }
 /** He would leave it to the staff. It is settled when the other says so too. */
 export function offers(c: Conquest, who: Who): Result | undefined {
-  const d = c.two!.duel!; d.offer[who] = !d.offer[who]; if (!d.offer[0] || !d.offer[1]) return undefined; const p = chance(c); delete c.two!.duel; return both(c, () => settleFight(c, p));
+  const d = c.two!.duel!; d.offer[who] = !d.offer[who]; if (!d.offer[0] || !d.offer[1]) return undefined; const p = chance(c), f = c.fight!; if (!f.a && !f.x) bareHands(f); delete c.two!.duel; return both(c, () => settleFight(c, p));
 }
+/** The second has given the ground up before a blow was struck: what was told to him is told to the one whose map it is as he has to hear it. */
+export function gaveWay(c: Conquest, had: readonly News[]): void { const who = other(c.me); delete c.two!.duel; c.news = c.news.flatMap((n) => (had.includes(n) ? [n] : retold(c, n, who) ?? [])); }
 /** The other is called to the screen. */
 export const call = (c: Conquest, who: Who): void => { const d = c.two!.duel; if (d) d.at = who; };
 /** The end of a battle that was fought to it. */
@@ -116,7 +120,7 @@ export { sweep };
 
 /** Both begin from the odds of the map: what a siege, a sea fight or a field is worth to either is tried by two men of the same sense. */
 function open(c: Conquest, f: Fight, d: Duel): void {
-  const g = dice(c), n = (l: readonly Strat[], own: boolean): boolean => l.length > (f.lair && own ? 1 : 0), p = f.p; if (n(f.used, !f.attack)) c.strat[c.me] = undefined; if (n(f.hisUsed, f.attack)) c.strat[other(c.me)] = undefined;
+  const g = dice(c), n = (l: readonly Strat[], own: boolean): boolean => l.length > (f.lair && own ? 1 : 0); if (n(f.used, !f.attack)) c.strat[c.me] = undefined; if (n(f.hisUsed, f.attack)) c.strat[other(c.me)] = undefined; const p = weigh(c, f);
   if (f.kind === 'field') {
     // the odds are those of two common lines: what each has made of his own is his to prove
     const mine = f.line!, his = f.his!, lines = (l: Line, h: FoeLine) => { f.line = l; f.his = h; }; lines({ at: arrange(menOf(c, f), 'even'), shape: 'even' }, unseen(hisMen(c, f))); const say = weigh(c, f), plainOne = field(c, f); lines(mine, { at: his.at, d: 'line', lane: 2 }); const real = field(c, f);
@@ -204,7 +208,7 @@ function level(kind: Kind, say: number, play: (k: number) => boolean): number {
 let last: { key: string; p: number } | undefined;
 /** The chance of the one whose map it is, now: before the first blow that of the map, and after it how many of the ends from here are his. It is told to both, and by it the day is settled if both will. */
 export function chance(c: Conquest): number {
-  const f = c.fight, d = c.two?.duel; if (!f) return 0.5; const z = f.a ?? (f.x as Obsidio | Navalia | undefined); if (!z) return f.p; if (z.over) return z.over === 'won' ? 1 : 0;
+  const f = c.fight, d = c.two?.duel; if (!f) return 0.5; const z = f.a ?? (f.x as Obsidio | Navalia | undefined); if (!z) return d?.p ?? f.p; if (z.over) return z.over === 'won' ? 1 : 0;
   // the orders that lie face down are no part of it: both are told the same number, and neither can read the other's mind in it
   const x = clone(z); if (f.a) { const a = x as Acies; a.plan = a.mine.map(() => ({ act: 'stand' as const })); delete a.second; } else bare(x as Obsidio | Navalia);
   const key = JSON.stringify([x, d?.own, 0]); if (last?.key === key) return last.p; const n = f.kind === 'sea' ? 120 : 200; let won = 0; nth = 0;
