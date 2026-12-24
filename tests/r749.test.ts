@@ -49,6 +49,13 @@ describe('the signs', () => {
 });
 
 describe('the whole fight', () => {
+  it('a right answer that seldom is right counts as luck, and says what is better as a rule', () => {
+    let luck = 0, good = 0; for (const k of ['field', 'in'] as Signed[]) for (const sign of SIGNS[k] as readonly string[]) for (let i = 0; i < 8; i++) {
+      const s: Dice = { rng: i * 7717 + 5 }, p = nextProblem(s, k, sign, [], 1), wise = advice(p).act, l = answers(p), o = l[i % l.length], r = answer(s, p, [o]); if (r.good) good++;
+      if (r.luck) { luck++; expect(r.good).toBe(true); expect(r.luck.act).toBe(wise); expect(o.act).not.toBe(wise); }
+    }
+    expect(luck).toBeGreaterThan(2); expect(luck).toBeLessThan(good * 0.4);
+  });
   it('always comes to an end, and says what there was to read', () => {
     for (const k of KINDS) for (const seed of [5, 6]) {
       const s: Dice = { rng: seed }, x = fairFight(s, k), t: Teller = {}; let n = 0, read = 0;

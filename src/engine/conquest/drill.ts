@@ -132,7 +132,7 @@ const NEAR = 0.2;
 const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * near); };
 /** What the buttons say of the orders (signa.ts, GOOD: "good if they come on"), as deeds. Whoever goes by the game's own words is not told
  *  that he misread, as long as the thing was half as good as the best: whether to stand or to go to meet men who come on is a near thing. */
-export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
+export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally', 'counter'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
 const HALF = 0.5, said = (k: Signed, o: Answer, act: string): boolean => !!SAID[k][o.act]?.includes(act);
 const passes = (k: Signed, l: readonly [Answer, number][], given: readonly Answer[], v: number, act: string): boolean => good(l, v) || (given.length === 1 && said(k, given[0], act) && good(l, v, HALF));
 /** the order to name to him who gave a worse one: what the words commend against this, if it will do, else the best */
@@ -169,8 +169,10 @@ const DID: Record<Signed, Record<string, string>> = {
   sea: { stand: 'they lay still', ram: 'they rammed', shear: 'they went for your oars', board: 'they boarded', fire: 'they threw fire', back: 'they backed away', round: 'they came round', cut: 'they cut loose' },
 };
 export const didWords = (k: Signed, act: string): string => DID[k][act] ?? 'they did nothing here';
-export interface Outcome { /** it was the best there was, or as good */ good: boolean; /** it was not, and yet the likeliest thing to be right */ fair: boolean; act: string; /** the sign was one that this never shows */ lied: boolean; /** what he was about, and what gave it away */ truth: string; /** what came of the order */ came: string; better?: Answer }
+export interface Outcome { /** it was the best there was, or as good */ good: boolean; /** it was not, and yet the likeliest thing to be right */ fair: boolean; /** it was, and yet it seldom is against this sign: that is luck and not reading */ luck?: Answer; act: string; /** the sign was one that this never shows */ lied: boolean; /** what he was about, and what gave it away */ truth: string; /** what came of the order */ came: string; better?: Answer }
 const shows = (p: Problem, act: string): boolean => (((p.k === 'field' ? onField(p.x as Acies, p.at, act as FoeAct, nearField(p.x as Acies, p.at)) : p.k === 'sea' ? onSea(act as Sea.ShipAct) : onWall(p.x as Obsidio, act === 'none' ? undefined : act as Move['act'])) as Record<string, number>)[p.sign] ?? 0) > 0;
+/** right against fewer than one in three of the things that a sign can mean */
+const SELDOM = 0.33;
 const LIFT = 1.3, up = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1), words = (t: string): number => t.split(/\s+/).length;
 /** What gave it away: the thing beside the sign that made this so much likelier than it is without it. Nothing did: then it is said whether it was the common thing or the rarer one. */
 export function truthOf(p: Problem, act: string, lied: boolean): string {
@@ -189,11 +191,11 @@ export const sayingOf = (t: Told | undefined, place: string): string | undefined
 export function answer(s: Dice, p: Problem, given: readonly Answer[]): Outcome {
   const act = doing(p.k, p.x, p.at), ok = isGood(p, given), best = good(scale(p, p.x), worthOf(p.k, p.x, given)), wise = advice(p), better = bestNow(p), lied = !shows(p, act), t: Teller = {}, g = s as GameState, even = (): number => 0.5;
   const place = p.k === 'field' ? Field.laneName(p.x as Acies, p.at) : p.k === 'sea' ? Sea.laneName(p.x as Navalia, p.at).replace(/^the /, 'your ') : Wall.nameOf(p.x as Obsidio, p.at);
-  const none = given.length === 0, fair = !ok && given.some((o) => o.act === wise.act);
+  const none = given.length === 0, fair = !ok && given.some((o) => o.act === wise.act), luck = ok && !given.some((o) => o.act === wise.act) && p.days.filter((d) => passesOn(p, d, given)).length < p.days.length * SELDOM;
   if (p.k === 'field') playField(t, g, p.x as Acies, [...given] as Order[], even); else if (p.k === 'sea') playSea(t, g, p.x as Navalia, [...given] as Signal[], even); else playWall(t, g, p.x as Obsidio, [...given, ...(given.length === 1 ? [{ at: -1, act: 'own' as const }] : [])] as Move[], even); // the officers add nothing of their own here
   const line = sayingOf(t.told?.[0], place), came = line ? `${up(line)}.` : tallyOf(p, none, best);
   p.x.over = ok ? 'won' : 'lost'; if (p.x.mind) { delete p.x.mind.why; delete p.x.mind.dust; if (p.x.mind.sign) p.x.mind.sign = p.x.mind.sign.map((_q, i) => (i === p.at ? p.sign : '')); /* the sign that was asked stays over them, not tomorrow's */ } if (p.x.last) p.x.last.says = [];
-  return { good: ok, fair, act, lied, truth: truthOf(p, act, lied), came, ...(ok ? {} : { better }) };
+  return { good: ok, fair, act, lied, truth: truthOf(p, act, lied), came, ...(luck ? { luck: wise } : {}), ...(ok ? {} : { better }) };
 }
 /** how many words a line has, for those who set them */
 export const wordsIn = words;

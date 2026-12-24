@@ -73,15 +73,15 @@ function useGiven(turn: string | number): boolean { const [g, set] = useState(fa
 
 // —— the signs ——
 const QUESTION: Record<Signed, string> = { field: 'What are they about? Answer with an order.', out: 'What are they about at the gate? Answer with an order.', in: 'What are they about before the gate? Answer with an order.', sea: 'What are they about in the middle? Answer with a signal.' };
-const verdict = (good: boolean, fair: boolean): string => (good ? 'Well read' : fair ? 'A fair guess, and it went wrong' : 'Misread');
+const verdict = (good: boolean, fair: boolean, luck: boolean): string => (luck ? 'Luck, this time' : good ? 'Well read' : fair ? 'A fair guess, and it went wrong' : 'Misread');
 function After({ p, r }: { p: Problem; r: Outcome }) {
-  return <div class="pr-after"><p class={`pr-verdict ${r.good ? 'good' : ''}`}><Leaf is={r.good ? 'good' : 'bad'} />{verdict(r.good, r.fair)}{r.better && <small>Better this time: <b>{verbFor(p.k, r.better.act)}</b></small>}</p><Ten k={p.k} sign={SHORT[p.k][p.sign]} means={p.means} now={r.act} /></div>;
+  return <div class="pr-after"><p class={`pr-verdict ${r.good && !r.luck ? 'good' : ''}`}><Leaf is={r.good && !r.luck ? 'good' : 'bad'} />{verdict(r.good, r.fair, !!r.luck)}{r.luck && <small>Better as a rule: <b>{verbFor(p.k, r.luck.act)}</b></small>}{r.better && <small>Better this time: <b>{verbFor(p.k, r.better.act)}</b></small>}</p><Ten k={p.k} sign={SHORT[p.k][p.sign]} means={p.means} now={r.act} /></div>;
 }
 function Signs({ k, done, leave, table }: { k: Signed; done: (l: Read[]) => void; leave: () => void; table: () => void }) {
   const dice = useRef<Dice>({ rng: luck() }).current, [row] = useState(() => rowOf(dice, k)), [i, go] = useState(0), [p, setP] = useState(() => nextProblem(dice, k, row[0], [])), [r, setR] = useState<Outcome>(), tally = useRef<Read[]>([]).current, ahead = useRef<Problem | undefined>(undefined), past = useRef<string[]>([]);
   // the next one is looked for while he thinks about this one
   useEffect(() => { if (i + 1 >= row.length) return; const t = setTimeout(() => { past.current.push(advice(p).act); ahead.current = nextProblem(dice, k, row[i + 1], past.current); }, 500); return () => clearTimeout(t); }, [i]);
-  const send = (l: readonly Answer[]) => { const x = answer({ rng: luck() }, p, l); tally.push({ name: SHORT[k][p.sign], sign: p.sign, good: x.good, means: p.means }); setR(x); };
+  const send = (l: readonly Answer[]) => { const x = answer({ rng: luck() }, p, l); tally.push({ name: SHORT[k][p.sign], sign: p.sign, good: x.good && !x.luck, means: p.means }); setR(x); };
   const next = () => { if (i + 1 >= row.length) { done(tally); return; } const n = ahead.current ?? nextProblem(dice, k, row[i + 1], past.current); ahead.current = undefined; setP(n); setR(undefined); go(i + 1); };
   const given = useGiven(i), word = useWord(WORDS[k], i, i > 0 && !r), x = p.x, own: OwnWords = { one: true, at: p.at, line: QUESTION[k], none: () => 'They only look on today.', end: r ? `${r.truth} ${r.came}` : '', ...(k === 'field' ? { names: [0, 1, 2].map((j) => short(A.laneName(x as Acies, j)).replace('horse', '') + (/horse/.test(A.laneName(x as Acies, j)) ? 'horse' : '')) } : {}), after: { next: i + 1 < row.length ? 'The next sign' : 'How you read them', note: r ? <After p={p} r={r} /> : null } }, asked = `${x.mind ? `Their general is called ${x.mind.t}. ` : ''}${QUESTION[k]}`, look = useMemo(() => lookOf(k, x), [p]);
   return <Page k={k} part="The signs, one at a time" tally={tally} of={row.length} leave={leave} cls="pr-signs" k2={`${i}${!!r}`} more={<button class="linkish fg-quick" onClick={table}>All signs</button>} ask={k === 'field' ? { a: x as Acies } : { x: x as Obsidio }}>

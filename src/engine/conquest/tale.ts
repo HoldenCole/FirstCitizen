@@ -21,7 +21,7 @@ const mineOf = (t: string): string => t.replace(/^the horse on the (left|right)$
 const ILL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
   press: { charge: 'pressed into a charge', stand: 'pressed men who stood ready', press: 'pressed men who came on too', feign: 'ran after a false flight', beasts: 'pressed on to the elephants', shoot: 'pressed on under their volleys', flank: 'pressed on, and was ridden round', close: 'went in too deep, alone', any: 'pressed, and got the worse of it' },
   hold: { charge: 'held, and the charge went in', press: 'held, and was pushed', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', any: 'held, and nobody came' },
-  give: { charge: 'gave ground too late', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
+  give: { charge: 'gave ground, but was caught', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
   wheel: { charge: 'turned aside before a charge', press: 'turned aside while they came on', any: 'turned aside, for little' },
   stand: { charge: 'had no order against a charge', press: 'had no order when they came', shoot: 'had no order under their volleys', beasts: 'had no order against the elephants', rest: 'had no order while they rested', close: 'was shut in on both sides', any: 'had no order, and suffered' },
 };
