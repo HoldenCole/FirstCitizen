@@ -33,7 +33,7 @@ const CLUES: Record<Shape, ((at: string) => string)[]> = {
   deep: [(at) => `He stands deepest against ${at}.`, (at) => `Rank behind rank against ${at}.`, (at) => `More standards against ${at} than anywhere.`],
   back: [() => 'A thin line, and many men behind it.', () => 'Half of his army sits behind the other half.', () => 'He keeps more men back than he shows.'],
 };
-const EARTH = ['Fresh earth and stakes before his line, none at the ends.', 'He has dug a ditch before his line, but not at the ends.', 'A ditch in front of him, and open ground beside it.'], DUST = ['Dust over all his line. Nobody can count him.', 'Too much dust to see how he stands.', 'You have no riders to look behind the dust.'];
+const EARTH = ['Fresh earth and stakes before his line, none at the ends.', 'He has dug a ditch before his line, but not at the ends.', 'A ditch in front of him, and open ground beside it.'], DUST = ['Dust over all his line. Nobody can count him.', 'Too much dust to see how he stands.', 'Too few riders of yours to look behind the dust.'];
 export function clueOf(c: Conquest, f: Fight, h: FoeLine): string {
   const i = (c.seed + c.turn * 5 + f.mine) % 3; if (h.dust || h.or) return DUST[c.two ? i % 2 : i]; if (h.d === 'ditch') return EARTH[i];
   const as = h.as ?? 'even', n = [0, 1, 2, 3, 4].map((x) => h.at.filter((y) => y === x).length), l = as === 'deep' ? [1, 2, 3].sort((x, y) => n[y] - n[x] || Math.abs(x - 2) - Math.abs(y - 2))[0] : 2; return CLUES[as][i](LANES[l]);
@@ -85,7 +85,7 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open
         {prize && <span class="fg-tag fg-prize" data-tip={PRIZE[prize.k][1]} style={place(...prizeAt(p, prize), p.W, p.H)}><b>{PRIZE[prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(said)}</b> <span>{open ? 'your chance' : 'in an even line'}</span></p><p class="fg-line">{line1}</p></div>
+        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(said)}</b> <span>{open ? 'your chance' : 'in an even line'}</span></p><p class="fg-line">{line1}</p>{/* a phone has no room for it on six buttons: it stands here for the one that is chosen */ tall && <p class="cq-good">{line.shape === 'own' ? 'A line of your own.' : `${SHAPE[line.shape][0]}: ${SHAPE[line.shape][1]}.`}</p>}</div>
         <div class="cq-verbs">
           {SHAPES.map((s) => <Verb key={s} on={line.shape === s} name={SHAPE[s][0]} say={SHAPE[s][1]} onClick={() => { shapeLine(c, f, s); weigh(c, f); setHand(undefined); play('click'); commit(); }} />)}
           {canNight(c) && <Verb on={f.night} name="Go in by night" say="no arrows, no plan, nobody sees" onClick={() => { byNight(c); play('click'); commit(); }} />}

@@ -193,7 +193,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}{life?.say && <p class="vw-say" role="status">{life.say}</p>}</div>
       <div class="cq-foot">
         {mineTurn && !aim && asked(c) ? <Asked c={c} act={act} /> : mineTurn ? <Foot c={v} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] && trickSeen(c) ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
-        <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span></div>
+        <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button>{mineTurn && spare.length ? <button class="linkish cq-next" title="Go to the next of them (N)" onClick={() => { const i = spare.findIndex((x) => x.id === a?.id), n = spare[(i + 1) % spare.length]; setSel(n.id); setAim(undefined); setLine(undefined); play('click'); }}>{`${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act`}</button> : <span>{mineTurn ? 'Nobody has anything left to do' : 'His turn'}</span>}</div>
       </div>
       {page === 'levy' && <Levy c={v} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}
       {pages}
