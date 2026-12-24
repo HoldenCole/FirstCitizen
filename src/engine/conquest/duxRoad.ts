@@ -1,11 +1,11 @@
 // Conquest (R740): the way from one war to the next. A commander goes to a war with what the last one left him, and comes home
 // from it with a wound, a name, a gift, an enemy who got away. Then letters lie on his table: a war each, on terms that are
-// drawn for this house alone, and the one that he leaves unanswered is fought without him. The wars are centuries apart, and
+// drawn for this house alone; a war whose year has passed was fought without him. The wars are centuries apart, and
 // so the road is a house: who goes is told by the years (dux.ts whoGoes).
 import { WARS, warOf, type Gift, type War, type WarId } from '../../data/conquest';
 import { ageIn, between, calledAfter, canServe, die, draw, GROWN, manOf, plus, roleIn, roll, send, SCARS, type Foe, type House, type Man, type Past, type Role, type ScarId } from './dux';
 import { FOREIGN, COGNOMEN, NOMEN, PRAENOMEN } from './duxNames';
-import { ALL, threeWays, type Way } from './duxWays';
+import { ALL, shown, threeWays, type Way } from './duxWays';
 import { duxArmy, post, seat, type DuxIn, type Rival } from './duxWar';
 import { armiesOf, armyAt, CAP, held, near, other, placeOf, sideOf, war, yearAt, type Conquest, type Unit, type Who } from './state';
 
@@ -76,7 +76,7 @@ export function enlist(c: Conquest, h: House, letter?: Letter): Man {
   // whoever has met him knows how he draws up his men, and each war is harder than the one before
   if (r.was && r.was.how !== 'kept' && r.was.me === 'self' && h.habit) c.habit = [...h.habit];
   if (letter) { const he = other(c.me); c.silver[he] += Math.min(6, 2 * n); if (n >= 2) for (const a of armiesOf(c, he).slice(0, n - 1)) { const u = a.units.find((x) => !x.vet); if (u) u.vet = 1; } TERMS[letter.term].do(c, letter.at); (h.passed ??= []).push(...(h.letters ?? []).filter((x) => x.war !== letter.war).map((x) => x.war)); }
-  delete h.letters; delete h.pick; return m;
+  delete h.letters; delete h.pick; delete h.shown; h.away = c.seed; return m;
 }
 
 // —— he comes home ——
@@ -84,6 +84,7 @@ export function enlist(c: Conquest, h: House, letter?: Letter): Man {
 export function comeHome(h: House, c: Conquest): Past | undefined {
   const d = c.dux; if (!d || d.house !== h.seed) return undefined;
   const have = h.wars.findIndex((x) => x.seed === c.seed), m = h.men.find((x) => x.name === d.name && x.born === d.born) ?? manOf(h), w = war(c), over = c.phase === 'over', won = over && c.won === c.me, year = yearAt(c);
+  if (over && h.away === c.seed) delete h.away;
   if (have >= 0 && !(over && h.wars[have].how === 'left')) return h.wars[have];
   if (!over && !d.fell) return undefined;
   const p: Past = { seed: c.seed, war: c.war, me: c.me, level: c.level, man: h.men.indexOf(m), role: d.role, year: w.year, age: ageIn(m, year), how: !over ? 'left' : won ? 'won' : 'lost', ...(d.fell ? { fell: placeOf(c, d.fell.at).name } : {}), turns: c.turn, bands: c.tally.bands, hisBands: c.tally.hisBands, battles: [c.tally.won, c.tally.lost], took: d.took, downs: d.downs, standards: (c.lost ?? []).filter((x) => x.of !== c.me).map((x) => x.title), fought: d.fought, gone: (c.lost ?? []).filter((x) => x.of === c.me).length, gates: d.gates ?? 0, duels: d.duels ?? 0, ...(d.rival?.was?.me === 'father' && d.rival.was.how === 'beat' && d.met?.some((x) => x.name === d.rival!.name && x.how === 'fled') ? { paid: true as const } : {}) };
@@ -107,12 +108,12 @@ export function comeHome(h: House, c: Conquest): Past | undefined {
     const keys = won ? Object.keys(c.towns).filter((k) => c.towns[k].owner === c.me && w.places[k].of !== c.me && d.took.includes(w.places[k].name)).sort((x, y) => Number(!!calledAfter(w, c.me, w.places[y].name)) - Number(!!calledAfter(w, c.me, w.places[x].name)) || w.places[y].worth - w.places[x].worth) : [], at = keys[0] && w.places[keys[0]], name = at && calledAfter(w, c.me, at.name);
     if (at && !m.names.some((x) => x.at === at.name || (name && x.name === name))) { m.names.push({ at: at.name, ...(name ? { name } : {}) }); if (name) p.name = name; }
     h.silver = d.silver + (won ? Math.min(3, Math.floor(c.silver[c.me] / 6)) : 0); const a = duxArmy(c); h.old = (a?.units ?? []).filter((u) => u.title && u.k !== 'beasts').map((u) => u.title!).slice(0, 2);
-    h.pick = threeWays(c, m.ways, h);
+    h.pick = threeWays(c, m.ways, h); h.shown = shown(c);
   }
   h.letters = deal(h); return p;
 }
 /** He is known for this one from now on. */
-export function choose(h: House, w: Way): void { if (!h.pick?.includes(w)) return; manOf(h).ways.push(w); const p = h.wars[h.wars.length - 1]; if (p) p.way = w; delete h.pick; }
+export function choose(h: House, w: Way): void { if (!h.pick?.includes(w)) return; manOf(h).ways.push(w); const p = h.wars[h.wars.length - 1]; if (p) p.way = w; delete h.pick; delete h.shown; }
 export const mayServe = (h: House, w: War, me: Who): boolean => canServe(h, w, me);
 export const roadOver = (h: House): boolean => h.wars.length > 0 && !h.letters?.length;
 export { ALL, die, GROWN, held, low, near };

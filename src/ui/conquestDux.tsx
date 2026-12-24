@@ -38,6 +38,9 @@ export function DuxBeside({ c, f, won }: { c: Conquest; f: Fight; won?: boolean 
   return <DuxFace m={inWar(c)} year={war(c).year} cloak={sideOf(c, c.me).colour} mood={won === undefined ? undefined : won ? 1 : -1} cls="dx-beside" />;
 }
 
+/** At the head of the front rank: that it is he who stands there. */
+export const DuxStands = ({ c }: { c: Conquest }) => <span class="dx-stands"><DuxFace m={inWar(c)} year={war(c).year} cloak={sideOf(c, c.me).colour} mood={-1} /><b>{c.dux!.name}</b></span>;
+
 // —— the page of choosing ——
 /** The man who would go to this war, and the dice for another. Nothing has to be filled in. */
 export function DuxStrip({ w, me, pick, hall }: { hall: () => void; w: War; me: Who; pick: (id: WarId, me: Who) => void }) {
@@ -85,7 +88,7 @@ export function DuxEnd({ c, go }: { c: Conquest; go: (l: Letter, house: number) 
   return <section class="dx-end" aria-label={m.name}>
     <DuxFace m={m} year={war(c).year} cloak={sd.colour} mood={m.died ? undefined : c.won === c.me ? 1 : -1} cls={m.died ? 'dx-dead' : ''} />
     <div class="dx-tale"><h2>{m.name}</h2>{line.map((t) => <p key={t}>{t}</p>)}
-      {h.pick && <><h3>What will he be known for?</h3><div class="cq-verbs dx-pick">{h.pick.map((w) => <Verb key={w} name={WAYS[w].name} say={`${WAYS[w].from}: ${WAYS[w].say}`} onClick={() => { known(h, w); play('good'); tick(0); }} />)}</div></>}
+      {h.pick && <><h3>What will he be known for?</h3><div class="cq-verbs dx-pick">{h.pick.map((w) => <Verb key={w} name={WAYS[w].name} say={h.shown?.includes(w) ? `${WAYS[w].from}: ${WAYS[w].say}` : WAYS[w].say} onClick={() => { known(h, w); play('good'); tick(0); }} />)}</div></>}
       {!h.pick && m.ways.length > 0 && !m.died && <p>Known for {m.ways.map((w) => WAYS[w].name.toLowerCase()).join(', ')}.</p>}
       {!h.pick && (letters.length ? <><h3>{letters.length > 1 ? 'Two letters' : 'A letter'}</h3><div class="cq-verbs dx-letters">{letters.map((l) => <Verb key={l.war} name={`${warOf(l.war).name}, ${yearLabel(warOf(l.war).year)}`} say={<>{letterSay(l)} <i>{goesLine(h, l)}.</i></>} onClick={() => go(l, h.seed)} />)}</div></> : <p>No war comes after this one: the house of {houseName(h.men[0]) || m.name} is at rest.</p>)}
     </div>

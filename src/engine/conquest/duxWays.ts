@@ -102,7 +102,12 @@ export function give(c: Conquest, way: Way, to?: string): string | undefined {
 /** What a war has shown of him: how strongly each of these is his. */
 export function fits(c: Conquest): Partial<Record<Way, number>> {
   const d = c.dux!, n = (k: string): number => c.did?.[c.me][k] ?? 0, spare = c.tally.bands <= 5 ? 2 : 0;
-  return { duel: d.downs * 1.5 + (d.duels ?? 0), oath: (d.gates ?? 0) + n('yes') * 0.2 + Math.max(0, 1.4 - c.ill[c.me]), water: d.starved * 1.6, dark: n('force') + n('sprung') * 0.4, pilot: n('sea') + n('searaid') * 0.7, corn: n('raid') + (d.hungry ?? 0) * 0.5, letters: c.silver[c.me] >= 8 ? 1.4 : 0.3, swear: spare + c.tally.won * 0.2, ladder: n('siege') * 0.9, bait: n('dig') * 0.4 + n('watch') * 0.6 + d.stood * 0.5 };
+  return { duel: d.downs * 1.5 + (d.duels ?? 0), oath: (d.gates ?? 0) + Math.max(0, 1.4 - c.ill[c.me]), water: d.starved * 1.6, dark: n('force') + n('sprung') * 0.4, pilot: n('sea') + n('searaid') * 0.7, corn: n('raid') + (d.hungry ?? 0) * 0.5, letters: c.silver[c.me] >= 8 ? 1.4 : 0.3, swear: spare + c.tally.won * 0.2, ladder: d.fought.filter((x) => x.k === 'wall').length * 1.2, bait: n('dig') * 0.4 + n('watch') * 0.6 + d.stood * 0.5 };
+}
+/** Those that he can truly be told he did in this war: only these are given their reason beside them. */
+export function shown(c: Conquest): Way[] {
+  const d = c.dux!, n = (k: string): number => c.did?.[c.me][k] ?? 0, few = c.tally.bands <= 3 && c.tally.won > 0;
+  return ALL.filter((w) => ({ duel: d.downs > 0, oath: (d.gates ?? 0) > 0, water: d.starved > 0, dark: n('force') > 0, pilot: d.fought.some((x) => x.k === 'sea'), corn: n('raid') > 0, letters: few && c.silver[c.me] < 5, swear: few, ladder: d.fought.some((x) => x.k === 'wall'), bait: d.stood >= 2 })[w]);
 }
 /** Three of them, for him to be known by one: such as this war has shown, and none that he has. */
 export function threeWays(c: Conquest, has: readonly Way[], h: { rng: number }): Way[] {

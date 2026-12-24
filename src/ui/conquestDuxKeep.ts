@@ -35,13 +35,14 @@ export function draftFor(w: War, me: Who): Draft {
 }
 /** Goes with him, or without. `from` is the war that is fought again: who had nobody there has nobody now. */
 export function joins(c: Conquest, from?: Conquest): Conquest {
+  if (read().houses.some((h) => h.away)) { for (const h of read().houses) delete h.away; write(); } // the war that is given up is given up for him too
   if (c.war === FIRST.id || c.dux || (from ? !from.dux : without())) return c;
   const d = draftFor(warOf(c.war), c.me), h = JSON.parse(JSON.stringify(d.house)) as House; enlist(c, h, d.letter); putHouse(h); again(); return c;
 }
 const again = (): void => { turn = 0; names = 0; faces = 0; dice = Math.floor(Math.random() * 2 ** 31); };
 /** The war that a letter speaks of, with the house to which it was written. */
 export function follow(seed: number, l: Letter, level: Level): Conquest | undefined {
-  const h = houseOf(seed); if (!h || !canServe(h, warOf(l.war), l.me)) return undefined;
+  const h = houseOf(seed); if (!h || !canServe(h, warOf(l.war), l.me)) return undefined; for (const x of read().houses) delete x.away;
   const c = newConquest(l.war, l.me, level, Math.floor(Math.random() * 2 ** 31)), x = JSON.parse(JSON.stringify(h)) as House; enlist(c, x, l); putHouse(x); again(); return c;
 }
 /** For keepWar: whatever has become of him is written down at once, so that no going back undoes it. */
@@ -52,7 +53,7 @@ export function homeward(c: Conquest): House | undefined {
 }
 export function known(h: House, w: Way): void { choose(h, w); putHouse(h, false); }
 /** The letters on his table; after a war that was given up they are written again. */
-export function lettersOf(h: House): Letter[] { if (!h.letters && h.wars.length) { h.letters = deal(h); putHouse(h, false); } return h.letters ?? []; }
+export function lettersOf(h: House): Letter[] { if (!h.letters && h.wars.length && !h.away) { h.letters = deal(h); putHouse(h, false); } return h.letters ?? []; }
 /** Where the road goes on, for the page of choosing. */
 export const nextStep = (): Letter | undefined => { const h = read().off ? undefined : read().houses[0]; return h?.wars.length ? lettersOf(h)[0] : undefined; };
 

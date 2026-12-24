@@ -16,7 +16,7 @@ export interface DuxIn {
   /** the house (its seed), and the man */ house: number; name: string; gift: Gift; face: [number, number]; people: string; born: number; role: Role;
   /** the body that he has while he leads no army: a legate's */ body: Leader; ways: Way[]; scars: ScarId[];
   /** the turn of his last order (duxWays.ts); he has sworn to stay in this battle */ gave?: number; sworn?: true;
-  took: string[]; fought: { at: string; won: boolean }[]; downs: number; won: number; lost: number; starved: number; stood: number; hungry?: number; duels?: number; gates?: number; /** where he was hurt so that it stays */ hurts: string[];
+  took: string[]; fought: { at: string; won: boolean; /** at sea, or up a wall */ k?: 'sea' | 'wall' }[]; downs: number; won: number; lost: number; starved: number; stood: number; hungry?: number; duels?: number; gates?: number; /** where he was hurt so that it stays */ hurts: string[];
   rival?: Rival; /** whom he has met on the other side, and how they parted */ met?: { name: string; gift: Gift; how: 'fled' | 'beat'; at: string }[]; /** those who were given back for silver */ freed?: string[];
   /** a promise to the great man: that place, until that turn; and what he thinks of him */ vow?: { at: string; until: number }; favour: number;
   /** a grown son: he may come, and can fall */ son?: { name: string; gift: Gift; born: number; here?: true; fell?: string };
@@ -60,14 +60,15 @@ export const duxFree = (c: Conquest, side: Who): { name: string; gift: Gift } | 
 /** For rules.ts finish(), when the day is counted: his own part of it. `h0` is his health on the eve. */
 export function duxAfter(c: Conquest, f: Fight, r: Result, me: Army | undefined, foe: Army | undefined): void {
   const d = c.dux; if (!d || d.fell) return; const p = placeOf(c, f.at).name, there = !!me && (me.chief.name === d.name || me.aide?.name === d.name || r.fell === d.name); if (!there) return;
-  d.fought.push({ at: f.at, won: r.won }); if (r.won) d.won++; else d.lost++; if (!f.attack) d.stood++; if ((me!.hungry ?? 0) > 0) d.hungry = (d.hungry ?? 0) + 1;
+  d.fought.push({ at: f.at, won: r.won, ...(f.kind === 'sea' ? { k: 'sea' as const } : f.kind === 'siege' && f.attack ? { k: 'wall' as const } : {}) }); if (r.won) d.won++; else d.lost++; if (!f.attack) d.stood++; if ((me!.hungry ?? 0) > 0) d.hungry = (d.hungry ?? 0) + 1;
   if (foe && (r.kind === 'field' || r.kind === 'siege')) { const l = (d.met ??= []), x = l.find((q) => q.name === foe.chief.name), how = r.won ? 'fled' as const : 'beat' as const; if (foe.chief.gift) { if (x) { x.how = how; x.at = p; } else l.push({ name: foe.chief.name, gift: foe.chief.gift, how, at: p }); } }
   // his son is beside him in the line
   if (d.son?.here && !d.son.fell && !r.won && r.fell !== d.name && me!.aide?.name === d.son.name && rand(dice(c)) < SON) { d.son.fell = p; delete me!.aide; say(c, { at: f.at, by: other(c.me), kind: 'name', text: `${d.son.name}, his son, is among the dead`, good: false }); }
-  if (r.fell === d.name) { d.fell = { at: f.at, turn: c.turn }; delete d.sworn; return; }
+  const dead = (): void => { d.fell = { at: f.at, turn: c.turn }; delete d.sworn; say(c, { at: f.at, by: other(c.me), kind: 'name', text: `${d.name} is dead, and the war goes on without him`, good: false }); };
+  if (r.fell === d.name) { dead(); return; }
   const b = bodyOf(c)!;
   if (d.sworn && !r.won) { b.health = Math.max(0, b.health - 40); if (b.health > 0) d.hurts.push(p); } delete d.sworn;
-  if (b.health <= 0) { r.fell = d.name; d.fell = { at: f.at, turn: c.turn }; if (me!.aide?.name === d.name) delete me!.aide; else me!.chief = me!.aide ? { name: me!.aide.name, gift: me!.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; if (me!.chief.name === me!.aide?.name) delete me!.aide; }
+  if (b.health <= 0) { r.fell = d.name; dead(); if (me!.aide?.name === d.name) delete me!.aide; else me!.chief = me!.aide ? { name: me!.aide.name, gift: me!.aide.gift, health: 100 } : { name: 'A tribune', health: 100 }; if (me!.chief.name === me!.aide?.name) delete me!.aide; }
 }
 export const SON = 0.2;
 /** For rank.ts, when he comes out of the line: a wound that will stay. */
