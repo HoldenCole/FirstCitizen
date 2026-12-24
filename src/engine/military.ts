@@ -101,21 +101,21 @@ export function monthlyWars(s: GameState): void {
   const now = absMonth(s);
   for (const war of [...w.wars]) {
     const playerHere = cmd && fightsIt(s, war);
-    const rec = recordOf(s, war);
+    const rec = recordOf(s, war), onMap = s.vita?.war === war.id; // on the map the enemy presses there, and the war stands as the map says (conquest/vita.ts, R742)
     if (!playerHere) {
       const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
       // a great war moves mostly through its chapters (histwars.ts)
       war.progress += war.hist ? drift * 0.5 : drift;
       // a war of the record leans toward the end history gave it (R500)
       if (rec) war.progress += (RECORD_LEAN[rec.outcome] - war.progress) * 0.08;
-    } else {
+    } else if (!onMap) {
       // enemy pressure if the player sits idle
       war.progress -= war.enemyStrength / 40;
     }
     // a great war can only be won in its last chapter
     if (war.hist) war.progress = Math.min(90, war.progress);
     // your own war is not over until a stronghold falls or they ask for terms: battles alone only bring it to that point
-    else if (playerHere && cmd.war === war.id && !war.stronghold) {
+    else if (playerHere && cmd.war === war.id && !war.stronghold && !onMap) {
       war.progress = Math.min(80, war.progress);
       if (war.progress >= 60 && (cmd.campaign?.wins ?? 0) >= 2 && absMonth(s) - (war.envoysAt ?? -1e6) >= 6 && chance(s, 0.35) && !s.pending.some((e) => e.eventId === 'enemy_envoys')) {
         war.envoysAt = absMonth(s);
@@ -589,6 +589,8 @@ export function tacticDesc(s: GameState, t: Tactic): string {
 
 /** How the crisis of the day was met (engine/battle.ts): what it costs or wins besides the odds. fightBattle applies it. */
 export interface Conduct {
+  /** the part of the plunder that is his: on the map of Conquest the rest pays the army (conquest/vita.ts, R742) */
+  share?: number;
   /** strength every legion spends on the day, win or lose (a reserve thrown in) */
   spent?: number;
   /** the battle's own losses in every legion, multiplied (0.5: a line that holds and does not pursue) */
@@ -717,7 +719,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
     const broken = was - war.enemyStrength;
     pc.dignitas += st.glory;
     cmd.loyalty = clamp(cmd.loyalty + st.loyaltyWon, 0, 100);
-    const loot = Math.round(PROVINCES[cmd.province].wealth * (2 + rand(s) * 3) * war.severity);
+    const loot = Math.round(PROVINCES[cmd.province].wealth * (2 + rand(s) * 3) * war.severity * (conduct.share ?? 1));
     s.player.money += loot;
     s.stats.battlesWon++;
     let extra = '';

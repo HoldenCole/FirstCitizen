@@ -1,12 +1,13 @@
 // Conquest: from two armies on a map to a battle and back again (R731). What each kind of men is worth on the field, the
 // chance the staff give it, the field itself (engine/acies.ts), the general's hour in the front rank (engine/ordo.ts), and
 // what the day leaves of either army. A siege and a sea fight have modules of their own (R732): `seam.ts` is where they go.
-import { newAcies, wiseOrders, takeTurn, type Acies, type Land, type Setup, type Style } from '../acies';
+import { newAcies, planFoe, wiseOrders, takeTurn, type Acies, type Land, type Setup, type Style } from '../acies';
 import { newOrdo, type Ordo } from '../ordo';
 import { clamp, rand } from '../rng';
 import type { FoeLook } from '../stage';
 import type { Kind } from '../../data/conquest';
 import { bearing, sally } from './orders';
+import { dress } from './line';
 import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
 /** what a band is worth in the line, and what it costs */
@@ -30,11 +31,16 @@ const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.w
 const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
 const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, night: 0, gate: 0.05 };
 
-/** The chance of the one who comes on, `a`, against an army or a garrison. */
-export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0): number {
+/** What speaks for the one who comes on, `a`, against an army or a garrison, as one sum: nothing is even, and more is better. The
+ *  "why" of a chance (why.ts) takes this same sum apart. `bare`: as if there were no wall. */
+export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0): number {
   const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind, true));
-  const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0);
-  return clamp(1 / (1 + Math.exp(-(m - f + e - (kind === 'siege' ? wallsOf(c, at, a, gate) : 0)) / SLOPE)), 0.03, 0.97);
+  const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0) + more;
+  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE;
+}
+/** The chance of the one who comes on, `a`, against an army or a garrison. */
+export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, /** the lines, and help on the road (line.ts) */ more = 0): number {
+  return clamp(1 / (1 + Math.exp(-leanFor(c, a, foe, garr, at, kind, used, hisUsed, garrA, false, more))), 0.03, 0.97);
 }
 /** What can be used of the trick in hand, in a fight of this kind. */
 export const usable = (s: Strat | undefined, kind: FightKind, attack: boolean): boolean => !!s && (s === 'fresh' || s === 'omen' || (s === 'ambush' && kind === 'field') || (s === 'gate' && kind === 'siege' && attack));
@@ -67,11 +73,12 @@ export function setField(c: Conquest, f: Fight): Acies {
   if (f.used.includes('ambush')) { shake(a.foe, 26, -12); a.plan = a.plan.map(() => ({ act: 'rest' as const })); } if (f.hisUsed.includes('ambush')) shake(a.mine, 26, -12);
   if (f.used.includes('omen')) shake(a.mine, 0, 14); if (f.hisUsed.includes('omen')) shake(a.foe, 0, 14);
   if (f.used.includes('fresh')) { if (a.reserve) a.spare = true; else a.reserve = true; } if (f.hisUsed.includes('fresh')) { if (a.foeReserve) shake(a.foe, 0, 8); a.foeReserve = true; }
+  if (f.line) { dress(c, f, a); planFoe(s, a); if (f.used.includes('ambush')) a.plan = a.plan.map(() => ({ act: 'rest' as const })); }
   return a;
 }
 
 /** The names of the men beside him, of his own people. */
-const RANK: Record<string, string[]> = {
+export const RANK: Record<string, string[]> = {
   romans: ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Bassus', 'Marcus', 'Quintus', 'Sextus'], punic: ['Gisco', 'Bostar', 'Adherbal', 'Hamilco', 'Mutto', 'Carthalo'], tribes: ['Cotus', 'Litaviccus', 'Brennus', 'Senorix', 'Tasgetius', 'Drappes'],
   slaves: ['Syrus', 'Geta', 'Davus', 'Thrax', 'Dama', 'Phrygius'], dacians: ['Scorilo', 'Natopor', 'Dada', 'Mucapor', 'Bricco'],
   pikes: ['Nikias', 'Dromon', 'Pharnakes', 'Kleon', 'Asander', 'Tibios'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Bonne', 'Moqimu'],

@@ -12,6 +12,7 @@ import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
 import { think } from './search';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
+import { isFirst, spendLittle, urge } from './first';
 import { TWISTS } from './twists';
 import { bentAt, bentDare, bentFight, rethink, wants as means } from './strategy';
 import { look } from './sight';
@@ -55,6 +56,7 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
+  for (const x of out) x.v += urge(c, a, x.to);
   return out;
 }
 /** Where an army of the other side is likely to go: neither knows, and each puts himself in the other's place. */
@@ -74,6 +76,7 @@ export function choose(c: Conquest, a: Army, lvl: Level, keep?: string): Choice 
 
 /** What he does with his silver. */
 export function spendWell(c: Conquest, side: Who, lvl: Level): void {
+  if (spendLittle(c, side)) return;
   const s = dice(c), h = HEAD[lvl], put = (b: Buy, a?: Army): boolean => !whyNot(c, side, b, a) && buy(c, side, b, a);
   const count = (a: Army, k: Kind) => a.units.filter((u) => u.k === k).length, u = sideOf(c, side).units, armies = armiesOf(c, side).sort((x, y) => Number(!!y.chief.general) - Number(!!x.chief.general));
   if (!armies.length || (armies.length < 2 && c.silver[side] >= 9)) { const seat = musters(c, side).sort((x, y) => threat(c, y, side, undefined) - threat(c, x, side, undefined) || placeOf(c, y).worth - placeOf(c, x).worth)[0]; if (seat) put({ what: 'army', at: seat }); }
@@ -132,7 +135,7 @@ export function hisStep(c: Conquest): boolean {
   // the easy one is slow: now and then an army of his does nothing with its turn
   const o = c.plan.find((p) => p.army === a.id), slow = c.level === 'easy' && a.at !== seatOf(c, a.side) && rand(dice(c)) < 0.18;
   // the order was written before you moved. If nothing has changed round him it stands, whatever you have done farther off
-  const old = !slow && !!o?.to && o.mark === markOf(c, a, o.to) && c.towns[seatOf(c, a.side)].owner === a.side && !armyAt(c, seatOf(c, a.side), c.me) && rand(dice(c)) < STANDS[c.level];
+  const old = !slow && !!o?.to && o.mark === markOf(c, a, o.to) && c.towns[seatOf(c, a.side)].owner === a.side && !armyAt(c, seatOf(c, a.side), c.me) && (isFirst(c) || rand(dice(c)) < STANDS[c.level]);
   const moved = !slow && (old && o.to !== a.at && !o.raid ? march(c, a, o.to) : act(c, a, c.level, o?.to));
   if (!moved || a.steps <= 0) c.queue.shift();
   look(c);
@@ -156,7 +159,7 @@ export function foretell(c: Conquest): void {
   const rng = c.rng; c.rng = (c.rng ^ (c.turn * 7919 + 77)) | 0; // looking does not move the die
   for (const a of armiesOf(c, he)) {
     const was = a.steps, str = a.struck; a.steps = 1; delete a.struck;
-    const l = choices(c, a, c.level).filter((x) => x.deed !== 'watch' && x.deed !== 'split' && x.deed !== 'join').map((x) => ({ ...x, v: x.v + (rand(dice(c)) - 0.5) * HEAD[c.level].noise })).sort((x, y) => y.v - x.v), x = l[0];
+    const l = choices(c, a, c.level).filter((x) => x.deed !== 'watch' && x.deed !== 'split' && x.deed !== 'join').map((x) => ({ ...x, v: x.v + (rand(dice(c)) - 0.5) * (isFirst(c) ? 0 : HEAD[c.level].noise) })).sort((x, y) => y.v - x.v), x = l[0];
     a.steps = was; if (str) a.struck = str;
     if (x.to || x.storm) c.plan.push({ army: a.id, to: x.to ?? a.at, ...(x.deed === 'raid' ? { raid: true as const } : {}), ...(x.p !== undefined ? { p: 1 - x.p } : {}), mark: markOf(c, a, x.to ?? a.at) });
   }

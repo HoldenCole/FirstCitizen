@@ -12,16 +12,19 @@ import type { GameState } from '../engine/types';
 import { yearLabel } from '../engine/util';
 import { wordsOf } from './conquestBattlesArt';
 import { Fig, LEVELS, pct } from './conquestKit';
-import { bodyArt, landArt, planOf, theirArt } from './fieldArt';
+import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
-import { armyArt, groundOf, isCamp, ringArt, townArt, towersArt, wallArt } from './siegeArt';
-import { allLanes, seaY, secondArt, squadArt, waterArt } from './seaArt';
+import { groundOf } from './siegeArt';
 import { Sea } from './seaGame';
 import { Siege } from './siegeGame';
 import { play } from './sound';
 import * as F from './stageFigures';
 import { n } from './titleScene';
+import { FieldPicture } from './warField';
+import { IDLE } from './warPlay';
+import { SeaPicture, seaPlan, type Coast } from './warSea';
+import { layOf, SiegePicture } from './warSiege';
 
 // —— on the shelf ——
 const KEY = 'first-citizen-battle-v1', BEST = 'first-citizen-battles-won';
@@ -59,23 +62,22 @@ const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h 
 const leads = (h: Host, first = false): string => (/^nobody/.test(h.chief) ? `${first ? 'The' : 'the'} men of ${h.name}` : h.chief);
 /** Cremona is fought by night: in the dark, and then by the moon. */
 const dark = (g: Great): string => (g.id !== 'cremona' ? '' : g.a!.turn < MOON ? 'pb-night' : 'pb-night pb-moon');
+/** the shore they fought off: Mylae had its town, at Actium there was only the headland */
+const coastOf = (x: Battle, me: Who): Coast => ({ us: x.hosts[me].look, year: x.year, ...(x.id === 'mylae' ? { name: x.name, walls: 'greek' as const } : {}) });
 /** The day as it lay in the morning, seen from above: the same ground, men and ships that the battle has. */
 function Lie({ g }: { g: Great }) {
   const x = battleOf(g.id)!, tall = useTall(), look = lookFor(x, g.me), them = x.hosts[other(g.me)].line, us = hostOf(g).line;
-  const { p, core, art } = useMemo(() => {
-    const own = wordsOf(g, look), name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(g.a && tall && t.includes(' ') && Y < planOf(5, true).H / 2 ? Y - 23 : Y)}" class="pb-name">${g.a && tall && t.includes(' ') ? `${t.replace(/ \S+$/, '')}<tspan x="${n(X)}" dy="23">${t.split(' ').at(-1)}</tspan>` : t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
-    if (g.a) {
-      const a = g.a, q = planOf(5, tall);
-      return { p: q, core: q.core, art: landArt(q, a.land, look) + (own.under?.(q) ?? '') + (a.foeReserve ? `<g transform="translate(${q.W / 2} ${q.sy}) scale(.8)">${bodyArt(q, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true)}</g>` : '') + (a.reserve ? `<g transform="translate(${q.W / 2} ${q.ry})">${bodyArt(q, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true)}</g>` : '') + [true, false].map((foe) => (foe ? a.foe : a.mine).map((b, i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(foe ? q.fy + b.pos * q.step : q.my - b.pos * q.step)})">${bodyArt(q, b, i, foe, look)}</g>`).join('')).join('') + theirArt(q, { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, () => true) + (own.over?.(q, []) ?? '') + them.map((l, i) => name(l.tag, q.cx(4 - i, true), q.fy - q.bh / 2 - (l.who && !tall ? 36 : 14) + a.foe[4 - i].pos * q.step, l.who)).join('') + us.map((l, i) => name(l.tag, q.cx(i), q.my + q.bh / 2 + 28 - a.mine[i].pos * q.step, l.who)).join('') };
-    }
-    if (g.b) {
-      const o = g.b, q = planOf(3, tall), G = groundOf(q, tall), camp = isCamp(o, look), wall = [0, 1, 2].map((i) => wallArt(G, o, i)).join('') + towersArt(G);
-      return { p: q, core: [q.core[0] - 10, G.wy - G.h - 128, q.core[2] + 20, G.camp + 150 - (G.wy - G.h - 128)] as [number, number, number, number], art: townArt(G, o, look) + (own.under?.(q) ?? '') + ringArt(G, o) + (camp ? `<g class="fg-turf">${wall}</g>` : wall) + [0, 1, 2].map((i) => `<g transform="translate(${n(q.cx(i))} ${n(G.camp)})">${armyArt(G, o, i, look)}</g>`).join('') + (own.over?.(q, []) ?? '') + (us.length ? us.map((l, i) => name(l.tag, q.cx(i), G.wy + 40)).join('') : '') };
-    }
-    const v = g.n!, q0 = planOf(5, tall), q = tall ? { ...q0, fy: 340, my: 610, sy: 196, ry: 790 } : { ...q0, fy: 264, my: 508, sy: 126, ry: 664 };
-    return { p: q, core: [q.core[0], tall ? 130 : 84, q.core[2], tall ? 740 : 650] as [number, number, number, number], art: waterArt(q, v.shallows, v.of) + (own.under?.(q) ?? '') + (v.foeReserve ? secondArt(q, true) : '') + (v.reserve ? secondArt(q, false) : '') + [true, false].map((foe) => allLanes.map((i) => `<g transform="translate(${n(q.cx(i, foe))} ${n(seaY(q, v, i, foe))})">${squadArt(q, v, i, foe)}</g>`).join('')).join('') };
-  }, [g, tall]);
-  return <div class={`pb-lie fg fg-on-${look.ground} ${look.dry ? 'fg-dry' : ''} ${dark(g)}`} aria-hidden="true"><Board w={p.W} h={p.H} core={core} label="" art={<svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />}>{null}</Board></div>;
+  const own = useMemo(() => wordsOf(g, look), [g]), p = useMemo(() => (g.a ? planOf(5, tall) : g.b ? planOf(3, tall) : seaPlan(tall)), [g, tall]), G = useMemo(() => groundOf(p, tall), [p]);
+  const two = (t: string) => !!g.a && tall && t.includes(' '), name = (t: string, X: number, Y: number, who?: string) => `<text x="${n(X)}" y="${n(two(t) && Y < p.H / 2 ? Y - 23 : Y)}" class="pb-name">${two(t) ? `${t.replace(/ \S+$/, '')}<tspan x="${n(X)}" dy="23">${t.split(' ').at(-1)}</tspan>` : t}${who && !tall ? `<tspan x="${n(X)}" dy="21" class="who">${who}</tspan>` : ''}</text>`;
+  const a = g.a, out = g.b?.side === 'out', L = layOf(G, out), core: [number, number, number, number] = g.b ? L.core : g.n ? [p.core[0], tall ? 130 : 84, p.core[2], tall ? 740 : 650] : p.core;
+  // what is seen of a morning: the elephants, and no order yet
+  const still = useMemo(() => a && { ...a, plan: a.plan.map((z) => (z.act === 'beasts' ? z : { act: 'stand' as const })) }, [a]);
+  const words = a ? them.map((l, i) => name(l.tag, p.cx(4 - i, true), p.fy - p.bh / 2 - (l.who && !tall ? 64 : 42) + a.foe[4 - i].pos * p.step, l.who)).join('') + us.map((l, i) => name(l.tag, p.cx(i), p.my + p.bh / 2 + 30 - a.mine[i].pos * p.step, l.who)).join('') : g.b ? us.map((l, i) => name(l.tag, p.cx(i), out ? L.foot + 40 : L.top + 40)).join('') : '';
+  const art = <>{still ? <FieldPicture key={`${g.id}${g.me}`} p={p} a={still} look={look} given={[]} sees={() => true} home={p.W / 2 + (tall ? 120 : 170)} show={IDLE} own={own} />
+    : g.b ? <SiegePicture key={`${g.id}${g.me}`} g={G} o={{ ...g.b, plan: [] }} look={look} given={[]} show={IDLE} beat={0} name={x.name} own={own} />
+      : <SeaPicture key={`${g.id}${g.me}`} p={p} n={{ ...g.n!, plan: [] }} given={[]} show={IDLE} beat={0} coast={coastOf(x, g.me)} own={own} />}
+    {words && <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" focusable="false" dangerouslySetInnerHTML={{ __html: words }} />}</>;
+  return <div class={`pb-lie fg fg-on-${look.ground} ${look.dry ? 'fg-dry' : ''} ${dark(g)}`} aria-hidden="true"><Board w={p.W} h={p.H} core={core} label="" art={art}>{null}</Board></div>;
 }
 
 // —— the page ——
@@ -160,8 +162,8 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
         </div>
         {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
-        {step === 'field' && g.b && <Siege o={g.b} look={look} own={own} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
-        {step === 'field' && g.n && <Sea n={g.n} own={own} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
     </div>

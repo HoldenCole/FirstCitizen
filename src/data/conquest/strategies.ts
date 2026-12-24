@@ -8,7 +8,9 @@ import type { WarId } from './shape';
 export type Plan = 'seat' | 'rich' | 'folk' | 'wall' | 'sea' | 'men' | 'behind';
 export const PLANS: Plan[] = ['seat', 'rich', 'folk', 'wall', 'sea', 'men', 'behind'];
 export type Weights = Partial<Record<Plan, number>>;
-export const LEAN: Record<WarId, [Weights, Weights]> = {
+/** ...and whoever has no line of his own here: the small wars of a life. */
+export const ANYBODY: Weights = { rich: 2, seat: 2, men: 2, behind: 1.5, wall: 1.5, sea: 1 };
+export const LEAN: Partial<Record<WarId, [Weights, Weights]>> = {
   // Rome learnt the sea to win an island, and then sailed for Africa; Carthage held her forts and burnt the coasts
   sicily: [{ sea: 3, rich: 2, seat: 2, behind: 1.5, men: 1 }, { wall: 3, sea: 3, rich: 2, behind: 1.5, folk: 1.2 }],
   // Fabius, Marcellus, Scipio in Spain and in Africa; Hannibal, who beat three armies and waited for the allies to come over

@@ -12,3 +12,4 @@ html[data-theme="dark"] { --cq-silver: #9ca19e; --cq-corn: #b48c3a; --cq-snow: #
 @media (min-width: 721px) and (pointer: fine) { .cq-foot .fg-verb { min-height: 42px; padding: 2px 0 3px; } }
 @media (max-width: 720px) { .cq-asked { grid-column: auto; gap: 4px 12px; } .cq-asked > .cq-fig { height: 62px; } .cq-foot .cq-verbs, .cq-foot .cq-asked .cq-verbs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; } .cq-foot .cq-verbs > :not(.fg-verb) { grid-column: 1 / -1; } }
 html[data-still] .cq-asked > div { animation: none; }
+.cq-stalk.gone { opacity: .5; }

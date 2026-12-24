@@ -10,17 +10,23 @@ import { rulerWords } from '../engine/rulerWords';
 import { stageView, type StageView } from '../engine/stage';
 import { cap, foresee, FRESH, giveOrder, laneName, ordersFor, ordersLeft, seesPlan, tide, turnsBack, TUSKS, voiceAt, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
 import { GIFT } from '../data/papilio';
-import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo } from '../engine/ordo';
+import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
 import { battleKind, beginPugna, deedPugna, endPugna, foregone, groundsNow, movePugna, orderPugna, pugnaNow, pugnaOver, settlePugna, signalPugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
 import type { Fact } from './facts';
-import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt, type Plan } from './fieldArt';
+import { planOf, type Plan } from './fieldArt';
+import './war.css';
+import { PRIZE, prizeAt } from './conquestGround';
+import { called, FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
+import { fieldLand } from './warLand';
+import { before, useShow, type Before, moves } from './warPlay';
+import { useHeard } from './warSound';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
-import { typing } from './keys';
+import { lastBy, typing } from './keys';
 import { play } from './sound';
 import { store } from './store';
 import { withMe } from './stageMe';
@@ -73,25 +79,34 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
   return { them: `they −${x.foe}`, you: `you −${x.mine}` };
 }
 
+/** Enter gives the word from anywhere on the field, and from the body that is chosen too: the arrows leave the focus there. On another body it chooses that one. */
+export const givesWord = (e: KeyboardEvent, pick: number): boolean => { if (e.key !== 'Enter') return false; const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('button'); return !b || b.dataset.lane === String(pick); };
+/** A body pressed. The controller's button on the one that is chosen goes on to its orders, or gives the word if some are given. */
+export function pressed(i: number, pick: number, given: number, choose: (i: number) => void, sound: () => void): void {
+  if (i !== pick || lastBy() !== 'pad') choose(i); else if (given) sound(); else document.querySelector<HTMLElement>('.fg-verb')?.focus({ preventScroll: true });
+}
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
 export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
 export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ?? []; return l.length ? <div class="fg-me fg-notes">{l.map(([a, b]) => <span key={a}>{a} <b>{b}</b></span>)}</div> : null; };
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
-export function Field({ a, look, send, done, down, own }: { a: Acies; look: Pugna['look']; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; own?: OwnWords }) {
+/** Another window lies over the battle: in a life the battle is in one itself, in Conquest it is not. */
+export const covered = (): boolean => document.querySelectorAll('.modal').length > (document.querySelector('.fg-play')?.closest('.modal') ? 1 : 0);
+export function Field({ a, look, send, done, down, downs, far, bands, own, way = own?.line ?? WAY[a.style] }: { a: Acies; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; /** how often he may still go down today */ downs?: number; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon; /** Conquest: the bands of both armies, as they stand */ bands?: [Ranked, Ranked]; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(own?.at ?? Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
-  const land = useMemo(() => landArt(p, a.land, look), [p, a, look]);
+  const show = useShow<Before>();
+  useHeard(show, { close: () => ['march', 'call'], fight: () => (show.was?.plan.some((q) => q.act === 'shoot') || show.was?.orders.some((o) => o.act === 'volley') ? ['shoot', 'clash'] : ['clash']) }, look.us ?? 'romans', a.over);
   const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
-  const sound = () => { if (a.over) { done(); return; } send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      if (typing(e) || e.repeat || covered()) return;
       const c = act.current;
-      if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(a.mine.length - 1, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.sound(); }
+      if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(a.mine.length - 1, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (givesWord(e, c.pick)) { e.preventDefault(); c.sound(); }
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [a]);
@@ -99,29 +114,17 @@ export function Field({ a, look, send, done, down, own }: { a: Acies; look: Pugn
   const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
   /** a click on one of theirs is an order to the body that is chosen */
   const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
-  const art = (
-    <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: land }} />
-      {own?.under && <g dangerouslySetInnerHTML={{ __html: own.under(p) }} />}
-      {a.foeReserve && <g transform={`translate(${p.W / 2} ${p.sy}) scale(.8)`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, look, true) }} />}
-      {a.reserve && <g transform={`translate(${p.W / 2} ${p.ry})`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, look, true) }} />}
-      {a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(i, true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, look) }} />)}
-      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(i, false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, false, look) }} />)}
-      <g dangerouslySetInnerHTML={{ __html: a.over ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
-      <g class="fg-body" style={{ transform: a.lead >= 0 ? `translate(${p.cx(a.lead) + p.bw * 0.3}px, ${y(a.lead, false) + p.bh / 2 + 6}px)` : `translate(${home}px, ${p.ry}px)` }} dangerouslySetInnerHTML={{ __html: generalArt() }} />
-      {own?.over && <g dangerouslySetInnerHTML={{ __html: own.over(p, given) }} />}
-      {beat && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
-    </svg>
-  );
-  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5), does = (i: number) => own?.does?.(i) ?? foeWord(a, i), state = (i: number) => own?.state?.(i) ?? myWord(a, i), way = own?.line ?? WAY[a.style];
+  const art = <FieldPicture p={p} a={a} look={look} given={given} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} own={own} />;
+  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.design && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? foeWord(a, i), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
   return (
     <div class="fg-play" ref={box}>
       <Board w={p.W} h={p.H} core={p.core} art={art} label="The field">
         {a.foe.map((b, i) => <button class="fg-at" key={`f${i}`} style={hit(i, true)} disabled={!b.up || !!a.over} onClick={() => at(i)} aria-label={`Theirs, against ${laneName(a, i)}: ${does(i) || 'standing'}. Heart ${Math.round(b.nerve)}`}>
           <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{does(i)}</b></> : <b>broken</b>}</span></button>)}
-        {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${state(i) || 'steady'}`}>
-          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
+        {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => pressed(i, pick, given.length, setPick, sound)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${state(i) || 'steady'}`}>
+          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{tall ? `${bands[0].lanes[i]} ${bands[0].lanes[i] === 1 ? 'band' : 'bands'}` : called(bands[0].who[i]).map(([t, old], q) => <>{q > 0 && ', '}{old ? <em>{t}</em> : t}</>)}</small>}</span></button>)}
+        {a.prize && <span class={`fg-tag fg-prize ${a.prize.k === 'camp' ? 'above' : ''}`} data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{a.over ? own?.end ?? (says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.') : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : way : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 && !own?.line ? `${standing(a)} ${way}` : standing(a)}</p>
@@ -129,12 +132,12 @@ export function Field({ a, look, send, done, down, own }: { a: Acies; look: Pugn
           {own?.note && !a.over && <Notes own={own} />}
           {!a.over && <b class="fg-whom">{cap(laneName(a, pick))}</b>}
           {!a.over && can.map((o, k) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane), on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(a, o)}</span><span class="n">{said ?? <>{c.them}, <i>{c.you}</i></>}</span></button>; })}
-          {down && !a.over && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) && <button class="fg-verb" onClick={() => down(pick)}><span class="v">Down into the line</span><span class="n">fight there yourself, <i>once a day</i></span></button>}
+          {down && !a.over && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) && <button class="fg-verb" onClick={() => down(pick)}><span class="v">Down into the line</span><span class="n">fight there yourself, <i>{downs === undefined ? 'once a day' : `${downs} left today`}</i></span></button>}
           {!a.over && !can.length && <span class="muted">{own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'}</span>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : 'Sound the trumpet'}</button>
-          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {verbOf(a, given[0])}, {laneName(a, given[0].lane)}</span>}</>}</span>}
+          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(a, given[0])}, {laneName(a, given[0].lane)}</span>}</>}</span>}
         </div>
       </div>
     </div>
@@ -143,10 +146,11 @@ export function Field({ a, look, send, done, down, own }: { a: Acies; look: Pugn
 
 const DEED: Record<Deed, (o: Ordo) => string> = {
   shield: () => 'Shield up', shove: () => 'Shove them back', left: (o) => `Cover ${o.left.name}`, right: (o) => `Cover ${o.right.name}`, foe0: () => 'Strike', foe1: () => 'Strike', foe2: () => 'Strike',
-  gap: (o) => (o.wall ? 'Over the wall' : 'Into the gap'), standard: () => 'Take up the standard', drag: (o) => `Drag ${o.left.hp <= 0 ? o.left.name : o.right.name} out`, lead: () => 'Lead them in', back: () => 'Fall back',
+  gap: (o) => (o.wall ? 'Over the wall' : o.war?.deck ? 'Over their rail' : 'Into the gap'), standard: () => 'Take up the standard', drag: (o) => `Drag ${o.left.hp <= 0 ? o.left.name : o.right.name} out`, lead: () => 'Lead them in', back: () => 'Fall back',
 };
 const KIND = { plain: '', brute: 'the big one', feint: 'the sly one', wolf: 'the vulture' } as const;
 const KIND_TIP = { plain: undefined, brute: 'He takes two blows, and shields hardly stop him.', feint: 'When he opens his guard it may be a trick.', wolf: 'He goes for whoever is hurt, and is easier to hit while he does.' } as const;
+const RIVAL: Record<RivalKind, [string, string]> = { champion: ['the champion', 'Three blows, fewer when he is open. Kill him, and they all see it.'], bearer: ['the standard-bearer', 'Two blows, and their standard is yours.'], captain: ['their captain', 'Two blows, and nobody gives them orders.'], lancer: ['the lancer', 'Three blows, and he hits hard.'], elephant: ['the elephant', 'It cannot be pushed. Three blows turn it on its own men.'] };
 const AIM = { hold: 'give no ground', break: 'break them, or go two steps', home: 'no man of yours falls' } as const;
 function where(o: Ordo, d: Deed): [number, number] {
   const low = (q: { x: number; y: number; k: number }, dy = 0): [number, number] => [q.x, q.y - 40 * q.k + dy];
@@ -161,7 +165,7 @@ function where(o: Ordo, d: Deed): [number, number] {
     default: return [600, 598];
   }
 }
-export function Rank({ o, v, send, done }: { o: Ordo; v?: StageView; send: (d: Deed) => void; done: () => void }) {
+export function Rank({ o, v, send, done, stay, day }: { o: Ordo; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
   const [, turn] = useState(0), tall = useTall(); // on a narrow screen what can be done stands under the picture
   const back = useMemo(() => (v ? rankBack(v, 'rk') : ''), [o]);
   const list = o.over ? [] : deeds(o);
@@ -169,7 +173,7 @@ export function Rank({ o, v, send, done }: { o: Ordo; v?: StageView; send: (d: D
   const ref = useRef({ act, list, done }); ref.current = { act, list, done };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      if (typing(e) || e.repeat || covered()) return;
       const c = ref.current, d = /^[1-9]$/.test(e.key) ? c.list[Number(e.key) - 1] : undefined;
       if (d) { e.preventDefault(); c.act(d); } else if (e.key === 'Enter' && o.over && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.done(); }
     };
@@ -180,9 +184,9 @@ export function Rank({ o, v, send, done }: { o: Ordo; v?: StageView; send: (d: D
   const button = (d: Deed, k: number) => {
     const p = chanceOf(o, d), h = hurtOf(o, d), x = deathOf(o, d), foe = d.startsWith('foe'), i = Number(d[3]), open = foe && o.foes[i].look === 'open';
     const f = foe ? o.foes[i] : undefined, step = givesStep(o, d);
-    const name = f ? `Strike ${f.kind && f.kind !== 'plain' ? KIND[f.kind] : tall ? ['the far one', 'the one before you', 'the near one'][i] : ''}${open ? f.lure === 1 ? ': a trick' : f.lure ? ': open, or a trick' : ': he is open' : ''}` : DEED[d](o);
+    const name = f ? `Strike ${f.rival ? RIVAL[f.rival][0] : f.kind && f.kind !== 'plain' ? KIND[f.kind] : tall ? ['the far one', 'the one before you', 'the near one'][i] : ''}${open ? f.lure === 1 ? ': a trick' : f.lure ? ': open, or a trick' : ': he is open' : ''}` : DEED[d](o);
     return (
-      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-tip={f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
+      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-tip={f?.rival ? RIVAL[f.rival][1] : f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
         <span class="v"><kbd class="key">{k + 1}</kbd>{name}{p < 1 && <b> {pct(p)}</b>}</span>
         {d !== 'back' && <span class="n">{h < 0.005 ? 'nobody strikes at you' : `you are hit ${pct(h)}`}{x >= 0.005 ? `, killed ${pct(x)}` : ''}{step ? `; the line gives ${step >= 1 ? 'a step' : pct(step)}` : ''}</span>}
       </button>);
@@ -197,12 +201,13 @@ export function Rank({ o, v, send, done }: { o: Ordo; v?: StageView; send: (d: D
         <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : 'The red marks show whom they are about to strike.'}{o.press && !o.over ? <b> They lean on the rank.</b> : null}</p>
         {tall && !o.over && <div class="fg-verbs" role="group" aria-label="What you can do">{list.map((d, k) => button(d, k))}</div>}
         <div class="fg-me">
-          {o.aim && <span>Wanted today <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
+          {o.aim && !o.war && <span>Wanted today <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
           {(['left', 'right'] as const).map((k) => o[k].gift && o[k].hp > 0 && <span key={k}>{cap(k)} <b>{o[k].name}</b> {GIFT[o[k].gift!].line}</span>)}
           <span>Health <b class={health < 35 ? 'bad' : ''}>{health}</b></span><span>Shield <b>{['gone', 'split', 'cracked', 'whole'][o.shield]}</b></span><span>Breath <b class={o.breath ? '' : 'bad'}>{['none', 'short', 'good', 'full'][o.breath]}</b></span>
+          {day && <span>{day[0]} <b class={day[1] < day[2] ? 'bad' : ''}>{Math.round(day[1])}</b>, theirs <b>{Math.round(day[2])}</b></span>}
           <span>The line <b>{o.line > 0 ? `${o.line} forward` : o.line < 0 ? `${-o.line} back` : 'where it stood'}</b></span>
         </div>
-        <div class="fg-go">{o.over ? <button class="btn primary fg-trumpet" data-first onClick={done}>See what came of it</button> : null}</div>
+        <div class="fg-go">{o.over ? <><button class="btn primary fg-trumpet" data-first onClick={done}>{stay ? 'Back to your horse' : 'See what came of it'}</button>{stay && <button class="linkish fg-stay" onClick={stay}>Stay in the line</button>}</> : null}</div>
       </div>
     </div>
   );
@@ -216,7 +221,7 @@ function Grounds({ s, pick }: { s: GameState; pick: (g?: Ground) => void }) {
   return (
     <div class="fg-grounds"><p class="fg-line">Where will you meet them?</p><div class="fg-lands">
       {list.map((g, i) => <button class="fg-land" key={g.id} data-first={i === 0 ? true : undefined} onClick={() => pick(g.id)}>
-        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: landArt(p, LAND[g.id], { ground: g.id, foe: view?.foe ?? 'tribes', year: s.year }) }} />
+        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: fieldLand(p, LAND[g.id], sceneOf({ ground: g.id, foe: view?.foe ?? 'tribes', year: s.year, ...(view?.winter ? { winter: true } : {}), ...(view?.dry ? { dry: true } : {}) })).back }} />
         <span class="v"><kbd class="key">{i + 1}</kbd>{g.name}</span><span class="n">your chance {pct(g.p)}</span></button>)}
     </div></div>
   );

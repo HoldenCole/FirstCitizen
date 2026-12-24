@@ -5,7 +5,7 @@ import type { Style } from '../../engine/acies';
 import type { FoeLook } from '../../engine/stage';
 import type { Folk } from '../../engine/stageField';
 
-export type WarId = 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian' | 'sicily' | 'spartacus' | 'actium' | 'four' | 'dacia';
+export type WarId = 'scipio' | 'hannibal' | 'gaul' | 'pharsalus' | 'mithridates' | 'aurelian' | 'sicily' | 'spartacus' | 'actium' | 'four' | 'dacia';
 /** What a place gives to the side that holds it, beside its silver: horse country, men who shoot, mines, shipyards, workshops
  *  that fill the ranks, corn that feeds an army in the field, builders of engines, or many young men. The rules read it; a
  *  place without one gives only silver. */
@@ -17,6 +17,7 @@ export interface Place { name: string; at: [number, number]; rank: Rank; worth: 
   /** whose it is when the war begins: a side, or nobody's */ of: 0 | 1 | 2;
   /** a side is fed from here as from its own seat */ feeds?: 0 | 1;
   gives?: Boon;
+  /** the men on its walls, where they are fewer than such a place has: at the beginning, and at most */ men?: number;
   /** a camp, and no town */ camp?: true;
   /** where its name stands: left, right, above or below the town */ tag?: 'l' | 'r' | 't' | 'b';
   /** a place of neither side: whose people they are, what men it sends to whoever wins it over */ folk?: string; sends?: [Kind, string]; look?: FoeLook; style?: Style }
@@ -32,6 +33,8 @@ export interface War { id: WarId; name: string; year: number; /** the first seas
   /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][];
   /** roads that lie under snow in winter (R735): without it passes.ts says which */ passes?: [string, string][];
   /** turns in a year, where it is not four */ pace?: number;
+  /** the calendar of a war in a life (R742): the month in which a turn begins, counted without a gap at the year 1, and how many months a turn takes */ months?: { at: number; turn: number; per: number };
+  /** ...and the last day of a great one, which is not fought on the map */ finale?: string;
   /** roads that a great river cuts: twists.ts says when they can be used */ crossings?: [string, string][] }
 
 export const c = (name: string, gift: Gift, from?: number): Chief => ({ name, gift, ...(from !== undefined ? { from } : {}) });

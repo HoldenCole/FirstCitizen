@@ -307,6 +307,7 @@ describe('without Web Audio (the test runner, an old browser)', () => {
     const call = (name: keyof SoundModule, fn: () => unknown): unknown => { called.add(name); return fn(); };
     expect(call('audioReady', () => sound.audioReady())).toBe(false);
     for (const k of [...sound.SOUND_KINDS, 'turn', 'choose', 'horn', 'fail', 'nonsense']) expect(call('play', () => sound.play(k as SoundKind)), k).toBe(false);
+    expect(call('playOn', () => sound.playOn('war-clash', 1, true, () => { throw new Error('nobody is listening'); }))).toBe(false);
     expect(() => {
       call('unlockAudio', () => sound.unlockAudio());
       call('setMusic', () => { sound.setMusic(false); sound.setMusic(true); });
@@ -335,8 +336,8 @@ describe('without Web Audio (the test runner, an old browser)', () => {
     expect(sound.play('event')).toBe(false);
     // constants
     for (const name of ['SOUND_KINDS', 'MOODS', 'RATE_LIMIT_MS', 'SOUND_LIMIT', 'SOUND_KEY', 'FADE_IN', 'FADE_OUT'] as const) called.add(name);
-    // these three are the building blocks for a context you hold (the live chain, or an OfflineAudioContext): they take it
-    for (const name of ['createRig', 'scheduleSound', 'MusicBed'] as const) called.add(name);
+    // these four are the building blocks for a context you hold (the live chain, or an OfflineAudioContext): they take it
+    for (const name of ['createRig', 'scheduleSound', 'MusicBed', 'VOICES'] as const) called.add(name);
     expect(Object.keys(sound).length).toBeGreaterThan(30);
     expect(Object.keys(sound).filter((k) => !called.has(k))).toEqual([]);
   });

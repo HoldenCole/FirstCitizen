@@ -8,6 +8,8 @@ import '../src/engine/conquest/modules';
 import { answerWell } from '../src/engine/conquest/ask';
 import { befall, LUCK, openWar } from '../src/engine/conquest/begin';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
+import { showsNext } from '../src/engine/conquest/first';
+import { asSeen } from '../src/engine/conquest/read';
 import { knownFor, ofWar, remember, type Habits } from '../src/engine/conquest/habits';
 import { newConquest, seatOf, settleFight, wooChance } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
@@ -73,7 +75,11 @@ describe('what you see', () => {
   });
   it('what he can reach is a fact of the roads', () => { const c = put('even'), h = c.armies[1]; h.chief.gift = 'foot'; delete h.chief.knows; expect(reach(c, h).sort()).toEqual(near(c, 'arretium').map((n) => n.to).sort()); expect(comes(c, 'roma')).toBe(h); expect(comes(c, 'cannae')).toBeUndefined(); h.chief.gift = 'march'; expect(reach(c, h)).toContain('capua'); });
   it('his orders are drawn on no page but where they are asked for', () => {
-    for (const f of readdirSync('src/ui').filter((x) => /^conquest.*\.tsx?$/.test(x))) for (const l of readFileSync(`src/ui/${f}`, 'utf8').split('\n')) if (/\.plan\.(some|find|map|filter)/.test(l) && /\bc\.plan/.test(l)) expect(l, f).toMatch(/shows\(c\)/);
+    // the page of the war itself asks showsNext, and everything under it is given the war without his orders (asSeen)
+    const page = readFileSync('src/ui/conquest.tsx', 'utf8'); for (const l of page.split('\n')) if (/\bc\.plan\b/.test(l)) expect(l).toMatch(/showsNext\(c\)/);
+    for (const x of ['WarMap', 'Foot', 'Levy', 'Ask']) for (const m of page.matchAll(new RegExp(`<${x} ([^>]*)`, 'g'))) if (!m[1].includes('quiet')) expect(m[1], x).toMatch(/^c=\{v\}/);
+    const reads = readdirSync('src/ui').filter((x) => /^(conquest|war).*\.tsx?$/.test(x) && /\bc\.plan\b/.test(readFileSync(`src/ui/${x}`, 'utf8'))).sort(); expect(reads).toEqual(['conquest.tsx', 'conquestAsk.tsx', 'conquestKit.tsx', 'conquestMap.tsx', 'conquestSight.tsx']);
+    const c = openWar('hannibal', 0, 'hard', 5); foretell(c); expect(c.plan.length).toBeGreaterThan(0); expect(showsNext(c)).toBe(false); expect(asSeen(c).plan).toEqual([]);
     expect(readFileSync('src/ui/store.ts', 'utf8')).toMatch(/nextMove: false/);
   });
   it('armies that nobody sees are never fought from a page that hides them: what is a step away is seen', () => { for (const lvl of ['easy', 'even', 'hard'] as Level[]) for (let k = 1; k <= 3; k++) { const c = openWar('gaul', 0, lvl, k * 17); foretell(c); while (c.phase !== 'over' && c.turn < 9) { for (const a of armiesOf(c, 0)) for (const n of near(c, a.at)) if (armyAt(c, n.to, 1)) expect(seenAt(c, n.to)).toBeDefined(); round(c); } } }, 60_000);
@@ -84,6 +90,13 @@ describe('what you are known for', () => {
     const c = newConquest('gaul', 0, 'even', 3); c.turn = 20; c.did = [{ siege: 8, field: 2 }, {}]; expect(ofWar(c).storm).toBe(1); let h: Habits | undefined; h = remember(h, c); expect(knownFor({ ...c, habits: h }), 'one war is no habit').toBeUndefined(); h = remember(h, c); expect(knownFor({ ...c, habits: h })).toBe('storm');
     c.did = [{ siege: 1, field: 5 }, {}]; for (let k = 0; k < 3; k++) h = remember(h, c); expect(knownFor({ ...c, habits: h })).toBeUndefined();
     for (const k of Object.keys(HEARD) as Habit[]) for (const [id, side] of SIDES) { const x = openWar(id, other(side), 'hard', 77, { n: 5, of: { [k]: 1 } }); expect(x.bent![side]!.heard).toBe(k); expect(x.armies.every((a) => a.units.length <= 8)).toBe(true); }
+  });
+});
+
+describe('the small first war', () => {
+  it('is the one that shows his march, and it is the march that he makes', () => {
+    let made = 0, all = 0; for (let k = 1; k <= 12; k++) { const c = newConquest('scipio', 0, 'easy', k * 7); armiesOf(c, 0)[0].at = 'edeta'; foretell(c); for (let t = 0; t < 10 && c.phase === 'mine' && showsNext(c); t++) { const p = c.plan.map((x) => ({ id: x.army, to: x.to, at: c.armies.find((a) => a.id === x.army)!.at })).filter((x) => x.to !== x.at); handOver(c); for (let q = 0; q < 20 && (c.phase as string) === 'his'; q++) { hisStep(c); settle(c); } for (const x of p) { const a = c.armies.find((y) => y.id === x.id); all++; if (!a || a.at === x.to || c.tally.won + c.tally.lost) made++; } } expect(c.bent).toBeUndefined(); expect(c.news.some((n) => n.kind === 'word' && /They say that/.test(n.text))).toBe(false); }
+    expect(all).toBeGreaterThan(5); expect(made / all, `${made} of ${all}`).toBeGreaterThan(0.7); // the easy one is slow now and then
   });
 });
 

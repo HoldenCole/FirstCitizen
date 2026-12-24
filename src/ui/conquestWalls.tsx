@@ -2,10 +2,18 @@
 import '../engine/conquest/modules';
 import { takeTurn as siegeTurn, type Obsidio } from '../engine/obsidio';
 import { takeTurn as seaTurn, type Navalia } from '../engine/navalia';
-import { dice } from '../engine/conquest/state';
-import { FIGHTS, lookOf } from './conquestFight';
+import { canJoin } from '../engine/conquest/rank';
+import { dice, placeOf, war, type Conquest } from '../engine/conquest/state';
+import { weighSea, weighSiege } from '../engine/conquest/advice';
+import { showsNext } from '../engine/conquest/first';
+import { asSeen, noteTurn } from '../engine/conquest/read';
+import { useMemo } from 'preact/hooks';
+import { FIGHTS, lookOf, readWords } from './conquestFight';
 import { Sea } from './seaGame';
 import { Siege } from './siegeGame';
+import { wallKind } from './warWalls';
 
-FIGHTS.siege = ({ c, f, commit, done }) => <Siege o={f.x as Obsidio} look={lookOf(c, f)} turn={(m) => { siegeTurn(dice(c), f.x as Obsidio, m); commit(); }} done={done} />;
-FIGHTS.sea = ({ c, f, commit, done }) => <Sea n={f.x as Navalia} turn={(q) => { seaTurn(dice(c), f.x as Navalia, q); commit(); }} done={done} />;
+/** the battle as it can be seen: without their next move, where that is not shown */
+const useSeen = <T extends { plan: readonly unknown[] }>(c: Conquest, x: T): T => useMemo(() => (showsNext(c) ? x : asSeen(x)), [x]);
+FIGHTS.siege = ({ c, f, commit, done, down }) => <Siege o={useSeen(c, f.x as Obsidio)} own={readWords(c, f)} look={lookOf(c, f)} name={placeOf(c, f.at).name} down={down && ((i) => (canJoin(c, f, i) ? () => down(i) : undefined))} turn={(m) => { weighSiege(f, f.x as Obsidio, m); noteTurn(f); siegeTurn(dice(c), f.x as Obsidio, m); commit(); }} done={done} />;
+FIGHTS.sea = ({ c, f, commit, done, down }) => <Sea n={useSeen(c, f.x as Navalia)} own={readWords(c, f)} coast={{ name: placeOf(c, f.at).name, walls: wallKind({ name: placeOf(c, f.at).name, look: lookOf(c, f).foe }), year: war(c).year, ...(lookOf(c, f).us ? { us: lookOf(c, f).us } : {}) }} down={down && ((i) => (canJoin(c, f, i) ? () => down(i) : undefined))} turn={(q) => { weighSea(f, f.x as Navalia, q); noteTurn(f); seaTurn(dice(c), f.x as Navalia, q); commit(); }} done={done} />;

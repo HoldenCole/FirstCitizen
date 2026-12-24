@@ -2,9 +2,10 @@
 // what you are and leave open, and by dice, so that the likeliest comes less than half the time. It bends the scales that he
 // weighs every march on (foe.ts), and he drops it when it does not go well, when you leave him an opening, and now and then for
 // no reason that you can see. Nothing of this is shown while it lasts: you see where his armies stand, and must read them.
-import { AFTER, DROPPED, HEARD, LEAN, PLANS, PULLS, type Habit, type Plan, type Weights } from '../../data/conquest/strategies';
+import { AFTER, ANYBODY, DROPPED, HEARD, LEAN, PLANS, PULLS, type Habit, type Plan, type Weights } from '../../data/conquest/strategies';
 import type { War } from '../../data/conquest';
 import { rand } from '../rng';
+import { isFirst } from './first';
 import { knownFor } from './habits';
 import { might } from './ask';
 import { mannerOf } from './mind';
@@ -20,7 +21,7 @@ const lead = (c: Conquest, side: Who): Army | undefined => armiesOf(c, side).sor
 
 /** The three layers without the dice: who he is, and what you are. As shares of one. */
 export function shares(c: Conquest, side: Who, not?: Plan): Record<Plan, number> {
-  const w: Weights = { ...LEAN[c.war][side] }, he = other(side), up = (k: Plan, by: number): void => { if (w[k]) w[k]! *= by; };
+  const w: Weights = { ...(LEAN[c.war]?.[side] ?? ANYBODY) }, he = other(side), up = (k: Plan, by: number): void => { if (w[k]) w[k]! *= by; };
   for (const a of armiesOf(c, side)) for (const [k, v] of Object.entries(PULLS[mannerOf(a)]) as [Plan, number][]) if (w[k]) w[k]! += v * (a.chief.general ? 1 : 0.4);
   if (c.level !== 'easy') {
     const seat = seatOf(c, he), bare = !armyAt(c, seat, he) && !near(c, seat).some((n) => armyAt(c, n.to, he)), mine = held(c, he), empty = mine.filter((k) => !armyAt(c, k, he) && !near(c, k).some((n) => armyAt(c, n.to, he))).length, m = might(c, side) / Math.max(1, might(c, he));
@@ -36,7 +37,7 @@ export function shares(c: Conquest, side: Who, not?: Plan): Record<Plan, number>
 }
 export function draw(c: Conquest, side: Who, not?: Plan): Plan { const p = shares(c, side, not); let r = rand(dice(c)); for (const k of PLANS) if (p[k] && (r -= p[k]) <= 0) return k; return PLANS.find((k) => p[k]) ?? 'rich'; }
 /** At the beginning, before anybody has moved. */
-export function setOut(c: Conquest, side: Who): void { const h = side !== c.me && c.level !== 'easy' ? knownFor(c) : undefined; (c.bent ??= {})[side] = { plan: draw(c, side), since: c.turn, had: held(c, side).length, ...(h ? { heard: h } : {}) }; }
+export function setOut(c: Conquest, side: Who): void { if (isFirst(c)) return; const h = side !== c.me && c.level !== 'easy' ? knownFor(c) : undefined; (c.bent ??= {})[side] = { plan: draw(c, side), since: c.turn, had: held(c, side).length, ...(h ? { heard: h } : {}) }; }
 
 const nameOf = (c: Conquest, side: Who): string => { const a = lead(c, side); return shortOf(a?.chief.gift ? a.chief.name : sideOf(c, side).general.name); };
 /** A man by the name that everybody calls him. */

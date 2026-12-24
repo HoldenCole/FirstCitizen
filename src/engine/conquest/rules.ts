@@ -3,8 +3,10 @@
 // in proelium.ts: no screen, no clock, and one seeded die.
 import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
-import { foretold } from './augur';
+import type { Acies } from '../acies';
+import { foretold, weighFoe } from './augur';
 import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
+import { aidEdge, drawUp, lineEdge, remember } from './line';
 import { MODULES } from './seam';
 import { cheaper, giver, shutRoad } from './boons';
 import { closeAsks, morning } from './ask';
@@ -27,7 +29,7 @@ export function newConquest(id: WarId, me: Who, level: Level, seed: number): Con
   const w = warOf(id);
   const c: Conquest = { v: 1, war: id, seed, rng: seed | 0, me, level, turn: 1, of: w.of, towns: {}, armies: [], next: 1, silver: [0, 0], ships: [w.sides[0].ships, w.sides[1].ships], strat: [undefined, undefined], hired: [], sent: [false, false], ill: [0, 0], phase: 'mine', queue: [], plan: [], news: [], tally: { turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, taken: 0, line: 0 } };
   const s = dice(c);
-  for (const [k, p] of Object.entries(w.places)) c.towns[k] = { owner: p.of, garr: p.of === 2 ? (p.rank === 'open' ? 2 : 3) : START_GARR[p.rank] };
+  for (const [k, p] of Object.entries(w.places)) c.towns[k] = { owner: p.of, garr: p.men ?? (p.of === 2 ? (p.rank === 'open' ? 2 : 3) : START_GARR[p.rank]) };
   for (const side of [0, 1] as const) {
     c.silver[side] = w.sides[side].silver + Math.floor(rand(s) * 3) - 1;
     for (const a of w.sides[side].armies) {
@@ -139,9 +141,9 @@ export const canGo = (c: Conquest, a: Army): { to: string; way: Way }[] => (a.st
 export function oddsAt(c: Conquest, a: Army, at: string, used: readonly Strat[] = []): number | undefined {
   const t = c.towns[at], he = armyAt(c, at, other(a.side));
   if (a.at !== at && near(c, a.at).some((n) => n.to === at && n.sea) && watched(c, a.side, at)) return seaChance(c, a.side);
-  if (he) return chanceFor(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at));
+  if (he) return chanceFor(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at), aidEdge(c, a, at) - aidEdge(c, he, at));
   if (t.owner === a.side || t.garr <= 0) return undefined;
-  return chanceFor(c, a, undefined, t.garr, at, placeOf(c, at).rank === 'open' ? 'field' : 'siege', used);
+  const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, field ? aidEdge(c, a, at) : 0);
 }
 
 /** An army goes a step. If that brings a battle, it waits in `fight` when it is yours, and is settled when it is not. */
@@ -199,7 +201,7 @@ function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): 
   if (lair) { f.lair = true; (attack ? f.hisUsed : f.used).push('ambush'); }
   did(c, a.side, kind); const his = c.strat[other(c.me)];
   if (kind !== 'sea' && (foe || !attack) && usable(his, kind, !attack) && his !== 'night' && !f.hisUsed.includes(his!)) { f.hisUsed.push(his!); }
-  weigh(c, f);
+  drawUp(c, f); weigh(c, f);
   // what does not touch you, or is fought by a fleet without a module, is settled at once
   const third = !attack && !foe && t.owner === 2;
   c.fight = f;
@@ -209,10 +211,17 @@ function meet(c: Conquest, a: Army, to: string, kind: FightKind, lair = false): 
 export function weigh(c: Conquest, f: Fight): number {
   if (f.kind === 'sea') { f.p = seaChance(c, c.me); return f.p; }
   const mine = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
-  if (f.attack) f.p = chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0);
-  else f.p = 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0);
+  // the two lines, seen or half seen, and who is on the road to help (line.ts)
+  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, ps = lineEdge(c, f).map((e) => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
+    : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)));
+  f.p = ps.reduce((n, x) => n + x, 0) / ps.length;
+  if (f.night) f.p = 1 / (1 + Math.exp(-Math.log(f.p / (1 - f.p)) * NIGHT));
   return f.p;
 }
+/** In the dark nobody is as strong as he was by day: a night attack brings any odds nearer to even. */
+export const NIGHT = 0.5;
+export const canNight = (c: Conquest): boolean => { const f = c.fight; return !!f && f.kind === 'field' && f.attack && f.foe !== undefined && !f.a; };
+export function byNight(c: Conquest): void { const f = c.fight; if (!f || !canNight(c)) return; if (f.night) delete f.night; else f.night = true; weigh(c, f); }
 /** Use the trick in hand, or keep it. */
 export function playStrat(c: Conquest): void {
   const f = c.fight, x = c.strat[c.me]; if (!f || f.a || f.x) return;
@@ -247,11 +256,15 @@ export function cutBack(c: Conquest): void {
 /** The game that this battle is played as: the field, or the module for it. */
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
-  spend(c, f);
-  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { f.a = setField(c, f); f.t0 = foretold('field', f.a); }
+  spend(c, f); remember(c, f);
+  // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
+  const m = f.kind === 'field' ? undefined : MODULES[f.kind];
+  if (m) { f.x = m.begin(dice(c), c, f); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); f.a = weighFoe('field', f.p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }); f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); if (f.used.length > n(true)) c.strat[c.me] = undefined; if (f.hisUsed.length > n(false)) c.strat[other(c.me)] = undefined; }
+/** An army whose last men ran in the evening is off the map, and with the last army the war (after.ts). */
+export function sweep(c: Conquest): void { c.armies = c.armies.filter((a) => a.units.length); if (c.phase !== 'over') armiesGone(c); }
 /** The end of a battle that was played. */
 export function closeFight(c: Conquest): Result | undefined {
   const f = c.fight; if (!f) return undefined;
@@ -269,18 +282,21 @@ export function chanceNow(c: Conquest): number {
 }
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;
-  if (!f.a && !f.x) spend(c, f);
+  if (!f.a && !f.x) { spend(c, f); remember(c, f); }
   const r = rollDay(c, p), had = f.a ? costOfField(f.a) : undefined, more = (x: Cost, y?: Cost): Cost => (y ? { mid: Math.max(x.mid, y.mid), wing: Math.max(x.wing, y.wing) } : x);
   return finish(c, r.won, more(r.mine, had?.mine), more(r.foe, had?.foe));
 }
-export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number; /** names won and lost, wounds and prisoners (honours.ts) */ honour?: Honour }
+export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number; /** the two armies, and whether it was dark: for what is done in the evening (after.ts) */ mine?: number; foe?: number; night?: true; /** names won and lost, wounds and prisoners (honours.ts) */ honour?: Honour }
 const menOf = (a: Army | undefined): number => a?.units.reduce((n, u) => n + u.men, 0) ?? 0;
 function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Result {
   const f = c.fight!, me = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), he = other(c.me), t = c.towns[f.at], ownerWas = t.owner;
   delete c.fight;
   if (f.fleet) return fleetOver(c, f, won, say);
   const was = [me, foe].filter((x): x is Army => !!x).map(before);
-  const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0 };
+  // strong ends close behind a beaten line, and men who were kept back are still there in the evening (line.ts)
+  if (f.line?.shape === 'wings' && won && foe) foeCost = { mid: Math.min(1, foeCost.mid + 0.16), wing: Math.min(1, foeCost.wing + 0.16) };
+  if (f.line?.shape === 'back') mineCost = { mid: mineCost.mid * 0.72, wing: mineCost.wing * 0.85 };
+  const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0, ...(me ? { mine: me.id } : {}), ...(foe ? { foe: foe.id } : {}), ...(f.night ? { night: true as const } : {}) };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
     r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
@@ -317,7 +333,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   return r;
 }
 function flee(c: Conquest, a: Army, not?: string): void {
-  const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < FIRM ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
+  const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < firmOf(c) ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
   // in the first turns nobody is shut in for good: he gets away by night, and leaves half his bands behind
   if (off && a.units.length) { a.units = a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.max(1, Math.ceil(a.units.length / 2))); say(c, { at: off, by: a.side, kind: 'battle', text: `${a.chief.name} slips away to ${placeOf(c, off).name} with half his men`, good: a.side !== c.me }); }
   if (to) { a.from = a.at; a.at = to; a.went = c.turn; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
@@ -327,13 +343,15 @@ function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.ar
 function armiesGone(c: Conquest): void { const own = TWISTS[c.war]?.gone?.(c); if (own !== undefined && !fightsOn(c, other(own), true)) end(c, own, 'army'); for (const w of [0, 1] as const) if (!armiesOf(c, w).length && !(c.silver[w] + income(c, w) * 2 >= 7 && musters(c, w).length) && !fightsOn(c, w, true)) end(c, other(w), 'army'); }
 /** Nobody gives in at the beginning of a war. A side that would have lost it before this turn calls up every man it has, and fights on; what has been won must be held until then. */
 export const FIRM = 7;
+/** ...but a war in a life is as long as it is: a small people beaten in its one valley does not fight on for a year. */
+export const firmOf = (c: Conquest): number => (war(c).months ? 0 : FIRM);
 /** The nearest place without an army where a beaten side can stand: its own, then (for men who live off the country) anybody's open one. */
 function farRefuge(c: Conquest, side: Who, from: string, any = false): string | undefined {
   const d = steps(c, from), wild = any || !!TWISTS[c.war]?.wild?.(c, side), own = (k: string): number => Number(c.towns[k].owner === side);
   return Object.keys(c.towns).filter((k) => k !== from && !armyAt(c, k) && (own(k) || (wild && placeOf(c, k).rank !== 'seat' && c.towns[k].garr <= 0))).sort((x, y) => own(y) - own(x) || (d[x] ?? 99) - (d[y] ?? 99))[0];
 }
 function fightsOn(c: Conquest, side: Who, bare = false): boolean {
-  if (c.turn >= FIRM) return false;
+  if (c.turn >= firmOf(c)) return false;
   const n = ((c.levies ??= [0, 0])[side]);
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
   if (n && !bare) return true;
@@ -356,7 +374,7 @@ export function wake(c: Conquest, side: Who): void {
   TWISTS[c.war]?.wake?.(c, side);
   c.silver[side] += income(c, side) + (side !== c.me ? { easy: -1, even: 0, hard: 0 }[c.level] : 0); c.sent[side] = false;
   const f = fed(c, side);
-  for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < FULL[p.rank] - 1 && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
+  for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < (p.men ?? FULL[p.rank] - 1) && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
   for (const a of armiesOf(c, side)) {
     a.steps = has(a, 'march') ? 2 : 1; delete a.struck; delete a.camped; if (a.chief.health > 0) a.chief.health = Math.min(100, a.chief.health + 12);
     if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); say(c, { at: a.at, by: side, kind: 'hunger', text: `${a.chief.name}'s men are hungry`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }

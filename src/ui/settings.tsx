@@ -111,6 +111,12 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
       <h3>What you play yourself</h3>
       <p class="small muted">Whatever you do not play is settled at once, at the same odds. Each thing can still be settled while you play it.</p>
       <PlayTable />
+      <table class="set-table"><tbody>
+          <tr>
+            <th>The pointing hand<div class="small muted">Shows each thing of war once, when it first turns up.</div></th>
+            <td><Seg value={p.showHow ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => set({ showHow: v === 1 })} /></td>
+          </tr>
+      </tbody></table>
 
       <h3>What you are told, and how</h3>
       <div class="set-presets">

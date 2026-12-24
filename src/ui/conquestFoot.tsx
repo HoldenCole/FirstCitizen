@@ -3,9 +3,9 @@ import { canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo,
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
 import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
-import { pct, GIFTS, TRICKS, surname, Verb, Roster, GROUND } from './conquestKit';
+import { pct, GIFTS, TRICKS, surname, threat, Verb, Roster, GROUND } from './conquestKit';
 import { WAYS } from './conquestMap';
-import { leanSay, Riders, threat, Unseen } from './conquestSight';
+import { leanSay, Riders, Unseen } from './conquestSight';
 import { seenAt, trickSeen } from '../engine/conquest/sight';
 import { ArmyDeeds, Gives, knows, lairSay, Manner, PlaceDeeds, roadSay, shutSay, stanceOf } from './conquestDeeds';
 

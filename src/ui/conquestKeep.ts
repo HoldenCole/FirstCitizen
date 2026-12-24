@@ -1,6 +1,8 @@
 // Conquest on the shelf (R731): the war that is being fought, and what was won, each under a key of its own. A life's saves
 // are never touched from here.
-import { WARS } from '../data/conquest';
+import { FIRST, warOf, WARS } from '../data/conquest';
+import { BATTLES } from '../data/conquest/battles';
+import { inWords } from '../engine/house';
 import { pack, unpack, laurelOf, type Laurel } from '../engine/conquest/save';
 import { remember, type Habits } from '../engine/conquest/habits';
 import type { Conquest } from '../engine/conquest/state';
@@ -15,8 +17,8 @@ export function habits(): Habits | undefined { try { const h = JSON.parse(localS
 export function learnHabits(c: Conquest): void { try { localStorage.setItem(KNOWN, JSON.stringify(remember(habits(), c))); } catch { /* nobody talks */ } }
 /** What the first page says beside Conquest. */
 export function warLine(): string {
-  const c = keptWar(), won = new Set(laurels().map((l) => l.war + l.me)).size, all = WARS.length * 2;
-  return c && c.phase !== 'over' ? `${WARS.find((w) => w.id === c.war)!.name}, turn ${c.turn}` : won ? `${won} of ${all} sides won` : 'a war by itself: march, fight, take the map';
+  const c = keptWar(), won = new Set(laurels().filter((l) => l.war !== FIRST.id).map((l) => l.war + l.me)).size, all = WARS.length * 2;
+  return c && c.phase !== 'over' ? `${warOf(c.war).name}, turn ${c.turn}` : won ? `${won} of ${all} sides won` : `${inWords(WARS.length)} wars and ${inWords(BATTLES.length)} great battles`;
 }
 export function toFile(c: Conquest, name: string): void {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pack(c)], { type: 'text/plain' })); a.download = `first-citizen conquest ${name}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000);

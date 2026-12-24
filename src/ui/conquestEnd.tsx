@@ -1,5 +1,7 @@
 // Conquest: the menu of a war, and its end.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { doorOf } from '../engine/conquest/door';
+import { isFirst } from '../engine/conquest/first';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { praises, unpack } from '../engine/conquest/save';
 import { held, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
@@ -8,6 +10,8 @@ import { Modal } from './common';
 import { toFile } from './conquestKeep';
 import { colours, PRAISE } from './conquestKit';
 import { WarMap } from './conquestMap';
+import { EndScene, Story } from './warEnd';
+import { deedsOf } from './warStory';
 import { nextWar } from './conquestDeeds';
 import { meant } from '../engine/conquest/strategy';
 
@@ -24,16 +28,17 @@ export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: ()
     {bad && <p class="bad">That is not a war of Conquest.</p>}
   </div></Modal>;
 }
-export function End({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
+export function End({ c, leave, again, live }: { c: Conquest; leave: () => void; again: () => void; /** the door into a life (engine/conquest/door.ts) */ live: () => void }) {
   const won = c.won === c.me, t = c.tally, l = { war: c.war, me: c.me, level: c.level, turns: t.turns, bands: t.bands }, he = sideOf(c, other(c.me)).name;
   const top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}>
-    <WarMap c={c} quiet />
+    <EndScene c={c} />
     <div class="cq-last"><h1>{won ? 'The war is won' : 'The war is lost'}</h1>
       <p>{twistOf(c)?.told?.(c) ?? (c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'terms' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} asked for peace, and you have granted it.` : `You have taken his terms, with ${held(c, c.me).length} places left.` : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`)}</p>
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {meant(c) && <p class="cq-hint">{meant(c)}</p>}
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
-      <div class="row"><button class="btn primary" data-first onClick={again}>Fight it again</button><button class="btn" data-back onClick={leave}>Next: {nextWar(c).name}</button></div></div>
+      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(war(c)).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>Next: {nextWar(c).name}</button>}</div></div>
+    <div class="ws-after"><WarMap c={c} quiet marks={deedsOf(c).map((d) => ({ at: d.at, won: d.won }))} /><Story c={c} /></div>
   </div>;
 }

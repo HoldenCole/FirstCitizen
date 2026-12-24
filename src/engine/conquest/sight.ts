@@ -8,7 +8,7 @@ export interface Glimpse { at: string; turn: number; n: number }
 export const RIDERS = 1;
 /** Do your men look on this place now? */
 export function sees(c: Conquest, at: string): boolean {
-  if (c.level === 'easy' || c.show || c.phase === 'over') return true;
+  if (c.level === 'easy' || c.phase === 'over') return true;
   const r = c.riders; if (r && r.turn === c.turn && (r.at === at || near(c, r.at).some((n) => n.to === at))) return true;
   const own = (k: string): boolean => c.towns[k].owner === c.me || !!armyAt(c, k, c.me);
   if (own(at)) return true;
@@ -39,4 +39,4 @@ export function ride(c: Conquest, at: string): Army[] {
   return armiesOf(c, other(c.me)).filter((a) => a.at === at || near(c, at).some((n) => n.to === a.at));
 }
 /** Is his trick known? Only to riders, and on the easy level. */
-export const trickSeen = (c: Conquest): boolean => c.level === 'easy' || !!c.show || c.riders?.turn === c.turn;
+export const trickSeen = (c: Conquest): boolean => c.level === 'easy' || c.riders?.turn === c.turn;

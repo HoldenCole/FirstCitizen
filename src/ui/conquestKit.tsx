@@ -2,11 +2,18 @@
 import type { ComponentChildren } from 'preact';
 import type { Gift, Kind, War } from '../data/conquest';
 import type { Praise } from '../engine/conquest/save';
-import { sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
+import { NEXT, showsNext } from '../engine/conquest/first';
+import { reachOf } from '../engine/conquest/read';
+import { comes } from '../engine/conquest/sight';
+import { oddsAt } from '../engine/conquest/rules';
+import { armyAt, sideOf, CAP, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
 import { manArt } from './conquestArt';
+import { store } from './store';
 
 export const pct = (p: number): string => `${Math.round(p * 100)}%`;
 export const still = (): boolean => document.documentElement.dataset.still !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The settings say whether his next move is shown, on the map and in every battle. */
+export const heed = (): void => { NEXT.always = store.prefs.nextMove; };
 export const colours = (w: War, me: Who): Record<string, string> => { const a = w.sides[me], b = w.sides[me === 0 ? 1 : 0]; return { '--cq-us': a.colour, '--cq-us-dark': a.dark, '--cq-him': b.colour, '--cq-him-dark': b.dark }; };
 export const GIFTS: Record<Gift, string> = { horse: 'better horse', foot: 'better foot', walls: 'walls count for little', march: 'marches two places', store: 'is never hungry', voice: 'a voice that men follow' };
 export const TRICKS: Record<Strat, [string, string]> = { ambush: ['An ambush', 'they begin tired and shaken'], night: ['A night march', 'one army moves again'], gate: ['A bribed gate', 'storm at once, as if there were no wall'], fresh: ['Fresh reserves', 'a second reserve in the battle'], omen: ['A good omen', 'every heart is higher'] };
@@ -31,6 +38,18 @@ export function Roster({ c, a, foe }: { c: Conquest; a: Army; foe?: boolean }) {
 export const VET = ['', 'have won a battle', 'veterans'];
 export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string; title?: string }): string => u.title ?? u.name ?? sideOf(c, side).units[u.k] ?? '';
 
-/** a place where men fight */
+/** Where his next move is not shown: that he could be here next turn, and what it would come to. It is a danger, and not a plan. */
+function near(c: Conquest, at: string): string | undefined {
+  const ours = c.towns[at].owner === c.me || armyAt(c, at, c.me), by = ours ? reachOf(c, at) : undefined, a = by ?? (ours ? comes(c, at) : undefined); if (!a) return undefined; const p = oddsAt(c, a, at);
+  return `${surname(a.chief.name)} ${by ? 'is one march away' : 'can be here next turn'}: ${p === undefined ? 'nobody could stop him' : `${pct(1 - p)} is your chance if he comes`}.`;
+}
+/** What he is seen to be about, at a place, or with an army of his. */
+export function threat(c: Conquest, at: string): string | undefined {
+  const p = c.plan.find((x) => x.to === at), a = p && c.armies.find((x) => x.id === p.army); if (!a || !p) return showsNext(c) ? undefined : near(c, at);
+  const name = surname(a.chief.name), here = a.at === at, odds = p.p !== undefined ? `: your chance ${pct(p.p)}` : '';
+  if (p.raid) return `${name} means to burn the country here.`;
+  return here ? `${name} means to storm it${odds}.` : `${name} means to come here${odds}.`;
+}
+/** the same, as a place where men fight */
 export const ON = { plain: 'on open ground', hills: 'in the hills', river: 'across a river', forest: 'in the forest' } as const;
 export const GROUND = { plain: 'open ground', hills: 'hills', river: 'a river', forest: 'forest' } as const;

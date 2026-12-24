@@ -26,6 +26,7 @@ import { titleScene } from './titleScene';
 import { SAMPLES } from '../engine/samples';
 import { trySample } from './sample';
 import { ConquestPage } from './conquest';
+import { doorOf, type Door } from '../engine/conquest/door';
 import { warLine } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
@@ -39,17 +40,17 @@ export function TitleScreen() {
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
   const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war' | 'day'>(store.wantsNew ? 'new' : 'menu');
-  const [win, setWin] = useState<'saves' | 'settings'>();
+  const [win, setWin] = useState<'saves' | 'settings'>(), [door, setDoor] = useState<Door>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
   useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
-  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} />;
+  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w) => { setDoor(doorOf(w)); setMode('new'); }} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
       <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
-      {mode === 'new' ? <NewGame first={name} onBack={() => setMode('menu')} /> : (
+      {mode === 'new' ? <NewGame first={name} door={door} onBack={() => { setDoor(undefined); setMode('menu'); }} /> : (
         <div class="title-words">
           <h1><span>First</span> <span>Citizen</span></h1>
           <p class="title-hook">One family. Five centuries of Rome.</p>
@@ -147,13 +148,13 @@ const spelled = (n: number): string => NUM[n - 29] ?? String(n);
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 16: 'sixteen', 22: 'twenty-two', 29: 'twenty-nine', 31: 'thirty-one', 32: 'thirty-two', 34: 'thirty-four', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
 
-function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
-  const [page, setPage] = useState(0);
+function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /** he comes from a war of Conquest: the page stands ready on the life that leads there */ door?: Door }) {
+  const [page, setPage] = useState(door ? 4 : 0);
   const [praenomen, setPraenomen] = useState(first.praenomen);
   const [nomen, setNomen] = useState(first.nomen);
   const [cognomen, setCognomen] = useState('');
-  const [bg, setBg] = useState<Background>('nobilis');
-  const [scen, setScen] = useState(DEFAULT_SCENARIO);
+  const [bg, setBg] = useState<Background>(door?.background ?? 'nobilis');
+  const [scen, setScen] = useState(door?.scenario ?? DEFAULT_SCENARIO);
   const sc = scenarioOf(scen);
   const pickScen = (id: string) => { setScen(id); if (!scenarioOf(id).backgrounds.includes(bg)) setBg('nobilis'); };
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
@@ -161,7 +162,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   const [traits, setTraits] = useState<string[]>([]);
   const [pointed, setPointed] = useState<string>(); // the nature whose words are being read
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
-  const [startAge, setStartAge] = useState<number>(IN_OFFICE);
+  const [startAge, setStartAge] = useState<number>(door?.startAge ?? IN_OFFICE);
   const [look, setLookState] = useState<Look>({});
   const [lookAge, setLookAge] = useState(0);
   const [sitterId] = useState(() => `sitter${Math.floor(Math.random() * 1e6)}`); // another stranger each time the page is opened
@@ -303,7 +304,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
           <div class="ng-sum">
             <div class="ng-me">
               {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId, bg); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
-              <div><h2>{whole}</h2><p class="ng-lead">{begun} in {yearLabel(sc.year)}.</p></div>
+              <div><h2>{whole}</h2><p class="ng-lead">{begun} in {yearLabel(sc.year)}.</p>{door && door.scenario === scen && <p class="ng-door">{door.say}</p>}</div>
             </div>
             <dl>
               <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
