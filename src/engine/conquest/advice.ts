@@ -32,7 +32,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
       case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free. Wheeled in, it takes ${now.he}` : `${T}: ${L} could fall on their side, for ${now.he}`;
       case 'reserve': return a.mine[o.lane].up ? `${T}: ${L} wavered, and the reserve stood idle` : `${T}: ${L} had a hole, and the reserve stood idle`;
       case 'volley': return `${T}, ${L}: a volley there takes ${now.he} hearts, not ${was.he}`;
-      case 'loose': return `${T}: the elephants were best sent in at ${L}`;
+      case 'loose': return `${T}: send the elephants at ${L}`;
       case 'ride': return `${T}: ${L} wanted you there: +${r(Field.voiceAt(a, o.lane))} heart`;
       default: return undefined;
     }
@@ -60,8 +60,8 @@ export function weighSiege(f: Fight, o: Siege.Obsidio, given: readonly Siege.Mov
 export function weighSea(f: Fight, n: Sea.Navalia, given: readonly Sea.Signal[]): void {
   if (n.over || n.fate === 'lost') return;
   const x = missed(Sea.wiseSignals(n), given, Sea.same, (l) => Sea.worth(n, l), (l, o) => Sea.giveSignal(l, o)); if (!x) return;
-  const o = x.o, L = Sea.laneName(n, o.lane), v = Sea.foresee(n, given, o), T = `Turn ${n.turn}`;
-  const say = o.act === 'ram' ? `${T}, ${L}: the ram takes ${v.foe}, and costs ${v.mine}` : o.act === 'shear' ? `${T}, ${L}: go for their oars, ${v.oars} of them` : o.act === 'board' ? `${T}, ${L}: boarding takes ${v.men} of their men` : o.act === 'fire' ? `${T}, ${L}: fire takes ${v.foe}${n.wind === 'ours' ? ', with that wind' : ''}` : o.act === 'back' ? `${T}, ${L}: backing water costs only ${v.mine}` : o.act === 'round' ? `${T}: ${L} could come round on them, for ${v.foe}` : o.act === 'cut' ? `${T}, ${L}: cut loose, and lose only ${v.mine}` : `${T}: the second line was wanted at ${L}`;
+  const o = x.o, L = Sea.laneName(n, o.lane).replace(/^the ships /, ''), v = Sea.foresee(n, given, o), T = `Turn ${n.turn}`;
+  const say = o.act === 'ram' ? `${T}, ${L}: the ram takes ${v.foe}, and costs ${v.mine}` : o.act === 'shear' ? `${T}, ${L}: go for their oars, ${v.oars} of them` : o.act === 'board' ? `${T}, ${L}: boarding takes ${v.men} of their men` : o.act === 'fire' ? `${T}, ${L}: fire takes ${v.foe}${n.wind === 'ours' ? ', with that wind' : ''}` : o.act === 'back' ? `${T}, ${L}: backing water costs only ${v.mine}` : o.act === 'round' ? `${T}: ${L.replace(/^(by|to) /, 'those $1 ')} could come round on them, for ${v.foe}` : o.act === 'cut' ? `${T}, ${L}: cut loose, and lose only ${v.mine}` : `${T}: the second line was wanted at ${L}`;
   keep(f, { turn: n.turn, gain: x.gain, say });
 }
 

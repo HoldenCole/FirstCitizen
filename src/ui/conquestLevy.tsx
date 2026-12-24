@@ -23,7 +23,7 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
           {(Object.keys(s.units) as Kind[]).sort((x, y) => COST[x] - COST[y]).map((k) => <Row key={k} b={{ what: 'band', kind: k }} name={s.units[k]!} say={KINDS[k]} art={<Man c={c} side={c.me} u={{ k }} />} />)}</div>
         <div><h2>A stratagem for the next battle</h2>{(Object.keys(STRATS) as Strat[]).map((k) => <Row key={k} b={{ what: 'strat', strat: k }} name={TRICKS[k][0]} say={TRICKS[k][1]} />)}{c.strat[c.me] && <p class="cq-note">You hold {TRICKS[c.strat[c.me]!][0].toLowerCase()}. One at a time.</p>}</div>
         <div><h2>Officers</h2>{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}
-          <h2>The state</h2><Row b={{ what: 'ships' }} name="A squadron" say={`you have ${c.ships[c.me]}, he has ${c.ships[other(c.me)]}`} />
+          <h2>The state</h2>{war(c).lanes.length > 0 && <Row b={{ what: 'ships' }} name="A squadron" say={`you have ${c.ships[c.me]}, he has ${c.ships[other(c.me)]}`} />}
           {musters(c, c.me).slice(0, 2).map((k) => <Row key={k} b={{ what: 'army', at: k }} name={`An army at ${placeOf(c, k).name}`} say="two bands of foot, and a man to lead them" />)}
           {held(c, c.me).filter((k) => !whyNot(c, c.me, { what: 'walls', at: k }) && armiesOf(c, other(c.me)).some((x) => x.at === k) === false && (k === seatOf(c, c.me) || c.plan.some((p) => p.to === k))).slice(0, 2).map((k) => <Row key={`w${k}`} b={{ what: 'walls', at: k }} name={`Men for the walls of ${placeOf(c, k).name}`} say={`${c.towns[k].garr} bands are there`} />)}</div>
       </div>

@@ -39,14 +39,14 @@ export function TitleScreen() {
   const text = autosaveText();
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
-  const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war'>(store.wantsNew ? 'new' : 'menu');
+  const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war' | 'day'>(store.wantsNew ? 'new' : 'menu');
   const [win, setWin] = useState<'saves' | 'settings'>(), [door, setDoor] = useState<Door>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
   useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
-  if (mode === 'war') return <ConquestPage onBack={() => setMode('menu')} onLive={(w) => { setDoor(doorOf(w)); setMode('new'); }} />;
+  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w) => { setDoor(doorOf(w)); setMode('new'); }} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
       <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
@@ -56,7 +56,8 @@ export function TitleScreen() {
           <p class="title-hook">One family. Five centuries of Rome.</p>
           {mode === 'try' ? (
             <nav class="title-menu" aria-label="Try a scene" ref={menu}>
-              {SAMPLES.map((x) => <button key={x.id} onClick={() => trySample(x.id)}><b>{x.name}</b><span>{x.say}</span></button>)}
+              <button onClick={() => setMode('day')}><b>A great battle</b><span>Cannae, Alesia, Actium and more, from either side</span></button>
+              {SAMPLES.filter((x) => !['acies', 'wall', 'sea'].includes(x.id)).map((x) => <button key={x.id} onClick={() => trySample(x.id)}><b>{x.name}</b><span>{x.say}</span></button>)}
               <button data-back onClick={() => setMode('menu')}><b>Back</b></button>
             </nav>
           ) : <nav class="title-menu" aria-label="Title" ref={menu}>

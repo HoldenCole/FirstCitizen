@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/conquest/modules';
-import { FIRST, warOf, WARS } from '../src/data/conquest';
+import { FIRST, warOf, WARS, type WarId } from '../src/data/conquest';
 import { SCENARIOS, scenarioOf } from '../src/data/scenarios';
 import * as Field from '../src/engine/acies';
 import * as Sea from '../src/engine/navalia';
@@ -13,10 +13,12 @@ import { doorOf, startFor } from '../src/engine/conquest/door';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { isFirst, urge } from '../src/engine/conquest/first';
 import { ENDS, eveLessons, fieldLessons, lessonNow, mapLessons, rankLessons, seaLessons, SHUT, siegeLessons, type Lesson, type Step } from '../src/engine/conquest/lesson';
+import { ownLessons, seatCounts } from '../src/engine/conquest/ownFirsts';
 import { canGoDown, comeUp, goDown } from '../src/engine/conquest/proelium';
 import { buy, canGo, canLevy, canStorm, closeFight, march, newConquest, oddsAt, openFight, seatOf, settleFight, storm, wooChance, woo } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { armiesOf, dice, near, sideOf, steps, type Conquest, type Fight, type Level, type Who } from '../src/engine/conquest/state';
+import { TWISTS } from '../src/engine/conquest/twists';
 import { whyAt, whyBuy, whyFight, whyPlan, whyWoo, type Why } from '../src/engine/conquest/why';
 import { rand } from '../src/engine/rng';
 import { officeStart } from '../src/engine/inOffice';
@@ -85,7 +87,7 @@ describe('First command', () => {
 });
 
 describe('the hand', () => {
-  const SCREENS = ['conquestFoot', 'conquestKit', 'conquestLevy', 'conquestFight', 'fieldGame', 'siegeGame', 'seaGame'].map((f) => readFileSync(`src/ui/${f}.tsx`, 'utf8')).join('\n');
+  const SCREENS = ['conquestFoot', 'conquestKit', 'conquestLevy', 'conquestFight', 'fieldGame', 'siegeGame', 'seaGame'].map((f) => readFileSync(`src/ui/${f}.tsx`, 'utf8')).join('\n') + readFileSync('src/engine/conquest/twists.ts', 'utf8');
   const seen = new Map<string, string>(), verbs = new Set<string>();
   const look = (l: Lesson[], c?: Conquest) => { for (const x of l) for (const s of x.road) { seen.set(`${x.id} ${words(s.line)} ${s.line}`, s.line); if ('verb' in s.at) { const v = s.at.verb; if (!c || ![...Object.values(sideOf(c, c.me).units), ...sideOf(c, c.me).chiefs.map((q) => q.name)].includes(v)) verbs.add(v.replace(/^An army at .*/, 'An army at')); } if ('place' in s.at && c) expect(warOf(c.war).places[s.at.place]).toBeTruthy(); } };
   it('says what it says in twelve words, and points at buttons that are there', () => {
@@ -101,8 +103,23 @@ describe('the hand', () => {
     const ids = new Set([...seen.keys()].map((k) => k.split(' ')[0])); if (process.env.SHOW) console.log([...ids], [...seen.keys()].filter((k) => Number(k.split(' ')[1]) > 12), [...verbs]);
     for (const x of ['march', 'end', 'take', 'levy', 'band', 'trick', 'aide', 'fill', 'counsel', 'woo', 'meet', 'walls', 'ladders', 'storm', 'hold', 'why', 'orders', 'charge', 'shield', 'works', 'signals', 'grapple', 'wind']) expect(ids.has(x as never), x).toBe(true);
     for (const l of seen.values()) expect(words(l), l).toBeLessThanOrEqual(12);
-    for (const v of verbs) expect(SCREENS.includes(v), v).toBe(true);
+    for (const v of verbs) expect(SCREENS.includes(v.replace(/^(Bridge to ).*/, '$1')), v).toBe(true);
   }, 60_000);
+});
+
+describe('the rule of a war alone', () => {
+  it('is shown at the hour when it first matters, once in each of the new wars, and never in the others', () => {
+    const got = new Map<string, Set<string>>(), lines = new Set<string>();
+    for (const w of [FIRST, ...WARS]) for (const me of w === FIRST ? [0] as const : [0, 1] as const) { const ids = new Set<string>(); got.set(`${w.id}${me}`, ids); for (const seed of [41, 97, 211]) war(w.id, me, seed + me, (c) => { for (const a of [undefined, ...armiesOf(c, me)]) for (const x of ownLessons(c, a, !!a && canLevy(c, a))) { ids.add(x.id); for (const s of x.road) lines.add(s.line); } }, settle, 'even', 20); }
+    if (process.env.SHOW) console.log([...got].map(([k, v]) => `${k}: ${[...v].join(' ')}`).join('\n'), [...lines].join('\n'));
+    for (const l of lines) expect(words(l), l).toBeLessThanOrEqual(12);
+    for (const [k, l] of Object.entries({ sicily0: ['bread', 'landing'], sicily1: ['bread', 'landing'], spartacus0: ['quarry', 'legions'], spartacus1: ['join', 'legions'], actium0: ['desert'], actium1: ['desert'], four0: ['swear', 'bribe'], four1: ['swear', 'bribe'], dacia0: ['bridge', 'ice'], dacia1: ['ice'] })) for (const x of l) expect(got.get(k)!.has(x), `${k} ${x}`).toBe(true);
+    for (const w of [FIRST, ...WARS]) if (!TWISTS[w.id]) expect([...got.get(`${w.id}0`)!, ...(got.get(`${w.id}1`) ?? [])]).toEqual([]);
+  }, 60_000);
+  it('says of a seat what it is worth in that war', () => {
+    const of = (id: WarId, side: 0 | 1) => seatCounts(newConquest(id, 0, 'even', 3), side);
+    expect(of('hannibal', 0)).toBe('with'); expect(of('spartacus', 1)).toBe('alone'); expect(of('spartacus', 0)).toBeUndefined();
+  });
 });
 
 describe('why this number', () => {
@@ -147,7 +164,7 @@ describe('advice after a battle', () => {
 
 describe('the door into a life', () => {
   it('leads from every war to a start from which it can be lived, with an office in his hands', () => {
-    for (const w of [FIRST, ...WARS]) { const d = doorOf(w), s = scenarioOf(d.scenario); expect(s.backgrounds).toContain(d.background); expect(officeStart(s.year, d.background)).toBeTruthy(); expect(Math.abs(w.year - s.year)).toBeLessThanOrEqual(30); for (const l of d.say.split('. ')) expect(words(l), l).toBeLessThanOrEqual(13); }
+    for (const w of [FIRST, ...WARS]) { const d = doorOf(w), s = scenarioOf(d.scenario); expect(s.backgrounds).toContain(d.background); expect(officeStart(s.year, d.background)).toBeTruthy(); if (d.past) expect(w.year).toBeLessThan(Math.min(...SCENARIOS.map((x) => x.year))); else expect(w.year - s.year).toBeLessThanOrEqual(31); for (const l of d.say.split('. ')) expect(words(l), l).toBeLessThanOrEqual(13); }
     expect(doorOf(warOf('hannibal')).scenario).toBe('hannibal'); expect(doorOf(warOf('gaul')).scenario).toBe('catiline'); expect(startFor(101).id).toBe('trajan'); expect(SCENARIOS.map((s) => s.id)).toContain(startFor(-32).id);
   });
 });

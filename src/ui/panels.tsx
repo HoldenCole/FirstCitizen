@@ -83,6 +83,7 @@ import { dated } from '../data/datedThings';
 import { westTroubles } from '../engine/galliae';
 import { vowLine } from '../engine/propositumState';
 import { MAX_FRIENDS } from '../engine/childhood';
+import { plays } from './playing';
 
 // ————————————————— Overview —————————————————
 /** the ladder of offices at a glance: each one held (with its years), held now, open to him this year, or the year he
@@ -473,7 +474,7 @@ const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 /** `from`: the row it was taken from, on the page of actions; the answer is then read there. */
 export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }) {
   // a candidate's one great speech from the Rostra is given, bench by bench, unless he wants it settled (ui/oratio.tsx)
-  if (a.id === 'speech_rostra' && store.prefs.games === 'play' && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= a.ap ?? 1; store.commit(); return; }
+  if (a.id === 'speech_rostra' && plays('speech') && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= a.ap ?? 1; store.commit(); return; }
   if (a.id === 'go_races' && toCircus(s)) return; // the races are played (ui/circusGame.tsx)
   const before = s.player.actionsLeft;
   let text = performAction(s, a.id, arg);

@@ -1,9 +1,11 @@
 // Conquest: the menu of a war, and its end.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { doorOf } from '../engine/conquest/door';
 import { isFirst } from '../engine/conquest/first';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { praises, unpack } from '../engine/conquest/save';
 import { held, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
+import { twistOf } from '../engine/conquest/twists';
 import { Modal } from './common';
 import { toFile } from './conquestKeep';
 import { colours, PRAISE } from './conquestKit';
@@ -12,7 +14,7 @@ import { WarMap } from './conquestMap';
 export function Menu({ c, shut, leave, settings, open }: { c: Conquest; shut: () => void; leave: () => void; settings: () => void; open: (c: Conquest) => void }) {
   const file = useRef<HTMLInputElement>(null), [code, setCode] = useState(''), [bad, setBad] = useState(false);
   return <Modal onClose={shut}><h2>{war(c).name}</h2><div class="cq-menu">
-    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li><li>The side with fewer ships must fight for every landing.</li><li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></ol>
+    <ol class="cq-rules"><li>One march a turn. An open town falls to whoever walks in.</li><li>Walls: storm them the turn after you come, or starve them.</li><li>No road of your own towns behind you: your men starve.</li>{!twistOf(c)?.watched && <li>The side with fewer ships must fight for every landing.</li>}{twistOf(c) && <li>{twistOf(c)!.say}</li>}<li>Arrows show what he means to do next.{c.level === 'hard' ? ' He may be lying.' : ''}</li>{twistOf(c)?.goal ? <li>{twistOf(c)!.goal!(c, c.me)}.</li> : <><li>You win with {toWin(c)} places, {placeOf(c, seatOf(c, other(c.me))).name} among them.</li><li>After turn {c.of} the side with more places wins.</li></>}</ol>
     <button class="btn primary" data-first onClick={shut}>Go on</button>
     <button class="btn" onClick={() => toFile(c, war(c).name)}>Save as a file</button>
     <button class="btn" onClick={settings}>Settings</button>
@@ -28,9 +30,9 @@ export function End({ c, leave, again, live }: { c: Conquest; leave: () => void;
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}>
     <WarMap c={c} quiet />
     <div class="cq-last"><h1>{won ? 'The war is won' : 'The war is lost'}</h1>
-      <p>{c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`}</p>
+      <p>{twistOf(c)?.told?.(c) ?? (c.how === 'army' ? won ? `${he} ${/^The /.test(he) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : c.how === 'end' ? `The seasons have run out: ${held(c, c.me).length} places to ${held(c, other(c.me)).length}.` : won ? `You hold ${placeOf(c, seatOf(c, other(c.me))).name}, and two places in three.` : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`)}</p>
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Places taken', t.taken], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
-      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>Live in this war</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>Another war</button>}</div></div>
+      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(war(c)).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>Another war</button>}</div></div>
   </div>;
 }

@@ -5,9 +5,10 @@
 import type { Kind } from '../../data/conquest';
 import { leanFor } from './proelium';
 import { oddsAt, watched, wooChance } from './rules';
+import { twistOf } from './twists';
 import { armyAt, near, other, placeOf, sideOf, worthOf, type Army, type Conquest, type Fight, type FightKind, type Intent, type Strat, type Who } from './state';
 
-export type Cause = 'foot' | 'horse' | 'light' | 'beasts' | 'ranks' | 'proved' | 'officer' | 'hunger' | 'wall' | 'trick' | 'ships' | 'lands' | 'fame' | 'wrong';
+export type Cause = 'foot' | 'horse' | 'light' | 'beasts' | 'ranks' | 'proved' | 'officer' | 'hunger' | 'wall' | 'trick' | 'ships' | 'lands' | 'fame' | 'wrong' | 'crews';
 export interface Reason { what: Cause; /** points of a hundred, for you or against you */ pts: number; /** how many of it you have, and he */ mine?: number; his?: number; /** a name: the officer, the trick */ who?: string }
 export interface Why { p: number; /** where the counting begins: an even fight, or what anybody could hope for */ from: number; l: Reason[] }
 
@@ -35,7 +36,12 @@ function split(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: nu
   const L = all * sign, k = Math.abs(L) < 1e-6 ? 25 : ((p - 0.5) * 100) / L;
   return { p, from: 50, l: l.map((r) => ({ ...r, pts: r.pts * k })).sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts)) };
 }
-const seaWhy = (c: Conquest, side: Who, p: number): Why => ({ p, from: 50, l: [{ what: 'ships', pts: (p - 0.5) * 100, mine: c.ships[side], his: c.ships[other(side)] }] });
+/** The ships by their number, and what a war gives to the crews of one side beside it (the raven, Agrippa). */
+function seaWhy(c: Conquest, side: Who, p: number): Why {
+  const crews = twistOf(c)?.sea?.(c, side) ?? 0, ships = (c.ships[side] - c.ships[other(side)]) * 0.11, sum = crews + ships, k = Math.abs(sum) < 1e-9 ? 0 : ((p - 0.5) * 100) / sum, l: Reason[] = [];
+  if (ships || !crews) l.push({ what: 'ships', pts: ships * k, mine: c.ships[side], his: c.ships[other(side)] }); if (crews) l.push({ what: 'crews', pts: crews * k });
+  return { p, from: 50, l: l.sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts)) };
+}
 
 /** A battle that waits. */
 export function whyFight(c: Conquest, f: Fight): Why {

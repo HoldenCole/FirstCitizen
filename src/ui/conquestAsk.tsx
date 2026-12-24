@@ -9,6 +9,8 @@ import * as Sea from '../engine/navalia';
 import type { Obsidio } from '../engine/obsidio';
 import { chanceNow, seatOf, toWin, type Buy } from '../engine/conquest/rules';
 import { whyAt, whyBuy, whyFight, whyPlan, whyWoo, type Reason, type Why } from '../engine/conquest/why';
+import { seatCounts } from '../engine/conquest/ownFirsts';
+import { twistOf } from '../engine/conquest/twists';
 import { armyAt, held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { pct, surname, TRICKS } from './conquestKit';
@@ -18,9 +20,9 @@ import './conquestLearn.css';
 export interface Answer { head: string; /** a second line, if there is something to add */ more?: string; why?: Why }
 interface Of { c: Conquest; a?: Army; aim?: string; f?: Fight }
 const bands = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`, r = Math.round;
-const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${x.what === 'ranks' || x.what === 'lands' || x.what === 'ships' ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
+const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
 
-const place = (o: Of, k: string): Answer => { const x = placeSays(o, k), { c } = o, s = k === seatOf(c, other(c.me)), m = k === seatOf(c, c.me); return s && c.towns[k].owner !== c.me ? { ...x, more: `The wreath is his seat: with it and ${toWin(c)} places you win.` } : m ? { ...x, more: 'The wreath is your seat. Do not lose it.' } : x; };
+const place = (o: Of, k: string): Answer => { const x = placeSays(o, k), { c } = o, s = k === seatOf(c, other(c.me)), m = k === seatOf(c, c.me); const mine = s ? seatCounts(c, c.me) : undefined, his = m ? seatCounts(c, other(c.me)) : undefined; return mine && c.towns[k].owner !== c.me ? { ...x, more: mine === 'alone' ? 'The wreath is his seat: take it, and you win.' : `The wreath is his seat: with it and ${toWin(c)} places you win.` } : his === 'alone' ? { ...x, more: 'The wreath is your seat. Lose it, and the war is lost.' } : his ? { ...x, more: 'The wreath is your seat. Do not lose it.' } : x; };
 const placeSays = (o: Of, k: string): Answer => {
   const { c, a } = o, p = placeOf(c, k), t = c.towns[k], he = armyAt(c, k, other(c.me)), plan = c.plan.find((x) => x.to === k), w = a && a.at !== k && near(c, a.at).some((x) => x.to === k) ? whyAt(c, a, k) ?? (t.owner !== c.me && t.garr > 0 ? whyAt(c, { ...a, at: k }, k) : undefined) : a?.at === k && t.owner !== c.me ? whyAt(c, a, k) : undefined;
   if (w) return { head: oddsLine(w, he ? `Against ${surname(he.chief.name)}` : t.garr && p.rank !== 'open' ? 'Over its walls' : `Against ${p.folk ?? p.name}`), why: w };
@@ -36,9 +38,10 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.fg-turns', () => ({ head: 'When the turns are gone, whoever has more left holds it' })],
   ['.cq-threat', (_e, { c, a, aim }) => { const p = c.plan.find((x) => x.to === (aim ?? a?.at)), w = p && whyPlan(c, p); return w ? { head: oddsLine(w, 'If he comes'), why: w } : { head: 'Bread comes only through towns of yours that touch' }; }],
   ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x ? { head: `Against ${x.who} it would be ${pct(x.to.p)}, not ${pct(x.from.p)}`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
-  ['.cq-date', (_e, { c }) => ({ head: `${c.of - c.turn} turns are left. After the last, more places wins` })],
+  ['.cq-date', (_e, { c }) => ({ head: twistOf(c)?.goal ? `${c.of - c.turn} turns are left` : `${c.of - c.turn} turns are left. After the last, more places wins` })],
+  ['.cq-stands', (_e, { c }) => { const t = twistOf(c); return t && { head: t.say.replace(/\.$/, '') }; }],
   ['.cq-bar', (_e, { c }) => ({ head: `Your part, his, and the mark that you must reach: ${toWin(c)}` })],
-  ['.cq-top .cq-count', (e, { c }) => { const he = other(c.me), i = [...e.parentElement!.querySelectorAll('.cq-count')].indexOf(e); return i === 0 ? { head: `${toWin(c)} places win it, if ${placeOf(c, seatOf(c, he)).name} is one`, more: `You hold ${held(c, c.me).length}, he holds ${held(c, he).length}.` } : i === 1 ? { head: `Each turn 3, and half of what your ${held(c, c.me).length} towns are worth`, more: `They are worth ${worthOf(c, c.me)}: that makes ${income(c, c.me)}.` } : { head: 'Whoever has more ships lands where he likes', more: 'The other must fight for each landing.' }; }],
+  ['.cq-top .cq-count', (e, { c }) => { const he = other(c.me), i = [...e.parentElement!.querySelectorAll('.cq-count')].indexOf(e), own = twistOf(c)?.goal?.(c, c.me); return i === 0 && own ? { head: own, more: `You hold ${held(c, c.me).length} places, he holds ${held(c, he).length}.` } : i === 0 ? { head: `${toWin(c)} places win it, if ${placeOf(c, seatOf(c, he)).name} is one`, more: `You hold ${held(c, c.me).length}, he holds ${held(c, he).length}.` } : i === 1 ? { head: `Each turn 3, and half of what your ${held(c, c.me).length} towns are worth`, more: `They are worth ${worthOf(c, c.me)}: that makes ${income(c, c.me)}.` } : { head: 'Whoever has more ships lands where he likes', more: 'The other must fight for each landing.' }; }],
   ['.cq-roster > span', () => undefined],
   ['.cq-men', () => ({ head: 'How many men in a hundred are left in this band' })],
   ['.fg-verb', (e, o) => {
@@ -121,7 +124,7 @@ export function Ask(o: Of) {
   </>;
 }
 
-const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others' };
+const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others', crews: 'the crews' };
 const ink = 'stroke="var(--ink)" stroke-linejoin="round" stroke-linecap="round"';
 /** What a share is drawn as: sixty units tall, its feet on 0,0. */
 function shareArt(c: Conquest, x: Reason): string {
@@ -129,7 +132,7 @@ function shareArt(c: Conquest, x: Reason): string {
   switch (x.what) {
     case 'foot': return k(0.55, manArt(c, side, 'foot')); case 'proved': return k(0.55, manArt(c, side, 'guard')); case 'horse': return k(0.44, manArt(c, side, 'horse')); case 'light': return k(0.55, manArt(c, side, 'light')); case 'beasts': return k(0.42, manArt(c, side, 'beasts')); case 'officer': return k(0.42, chiefArt(c, side));
     case 'wall': return k(1.35, townArt('walls', side === c.me ? 'mine' : 'his', 3)); case 'lands': return k(1.35, townArt('open', side === c.me ? 'mine' : 'his', 0));
-    case 'ships': return `<path d="M-30 -12C-24 -3 -14 0 0 0H16C24 0 29 -6 31 -16L24 -12H-22Z" fill="var(--cq-roof)" ${ink} stroke-width="2"/><path d="M0 -12V-52" ${ink} stroke-width="2.4"/><path d="M-15 -48H15C18 -38 18 -30 13 -22H-13C-18 -30 -18 -38 -15 -48Z" fill="var(--cq-${side === c.me ? 'mine' : 'his'})" ${ink} stroke-width="2"/>`;
+    case 'crews': case 'ships': return `<path d="M-30 -12C-24 -3 -14 0 0 0H16C24 0 29 -6 31 -16L24 -12H-22Z" fill="var(--cq-roof)" ${ink} stroke-width="2"/><path d="M0 -12V-52" ${ink} stroke-width="2.4"/><path d="M-15 -48H15C18 -38 18 -30 13 -22H-13C-18 -30 -18 -38 -15 -48Z" fill="var(--cq-${side === c.me ? 'mine' : 'his'})" ${ink} stroke-width="2"/>`;
     // men who are not there: a shield on the ground
     case 'ranks': return `<g transform="rotate(-14)"><ellipse cx="0" cy="-9" rx="23" ry="11" fill="var(--cq-${side === c.me ? 'his' : 'mine'})" ${ink} stroke-width="2"/><ellipse cx="0" cy="-10" rx="6" ry="3.200" fill="var(--cq-paper)" ${ink} stroke-width="1.6"/></g><path d="M-26 -2L28 -30" ${ink} stroke-width="2.6"/>`;
     // an empty sack

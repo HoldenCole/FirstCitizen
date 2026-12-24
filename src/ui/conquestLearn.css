@@ -22,3 +22,5 @@ html[data-asking] :is(.cq-war, .cq-fight, .cq-levy) :is(button, .cq-count, .cq-d
 @media (max-width: 720px) { .cq-sign { font-size: 0 !important; min-width: 32px; } .cq-sign::after { content: '?'; font: 400 1.3rem/1 var(--head); } }
 @media (max-width: 720px) { .cq-fight .fg-turns > i { display: none; } .cq-levy .cq-armies { padding-right: 30px; } }
 @media (min-width: 721px) and (max-width: 1340px) { .cq-war .cq-top { column-gap: 13px; } .cq-war .cq-bar { width: 58px; flex: none; } }
+.cq-wars em { color: var(--rubric); font: italic 400 1.05rem/1.2 var(--body); } .cq-1st { border-bottom: 1px solid var(--rule) !important; min-height: 50px !important; } .cq-age ~ .cq-1st { margin-top: 10px; border-bottom: 0 !important; border-top: 1px solid var(--rule) !important; min-height: 42px !important; }
+@media (max-width: 720px) { .cq-wars:not(.open) .cq-1st { display: none; } }

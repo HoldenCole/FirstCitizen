@@ -6,7 +6,7 @@ import { IN_OFFICE, officeStart } from '../inOffice';
 import type { War } from '../../data/conquest';
 import { yearLabel } from '../util';
 
-export interface Door { scenario: string; background: Background; startAge: number; /** what the page says of it */ say: string }
+export interface Door { scenario: string; background: Background; startAge: number; /** what the page says of it */ say: string; /** the war is over when the life begins */ past?: true }
 /** years from one to another: there is no year nought */
 const between = (a: number, b: number): number => b - a - (a < 0 && b > 0 ? 1 : 0);
 /** The start before the war from which a man of thirty would still see it; where there is none, the one nearest in time. */
@@ -19,5 +19,5 @@ const ROADS: readonly Background[] = ['nobilis', 'patrician', 'novus', 'miles'];
 export function doorOf(w: War): Door {
   const s = startFor(w.year), background = ROADS.find((b) => s.backgrounds.includes(b) && officeStart(s.year, b)) ?? s.backgrounds[0], d = between(s.year, w.year);
   const when = d === 0 ? `${w.name}: it begins in this year` : `${w.name}: ${Math.abs(d)} ${Math.abs(d) === 1 ? 'year' : 'years'} ${d > 0 ? 'from now' : 'ago'}, in ${yearLabel(w.year)}`;
-  return { scenario: s.id, background, startAge: officeStart(s.year, background) ? IN_OFFICE : 16, say: `${when}. A praetor commands armies: win that office.` };
+  return { scenario: s.id, background, startAge: officeStart(s.year, background) ? IN_OFFICE : 16, say: `${when}. A praetor commands armies: win that office.`, ...(d < 0 ? { past: true as const } : {}) };
 }

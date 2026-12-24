@@ -7,11 +7,13 @@ import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { deeds, givesStep, wiseDeed, type Ordo } from '../ordo';
 import { COST } from './proelium';
-import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, priceOf, seatOf, STRATS, WOO, wooChance } from './rules';
+import { canGo, canLevy, canStorm, missing, musters, oddsAt, offered, priceOf, seatOf, STRATS, watched, WOO, wooChance } from './rules';
+import { hungerLine, ownLessons } from './ownFirsts';
 import { isFirst } from './first';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
 export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
+  | 'bread' | 'landing' | 'join' | 'legions' | 'quarry' | 'desert' | 'swear' | 'bribe' | 'ice' | 'bridge'
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line, a deed in the front rank, or a part of the screen. */
 export type Target = { place: string } | { verb: string } | { lane: number } | { deed: number } | { at: string };
@@ -50,7 +52,9 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
     shop();
     return out;
   }
-  const hungry = c.armies.find((x) => x.side === c.me && !eats(c, x)); if (hungry) put('hunger', [{ at: { place: hungry.at }, line: 'No road of your own towns reaches him: his men starve' }], true);
+  const hungry = c.armies.find((x) => x.side === c.me && !eats(c, x)); if (hungry) put('hunger', [{ at: { place: hungry.at }, line: hungerLine(c, hungry) }], true);
+  // the rule that only this war has, when it first matters
+  out.push(...ownLessons(c, a, !!a && canLevy(c, a)));
   const plan = c.plan.find((p) => { const x = c.armies.find((y) => y.id === p.army); return x && x.at !== p.to; });
   if (plan) { const x = c.armies.find((y) => y.id === plan.army)!; put('arrow', [{ at: { place: plan.to }, line: `The arrow is ${short(x.chief.name)}: he means to go to ${placeOf(c, plan.to).name}` }], true); }
   if (!a) return out;
@@ -71,7 +75,7 @@ export function mapLessons(c: Conquest, a: Army | undefined, page?: 'levy'): Les
   const seat = seatOf(c, he), on = isFirst(c) ? near(c, a.at).filter((x) => !x.sea).sort((x, y) => byLand(c, x.to, seat) - byLand(c, y.to, seat))[0] : undefined;
   if (a.steps > 0 && c.towns[seat].owner !== c.me && on && on.to !== seat && c.towns[on.to].owner === c.me) put('goal', [{ at: { place: on.to }, line: `${placeOf(c, seat).name} wins the war. March on, by ${placeOf(c, on.to).name}` }]);
   if (move) put('march', [{ at: { place: move.to }, line: `Press ${placeOf(c, move.to).name}: your army marches one place a turn` }]);
-  const lane = near(c, a.at).find((x) => x.sea && c.towns[x.to].owner !== c.me); if (lane && a.steps > 0) put('fleet', [{ at: { place: lane.to }, line: c.ships[c.me] >= c.ships[he] ? `Your ships are ${c.ships[c.me]} to ${c.ships[he]}: land where you like` : `He has more ships: you must fight before you land` }], true);
+  const lane = near(c, a.at).find((x) => x.sea && c.towns[x.to].owner !== c.me); if (lane && a.steps > 0) put('fleet', [{ at: { place: lane.to }, line: !watched(c, c.me, lane.to) ? `Your ships are ${c.ships[c.me]} to ${c.ships[he]}: land where you like` : c.ships[c.me] < c.ships[he] ? 'He has more ships: you must fight before you land' : 'His ships watch this sea: you must fight before you land' }], true);
   if (!c.armies.some((x) => x.side === c.me && (x.steps > 0 || canStorm(c, x)))) put('end', [{ at: { at: ENDS }, line: 'Everyone has marched. End the turn, and he moves' }]);
   return out;
 }
