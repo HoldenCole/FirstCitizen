@@ -1,12 +1,12 @@
 // What Conquest lays on the field that a life does not have (R736): soft ground, a ditch before their line, a bridge, and the
-// thing that both sides want. Plain drawing over ui/fieldArt.ts landArt, in the measure of the same plan.
+// thing that both sides want. Plain drawing over ui/warLand.ts fieldLand, in the measure of the same plan.
 import type { Acies, Land } from '../engine/acies';
 import type { Prize } from '../engine/consilia';
 import { area, path, series, type Plan } from './fieldArt';
 import { n } from './titleScene';
 
 /** the middle of the thing on the field that is worth having */
-export const prizeAt = (p: Plan, z: Pick<Prize, 'lane' | 'k'>): [number, number] => [p.cx(z.lane), z.k === 'camp' ? p.fy - p.bh * 0.5 - 62 : (p.fy + p.my) / 2 + 4];
+export const prizeAt = (p: Plan, z: Pick<Prize, 'lane' | 'k'>): [number, number] => z.k === 'camp' ? [p.cx(z.lane + 0.5, true), p.fy - p.bh * 0.5 - 70] : [p.cx(z.lane), (p.fy + p.my) / 2 + 4]; // his camp lies behind the gap beside that part of his line, so that his men do not hide it
 
 export function groundMore(p: Plan, land: readonly Land[], prize?: Prize): string {
   const r = series(land.join('').length * 17 + 5), mid = (p.fy + p.my) / 2, w = p.cx(1) - p.cx(0); let o = '';

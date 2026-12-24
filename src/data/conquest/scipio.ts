@@ -5,7 +5,7 @@
 import { c, type War } from './shape';
 
 export const SCIPIO: War = {
-  id: 'scipio', name: 'Scipio in Spain', year: -209, season: 0, of: 12, frame: [-4.9, 36.7, 4.1, 42.9], age: 'manipular', weaker: 1, third: 'the Edetani',
+  id: 'scipio', name: 'Scipio in Spain', year: -209, season: 0, of: 12, frame: [-4.9, 36.7, 4.1, 43.6], age: 'manipular', weaker: 1, third: 'the Edetani',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 5, ships: 4, general: c('Publius Scipio', 'voice'),
       chiefs: [c('Gaius Laelius', 'horse'), c('Marcus Silanus', 'store'), c('Lucius Marcius', 'foot')],

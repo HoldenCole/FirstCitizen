@@ -40,6 +40,8 @@ export function signsArt(c: Conquest, size: number): string {
   for (const a of c.armies) if (a.watch && a.side === c.me) o += `<path d="${roadD(w, a.at, a.watch)}" fill="none" stroke="var(--cq-mine)" stroke-width="${n(s.u * 0.5)}" stroke-dasharray="${n(s.u * 0.2)} ${n(s.u * 0.8)}" stroke-linecap="round"/>${at(mid(a.at, a.watch), 1, EYE)}`;
   return o;
 }
+/** The room a place's sign takes on the map, for the names and armies to leave free (ui/warMap.ts); `z` is the size of the towns. */
+export const signRoom = (p: { tag?: string; gives?: Boon }, x: number, y: number, z: number): { sign?: { x: number; y: number; w: number; h: number } } => (p.gives ? { sign: { x: x + z * (p.tag === 'l' ? 33 : -33) - z * 12, y: y - z * 18, w: z * 24, h: z * 24 } } : {});
 /** What an army has done with itself: the stakes of its camp. The army's own units; it faces right. */
 export const campArt = (dug: boolean): string => (dug ? STAKES : '');
 export const boonAt = (c: Conquest, k: string): Boon | undefined => placeOf(c, k).gives;

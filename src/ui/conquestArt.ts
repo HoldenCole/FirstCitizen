@@ -27,7 +27,7 @@ function apart(at: Record<string, Pt>, u: number): Record<string, Pt> {
 const SHEETS = new Map<string, Sheet>();
 export function sheetOf(w: War): Sheet {
   const have = SHEETS.get(w.id); if (have) return have;
-  const [x0, y1] = project(w.frame[0], w.frame[1]), [x1, y0] = project(w.frame[2], w.frame[3]), W = x1 - x0, H0 = y1 - y0, H = H0 * 1.1, mx = W * 0.8, my = H * 0.6;
+  const [x0, y1] = project(w.frame[0], w.frame[1]), [x1, y0] = project(w.frame[2], w.frame[3]), W = x1 - x0, H0 = y1 - y0, H = H0 * 1.1, mx = Math.max(W * 0.8, (H * 2.6 - W) / 2) /* a high war on a broad screen: no edge of the sheet is seen */, my = H * 0.6;
   const u = Math.max(W, H * 1.7) / 100, at = apart(Object.fromEntries(Object.entries(w.places).map(([k, p]) => [k, project(...p.at)])), u);
   const s: Sheet = { box: [x0 - mx, y0 - H0 * 0.07 - my, W + 2 * mx, H + 2 * my], core: [mx, my, W, H], u, at };
   SHEETS.set(w.id, s); return s;

@@ -62,7 +62,7 @@ export function fieldFacts(a: Field.Acies, down = false): Lesson[] {
   if (a.turn <= 2) tell('orders', { at: TRUMPET }, 'You have two orders a turn. The trumpet sends them out');
   at('reserve', a.mine.findIndex((b) => b.up && b.nerve < 40), 'These are wavering: at no heart they run');
   at('free', a.mine.findIndex((b, i) => b.up && !a.foe[i].up), 'Nobody stands before these any more: they can wheel in');
-  at('spent', a.foe.findIndex((b, i) => b.up && a.mine[i].up && b.tired > 40), 'Those before these are tired: tired men strike weaker');
+  at('spent', a.foe.findIndex((b, i) => b.up && a.mine[i].up && b.tired > 40), 'The enemy here are tired: tired men strike weaker');
   out.push(SCOUT); if (down && a.turn >= 3) tell('down', { verb: 'Down into the line' }, 'Once a battle you may fight in the rank yourself');
   return out;
 }

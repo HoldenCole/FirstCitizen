@@ -78,10 +78,15 @@ export function Teach({ lessons: all, turn, many }: { lessons: Lesson[]; turn: s
       const say = el.querySelector<HTMLElement>('p')!; if (say.dataset.say !== s.line) { say.dataset.say = s.line; say.firstChild!.textContent = asSaid(s.line); was = ''; }
       const w = say.offsetWidth, h = say.offsetHeight, x = Math.max(8, Math.min(innerWidth - 8, r.left + r.width / 2)), town = 'place' in s.at, lane = 'lane' in s.at || 'foe' in s.at, top = town ? r.top - 14 : t!.matches('.cq-buy') ? r.top + 18 : r.top, foot = lane ? r.bottom + 26 : r.bottom;
       // the line stands behind the hand; where that would cover the head of the page, it stands beside it, or the hand comes from below
-      const head = document.querySelector('.cq-top, .fg-head')?.getBoundingClientRect().bottom ?? 0, tight = top - 64 - h < (town || lane ? head + 4 : 4), right = x + 26 + w <= innerWidth - 8, beside = tight && town && (right || x - 26 - w >= 8), eve = 'verb' in s.at && !!document.querySelector('.cq-odds') && innerWidth < 721, up = (eve || tight) && !beside && innerHeight - foot > h + 78, tip = up ? foot + 4 : top - 4, back = up ? 60 : -60 - h;
-      const key = [x, tip, up, w, innerWidth].map(String).join(); if (key === was) return; was = key;
+      const head = document.querySelector('.cq-top, .fg-head')?.getBoundingClientRect().bottom ?? 0, tight = top - 64 - h < (town || lane ? head + 4 : 4), right = x + 26 + w <= innerWidth - 8, beside = tight && town && (right || x - 26 - w >= 8), eve = 'verb' in s.at && !!document.querySelector('.cq-odds') && innerWidth < 721, below = innerHeight - foot > h + 78, tall = (eve || tight) && !beside && below;
+      // on the map it goes where it hides the fewest armies and names
+      const clear = (v: number) => Math.max(8 - x, Math.min(innerWidth - 8 - x - w, v)), hides = (v: number, y: number) => [...document.querySelectorAll('.cq-map:not(.cq-quiet) :is(.cq-army, .cq-who, .cq-name)')].filter((q) => { const b = q.getBoundingClientRect(); return b.width > 0 && b.left < x + v + w && b.right > x + v && b.top < y + h && b.bottom > y; }).length;
+      const lie = (v: number, u: boolean) => ({ v: clear(v), u, n: hides(clear(v), u ? foot + 64 : top - 64 - h) }), ground = document.querySelector('.cq-foot')?.getBoundingClientRect().top ?? innerHeight;
+      const seat = town && !beside ? [tall, ...(!tight && foot + 64 + h < ground ? [!tall] : [])].flatMap((u) => [lie(-w / 2, u), lie(30 - w, u), lie(-30, u)]).sort((a, b) => a.n - b.n)[0] : { v: clear(-w / 2), u: tall };
+      const up = seat.u, tip = up ? foot + 4 : top - 4, back = up ? 60 : -60 - h;
+      const key = [x, tip, up, w, innerWidth, seat.v].map(String).join(); if (key === was) return; was = key;
       el.dataset.to = up ? 'up' : 'down'; el.style.visibility = 'visible'; el.style.transform = `translate(${Math.round(x)}px, ${Math.round(tip)}px)`;
-      const lx = beside ? (right ? 26 : -26 - w) : Math.max(8 - x, Math.min(innerWidth - 8 - x - w, -w / 2)), ly = beside ? Math.max(head + 6 - tip, -30 - h / 2) : back;
+      const lx = beside ? (right ? 26 : -26 - w) : seat.v, ly = beside ? Math.max(head + 6 - tip, -30 - h / 2) : back;
       say.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ly)}px)`;
     };
     lay(); const t = setInterval(lay, 90); addEventListener('resize', lay); return () => { clearInterval(t); removeEventListener('resize', lay); };
