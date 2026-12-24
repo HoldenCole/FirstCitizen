@@ -44,7 +44,7 @@ import { inFight } from '../engine/conquest/duxWar';
 import { farTown, wallKind } from './warWalls';
 import { bandName, heed, VET } from './conquestKit';
 import { play } from './sound';
-import { cue } from './warSound';
+import { cue, gone, useBed } from './warSound';
 import { plays, playsWar } from './playing';
 import { Offer } from './practiceOffer';
 
@@ -68,6 +68,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
   heed(); const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string; /** the turn that won it, or cost most (engine/conquest/tale.ts) */ tale?: string } | undefined>(pair?.end), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f, !!f.x]), look = useMemo(() => lookOf(c, f), [f, !!f.x]), w = war(c);
   const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0).map((u) => (c.towns[f.at].owner === 2 ? { ...u, name: p.folk ? 'Tribal foot' : 'Town foot' } : u)), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men ${p.camp ? 'on' : 'of'} ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men ${p.camp ? 'on' : 'of'} ${p.name}` }; }, [f]);
   const seen = useMemo(() => (f.a && !showsNext(c) ? asSeen(f.a) : f.a), [f.a]);
+  useBed(f.o && !end ? 'field' : undefined, sideOf(c, c.me).look, f.o && gone(f.o));
   const redraw = () => { commit(); tick(0); };
   const armies = useMemo(() => hosts(c, f, names), [names]), turnNow = useRef(c.turn).current;
   /** the day goes into the story of the war (ui/warStory.ts) */

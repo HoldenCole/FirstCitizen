@@ -1,9 +1,9 @@
 // The sounds of a war (R737), made on the spot like the rest (ui/sound.ts), with the same switch and the same volume: men on
 // the march, the horns of each people, iron on iron, oars and a ram going home, fire, a wall that comes down, and a short
 // theme for each people. `sing` schedules one on any rig; `cue` plays it for the player; `useHeard` follows the show of a turn.
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { FoeLook } from '../engine/stage';
-import { play, playOn, VOICES, type Rig } from './sound';
+import { play, playOn, setOver, VOICES, type MoodDef, type Over, type Rig } from './sound';
 import type { Show } from './warPlay';
 
 export type WarCue = 'march' | 'call' | 'clash' | 'shoot' | 'oars' | 'ram' | 'fire' | 'wall' | 'theme';
@@ -57,6 +57,37 @@ export function sing(r: Rig, k: WarCue, t: number, look: FoeLook = 'romans'): vo
   }
 }
 export const cue = (k: WarCue, look?: FoeLook): boolean => playOn(`war-${k}`, CUE_LIMIT[k], k === 'theme' || k === 'call', (r, t) => sing(r, k, t, look));
+
+// —— the music under a war (R759) ——
+export type Scene = 'map' | 'rank' | 'field' | 'siege' | 'sea' | 'won' | 'lost';
+export const SCENES: readonly Scene[] = ['map', 'rank', 'field', 'siege', 'sea', 'won', 'lost'];
+/** What is played while a war is on the screen: the scale and the tune of whoever you lead; on the map a slow march, in a fight a
+ *  drum that quickens with the turns (`heat`, 0 to 1: how far the day has gone, never how it stands or what he will do), at sea
+ *  the stroke of the oars, before a wall something slower and lower. */
+export function bedOf(s: Scene, look: FoeLook, heat = 0): Over {
+  const p = themeOf(look), x = THEMES[p], root = x.root < 54 ? x.root + 12 : x.root, h = Math.max(0, Math.min(1, heat)), base = root - 24 < 31 ? root - 12 : root - 24;
+  const tune = (chance: number, slow: number): MoodDef['tune'] => ({ notes: x.tune, beat: x.beat * slow, chance, voice: x.voice });
+  const fight = { root, mode: x.mode, drone: base, droneLevel: 0.9, breath: 8 - 2 * h, gap: [2.6 - h, 5.4 - 2 * h] as [number, number], figure: 0.35 + 0.2 * h, figLen: [2, 3] as [number, number], step: 0.26 - 0.06 * h, vel: [0.18, 0.3] as [number, number], bright: 0.42, low: -3, high: 7 };
+  const def: MoodDef = s === 'map' ? { root, mode: x.mode, drone: base, droneLevel: 0.9, breath: 11, gap: [2.6, 7], figure: 0.42, figLen: [2, 3], step: 0.32, vel: [0.19, 0.31], bright: 0.42, low: -4, high: 7, tune: tune(0.16, 1.5), drum: { beat: 0.62, pitch: x.pitch, bar: [0.62, 0, 0, 0.3, 0.42, 0], chance: 0.55 } }
+    : s === 'field' || s === 'rank' ? { ...fight, tune: tune(0.14, 1.15), drum: { beat: 0.46 - 0.14 * h, pitch: x.pitch, bar: [1, 0, 0.4, 0.3 * h, 0.7, 0, 0.4, 0.5], chance: 1 }, horn: [14 - 4 * h, 26 - 8 * h] }
+    : s === 'siege' ? { ...fight, tune: tune(0.1, 1.5), step: 0.34, drum: { beat: 0.9 - 0.24 * h, pitch: 56, bar: [1, 0, 0.35, 0.55], chance: 1 }, horn: [18, 34] }
+    : s === 'sea' ? { ...fight, tune: tune(0.12, 1.3), breath: 6, drum: { beat: 0.66 - 0.18 * h, pitch: 84, bar: [0.9, 0.22, 0.6, 0.22], chance: 1 } }
+    : s === 'won' ? { root, mode: x.mode, drone: base, droneLevel: 1, breath: 9, gap: [1.4, 3.6], figure: 0.55, figLen: [2, 4], step: 0.2, vel: [0.18, 0.29], bright: 0.58, low: -3, high: 9, tune: tune(0.3, 1.1), drum: { beat: 0.6, pitch: 86, bar: [1, 0, 0.5, 0], chance: 0.5 }, horn: [16, 30] }
+    : { root: root - 5, mode: x.mode, drone: base - 5 < 31 ? base : base - 5, droneLevel: 0.8, breath: 16, gap: [4, 9], figure: 0.15, figLen: [2, 2], step: 0.5, vel: [0.15, 0.25], bright: 0.25, low: -5, high: 4, tune: { ...tune(0.12, 2.4)!, voice: 'lyre' } };
+  return { key: `${s === 'rank' ? 'field' : s} ${p}`, def };
+}
+/** how far a day has gone */
+export const gone = (x: { turn: number; of: number }): number => (x.of > 1 ? (x.turn - 1) / (x.of - 1) : 0);
+/** a fight lies over the map it is fought on, and the end of a war over both; the front rank does not know who leads him, and gives way to a page that does */
+const FRONT: Record<Scene, number> = { map: 0, rank: 1, field: 2, siege: 2, sea: 2, won: 3, lost: 3 };
+const beds = new Map<object, { s: Scene; over: Over }>();
+const strike = (): void => setOver([...beds.values()].reduce<{ s: Scene; over: Over } | undefined>((a, b) => (a && FRONT[a.s] > FRONT[b.s] ? a : b), undefined)?.over);
+/** The music of this page, as long as it is on the screen; none, where there is no scene. */
+export function useBed(s: Scene | undefined, look: FoeLook, heat = 0): void {
+  const me = useRef<object>({}).current;
+  useEffect(() => { if (s) beds.set(me, { s, over: bedOf(s, look, heat) }); else beds.delete(me); strike(); }, [s, look, heat]);
+  useEffect(() => () => { beds.delete(me); strike(); }, []);
+}
 
 /** The sounds of a turn as it is shown, moment by moment, and how the day ended once it has been seen. */
 export function useHeard(show: Pick<Show<never>, 'now' | 'nth'>, on: Partial<Record<'close' | 'fight' | 'bleed', () => WarCue[]>>, look: FoeLook, over?: 'won' | 'lost'): void {

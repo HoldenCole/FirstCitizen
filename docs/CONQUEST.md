@@ -50,3 +50,6 @@ The same hand (`ui/ink.tsx`) draws at sea; what a line means there is `readSea` 
 
 ## R758: honours of its own
 Twenty-seven honours (`engine/conquest/praemia.ts`, page and line in `ui/conquestPraemia.tsx`), read from what Conquest keeps anyway; the table and the Steam names are in docs/CONQUEST_HONOURS.md. One that is won is said once, under the battle, war, road or lesson that won it. The hard battle honours are not won by the staff (`Record1.staff`).
+
+## R759: music of its own
+All of Conquest used to play to the quiet bed of a life at peace. `bedOf` (`ui/warSound.ts`) makes a bed for whoever you lead, in that people's scale and with pieces of its tune: a slow march on the map, a drum that quickens with the turns of a battle, the stroke of the oars at sea, something lower before a wall, and an end that is bright or slow. How fast the drum goes says how late it is and nothing else: never how the day stands, nor what he will do. `useBed` holds it as long as a page is open; a fight lies over the map and an end over both; nothing of it left gives the music back to the mood of the house. The battles of a life have it too. Loudness (65 seconds of each, rendered): -23 to -26 dB, defeat -29; the old beds are -24 and -27.

@@ -103,7 +103,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={nearestVolume(p.volume)} opts={[{ v: 0.3, label: 'Soft' }, { v: 0.6, label: 'Normal' }, { v: 1, label: 'Loud' }]} onPick={(v) => { set({ volume: v }); play('coin'); }} disabled={!p.sound} /></td>
           </tr>
           <tr>
-            <th>Music<div class="small muted">Quiet music beneath the game: a drum in war, a lament in mourning.</div></th>
+            <th>Music<div class="small muted">Quiet music beneath the game: a drum in war, a lament in mourning, a tune for each people.</div></th>
             <td><Seg value={music ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => setMusic(v === 1)} disabled={!p.sound} /></td>
           </tr>
       </tbody></table>

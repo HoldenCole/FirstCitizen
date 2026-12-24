@@ -754,7 +754,7 @@ const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10];
 /** The pitch (MIDI) of a scale degree: 0 the tonic, 7 its octave, −3 the fifth below. */
 const degree = (root: number, mode: readonly number[], deg: number): number => root + mode[((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7);
 
-interface MoodDef {
+export interface MoodDef {
   /** the lyre's tonic (MIDI) and mode */
   root: number;
   mode: readonly number[];
@@ -779,7 +779,11 @@ interface MoodDef {
   drum?: { beat: number; pitch: number; bar: readonly number[]; chance: number };
   /** a horn swelling now and then: seconds between swells */
   horn?: [number, number];
+  /** a tune of its own, of which a part comes back now and then instead of a wandering phrase: degree, beat, length in beats */
+  tune?: { notes: readonly (readonly [number, number, number])[]; beat: number; chance: number; voice: 'horn' | 'lyre' };
 }
+/** What is played over the mood of the house while a war is on the screen (ui/warSound.ts bedOf). Of the same `key` it changes without a break. */
+export interface Over { key: string; def: MoodDef }
 
 const MOOD_DEFS: Record<Mood, MoodDef> = {
   // the Dorian of the citharists, unhurried
@@ -970,11 +974,15 @@ export class MusicBed {
   private barOn = true;
   private nextHorn = Infinity;
   private drone?: Drone;
+  private over?: Over;
+  private last = -1;
 
-  constructor(r: Rig, mood: Mood = 'peace') {
+  constructor(r: Rig, mood: Mood = 'peace', over?: Over) {
     this.r = r;
     this.mood = mood;
+    this.over = over;
   }
+  private get def(): MoodDef { return this.over?.def ?? MOOD_DEFS[this.mood]; }
 
   start(at: number, fade = FADE_IN): void {
     if (this.running) return;
@@ -995,6 +1003,15 @@ export class MusicBed {
   setMood(mood: Mood, at: number): void {
     if (mood === this.mood || !MOOD_DEFS[mood]) return;
     this.mood = mood;
+    if (!this.over) this.turn(at);
+  }
+  /** a war is on the screen, or is gone from it */
+  setOver(over: Over | undefined, at: number): void {
+    const same = this.over?.key === over?.key;
+    this.over = over;
+    if (!same) this.turn(at);
+  }
+  private turn(at: number): void {
     if (!this.running) return;
     this.drone?.release(at, CROSSFADE);
     this.begin(at, CROSSFADE);
@@ -1003,7 +1020,7 @@ export class MusicBed {
 
   tick(until: number): void {
     if (!this.running) return;
-    const m = MOOD_DEFS[this.mood];
+    const m = this.def;
     const d = musicDest(this.r);
     // after a stall (a long month's end, a tab put to sleep) what is already late is skipped, not crammed in at once
     const late = until - LATE;
@@ -1039,7 +1056,7 @@ export class MusicBed {
 
   /** the drone, drum and horn of the current mood, from `at` */
   private begin(at: number, fade: number): void {
-    const m = MOOD_DEFS[this.mood];
+    const m = this.def;
     this.drone = makeDrone(this.r, m, at, fade);
     this.deg = clamp(this.deg, m.low, m.high);
     this.beat = 0;
@@ -1050,6 +1067,7 @@ export class MusicBed {
 
   /** a single note, a figure of several, now and then with the fifth below; returns its length in seconds */
   private phrase(t: number, m: MoodDef, d: Dest): number {
+    if (m.tune && Math.random() < m.tune.chance) return this.part(t, m, m.tune, d);
     const n = Math.random() < m.figure ? Math.round(rnd(m.figLen[0], m.figLen[1])) : 1;
     let at = t;
     for (let i = 0; i < n; i++) {
@@ -1062,6 +1080,22 @@ export class MusicBed {
       if (i < n - 1) at += m.step * rnd(0.85, 1.2);
     }
     return at - t;
+  }
+
+  /** a part of the tune: its first half, its second, or all of it, and not the same part twice running */
+  private part(t: number, m: MoodDef, x: NonNullable<MoodDef['tune']>, d: Dest): number {
+    const which = pick([0, 1, 2].filter((v) => v !== this.last)), mid = Math.ceil(x.notes.length / 2);
+    this.last = which;
+    const l = which === 0 ? x.notes.slice(0, mid) : which === 1 ? x.notes.slice(mid) : x.notes, from = l[0][1];
+    let end = t;
+    for (const [deg, beat, len] of l) {
+      const at = t + (beat - from) * x.beat, vel = rnd(m.vel[0], m.vel[1]);
+      if (x.voice === 'horn') horn(this.r, d, at, mtof(degree(m.root, m.mode, deg) - 12), len * x.beat, { vel: vel * 0.34, swell: 0.12, bright: 0.35, wet: 0 });
+      else lyre(this.r, d, at, degree(m.root, m.mode, deg), { vel, bright: m.bright, wet: 0 });
+      end = Math.max(end, at + len * x.beat);
+    }
+    this.deg = clamp(l[l.length - 1][0], m.low, m.high);
+    return end - t;
   }
 
   /** mostly steps, now and then a leap, drawn back now and then to the tonic, the fifth or the octave */
@@ -1085,6 +1119,7 @@ let bed: MusicBed | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 let suspendTimer: ReturnType<typeof setTimeout> | undefined;
 let currentMood: Mood = 'peace';
+let over: Over | undefined;
 const lastPlayed = new Map<string, number>();
 let lastAny = -Infinity;
 
@@ -1115,8 +1150,9 @@ function stopTimer(): void {
 function startMusic(): void {
   const r = rig;
   if (!running(r) || !musicWanted() || hidden()) return;
-  bed ??= new MusicBed(r, currentMood);
+  bed ??= new MusicBed(r, currentMood, over);
   bed.setMood(currentMood, r.ctx.currentTime);
+  bed.setOver(over, r.ctx.currentTime);
   if (!bed.running) bed.start(r.ctx.currentTime + 0.05, FADE_IN);
   bed.tick(r.ctx.currentTime + LOOKAHEAD);
   startTimer();
@@ -1264,6 +1300,14 @@ export function setMood(mood: Mood): void {
   } catch { /* no sound, no error */ }
 }
 export const getMood = (): Mood => currentMood;
+/** A war is on the screen, and has music of its own; nothing gives it back to the mood of the house. */
+export function setOver(o?: Over): void {
+  over = o;
+  try {
+    if (rig && bed) bed.setOver(o, rig.ctx.currentTime);
+  } catch { /* no sound, no error */ }
+}
+export const getOver = (): Over | undefined => over;
 
 // ————————————————— reading the game —————————————————
 

@@ -9,7 +9,7 @@ import { planOf } from './fieldArt';
 import { groundOf, isCamp } from './siegeArt';
 import type { Horizon } from './warField';
 import { moves, useShow } from './warPlay';
-import { useHeard, type WarCue } from './warSound';
+import { gone, useBed, useHeard, type WarCue } from './warSound';
 import { layOf, siegeBefore, SiegePicture, type SiegeBefore } from './warSiege';
 import { whole } from '../engine/conquest/read';
 import { byOdds, meansWall, sawWall, seenWall, temperLine, told, whyLine } from './foeSigns';
@@ -69,6 +69,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
   const did = (...acts: Move['act'][]) => !!show.was && [...show.was.given, ...show.was.o.plan].some((m) => acts.includes(m.act)), fell = () => !!show.was && o.posts.some((x, i) => x.wall < BREACH && show.was!.o.posts[i].wall >= BREACH);
+  useBed('siege', look.us ?? 'romans', gone(o));
   useHeard(show, { close: () => (did('storm', 'sally') ? ['march', 'call'] : ['march']), fight: () => [...(did('storm', 'sally') ? ['clash'] : did('shoot') ? ['shoot'] : []), ...(did('ram') ? ['ram'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[], bleed: () => (fell() ? ['wall'] : []) }, look.us ?? 'romans', o.over);
   const can = movesFor(o, pick), slots = wallSlots(o, !!own?.verb, !!down), left = movesLeft(given) - (own?.one ? 1 : 0);
   const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : own?.one ? [m] : giveMove(given, m)); play('click'); };

@@ -24,7 +24,7 @@ import { forsake, habits, inEarnest, keepWar, keptWar, laurels, letterIs, writeD
 import { moveFocus, typing } from './keys';
 import { SettingsWindow } from './settings';
 import { play } from './sound';
-import { cue } from './warSound';
+import { cue, useBed } from './warSound';
 import { store } from './store';
 import { heed, still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
 import { UNCOVERED } from '../engine/conquest/after';
@@ -69,6 +69,7 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
   const w = warOf(id), first = id === FIRST.id, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c || hall || make || road || glory) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c, hall, make, road, glory]);
+  useBed(c ? undefined : 'map', w.sides[me].look); // whom you would lead is heard before he is chosen
   if (hall && !c) return <Hall back={() => setHall(false)} go={(x, k) => { setId(x); setMe(k); setHall(false); }} battle={battle} />;
   if (glory && !c) return <Honours back={() => setGlory(false)} />;
   if (road && !c) return <Road back={() => setRoad(false)} Campaign={Campaign} />;
@@ -127,6 +128,7 @@ export interface InLife { /** not a life, but one war of a road (ui/conquestRun.
 /** Two at one war (R741, ui/conquestDuo.tsx): the end of a turn, the battles, and what has happened since one sat here last. */
 export interface Turns { end: () => void; Fight: typeof Fight; line?: string }
 export function Campaign({ c, leave, again, live: toLife = () => {}, life, road, two, go: another }: { /** a war for two, out of a file: it has its own table (ui/conquestDuo.tsx) */ go?: (c: Conquest) => void; two?: Turns; /** a letter to the player's own commander is answered (R740) */ road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; live?: () => void; life?: InLife }) {
+  useBed('map', sideOf(c, c.me).look);
   const keep = () => (life ? life.keep() : keepWar(c)); heed();
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
   const [sel, setSel] = useState<number | undefined>(() => ([duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));

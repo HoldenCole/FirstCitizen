@@ -6,7 +6,7 @@ import { FRESH, giveSignal, laneName, same, signalsFor, signalsLeft, spare, tide
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { seaY } from './seaArt';
 import { moves, useShow } from './warPlay';
-import { useHeard, type WarCue } from './warSound';
+import { gone, useBed, useHeard, type WarCue } from './warSound';
 import { seaBefore, seaPlan, SeaPicture, type Coast, type SeaBefore } from './warSea';
 import { whole } from '../engine/conquest/read';
 import { byOdds, meansSea, sawSea, seenSea, temperLine, told, whyLine } from './foeSigns';
@@ -47,6 +47,7 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
   const tall = useTall(), [low, setLow] = useState(0), p = useMemo(() => seaPlan(tall, low), [tall, low]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
   const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, ways = (lane: number) => signalsFor(n, lane).filter((o) => o.act !== 'fire' || given.some((x) => same(x, o)) || spare(n, given.filter((x) => x.lane !== o.lane))), can = ways(pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
+  useBed('sea', coast?.us ?? 'romans', gone(n));
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };

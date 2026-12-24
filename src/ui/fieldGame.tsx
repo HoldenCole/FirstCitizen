@@ -25,7 +25,7 @@ import { PRIZE, prizeAt } from './conquestGround';
 import { called, FieldPicture, shortly, sceneOf, type Horizon, type Ranked } from './warField';
 import { fieldLand } from './warLand';
 import { before, useShow, type Before, moves } from './warPlay';
-import { useHeard } from './warSound';
+import { gone, useBed, useHeard } from './warSound';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
@@ -130,6 +130,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(own?.at ?? Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined), [plans, setPlans] = useState<Intent[]>([]);
   const show = useShow<Before>();
+  useBed('field', look.us ?? 'romans', gone(a));
   useHeard(show, { close: () => ['march', 'call'], fight: () => (show.was?.plan.some((q) => q.act === 'shoot') || show.was?.orders.some((o) => o.act === 'volley') ? ['shoot', 'clash'] : ['clash']) }, look.us ?? 'romans', a.over);
   const left = ordersLeft(a, given), can = few ? fewOrders(a, pick) : ordersFor(a, pick), slots = fieldSlots(a, !!own?.verb, !!down, few), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const ways = (lane: number) => (few ? fewOrders(a, lane) : ordersFor(a, lane)), LINES = ['hold', 'press', 'give', 'wheel'];
@@ -213,7 +214,7 @@ function where(o: Ordo, d: Deed): [number, number] {
 export function Rank({ o, v, send, done, stay, day, after, open = told() }: { o: Ordo; /** practice: what stands in the foot when it is over, and on the button */ after?: OwnWords['after']; /** whom they will strike is shown (settings, and the first battle of the first war) */ open?: boolean; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
   const [, turn] = useState(0), tall = useTall('(max-aspect-ratio: 1/1), (max-height: 520px)'), box = useRef<HTMLDivElement>(null); // on a narrow screen, or a low one, what can be done stands under the picture
   const back = useMemo(() => (v ? rankBack(v, 'rk', o.war?.deck ? 'deck' : o.war?.open) : ''), [o]);
-  const list = o.over ? [] : deeds(o);
+  const list = o.over ? [] : deeds(o); useBed('rank', 'romans', gone(o));
   const keys = o.over ? [] : DEEDS.slice(0, 9).map((d) => (list.includes(d) ? d : undefined));
   const act = (d: Deed) => { if (o.over) return; send(d); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); };
   const ref = useRef({ act, list: keys, done }); ref.current = { act, list: keys, done };

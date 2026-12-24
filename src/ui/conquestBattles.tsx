@@ -1,6 +1,7 @@
 // The second door of Conquest (R738): the great battles, one at a time, with no map round them. A list by age, the field as it
 // lay seen from above, the two sides that can be taken; then the battle itself, on the screens that the whole game has for one
 // (ui/fieldGame.tsx, siegeGame.tsx, seaGame.tsx); and what it came to beside what it was. The rules are engine/conquest/pugnae.ts.
+import { gone, useBed } from './warSound';
 import { Earned } from './conquestPraemia';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
@@ -99,6 +100,7 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
   useEffect(() => { if (!g) { const el = top.current?.querySelector<HTMLElement>('.sel'); el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true }); } }, [g]);
   useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);
   const begin = (which: BattleId, side: Who, how: Level) => { const q = newGreat(which, side, how, luck()); keep(q); play('battle'); setId(which); setMe(side); setG(q); };
+  useBed(g ? undefined : 'map', x.hosts[me].look);
   if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(false); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
   const take = (y: Battle) => { setShown(false); setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
   return (
@@ -146,6 +148,7 @@ const ALONE = { war: '', me: 0, tally: { won: 0, lost: 0 } } as unknown as Conqu
 function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side: Who) => void }) {
   const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
+  useBed(end ? (overOf(g) === 'won' ? 'won' : 'lost') : x.kind, us.look, gone(at));
   const redraw = () => { keep(g); tick(0); };
   const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale }); };
   const settle = () => { const left = chanceOf(g); settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join(''), left); };
