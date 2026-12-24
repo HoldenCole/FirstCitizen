@@ -14,7 +14,7 @@ import { hides, lying, POOR, sally } from './orders';
 import { blown, dawn, thin, tollOf } from './seasons';
 import { armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
 
-export const FULL = { open: 0, walls: 3, seat: 6 } as const;
+export const FULL = { open: 0, walls: 3, seat: 5 } as const;
 export const START_GARR = { open: 0, walls: 2, seat: 5 } as const;
 const band = (k: Kind, name?: string): Unit => ({ k, men: 100, vet: 0, ...(name ? { name } : {}) });
 
