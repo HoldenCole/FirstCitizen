@@ -5,13 +5,16 @@
 import { giveOrder, ordersFor, takeTurn, worth as valued, type Acies, type Order } from '../acies';
 import { access, BREACH, type Obsidio } from '../obsidio';
 import type { Navalia } from '../navalia';
-import { newOrdo, type Ordo, type RivalKind } from '../ordo';
+import { midTurn, newOrdo, type Ordo, type RivalKind } from '../ordo';
 import { clamp, rand } from '../rng';
 import { mayBe, soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
 
+/** What his hour counts for on a wall or on a deck: no turn passes there while he fights, and at its full worth two of them were thirty points of a siege, and
+ *  twenty-four at sea for whoever only shoved (R746). */
+const AT_WALL = 0.3;
 /** three of his blows to a turn of the battle; and how long he stands before a second line comes up */
 export const EVERY = 3, STANDS = 9;
 const chief = (c: Conquest, f: Fight): Army | undefined => whoStands(c, c.armies.find((a) => a.id === f.mine)); // the player's own man goes down, where he rides with them (R740)
@@ -38,12 +41,16 @@ export function join(c: Conquest, f: Fight, at: number): Ordo | undefined {
   return stiff(c, f);
 }
 /** What he has done since it was last counted goes into the part of the battle where he stands. */
-const worth = (o: Ordo): { foe: number; mine: number } => (o.over === 'dead' ? { foe: o.war!.paid.foe, mine: -24 } : { foe: o.line * 5 + o.kills * 3 + (o.took ? 12 : 0) + (o.rival?.down ? 6 : 0) + (o.over === 'broke' ? 6 : 0), mine: clamp(3 + o.line * 4 + (o.standard === 'mine' ? 6 : 0) - (o.left0 ? 4 : 0), -18, 24) });
+export const worth = (o: Ordo): { foe: number; mine: number } => (o.over === 'dead' ? { foe: o.war?.paid.foe ?? 0, mine: -24 } : { foe: o.line * 5 + o.kills * 3 + (o.took ? 12 : 0) + (o.rival?.down ? 6 : 0) + (o.over === 'broke' ? 6 : 0), mine: clamp(3 + o.line * 4 + (o.standard === 'mine' ? 6 : 0) - (o.left0 ? 4 : 0), -18, 24) });
+/** ...as heart and men of the two bodies that stand there: in a war, and in a great battle too */
+export function pay(a: Acies, lane: number, foe: number, mine: number): void {
+  const t = a.foe[lane], b = a.mine[lane]; t.nerve = clamp(t.nerve - foe * 0.78, 1, 100); t.str = clamp(t.str - Math.max(0, foe) * 0.35, 20, 110); b.nerve = clamp(b.nerve + mine * 0.9, 1, 100);
+}
 function tell(f: Fight, o: Ordo): void {
   const w = worth(o), foe = w.foe - o.war!.paid.foe, mine = w.mine - o.war!.paid.mine; o.war!.paid = w;
   const fell = !!o.rival?.down && !o.war!.rival; if (fell) o.war!.rival = true;
   if (f.a) {
-    const t = f.a.foe[f.lane!], b = f.a.mine[f.lane!]; t.nerve = clamp(t.nerve - foe * 0.78, 1, 100); t.str = clamp(t.str - Math.max(0, foe) * 0.35, 20, 110); b.nerve = clamp(b.nerve + mine * 0.9, 1, 100);
+    pay(f.a, f.lane!, foe, mine);
     if (fell) for (const x of f.a.foe) if (x.up) x.nerve = clamp(x.nerve - 6, 1, 100);
   }
 }
@@ -84,12 +91,13 @@ export function leaveRank(c: Conquest, f: Fight): void {
   const o = f.o; if (!o?.over) return;
   if (!o.war) { comeUp(c, f); return; }
   const me = chief(c, f), lane = f.lane; if (!me || lane === undefined) return;
-  tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
+  /** he comes back in the middle of a turn: his blows count at once, and the time they took costs him one of its orders (R746) */
+  const spent = midTurn(o) && o.over !== 'dead'; tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
   if (o.over === 'dead') me.chief.health = 0;
-  if (f.a) { const a: Acies = f.a; delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
-    const x = f.x as Obsidio, p = x.posts[lane], foe = Math.max(0, all.foe) + (o.took ? 8 : 0), mine = all.mine;
+  if (f.a) { const a: Acies = f.a; if (spent && !a.over) a.busy = true; else delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
+    const x = f.x as Obsidio, p = x.posts[lane], foe = (Math.max(0, all.foe) + (o.took ? 8 : 0)) * AT_WALL, mine = all.mine * AT_WALL;
     if (x.side === 'out') { p.men = Math.max(4, p.men - foe * 0.6); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? 6 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? 6 : 0), 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
-  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.45 - (o.rival?.down ? 8 : 0)); b.men = clamp(b.men + all.mine * 0.4 - (o.over === 'dead' ? 25 : 0), 5, 100); }
+  } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - (Math.max(0, all.foe) * 0.45 + (o.rival?.down ? 8 : 0)) * AT_WALL); b.men = clamp(b.men + all.mine * 0.4 * AT_WALL - (o.over === 'dead' ? 25 : 0), 5, 100); }
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o; delete f.lane;
 }

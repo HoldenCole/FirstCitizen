@@ -221,6 +221,7 @@ const shotsAt = (a: Acies, lane: number): number => { const l = a.shotAt; return
 export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.busy ? 1 : 0) - given.length;
 /** Adds an order to those given, in the place of another to the same body; the oldest is dropped when there are too many. */
 export function giveOrder(a: Acies, given: readonly Order[], o: Order): Order[] {
+  if (ordersLeft(a, []) <= 0) return []; // none to give, and none is taken (R746)
   const kind = (x: Order) => (x.act === 'ride' ? 'ride' : x.act === 'reserve' || x.act === 'volley' || x.act === 'loose' || x.act === 'scout' ? x.act : x.act === 'own' ? `own${a.rule && OWN[a.rule]?.each ? x.lane : ''}` : `b${x.lane}`);
   const rest = given.filter((x) => kind(x) !== kind(o));
   while (rest.length && ordersLeft(a, [...rest, o]) < 0) rest.shift();
@@ -236,6 +237,8 @@ export interface Setup {
   who?: (string | undefined)[]; horse?: number;
   /** what is known of the other general, and what he knows of you; and how many turns of arrows his light men have (by his people, if it is not said) */
   mind?: Wits; shots?: number;
+  /** what the ground is worth to him who reads it, taken off again (layOf) */
+  lay?: number;
 }
 /** What the enemy's way of war is worth to him in the hands of this game, beside a plain fight: the scales are set by it, with the men of
  *  sense of engine/consulta.ts, who do not know his plan (R743). */
@@ -244,6 +247,14 @@ export const EVEN_SMALL: Record<Style, number> = { punic: 1.085, host: 1.035, ri
 const SLOPE = 0.105;
 /** against these the number told would count for too little, in a large fight and in a small one: it is made to count for more */
 const STEEP: Partial<Record<Style, [large: number, small: number]>> = { riders: [0.125, 0.24], mailed: [0.12, 0.155], pikes: [0.145, 0.165] };
+/** What the ground is worth to a man of sense against each people, in the enemy's own worth: on a bare plain he won two days in five at even odds, at a ford or in a wood
+ *  two in three, and whoever may choose his ground had twenty points for nothing. Who sets up a field for given odds puts it back into the scales (`lay`; a life does,
+ *  engine/pugna.ts; Conquest weighs the field itself): plain, hills, river, forest, a pass, a lake. Measured, tests/r746.test.ts. */
+export type Lie = 'plain' | 'hills' | 'river' | 'forest' | 'pass' | 'lake';
+const LIES: Lie[] = ['plain', 'hills', 'river', 'forest', 'pass', 'lake'];
+const LAY: Record<Style, number[]> = { punic: [-0.046, 0, 0.052, 0.057, -0.061, -0.019], host: [-0.065, -0.034, 0.085, 0.035, -0.046, 0.008], riders: [-0.078, -0.054, -0.05, 0.202, -0.045, -0.036], mailed: [-0.057, -0.06, -0.009, 0.121, -0.07, -0.07], pikes: [-0.156, -0.085, 0.13, 0.055, -0.149, 0.072], hillmen: [-0.061, -0.034, 0.031, 0.075, -0.065, -0.008], romans: [-0.023, -0.004, 0.066, 0.019, -0.046, -0.023], slaves: [-0.034, -0.053, 0.131, 0.052, -0.027, 0.048] };
+const LAY_SMALL: Record<Style, number[]> = { punic: [-0.027, 0.004, 0.004, 0.008], host: [-0.053, -0.042, 0.118, -0.011], riders: [-0.061, -0.095, -0.187, 0.42], mailed: [-0.127, -0.102, -0.062, 0.32], pikes: [-0.34, 0.006, 0.19, 0.043], hillmen: [-0.042, -0.049, -0.015, 0.044], romans: [-0.046, -0.053, 0.052, -0.008], slaves: [-0.061, -0.027, 0.101, 0.008] };
+export const layOf = (style: Style, lie: Lie, small = false): number => (small ? LAY_SMALL : LAY)[style][LIES.indexOf(lie)] ?? 0;
 const SHOTS: Partial<Record<Style, number>> = { hillmen: 4, punic: 3, slaves: 1 };
 const LANDS: Record<Setup['ground'], (s: GameState, n: number) => Land[]> = {
   plain: (_s, n) => Array<Land>(n).fill('open'),
@@ -255,7 +266,7 @@ export function newAcies(s: GameState, u: Setup): Acies {
   const n = u.small ? 3 : 5, horsey = u.style === 'riders' || u.style === 'mailed', p = clamp(u.p, 0.05, 0.95);
   // no two armies of one name are the same on the day: what they are worth this morning is seen in how deep they stand
   const luck = rand(s) + rand(s) + rand(s) + rand(s) - 2;
-  const edge = Math.log(p / (1 - p)), q = clamp((u.small ? EVEN_SMALL : EVEN)[u.style] * Math.exp(-edge * (STEEP[u.style]?.[u.small ? 1 : 0] ?? SLOPE) + luck * 0.16), 0.5, 4);
+  const edge = Math.log(p / (1 - p)), q = clamp((u.small ? EVEN_SMALL : EVEN)[u.style] * Math.exp(-edge * (STEEP[u.style]?.[u.small ? 1 : 0] ?? SLOPE) + luck * 0.16 + (u.lay ?? 0)), 0.5, 4);
   const wing = (i: number) => !u.small && (i === 0 || i === n - 1);
   const body = (i: number, k: number, foe: boolean): Body => ({ str: 100, nerve: foe ? 78 : 80, tired: 0, pos: 0, up: true, q: k, ...(wing(i) || (foe && horsey) ? { horse: true } : {}) });
   const a: Acies = {
@@ -288,7 +299,7 @@ const join = (b: Body): void => {
 };
 const NAMES5 = ['the horse on the left', 'the left', 'the middle', 'the right', 'the horse on the right'], NAMES3 = ['your left', 'your middle', 'your right'];
 /** the Gauls have, the left has */
-const has = (name: string): string => (/\b(\w+s|men|Chatti|Cherusci|Bructeri|Marsi)\b/.test(name) ? 'have' : 'has');
+export const has = (name: string): string => (/\b(\w+s|men|Chatti|Cherusci|Bructeri|Marsi)\b/.test(name) ? 'have' : 'has');
 /** Conquest: what stands at the end of the line there need not be horse (R744) */
 /** a field of Conquest, where every body has its depth. Never his design: that he has one today must not be heard in how your own men are called (R744) */
 const inWar = (a: Acies, i: number): boolean => a.mine[i]?.deep !== undefined;
@@ -303,6 +314,7 @@ export const voiceAt = (a: Acies, lane: number): number => (a.seen.includes(lane
 
 /** One turn: the orders are carried out, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat {
+  if (a.over && a.last) return a.last; // a field that has been left is not fought on (R746)
   const says: string[] = [], m = a.mind;
   if (m) noted(a, m, orders);
   const send = orders.find((o) => o.act === 'reserve'), ride = orders.find((o) => o.act === 'ride');
@@ -391,6 +403,14 @@ export function foresee(a: Acies, given: readonly Order[], o: Order): { mine: nu
   const x = clash(b, all, a.eye), was = clash(b, all.filter((q) => q.lane !== o.lane || q.act === 'reserve' || q.act === 'ride' || (isAct(q) !== isAct(o)) || (!isAct(o) && q.act !== o.act)), a.eye);
   const count = (now: number[], then: number[]) => Math.max(0, Math.round(now.reduce((n, v, i) => n + (i === o.lane && isAct(o) ? v : v - then[i]), 0)));
   return { mine: count(x.mine, was.mine), foe: count(x.foe, was.foe), danger: x.danger };
+}
+/** The danger that he can ride into there, whatever they do and however the dice fall: "at most" was reckoned from men who press, and a charge or riders in the side
+ *  were worse than was said (R746). */
+export function rideRisk(a: Acies, given: readonly Order[], o: Order): [least: number, most: number] {
+  let top = 0;
+  for (const act of ['press', 'charge', ...(a.beasts ? ['beasts' as const] : [])] as FoeAct[]) for (const side of [false, true]) top = Math.max(top, foresee({ ...a, plan: a.foe.map((b, i) => (side && b.horse && Math.abs(i - o.lane) === 1 ? { act: 'flank' as const, to: o.lane } : { act })) }, given, o).danger);
+  const calm = foresee({ ...a, plan: a.foe.map(() => ({ act: 'rest' as const })) }, given, o).danger;
+  return [clamp(0.03 + (calm - 0.03) * 0.7, 0.03, 0.25), clamp(0.03 + (top - 0.03) * 1.3, 0.03, 0.25)];
 }
 /** The whole day, by somebody's orders. */
 export function playOut(s: GameState, a: Acies, orders: (s: GameState, a: Acies) => Order[]): Acies { while (!a.over) takeTurn(s, a, orders(s, a)); return a; }

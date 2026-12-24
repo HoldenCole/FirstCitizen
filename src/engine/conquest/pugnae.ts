@@ -16,7 +16,8 @@ import type { GameState } from '../types';
 import { dawn as dawnField, type Mind, type Temper, type Wits } from '../mens';
 import { dawn as dawnSea } from '../mensMaris';
 import { dawn as dawnWall } from '../mensMuri';
-import { costOfField, worthOfLine } from './proelium';
+import { costOfField } from './proelium';
+import { pay, worth } from './rank';
 import type { Level, Who } from './state';
 import type { Told } from './tale';
 
@@ -547,9 +548,11 @@ export function goDown(g: Great, lane: number): Ordo | undefined {
   return g.o;
 }
 export function comeUp(g: Great): void {
-  const o = g.o, a = g.a; if (!o?.over || !a || g.lane === undefined) return; const w = worthOfLine(o), t = a.foe[g.lane], b = a.mine[g.lane];
-  t.nerve = clamp(t.nerve - w.foe, 1, 100); t.str = clamp(t.str - w.foe * 0.4, 25, 110); b.nerve = clamp(b.nerve + w.mine, 1, 100); g.health = Math.max(0, g.health - o.hurt);
-  if (o.over === 'dead') { g.health = 0; a.lead = -1; cheer(a.mine, -10); } else if (o.wounds > 1) a.lead = -1;
+  const o = g.o, a = g.a; if (!o?.over || !a || g.lane === undefined) return; const w = worth(o);
+  // his blows are worth what they are in a war: one hour of them, with no thought in it, used to be worth twenty points of the day (R746)
+  pay(a, g.lane, w.foe, w.mine); g.health = Math.max(0, g.health - o.hurt);
+  // he is on his horse again behind the line: this turn has one order less, and the next has both. He used to be left down there, with no order at all and the word of it only half true (R746)
+  a.lead = -1; if (o.over === 'dead') { g.health = 0; cheer(a.mine, -10); }
   delete g.o;
 }
 
