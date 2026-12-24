@@ -11,7 +11,7 @@ export const DACIA: War = {
       units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Moorish horse', light: 'Syrian archers' }, say: 'Build a bridge, climb to the passes, and mind your own bank.' },
     { name: 'Decebalus', minor: 'A Dacian noble', people: 'Dacian', colour: '#1c5a68', dark: '#6bb6c6', look: 'dacians', style: 'host', silver: 4, ships: 0, general: c('Decebalus', 'walls'),
       chiefs: [c('Susagus', 'march'), c('Diegis', 'foot'), c('Bicilis', 'store')],
-      armies: [{ at: 'tapae', or: 'sarmizegetusa', chief: 'Decebalus', units: [['guard', 1], ['foot', 3], ['light', 1]] }, { at: 'buridava', or: 'piroboridava', chief: 'Susagus', units: [['foot', 3]] }],
+      armies: [{ at: 'tapae', or: 'sarmizegetusa', chief: 'Decebalus', units: [['guard', 1], ['foot', 2], ['light', 1]] }, { at: 'buridava', or: 'piroboridava', chief: 'Susagus', units: [['foot', 3]] }],
       units: { foot: 'Dacian foot', guard: 'Falx men', horse: 'Sarmatian lancers', light: 'Dacian archers' }, say: 'Mountains and forts. In winter the whole river is a road.' },
   ],
   places: {

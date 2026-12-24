@@ -17,6 +17,7 @@ import { blown, dawn, thin, tollOf } from './seasons';
 import { TWISTS } from './twists';
 import { befall, LEANS } from './begin';
 import { dashes } from './habits';
+import { isFirst } from './first';
 import { look } from './sight';
 import { shortOf } from './strategy';
 import { armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
@@ -115,7 +116,7 @@ export function woo(c: Conquest, side: Who, at: string): boolean | undefined {
 function join(c: Conquest, side: Who, at: string): void {
   const p = placeOf(c, at), d = steps(c, at), a = armiesOf(c, side).filter((x) => x.units.length < CAP).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0];
   if (p.sends && a) a.units.push(band(...p.sends));
-  say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'come' : 'comes'} over to ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${shortOf(a.chief.name)}` : ''}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'join' : 'joins'} ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${shortOf(a.chief.name)}` : ''}`, good: side === c.me });
 }
 const plural = (t: string): boolean => /^The (?!Rhine)|s$/.test(t) && !/Rhodes|Massilia/.test(t);
 export const say = (c: Conquest, n: News): void => { c.news.push(n); if (c.news.length > 24) c.news.shift(); };
@@ -356,7 +357,7 @@ function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
   if (n && !bare) return true;
   const s = sideOf(c, side), g = s.general, seat = seatOf(c, side), at = !armyAt(c, seat) && c.towns[seat].owner === side ? seat : farRefuge(c, side, seat) ?? (bare ? farRefuge(c, side, seat, true) : undefined), led = c.armies.some((a) => a.chief.name === g.name) || (!TWISTS[c.war]?.gone && !!c.held?.some((q) => q.name === g.name));
-  c.levies[side]++; if (!at || armiesOf(c, side).length >= MOST_ARMIES) return !!armiesOf(c, side).length;
+  c.levies[side]++; if (!at || armiesOf(c, side).length >= MOST_ARMIES) return (!bare && !isFirst(c)) || !!armiesOf(c, side).length; // nowhere to stand is not the end yet: armiesGone finds him a place
   const old = !led && ((g.from ?? -999) <= yearAt(c) || !!TWISTS[c.war]?.gone), x = old ? g : offered(c, side)[0];
   if (old) { c.hired = c.hired.filter((q) => q !== `+${g.name}`); if (c.held) c.held = c.held.filter((q) => q.name !== g.name); c.asks = c.asks?.filter((q) => q.who !== g.name); }
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));

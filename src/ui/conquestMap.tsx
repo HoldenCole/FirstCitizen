@@ -5,7 +5,7 @@ import { canGo, oddsAt, seatOf, type Way } from '../engine/conquest/rules';
 import { armiesOf, armyAt, other, placeOf, sideOf, war, type Army, type Conquest } from '../engine/conquest/state';
 import { armyArt, cellsOf, chiefArt, countryArt, heldArt, marchArt, sheetOf, townArt } from './conquestArt';
 import { crossArt } from './conquestOwn';
-import { pct, surname } from './conquestKit';
+import { nameIn, pct } from './conquestKit';
 import './war.css';
 import { besieged } from './conquestArt';
 import { planned, reachArt, shadows, trails } from './conquestSight';
@@ -54,12 +54,12 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   const size = Math.max(0.082 * s.u, Math.min(0.13 * s.u, at.k ? 1.12 / at.k : 0.11 * s.u)), figure = size * 0.37;
   // the names and the armies, each where it covers nothing (ui/warMap.ts)
   const small = at.vw < 700, px = (k: string): [number, number] => [(s.at[k][0] - s.box[0]) * at.k, (s.at[k][1] - s.box[1]) * at.k], fig = figure * at.k, stout = (a: Army) => 0.1 + Math.ceil(Math.min(8, a.units.length) / 2);
-  const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${surname(a.chief.name)} ${a.units.length}${a.side !== c.me && a.watch ? ', out of sight' : a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
+  const odds = (k: string) => { const way = ways.get(k); return way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined; }, whoSays = (a: Army) => `${nameIn(c, a)} ${a.units.length}${a.side !== c.me && a.watch ? ', out of sight' : a.side !== c.me && c.phase === 'mine' && c.plan.some((q) => q.army === a.id && q.to === a.at) ? ', to storm' : ''}`;
   const [, again] = useState(0); useEffect(() => { let on = true; void document.fonts?.ready.then(() => { if (on) again(1); }); return () => { on = false; }; }, []);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, says = (a: Army) => broad(whoSays(a), `600 ${(small ? 0.9 : 0.95) * rem}px Spectral`, 7.6) + 4, called = (t: string) => broad(t, `${(small ? 0.95 : quiet ? 0.9 : 1.02) * rem}px Marcellus`, small || quiet ? 7.5 : 8.4) + 4;
   const towns: MapTown[] = Object.entries(w.places).map(([k, p]) => ({ k, x: px(k)[0], y: px(k)[1], nw: called(p.name) + (wreath.has(k) ? 22 : 0) + (odds(k) !== undefined ? broad(` ${pct(odds(k)!)}`, `600 ${(small ? 0.9 : 1) * rem}px Spectral`, 9) : 0) + (marks?.filter((m) => m.at === k).length ?? 0) * 15, tag: p.tag, half: size * at.k * 25, ...signRoom(p, px(k)[0], px(k)[1], size * at.k), ...(!quiet && besieged(c, k) && sees(c, k) ? { smoke: true } : {}) }));
   // who is seen on the map: your own, and his that somebody looks at; the rest where they were seen last
-  const there = quiet ? c.armies : c.armies.filter((a) => a.side === c.me || sees(c, a.at)), gone = quiet ? [] : shadows(c).filter((q, i, l) => l.findIndex((x) => x.at === q.at) === i), wasHere = (q: { a: Army; turn: number }) => `${surname(q.a.chief.name)}, turn ${q.turn}`;
+  const there = quiet ? c.armies : c.armies.filter((a) => a.side === c.me || sees(c, a.at)), gone = quiet ? [] : shadows(c).filter((q, i, l) => l.findIndex((x) => x.at === q.at) === i), wasHere = (q: { a: Army; turn: number }) => `${nameIn(c, q.a)}, turn ${q.turn}`;
   const bodies = quiet ? [] : [...there].sort((a, b) => Number(b.side === c.me) - Number(a.side === c.me) || a.id - b.id).map((a) => ({ id: a.id, at: a.at, w: Math.max(says(a), (112 + stout(a) * 34) * fig), thin: Math.max(says(a), 112 * fig), h: 112 * fig + 17 })).concat(gone.map((q) => ({ id: -q.a.id, at: q.at, w: Math.max(broad(wasHere(q), `600 ${(small ? 0.9 : 0.95) * rem}px Spectral`, 7.6) + 4, 112 * fig), thin: 0, h: 112 * fig + 17 })));
   // it is worked out again only when something on the map has moved
   const lay = useMemo(() => (at.k > 0 ? layMap(towns, bodies, { x: s.core[0] * at.k, y: s.core[1] * at.k, w: s.core[2] * at.k, h: s.core[3] * at.k }) : { names: {}, armies: {} }), [at.k, JSON.stringify([towns, bodies])]);

@@ -25,7 +25,8 @@ export const MITHRIDATES: War = {
     nicomedia: { name: 'Nicomedia', at: [29.92, 40.6], rank: 'open', worth: 1, ground: 'hills', of: 2, port: true, folk: 'Bithynia', sends: ['horse', 'Bithynian horse'], look: 'pikes', style: 'pikes', tag: 'r' },
     rhodus: { name: 'Rhodus', at: [28.22, 36.44], rank: 'walls', worth: 2, ground: 'hills', of: 2, port: true, folk: 'Rhodes', sends: ['light', 'Rhodian slingers'], look: 'pikes', style: 'pikes', tag: 'l', gives: 'docks' },
     ancyra: { name: 'Ancyra', at: [32.86, 39.93], rank: 'open', worth: 1, ground: 'hills', of: 2, folk: 'The Galatians', sends: ['foot', 'Galatian swordsmen'], look: 'tribes', style: 'host', tag: 'b', gives: 'recruits' },
-    mazaca: { name: 'Mazaca', at: [35.48, 38.72], rank: 'open', worth: 1, ground: 'plain', of: 2, folk: 'Cappadocia', sends: ['horse', 'Cappadocian horse'], look: 'mailed', style: 'riders', tag: 'b', gives: 'stud' },
+    // Cappadocia: he had put a son of his own upon its throne (Appian, Mithr. 15)
+    mazaca: { name: 'Mazaca', at: [35.48, 38.72], rank: 'open', worth: 1, ground: 'plain', of: 1, tag: 'b', gives: 'stud' },
     sinope: { name: 'Sinope', at: [35.15, 42.03], rank: 'seat', worth: 3, ground: 'hills', of: 1, port: true, tag: 'l' },
     amaseia: { name: 'Amaseia', at: [35.83, 40.65], rank: 'walls', worth: 2, ground: 'hills', of: 1, tag: 'r' },
   },
