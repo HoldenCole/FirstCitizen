@@ -26,6 +26,7 @@ import { titleScene } from './titleScene';
 import { SAMPLES } from '../engine/samples';
 import { trySample } from './sample';
 import { ConquestPage } from './conquest';
+import { PracticePage } from './practice';
 import { doorOf, type Door } from '../engine/conquest/door';
 import { warLine } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
@@ -39,7 +40,7 @@ export function TitleScreen() {
   const text = autosaveText();
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
-  const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war' | 'day'>(store.wantsNew ? 'new' : 'menu');
+  const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war' | 'day' | 'drill'>(store.wantsNew ? 'new' : 'menu');
   const [win, setWin] = useState<'saves' | 'settings'>(), [door, setDoor] = useState<Door>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
@@ -47,6 +48,7 @@ export function TitleScreen() {
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
   if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w) => { setDoor(doorOf(w)); setMode('new'); }} />;
+  if (mode === 'drill') return <PracticePage back={() => setMode('menu')} war={() => setMode('war')} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
       <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
@@ -66,6 +68,7 @@ export function TitleScreen() {
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, thirty-two, tribune of the plebs. A vote to win in three months.`}</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
             <button onClick={() => setMode('war')}><b>Conquest</b><span>{warLine()}</span></button>
+            <button onClick={() => setMode('drill')}><b>Practice</b><span>learn to read a battle, a siege, a fight at sea</span></button>
             <button onClick={() => setMode('try')}><b>Try a scene</b><span>a battle, a trial or a debate, at once</span></button>
             <button onClick={() => setWin('saves')}><b>Saved games</b></button>
             <button onClick={() => setWin('settings')}><b>Settings</b></button>

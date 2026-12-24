@@ -45,6 +45,7 @@ import { bandName, heed, VET } from './conquestKit';
 import { play } from './sound';
 import { cue } from './warSound';
 import { plays, playsWar } from './playing';
+import { Offer } from './practiceOffer';
 
 /** The windows of the battles that are not fields (engine/conquest/seam.ts MODULES): each draws `f.x`, and calls `done` at its end. */
 export const FIGHTS: Partial<Record<'siege' | 'sea', ComponentType<{ c: Conquest; f: FightState; commit: () => void; done: () => void; /** he goes there himself, where he can (engine/conquest/rank.ts) */ down?: (at: number) => void }>>> = {};
@@ -102,7 +103,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
       <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''} ${f.night && (step === 'line' || step === 'field') ? 'pb-night' : ''}`}>
         <div class={`fg-head ${titleOf(c, f).length > 9 ? 'long' : ''}`}><h2>{titleOf(c, f)}</h2>{step === 'rank' && inFight(c, f) ? <DuxStands c={c} /> : <span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>}
           {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
-          {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>{pair ? pair.say : <>Settle it, {pct(chanceNow(c))}</>}</button>}{step === 'field' && !pair && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <Staff key={turn?.turn} say={() => fightOpinion(c)} />}<AskKey />
+          {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>{pair ? pair.say : <>Settle it, {pct(chanceNow(c))}</>}</button>}{step === 'field' && !pair && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <Staff key={turn?.turn} say={() => fightOpinion(c)} />}{step === 'rank' && !pair && <Offer k="rank" />}<AskKey />
           {menu && <button class="linkish fg-menu" data-back onClick={menu}>Menu</button>}
         </div>
         {step === 'eve' && <div class="cq-eve ws-eve">
@@ -110,6 +111,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
           <div class="ws-foot"><Muster2 c={c} side={c.me} name={names.myName} units={names.mineUnits} cls="mine" /><div class="ws-mid">
           <p class="cq-odds"><b>{pct(f.p)}</b> <span>your chance, as the staff see it</span></p>
           <p class="cq-hint">{[f.kind === 'sea' ? `${c.ships[c.me]} ${c.ships[c.me] === 1 ? 'ship' : 'ships'} against ${c.ships[other(c.me)]}. The beaten side loses two` : `${bandsOf(names.mineUnits.length)} against ${names.hisUnits.length}, ${f.kind === 'field' ? `${ON[placeOf(c, f.at).ground]}${wintry(c) && !placeOf(c, f.at).dry ? ', in winter' : ''}` : f.kind === 'siege' ? f.attack ? 'and they have the wall' : 'and you have the wall' : ''}`, names.meAide && `${names.meAide.name} is with you: ${GIFTS[names.meAide.gift]}`, names.himAide && `He has ${names.himAide.name}: ${GIFTS[names.himAide.gift]}`, f.lair && f.attack ? 'He was lying in wait: your men begin tired and shaken' : f.hisUsed.length ? `He has ${TRICKS[f.hisUsed[0]][0].toLowerCase()}: ${TRICKS[f.hisUsed[0]][1]}` : '', f.fleet ? f.attack ? 'Win, and its harbour burns' : 'Win, and your harbour is safe' : f.kind === 'sea' ? f.attack ? 'Win, and your army lands; beaten, a third of it drowns' : 'Win, and he cannot land' : f.lair ? f.attack ? '' : 'You were lying in wait: they begin tired and shaken' : sally(c, f.attack ? c.me : other(c.me), f.at) && f.foe !== undefined && f.mine >= 0 && f.kind === 'field' ? f.attack ? 'The garrison comes out to help you' : 'The garrison comes out to help him' : ''].filter(Boolean).map((x) => `${String(x).replace(/\.$/, '')}.`).join(' ')}</p>
+          {!pair && <Offer k={f.kind === 'field' ? 'field' : f.kind === 'sea' ? 'sea' : f.attack ? 'out' : 'in'} />}
           <div class="cq-verbs">
             <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : f.line ? 'draw up your men, then one to three minutes' : 'one to three minutes'} onClick={() => { if (quick) settle(); else begin(); }} />
             <Verb name={quick ? 'Fight it yourself' : pair ? pair.say : 'Settle it'} say={quick ? 'one to three minutes' : pair ? 'only if you both will' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else begin(); }} />

@@ -22,7 +22,7 @@ export const temperLine = (m: Mind | undefined, name?: string): string => (m ? n
 export const whyLine = (m: Mind | undefined): string => m?.why ?? '';
 
 // —— the field ——
-const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
+export const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
 const HORSE: Partial<Record<FieldSign, string>> = { close: 'knee to knee' };
 const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'rode round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
 export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : (a.foe[i].horse && HORSE[x]) || FOOT[x]; };
@@ -32,7 +32,7 @@ const twice = (l: string[]): string => { const [x, y] = l.slice(-2); return !x ?
 export function sawField(a: Acies, i: number): string { const m = a.mind; if (!m || !a.foe[i].up) return ''; if (m.dust === i) return 'There is dust behind them.'; return twice(m.hist.map((h) => DID[h[i] as FoeAct] ?? 'stood')); }
 export const sureField = (a: Acies, i: number): boolean => near(a, i);
 /** What the sign over a part of his line can be (R744, engine/signa.ts): two or three things, and never which of them it is. */
-const COMES: Record<FoeAct, string> = { stand: 'wait', press: 'come on', charge: 'charge', feign: 'draw you on', shoot: 'shoot', flank: 'ride round you', rest: 'rest', beasts: 'send the elephants', close: 'close in' };
+export const COMES: Record<FoeAct, string> = { stand: 'wait', press: 'come on', charge: 'charge', feign: 'draw you on', shoot: 'shoot', flank: 'ride round you', rest: 'rest', beasts: 'send the elephants', close: 'close in' };
 export const meansField = (a: Acies, i: number): string => sayMeans(seenField(a, i), fieldMeans(a, i), COMES);
 /** What an order is good against, and what it costs you whatever he does. */
 export function orderField(o: Order): [string, string] | undefined {
@@ -54,14 +54,14 @@ export function signsField(p: Plan, a: Acies): string {
 }
 
 // —— a wall ——
-const WALL: Record<WallSign, string> = { ladders: 'ladders ready', timber: 'timber coming up', earth: 'baskets of earth', engines: 'engines wound', watch: 'men on the watch', torches: 'torches lit', gate: 'noise at the small door', hammers: 'hammering', crowd: 'a crowd', quiet: 'quiet' };
+export const WALL: Record<WallSign, string> = { ladders: 'ladders ready', timber: 'timber coming up', earth: 'baskets of earth', engines: 'engines wound', watch: 'men on the watch', torches: 'torches lit', gate: 'noise at the small door', hammers: 'hammering', crowd: 'a crowd', quiet: 'quiet' };
 const DONE: Record<OutAct | InAct, string> = { ram: 'brought up a ram', tower: 'built a tower', mine: 'dug', shoot: 'shot', guard: 'stood guard', storm: 'came with ladders', ring: 'dug their ring', herald: 'sent a herald', sally: 'came out', fire: 'threw fire', counter: 'dug back', mend: 'mended the wall', man: 'crowded here', ration: 'cut the bread', treat: 'asked for a truce', scout: '', own: '' };
 export const seenWall = (o: Obsidio, i: number): string => { const x = o.mind?.sign[i] as WallSign | ''; return !x || o.over ? '' : WALL[x]; };
 export function sawWall(o: Obsidio, i: number): string {
   const h = o.mind?.hist ?? []; if (!h.length) return ''; const at = h[h.length - 1].filter((x) => x.endsWith(String(i)) && !x.endsWith('-1')).map((x) => DONE[x.replace(/-?\d$/, '') as OutAct]).filter(Boolean);
   return at.length ? `Last turn they ${[...new Set(at)].join(', and ')}${at.some((x) => x.endsWith('here')) ? '' : ' here'}.` : 'Last turn they did nothing here.';
 }
-const BEFORE: Record<OutAct | InAct | 'none', string> = { none: 'do nothing', ram: 'bring up a ram', tower: 'build a tower', mine: 'dig a mine', shoot: 'shoot', guard: 'stand guard', storm: 'bring ladders', ring: 'dig their ring', herald: 'send a herald', sally: 'come out', fire: 'throw fire', counter: 'dig to your mine', mend: 'mend the wall', man: 'send men here', ration: 'cut their bread', treat: 'ask for time', scout: 'look', own: 'do nothing' };
+export const BEFORE: Record<OutAct | InAct | 'none', string> = { none: 'do nothing', ram: 'bring up a ram', tower: 'build a tower', mine: 'dig a mine', shoot: 'shoot', guard: 'stand guard', storm: 'bring ladders', ring: 'dig their ring', herald: 'send a herald', sally: 'come out', fire: 'throw fire', counter: 'dig to your mine', mend: 'mend the wall', man: 'send men here', ration: 'cut their bread', treat: 'ask for time', scout: 'look', own: 'do nothing' };
 /** ...at a place of the wall */
 /** Nobody hammers for show: without a mine of yours it is their wall, before a breach or behind it. A mine that is not there is not named. */
 export const meansWall = (o: Obsidio, i: number): string => o.side === 'out' && o.mind?.sign[i] === 'hammers' && !o.over && o.posts[i].work?.kind !== 'mine' ? 'Hammering: they mend the wall, or build a new one behind it.' : sayMeans(seenWall(o, i), wallMeans(o, i), BEFORE);
@@ -87,11 +87,11 @@ export function signsWall(o: Obsidio, at: { x: (i: number) => number; half: numb
 }
 
 // —— the sea ——
-const WATER: Record<SeaSign, string> = { oars: 'oars out', decks: 'men on deck', smoke: 'smoke', swing: 'swinging', quiet: 'lying still' };
+export const WATER: Record<SeaSign, string> = { oars: 'oars out', decks: 'men on deck', smoke: 'smoke', swing: 'swinging', quiet: 'lying still' };
 const ROWED: Record<ShipAct, string> = { stand: 'lay still', ram: 'rammed', shear: 'went for your oars', board: 'boarded', fire: 'threw fire', back: 'backed water', round: 'came round', cut: 'cut loose', own: 'lay still' };
 export const seenSea = (v: Navalia, i: number): string => { const x = v.mind?.sign[i] as SeaSign | ''; return !x || !v.foe[i].up || v.over ? '' : WATER[x]; };
 export const sawSea = (v: Navalia, i: number): string => (v.foe[i].up && !v.over ? twice((v.mind?.hist ?? []).map((h) => ROWED[(h.find((x) => x.endsWith(String(i)))?.replace(/\d$/, '') ?? 'stand') as ShipAct])) : '');
-const AFLOAT: Record<ShipAct, string> = { stand: 'stay', ram: 'ram', shear: 'go for your oars', board: 'board', fire: 'throw fire', back: 'back away', round: 'come round', cut: 'cut loose', own: 'lie still' };
+export const AFLOAT: Record<ShipAct, string> = { stand: 'stay', ram: 'ram', shear: 'go for your oars', board: 'board', fire: 'throw fire', back: 'back away', round: 'come round', cut: 'cut loose', own: 'lie still' };
 /** ...of a squadron */
 export const meansSea = (v: Navalia, i: number): string => sayMeans(seenSea(v, i), seaMeans(v, i), AFLOAT);
 export function signsSea(p: Plan, v: Navalia, y: (i: number) => number): string {
