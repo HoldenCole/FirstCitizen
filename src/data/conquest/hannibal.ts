@@ -17,7 +17,7 @@ export const HANNIBAL: War = {
     capua: { name: 'Capua', at: [14.25, 41.1], rank: 'walls', worth: 2, ground: 'plain', of: 0, tag: 'b', gives: 'recruits' },
     cannae: { name: 'Cannae', at: [16.15, 41.3], rank: 'open', worth: 1, ground: 'plain', of: 0, tag: 't' },
     tarentum: { name: 'Tarentum', at: [17.24, 40.47], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 'r' },
-    arretium: { name: 'Arretium', at: [11.88, 43.46], rank: 'open', worth: 1, ground: 'hills', of: 0, tag: 'r', gives: 'arms' },
+    arretium: { name: 'Arretium', at: [11.88, 43.46], rank: 'open', worth: 2, ground: 'hills', of: 0, tag: 'r', gives: 'arms' },
     placentia: { name: 'Placentia', at: [9.7, 45.05], rank: 'walls', worth: 1, ground: 'river', of: 0, tag: 't' },
     lilybaeum: { name: 'Lilybaeum', at: [12.44, 37.8], rank: 'walls', worth: 2, ground: 'plain', of: 0, port: true, tag: 't' },
     carales: { name: 'Carales', at: [9.11, 39.25], rank: 'open', worth: 1, ground: 'hills', of: 0, port: true, tag: 'r', gives: 'corn' },

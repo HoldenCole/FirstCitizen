@@ -5,6 +5,7 @@ import type { Acies } from '../acies';
 import type { Ordo } from '../ordo';
 import type { GameState } from '../types';
 import { cornAt, harvest, mined } from './boons';
+import { TWISTS, type Kept } from './twists';
 
 export type Who = 0 | 1;
 export type Level = 'easy' | 'even' | 'hard';
@@ -32,7 +33,8 @@ export interface Conquest {
   /** men who have taken service already */ hired: string[]; /** an embassy goes out once in a turn */ sent: [boolean, boolean]; /** who has marched against the people of neither side */ ill: [number, number];
   phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
-  asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number };
+  asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
+  /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
 }
 
 /** The generator of the engine wants a GameState and reads one field of it. */
@@ -49,7 +51,7 @@ const NEXT = new WeakMap<War, Record<string, { to: string; sea: boolean }[]>>();
 export function near(c: Conquest, at: string): { to: string; sea: boolean }[] {
   const w = war(c); let m = NEXT.get(w);
   if (!m) { m = Object.fromEntries(Object.keys(w.places).map((k) => [k, []])) as Record<string, { to: string; sea: boolean }[]>; for (const [l, sea] of [[w.roads, false], [w.lanes, true]] as const) for (const [a, b] of l) { m[a].push({ to: b, sea }); m[b].push({ to: a, sea }); } NEXT.set(w, m); }
-  return m[at] ?? [];
+  const l = m[at] ?? [], shut = TWISTS[c.war]?.shut; return shut ? l.filter((n) => !shut(c, at, n.to)) : l;
 }
 /** Steps to every place by any road, whoever holds it. */
 export function steps(c: Conquest, from: string): Record<string, number> {
@@ -59,18 +61,18 @@ export function steps(c: Conquest, from: string): Record<string, number> {
 }
 /** The places that bread reaches: those of a side that hang together with its seat, or with a country that feeds it. */
 export function fed(c: Conquest, side: Who): Set<string> {
-  const w = war(c), out = new Set<string>(), q = Object.keys(w.places).filter((k) => c.towns[k].owner === side && (w.places[k].feeds === side || (w.places[k].rank === 'seat' && w.places[k].of === side)));
+  const w = war(c), own = TWISTS[c.war], out = new Set<string>(), q = Object.keys(w.places).filter((k) => c.towns[k].owner === side && (w.places[k].feeds === side || own?.feeds?.(c, side, k) || (w.places[k].rank === 'seat' && w.places[k].of === side)));
   q.forEach((k) => out.add(k));
-  for (let k = q.shift(); k !== undefined; k = q.shift()) for (const n of near(c, k)) if (!out.has(n.to) && c.towns[n.to].owner === side) { out.add(n.to); q.push(n.to); }
+  for (let k = q.shift(); k !== undefined; k = q.shift()) for (const n of near(c, k)) if (!out.has(n.to) && c.towns[n.to].owner === side && !(n.sea && own?.cut?.(c, side))) { out.add(n.to); q.push(n.to); }
   return out;
 }
 /** Does an army that stands there eat? In a place that is fed, or before one that is next to such a place; with corn country, a step farther. */
-export const eats = (c: Conquest, a: Army, at = a.at, f = fed(c, a.side)): boolean => f.has(at) || has(a, 'store') || (c.towns[at].owner !== a.side && near(c, at).some((n) => f.has(n.to))) || (cornAt(c, a.side) && near(c, at).some((n) => f.has(n.to) || near(c, n.to).some((m) => f.has(m.to))));
+export const eats = (c: Conquest, a: Army, at = a.at, f = fed(c, a.side)): boolean => f.has(at) || has(a, 'store') || !!TWISTS[c.war]?.forage?.(c, a.side) || (c.towns[at].owner !== a.side && near(c, at).some((n) => f.has(n.to) && !(n.sea && TWISTS[c.war]?.cut?.(c, a.side)))) || (cornAt(c, a.side) && !TWISTS[c.war]?.cut?.(c, a.side) && near(c, at).some((n) => f.has(n.to) || near(c, n.to).some((m) => f.has(m.to))));
 export const worthOf = (c: Conquest, side: Who): number => held(c, side).reduce((n, k) => n + placeOf(c, k).worth, 0);
 /** Does a place pay: nobody stands before its walls, and it has got over being burnt or taken. */
 export const paysAt = (c: Conquest, k: string, side: Who, turn = c.turn): boolean => !armyAt(c, k, other(side)) && (c.towns[k].poor ?? 0) <= turn;
 /** What comes in with a turn: half of what the places are worth, the mines, and in autumn the harvest. */
-export const income = (c: Conquest, side: Who, turn = c.turn): number => { const l = held(c, side).filter((k) => paysAt(c, k, side, turn)); return Math.max(1, 3 + Math.floor(l.reduce((n, k) => n + placeOf(c, k).worth, 0) / 2) + mined(c, side) + harvest(c, l, turn) - upkeep(c, side)); };
+export const income = (c: Conquest, side: Who, turn = c.turn): number => { const l = held(c, side).filter((k) => paysAt(c, k, side, turn)); return Math.max(1, 3 + Math.floor(l.reduce((n, k) => n + placeOf(c, k).worth, 0) / 2) + mined(c, side) + harvest(c, l, turn) + (TWISTS[c.war]?.silver?.(c, side) ?? 0) - upkeep(c, side)); };
 /** Men who are not at home must be paid: a silver for every two bands beyond those that the war began with, ten at the least. */
 export const keptAt = (c: Conquest, side: Who): number => Math.max(10, sideOf(c, side).armies.length - 1 + sideOf(c, side).armies.reduce((n, a) => n + a.units.reduce((m, u) => m + u[1], 0), 0));
 export const bandsOf = (c: Conquest, side: Who): number => armiesOf(c, side).reduce((n, a) => n + a.units.length, 0);
@@ -80,8 +82,10 @@ export const fit = (x: Leader): boolean => x.health >= 40;
 export const has = (a: Army, g: Lesson): boolean => (fit(a.chief) && (a.chief.gift === g || !!a.chief.knows?.includes(g))) || a.aide?.gift === g;
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c), n = w.season + turn - 1, y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
-export const seasonAt = (c: Conquest, turn = c.turn): string => SEASONS[(war(c).season + turn - 1) % 4];
+/** The season of a turn, counted from the spring of the first year. */
+export const seasonNo = (c: Conquest, turn = c.turn): number => { const w = war(c); return w.season + Math.floor(((turn - 1) * 4) / (w.pace ?? 4)); };
+export const yearAt = (c: Conquest, turn = c.turn): number => { const w = war(c), n = seasonNo(c, turn), y = w.year + Math.floor(n / 4); return w.year < 0 && y >= 0 ? y + 1 : y; };
+export const seasonAt = (c: Conquest, turn = c.turn): string => SEASONS[seasonNo(c, turn) % 4];
 export const wintry = (c: Conquest, turn = c.turn): boolean => seasonAt(c, turn) === 'Winter';
 /** What a side has done, and how often: the enemy learns from it. */
 export const did = (c: Conquest, side: Who, what: string): void => { const l = (c.did ??= [{}, {}])[side]; l[what] = (l[what] ?? 0) + 1; };

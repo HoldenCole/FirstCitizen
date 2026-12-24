@@ -8,7 +8,7 @@ import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
 import { chanceFor } from '../engine/conquest/proelium';
 import { canGo, say, seaChance, type Result } from '../engine/conquest/rules';
-import { COLD, stormOn, tollOf } from '../engine/conquest/seasons';
+import { stormOn, tollOf } from '../engine/conquest/seasons';
 import { armyAt, CAP, near, other, placeOf, has, wintry, type Army, type Ask, type Conquest } from '../engine/conquest/state';
 import * as F from './stageFigures';
 import { chiefArt, manArt, townArt } from './conquestArt';
@@ -41,7 +41,7 @@ export const maybe = (c: Conquest, to: string): Army | undefined => unseen(c, c.
 /** What the season adds to the road there. */
 export function roadSay(c: Conquest, a: Army, to: string): string | undefined {
   const cold = tollOf(c, a, to), storm = stormOn(c, a.at, to);
-  return [cold && `A winter march: ${pct(COLD)} of his men are lost.`, storm && `A storm turns him back: ${pct(storm)}.`].filter(Boolean).join(' ') || undefined;
+  return [cold && `A winter march: ${pct(cold)} of his men are lost.`, storm && `A storm turns him back: ${pct(storm)}.`].filter(Boolean).join(' ') || undefined;
 }
 /** Why the road is shut, if it is. */
 export function shutSay(c: Conquest, a: Army, to: string): string | undefined {

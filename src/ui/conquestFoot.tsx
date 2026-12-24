@@ -2,11 +2,13 @@
 import { canGo, canLevy, canStorm, missing, nightMarch, oddsAt, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { armyAt, eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
+import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
 import { pct, GIFTS, TRICKS, surname, Verb, Roster, threat, GROUND } from './conquestKit';
 import { WAYS } from './conquestMap';
 import { ArmyDeeds, Gives, knows, lairSay, Manner, PlaceDeeds, roadSay, shutSay, stanceOf } from './conquestDeeds';
 
 export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?: string; go: (to: string) => void; act: (f: () => void) => void; levy: () => void; drop: () => void }) {
+  const own = (l: Deed[]) => l.map((d) => <Verb key={d.to} name={d.name} say={d.say} why={d.why} onClick={() => act(() => { doOwn(c, c.me, a!, d.id, d.to); })} />);
   const he = other(c.me), way = a && aim ? canGo(c, a).find((x) => x.to === aim)?.way : undefined;
   if (aim && aim !== a?.at) {
     const gate = c.strat[c.me] === 'gate';
@@ -20,7 +22,8 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
         {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate ? 'the gate opens: storm now' : giver(c, c.me, 'engineers') ? 'engineers: storm now' : 'storm next turn'} ${pct(odds!)}, or starve it: ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         <PlaceDeeds c={c} a={a} to={aim} act={act} drop={drop} />
-        {!way && a && t.owner !== 2 && <span class="cq-far">{shutSay(c, a, aim) ?? (a.steps <= 0 ? `${surname(a.chief.name)} has marched already.` : off <= a.steps ? `${off} steps off: choose a place on the way.` : `${off} steps off: too far for this turn.`)}</span>}
+        {a && own(ownDeeds(c, c.me, a, aim))}
+        {!way && a && t.owner !== 2 && <span class="cq-far">{shutSay(c, a, aim) ?? twistOf(c)?.far?.(c, a.at, aim) ?? (off === undefined ? 'No road leads there now.' : a.steps <= 0 ? `${surname(a.chief.name)} has marched already.` : off <= a.steps ? `${off} steps off: choose a place on the way.` : `${off} steps off: too far for this turn.`)}</span>}
       </div>
     </>;
   }
@@ -31,6 +34,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     <div class="cq-verbs" role="group" aria-label={`What ${a.chief.name} can do`}>
       <b class="fg-whom">{stanceOf(c, a)} {[a.chief.gift && `His gift: ${GIFTS[a.chief.gift]}`, knows(a) && `He has learnt: ${knows(a)}`, a.aide && `${a.aide.name}: ${GIFTS[a.aide.gift]}`, a.chief.health < 100 && `Hurt, health ${Math.round(a.chief.health)}`].filter(Boolean).map((x) => `${x}.`).join(' ')}{!fedNow && <em> His men are hungry here.</em>}{before && t.garr > 0 && ` ${placeOf(c, a.at).name} starves in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}.`}{threat(c, a.at) && <em> {threat(c, a.at)}</em>}</b>
       {before && t.garr > 0 && <Verb name="Storm the walls" say={`your chance ${pct(oddsAt(c, a, a.at, c.strat[c.me] === 'gate' ? ['gate'] : []) ?? 0)}`} why={canStorm(c, a) ? undefined : a.camped ? 'Next turn: ladders are being made' : 'Not again this turn'} onClick={() => act(() => { storm(c, a); })} />}
+      {own(ownDeeds(c, c.me, a))}
       {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
       <ArmyDeeds c={c} a={a} act={act} />
       <Verb name="Levy and buy" say={canLevy(c, a) ? `${missing(a) >= 20 ? 'fill the ranks, ' : ''}new bands, officers, stratagems` : 'stratagems, ships, another army'} onClick={levy} />

@@ -24,6 +24,7 @@ import { play } from './sound';
 import { circle, warmth } from './rail';
 import { spotName } from './spotNames';
 import { deedMonth, store, type Figures, type Tab } from './store';
+import { plays } from './playing';
 
 /** how many stand round him at once; the rest are a press further */
 const AT_ONCE = 6;
@@ -53,7 +54,7 @@ function Terms({ cost, influence = 0, ap, odds }: { cost: number; influence?: nu
 /** The motion before the House is his to speak to, from the door of the Curia (ui/oratio.tsx). */
 function risings(s: GameState): Deed[] {
   const m = s.senate.motion;
-  if (!m || store.prefs.games !== 'play' || isFar(s) || cannotRise(s)) return [];
+  if (!m || !plays('senate') || isFar(s) || cannotRise(s)) return [];
   const why = s.player.actionsLeft < 1 ? 'No actions left this month.' : null;
   return (['for', 'against'] as const).map((x) => ({ kind: 'own', id: `rise_${x}`, name: `Speak ${x} the ${m.title}`, why, cost: 0, influence: 0, ap: 1, about: 'Win the House, bench by bench.' }));
 }
@@ -85,7 +86,7 @@ function Ring({ s }: { s: GameState }) {
     if (d.id === 'plot' || d.id === 'plot_go') {
       if (d.id === 'plot' && arg === 'ruin') { takeOwn(s, d, arg); close(); store.setTab('overview'); store.commit(); return; } // his board is on his own page (certamen.ts)
       if (d.id === 'plot') { title = takeOwn(s, d, arg); if (!plotNow(s)) { close(); return; } play('choose'); }
-      if (store.prefs.games === 'play') { close(); store.plot = true; store.commit(); return; }
+      if (plays('plot')) { close(); store.plot = true; store.commit(); return; }
       if (!settlePlot(s)) { close(); store.commit(); return; }
       const e = plotNow(s)!.end!; putAway(s); store.answerIn({ id: d.id, title: d.name, text: `${e.line} ${e.text}.`, list: 'ring', at: 0 }); store.commit(); text = ' ';
     } else if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }); }

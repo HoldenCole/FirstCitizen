@@ -303,13 +303,13 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^July, and Constantine has come to keep his twentieth year in Rome/, 'Constantine would not go up to the Capitol today, and the people shouted at him, and boys hit his statue in the face with stones. The whole forehead is broken, say his people, very angry; they tell him what ought to be done to Rome. Then he catches sight of you. "You were on the ladder," he says.'],
   ],
   hg_tib_masks: [
-    [/^September\. Drusus is dead, Caesar's only son/, 'The funeral of Caesar\'s son Drusus. Behind the Forum the forefathers are lining up, Aeneas, Romulus, the Claudians, each a man in a wax face. One of them has sat down on a kerb and cannot get up. The undertaker holds out the mask to you. "You would only have to walk. And then you sit down in front, and you don\'t speak. Please."'],
+    [/^September\. Drusus is dead, Caesar's only son/, 'The funeral of Caesar\'s son Drusus. The forefathers are lining up in their wax faces, but Romulus has sat down and cannot get up. The undertaker holds out the mask to you. "You would only have to walk, and sit down in front. And you don\'t speak. Please."'],
   ],
   hg_tib_ropes: [
     [/^The eighteenth of October, in the afternoon\. There was a letter from Caesar/, 'Sejanus fell this morning, and there is not a man in the street who ever liked him. They pull his statues past on a rope, the cobbler too. Your baker is on a stool before his shop, The Prefect, with Sejanus painted over the door. He has a pot of paint and does not know where to begin.'],
   ],
   hg_tib_book: [
-    [/^March\. Cremutius Cordus wrote a history/, 'Cremutius Cordus praised Brutus in his history, and it was found to be treason. He is dead, and now his books are to be burned. Two public slaves are at your door with a handcart and the bookseller\'s list, and it is quite right: you have all eleven rolls. "It\'s only the Cordus," says one. "You can keep the others."'],
+    [/^March\. Cremutius Cordus wrote a history/, 'Cremutius Cordus praised Brutus in his history, and it was found to be treason. He is dead, and now his books are to be burned. Two public slaves are at your door with a handcart. Their list is right: you have all eleven rolls. "It\'s only the Cordus," says one. "You can keep the others."'],
   ],
   throne_gate: [
     [/^(\S+) legions have stopped in the road behind you/, '$1 legions have stopped in the road behind you, because you have stopped, and you have stopped because of a line. No man may cross it at the head of soldiers with swords on. Under the arch wait the consuls in their togas, the priests and the Senate. They are not looking at your face. They are looking at your cloak.'],

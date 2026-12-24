@@ -2,7 +2,7 @@
 // as long as no enemy stands before it and it has not been burnt. Each is one thing that can be felt, and said in a line.
 import { warOf, type Boon, type Kind } from '../../data/conquest';
 import { isPass } from '../../data/conquest/passes';
-import { seasonAt, type Conquest, type Who } from './state';
+import { seasonAt, seasonNo, type Conquest, type Who } from './state';
 
 /** Which place of a side gives this now. */
 export function giver(c: Conquest, side: Who, g: Boon): string | undefined {
@@ -13,8 +13,9 @@ export function giver(c: Conquest, side: Who, g: Boon): string | undefined {
 export const MINED = 3;
 export const mined = (c: Conquest, side: Who): number => (giver(c, side, 'mines') ? MINED : 0);
 export const cornAt = (c: Conquest, side: Who): boolean => !!giver(c, side, 'corn');
-/** In autumn the open country is worth a silver a place. */
-export const harvest = (c: Conquest, paying: readonly string[], turn: number): number => { const w = warOf(c.war); return seasonAt(c, turn) === 'Autumn' ? paying.filter((k) => w.places[k].rank === 'open').length : 0; };
+/** In the first turn of autumn the open country is worth a silver a place. */
+export const newSeason = (c: Conquest, turn = c.turn): boolean => turn <= 1 || seasonNo(c, turn) !== seasonNo(c, turn - 1);
+export const harvest = (c: Conquest, paying: readonly string[], turn: number): number => { const w = warOf(c.war); return seasonAt(c, turn) === 'Autumn' && newSeason(c, turn) ? paying.filter((k) => w.places[k].rank === 'open').length : 0; };
 /** A side that is left with a third of the places, or fewer: every man at home takes up arms, and foot is cheaper. */
 export const pressed = (c: Conquest, side: Who): boolean => { let n = 0, all = 0; for (const k in c.towns) { all++; if (c.towns[k].owner === side) n++; } return n * 3 <= all; };
 /** What a boon takes off a price. */

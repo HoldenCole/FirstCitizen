@@ -10,6 +10,7 @@ import { DEFAULT_RULES, rulesOf } from '../engine/rules';
 import type { GameState, RuleLevel } from '../engine/types';
 import { SCENE_TEXT } from './sceneText';
 import { RULE_TEXT } from './rulesText';
+import { PlayTable } from './playTable';
 
 const MODES: { v: ShowMode; label: string; desc: string }[] = [
   { v: 'window', label: 'Window', desc: 'A window you close with Continue.' },
@@ -107,13 +108,9 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
           </tr>
       </tbody></table>
 
-      <h3>Battles</h3>
-      <table class="set-table"><tbody>
-          <tr>
-            <th>A battle you are in<div class="small muted">Play it on the field, or leave it to the dice.</div></th>
-            <td><Seg value={p.battles} opts={[{ v: 'play', label: 'Play it' }, { v: 'settle', label: 'Settle it at once' }]} onPick={(v) => set({ battles: v })} /></td>
-          </tr>
-      </tbody></table>
+      <h3>What you play yourself</h3>
+      <p class="small muted">Whatever you do not play is settled at once, at the same odds. Each thing can still be settled while you play it.</p>
+      <PlayTable />
 
       <h3>What you are told, and how</h3>
       <div class="set-presets">
@@ -137,10 +134,6 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
           <tr>
             <th>Event outcomes<div class="small muted">What came of your choice, told in the same window, or in a note at the edge of the page. The event itself always asks.</div></th>
             <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
-          </tr>
-          <tr>
-            <th>Trials, debates, speeches, elections, races and plots<div class="small muted">Played by you, or settled at once with the odds they always had.</div></th>
-            <td><Seg value={p.games} opts={[{ v: 'play', label: 'Play them' }, { v: 'quick', label: 'Settle them' }]} onPick={(v) => set({ games: v })} /></td>
           </tr>
           <tr>
             <th>What a choice will do<div class="small muted">In words, a choice says how much it changes, and keeps what the other will think of it for when you point at it. In figures, all of it stands in the line. Chances and money keep their figures either way, and what happened is always counted afterwards.</div></th>

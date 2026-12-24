@@ -7,7 +7,8 @@ import { shutRoad } from './boons';
 import { GENERAL, learn, likes, release } from './honours';
 import { bearing } from './orders';
 import { power } from './proelium';
-import { end, FULL, say, take, toWin } from './rules';
+import { TWISTS } from './twists';
+import { end, FIRM, FULL, say, take, toWin } from './rules';
 import { armiesOf, armyAt, CAP, dice, did, held, near, other, placeOf, sideOf, type Army, type Ask, type Conquest, type Lesson, type Unit, type Who } from './state';
 
 export interface Answer { name: string; say: string; /** why it cannot be given */ why?: string }
@@ -111,9 +112,10 @@ export const FIRST = 3, EVERY = 3;
 export function morning(c: Conquest): void {
   const v = c.vow; if (v) { if (c.tally.won > v.won) { c.silver[c.me] += 6; delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'You promised a victory, and kept your word: 6 silver', good: true }); } else if (c.turn >= v.until) { c.silver[c.me] = Math.max(0, c.silver[c.me] - 4); delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'The victory that you promised has not come: 4 silver less', good: false }); } }
   const last = Math.max(0, ...(c.heard ?? []).filter((x) => /^peace\d/.test(x)).map((x) => Number(x.slice(5)))), x = ahead(c);
-  if (c.turn >= 9 && c.turn - last >= 4) {
+  const from = Math.max(FIRM, Math.round(c.of * 0.375)); // Rome gave no terms to Spartacus
+  if (c.turn >= from && c.turn - last >= 4 && !TWISTS[c.war]?.goal) {
     // the longer it has lasted, the sooner a beaten side has had enough
-    const long = c.turn - 9, lead = 0.34 - 0.012 * long, men = 1.7 - 0.045 * long, enough = toWin(c) - (long > 4 ? 3 : 2);
+    const long = c.turn - from, lead = 0.34 - 0.012 * long, men = 1.7 - 0.045 * long, enough = toWin(c) - (long > 4 ? 3 : 2);
     const m = held(c, c.me).length, h = held(c, other(c.me)).length;
     if (x > lead && m >= enough && might(c, c.me) > men * might(c, other(c.me))) { (c.asks ??= []).push({ id: 'peace' }); return; }
     if (x < -lead && h >= enough && might(c, other(c.me)) > men * might(c, c.me)) { (c.asks ??= []).push({ id: 'yield' }); return; }

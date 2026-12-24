@@ -25,6 +25,7 @@ import { Facts } from './factList';
 import { readResult } from './facts';
 import { play } from './sound';
 import { store } from './store';
+import { plays } from './playing';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const still = (): boolean => document.documentElement.hasAttribute('data-still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -47,7 +48,7 @@ export function OratioWindow({ s }: { s: GameState }) {
   useEffect(() => {
     if (!store.oratioEnd && s.oratio && wonAlready(s.oratio) && !store.sample) { picture(s); return; }
     if (store.oratioEnd || s.oratio || !playable(s)) return;
-    if (store.prefs.games === 'quick') settle(s); else if (foregone(s)) picture(s); else { openCourt(s); play('event'); }
+    if (!plays('court')) settle(s); else if (foregone(s)) picture(s); else { openCourt(s); play('event'); }
     store.commit();
   });
   const end = store.oratioEnd;

@@ -1,14 +1,14 @@
 // Conquest: the year (R735). Winter is the season that a general decides by: an army in a town of its own is made whole again
 // for nothing, one that marches pays in men, the passes are shut and the sea is not safe. In autumn the harvest pays.
 import { rand } from '../rng';
-import { cornAt, giver } from './boons';
-import { armiesOf, CAP, dice, fed, has, near, placeOf, seasonAt, sideOf, steps, wintry, type Army, type Conquest, type News, type Who } from './state';
+import { cornAt, giver, newSeason } from './boons';
+import { armiesOf, CAP, dice, fed, has, near, placeOf, seasonAt, sideOf, steps, war, wintry, type Army, type Conquest, type News, type Who } from './state';
 
 export const COLD = 0.1, STORM = 0.3, REST = 18;
 /** Winter is felt there. */
 export const coldAt = (c: Conquest, at: string): boolean => wintry(c) && !placeOf(c, at).dry;
 /** The share of the men that a march there costs now. */
-export const tollOf = (c: Conquest, a: Army, to: string): number => (coldAt(c, to) && !has(a, 'store') && !cornAt(c, a.side) ? COLD : 0);
+export const tollOf = (c: Conquest, a: Army, to: string): number => (coldAt(c, to) && !has(a, 'store') && !cornAt(c, a.side) ? ((war(c).pace ?? 4) > 4 ? COLD / 2 : COLD) : 0);
 export const overSea = (c: Conquest, from: string, to: string): boolean => near(c, from).some((n) => n.to === to && n.sea);
 /** The chance that a crossing is blown back. */
 export const stormOn = (c: Conquest, from: string, to: string): number => (wintry(c) && overSea(c, from, to) ? STORM : 0);
@@ -27,7 +27,7 @@ export function dawn(c: Conquest, side: Who, say: (c: Conquest, n: News) => void
     delete a.tired; delete a.watch; delete a.marched; delete a.back;
   }
   // the young men of a crowded country, twice a year
-  const k = (s === 'Spring' || s === 'Autumn') && c.turn > 1 ? giver(c, side, 'recruits') : undefined;
+  const k = (s === 'Spring' || s === 'Autumn') && c.turn > 1 && newSeason(c) ? giver(c, side, 'recruits') : undefined;
   if (k) {
     const d = steps(c, k), a = armiesOf(c, side).filter((x) => x.units.length < CAP && f.has(x.at)).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0];
     if (a) { a.units.push({ k: 'foot', men: 100, vet: 0 }); say(c, { at: k, by: side, kind: 'join', text: `The young men of ${placeOf(c, k).name} join ${me ? a.chief.name : sideOf(c, side).name}`, good: me }); }
