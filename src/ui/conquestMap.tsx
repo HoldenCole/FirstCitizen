@@ -6,6 +6,8 @@ import { armyArt, countryArt, heldArt, marchArt, sheetOf, townArt } from './conq
 import { crossArt } from './conquestOwn';
 import { pct, surname } from './conquestKit';
 import { campArt, signsArt } from './conquestSigns';
+import { planned, reachArt, shadows, shows, trails } from './conquestSight';
+import { seenAt, sees } from '../engine/conquest/sight';
 
 export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (k: string) => void; quiet?: boolean; flash?: string; label?: boolean }
 export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
@@ -40,18 +42,19 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: rest }} />
           {w.crossings && <g dangerouslySetInnerHTML={{ __html: crossArt(c) }} />}
           {!quiet && at.k > 0 && <g dangerouslySetInnerHTML={{ __html: signsArt(c, size) }} />}
-          {!quiet && c.phase === 'mine' && c.plan.map((p) => { const a = c.armies.find((x) => x.id === p.army); return a && a.at !== p.to ? <g key={`p${p.army}`} dangerouslySetInnerHTML={{ __html: marchArt(w, a.at, p.to, 'cq-plan') }} /> : null; })}
+          {!quiet && c.phase === 'mine' && <g dangerouslySetInnerHTML={{ __html: trails(c) + reachArt(c, aim) + planned(c) }} />}
           {chosen && aim && ways.has(aim) && <g dangerouslySetInnerHTML={{ __html: marchArt(w, chosen.at, aim, 'cq-mean') }} />}
           {Object.keys(w.places).map((k) => { const t = c.towns[k], tone = t.owner === 2 ? 'free' : t.owner === c.me ? 'mine' : 'his'; return <g key={k} class={flash === k ? 'cq-flash' : undefined} transform={`translate(${s.at[k][0]} ${s.at[k][1]}) scale(${size})`} dangerouslySetInnerHTML={{ __html: `${ways.has(k) ? '<ellipse class="cq-can" cx="0" cy="0" rx="27" ry="9"/>' : ''}${townArt(placeOf(c, k).rank, tone, t.garr, placeOf(c, k).camp)}` }} />; })}
-          {c.armies.map((a) => { const p = s.at[a.at], right = facing(c, a, s.at); return <g key={a.id} class={`cq-army ${a.watch && a.side !== c.me ? 'away' : ''}`} style={{ transform: `translate(${p[0] + (right ? 1 : -1) * size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? '<ellipse class="cq-on" cx="-46" cy="2" rx="92" ry="17"/>' : ''}${armyArt(c, a.side, a.units)}${campArt(!!a.dug)}` }} /></g>; })}
+          {!quiet && shadows(c).map((q) => { const p = s.at[q.at]; return <g key={`g${q.a.id}`} class="cq-army gone" style={{ transform: `translate(${p[0] + size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${figure})`} dangerouslySetInnerHTML={{ __html: armyArt(c, q.a.side, q.a.units.slice(0, 1)) }} /></g>; })}
+          {c.armies.filter((a) => a.side === c.me || sees(c, a.at)).map((a) => { const p = s.at[a.at], right = facing(c, a, s.at); return <g key={a.id} class={`cq-army ${a.watch && a.side !== c.me ? 'away' : ''}`} style={{ transform: `translate(${p[0] + (right ? 1 : -1) * size * 12}px, ${p[1] + size * 36}px)` }}><g transform={`scale(${(right ? 1 : -1) * figure} ${figure})`} dangerouslySetInnerHTML={{ __html: `${sel === a.id ? '<ellipse class="cq-on" cx="-46" cy="2" rx="92" ry="17"/>' : ''}${armyArt(c, a.side, a.units)}${campArt(!!a.dug)}` }} /></g>; })}
         </svg>
         {Object.entries(w.places).map(([k, p]) => {
-          const t = c.towns[k], mine = armyAt(c, k, c.me), his = armyAt(c, k, other(c.me)), way = ways.get(k), odds = way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined;
+          const t = c.towns[k], mine = armyAt(c, k, c.me), his = seenAt(c, k), gone = quiet || his ? undefined : shadows(c).find((q) => q.at === k), way = ways.get(k), odds = way && chosen && (way === 'field' || way === 'sea') ? oddsAt(c, chosen, k, []) : undefined;
           const whose = t.owner === 2 ? 'of neither side' : t.owner === c.me ? 'yours' : sideOf(c, other(c.me)).name;
           return <button key={k} class={`cq-at tag-${(mine || his) && !quiet && (p.tag ?? 'b') === 'b' ? 't' : p.tag ?? 'b'} ${mine ? 'has' : ''} ${way ? 'can' : ''} ${aim === k ? 'aim' : ''}`} style={pos(k)} data-place={k} data-first={chosen?.at === k ? true : undefined} disabled={!onPlace} onClick={(e) => { if (!drag.current?.on) onPlace?.(under(e, k)); }}
-            aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
+            aria-label={`${p.name}, ${whose}${p.rank !== 'open' ? `, ${t.garr} bands on the walls` : ''}${mine ? `. ${mine.chief.name} stands here, ${mine.units.length} bands` : ''}${his ? `. ${his.chief.name} is here, ${his.units.length} bands` : ''}${gone ? `. ${gone.a.chief.name} was here on turn ${gone.turn}` : ''}${way ? `. ${WAYS[way]}` : ''}`}>
             <span class="cq-name">{p.name}{odds !== undefined && <b> {pct(odds)}</b>}</span>
-            {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{his.watch ? ', out of sight' : c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
+            {!quiet && his && <span class="cq-who his">{surname(his.chief.name)} {his.units.length}{his.watch ? ', out of sight' : shows(c) && c.phase === 'mine' && c.plan.some((q) => q.army === his.id && q.to === k) ? ', to storm' : ''}</span>}{gone && <span class="cq-who his gone">{surname(gone.a.chief.name)}, turn {gone.turn}</span>}{!quiet && mine && <span class="cq-who mine">{surname(mine.chief.name)} {mine.units.length}</span>}
           </button>;
         })}
       </div>}
@@ -59,5 +62,5 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash }: MapProps) {
   );
 }
 /** An army looks towards the nearest of the other side, and its men stand behind it. */
-const facing = (c: Conquest, a: Army, at: Record<string, [number, number]>): boolean => { const p = at[a.at], foe = c.armies.filter((x) => x.side !== a.side).sort((x, y) => Math.hypot(at[x.at][0] - p[0], at[x.at][1] - p[1]) - Math.hypot(at[y.at][0] - p[0], at[y.at][1] - p[1]) || x.id - y.id)[0]; return !foe ? a.side === c.me : at[foe.at][0] === p[0] ? a.side === c.me : at[foe.at][0] > p[0]; };
+const facing = (c: Conquest, a: Army, at: Record<string, [number, number]>): boolean => { const p = at[a.at], foe = c.armies.filter((x) => x.side !== a.side && (x.side === c.me || sees(c, x.at))).sort((x, y) => Math.hypot(at[x.at][0] - p[0], at[x.at][1] - p[1]) - Math.hypot(at[y.at][0] - p[0], at[y.at][1] - p[1]) || x.id - y.id)[0]; return !foe ? a.side === c.me : at[foe.at][0] === p[0] ? a.side === c.me : at[foe.at][0] > p[0]; };
 export const WAYS: Record<Way, string> = { move: 'You can march there', take: 'It is open: you can walk in', field: 'You would have to fight', sit: 'You would stand before its walls', siege: 'You would have to storm it', sea: 'His ships would stop you' };

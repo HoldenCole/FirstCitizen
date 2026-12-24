@@ -13,11 +13,13 @@ import { stormOn, tollOf } from './seasons';
 import { think } from './search';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
 import { TWISTS } from './twists';
+import { bentAt, bentDare, bentFight, rethink, wants as means } from './strategy';
+import { look } from './sight';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
-const HEAD: Record<Level, { noise: number; dare: number; feint: number; purse: number }> = { easy: { noise: 3.4, dare: 0.34, feint: 0, purse: 0.5 }, even: { noise: 0.8, dare: 0.45, feint: 0, purse: 1 }, hard: { noise: 0.25, dare: 0.5, feint: 0.3, purse: 1 } };
+const HEAD: Record<Level, { noise: number; dare: number; purse: number }> = { easy: { noise: 3.4, dare: 0.34, purse: 0.5 }, even: { noise: 0.8, dare: 0.45, purse: 1 }, hard: { noise: 0.25, dare: 0.5, purse: 1 } };
 const strength = (a: Army): number => a.units.reduce((n, u) => n + power(u), 0);
-const valueOf = (c: Conquest, at: string, side: Who): number => { const p = placeOf(c, at); return p.rank === 'seat' && p.of !== side && !p.camp ? 7 : p.worth + (p.feeds === other(side) ? 2 : 0) + (p.gives ? WANTED[p.gives] : 0) + (TWISTS[c.war]?.worth?.(c, side, at) ?? 0); };
+const valueOf = (c: Conquest, at: string, side: Who): number => { const p = placeOf(c, at); return p.rank === 'seat' && p.of !== side && !p.camp ? 7 : p.worth + (p.feeds === other(side) ? 2 : 0) + (p.gives ? WANTED[p.gives] : 0) + (TWISTS[c.war]?.worth?.(c, side, at) ?? 0) + bentAt(c, side, at); };
 /** The worst that can fall on a place next turn, as a chance for the one who comes. */
 function threat(c: Conquest, at: string, side: Who, me: Army | undefined): number {
   let p = !me && c.towns[at].owner === side && armyAt(c, at, other(side)) ? 0.95 : 0; // he stands before it now
@@ -27,7 +29,7 @@ function threat(c: Conquest, at: string, side: Who, me: Army | undefined): numbe
 export interface Choice { to?: string; storm?: true; /** something else than a march (orders.ts) */ deed?: Deed; v: number; p?: number }
 /** Everything an army can do now, with what it is worth to him. */
 export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice[] {
-  const side = a.side, he = other(side), f = fed(c, side), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
+  const side = a.side, he = other(side), f = fed(c, side), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) + bentDare(c, side) }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
   // where the war is to be won from here: worth against the way to it
   /** a town of his own with an enemy before its walls: what it is worth to come to its help, and more when it is nearly over */
   const relief = (k: string): number => (c.towns[k].owner === side && armyAt(c, k, he) ? (k === mySeat ? 13 : placeOf(c, k).worth * 1.3 + 1) * (c.towns[k].garr <= 2 ? 1.25 : 1) * (lvl === 'easy' ? 0.5 : 1) : 0);
@@ -47,7 +49,7 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
     if (way === 'move') v += at - danger(to) + guard(to, false) - guard(to, true);
     else if (way === 'take') v += at + val * 1.6 + 1.2 - danger(to);
     else if (way === 'sit') { const g = c.towns[to].garr, q = chanceFor(c, a, undefined, g, to, 'siege', strat(c, side, 'siege', true)); v += (c.towns[to].owner === 2 ? 0.45 : 1) * val * (q > h.dare ? 1.5 * q : 1 / g + 0.25) + at * 0.6 - danger(to) - (S < g ? 3 : 0); }
-    else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
+    else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + bentFight(c, side) + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
     if (!eatsAt(c, a, to, f)) v -= 2.6;
     v -= tollOf(c, a, to) * S * 1.6 + stormOn(c, a.at, to) * (S * 0.3 + 2) + (way === 'field' || way === 'sea' ? 0 : wary(c, a, to, lvl) * S * 0.5);
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
@@ -55,12 +57,11 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
   return out;
 }
-/** Where an army of the other side is likely to go. You see his arrows; he puts himself in your place. */
+/** Where an army of the other side is likely to go: neither knows, and each puts himself in the other's place. */
 let seen: { c: Conquest; key: string; to: Map<number, string | undefined> } | undefined;
 function guess(c: Conquest, e: Army): string | undefined {
-  if (e.side !== c.me) return c.plan.find((p) => p.army === e.id)?.to;
   const key = `${c.seed} ${c.turn} ${c.armies.map((x) => x.at + x.units.length).join()}`; if (!seen || seen.c !== c || seen.key !== key) seen = { c, key, to: new Map() };
-  if (!seen.to.has(e.id)) { const was = e.steps, s = e.struck; e.steps = 1; delete e.struck; const b = choices(c, e, 'even', true).sort((x, y) => y.v - x.v)[0]; e.steps = was; if (s) e.struck = s; seen.to.set(e.id, b?.to); }
+  if (!seen.to.has(e.id)) { const was = e.steps, s = e.struck, bent = c.bent; e.steps = 1; delete e.struck; delete c.bent; const b = choices(c, e, 'even', true).sort((x, y) => y.v - x.v)[0]; e.steps = was; if (s) e.struck = s; if (bent) c.bent = bent; seen.to.set(e.id, b?.to); }
   return seen.to.get(e.id);
 }
 const eatsAt = (c: Conquest, a: Army, to: string, f: Set<string>): boolean => f.has(to) || near(c, to).some((n) => f.has(n.to) && !(n.sea && TWISTS[c.war]?.cut?.(c, a.side))) || eats(c, a, to, f);
@@ -76,6 +77,7 @@ export function spendWell(c: Conquest, side: Who, lvl: Level): void {
   const s = dice(c), h = HEAD[lvl], put = (b: Buy, a?: Army): boolean => !whyNot(c, side, b, a) && buy(c, side, b, a);
   const count = (a: Army, k: Kind) => a.units.filter((u) => u.k === k).length, u = sideOf(c, side).units, armies = armiesOf(c, side).sort((x, y) => Number(!!y.chief.general) - Number(!!x.chief.general));
   if (!armies.length || (armies.length < 2 && c.silver[side] >= 9)) { const seat = musters(c, side).sort((x, y) => threat(c, y, side, undefined) - threat(c, x, side, undefined) || placeOf(c, y).worth - placeOf(c, x).worth)[0]; if (seat) put({ what: 'army', at: seat }); }
+  if (means(c, side, 'folk')) court(c, side, lvl);
   const own = TWISTS[c.war]?.think; if (own && (lvl !== 'easy' || rand(s) < 0.5)) own(c, side);
   for (let k = 0; k < 9 && c.silver[side] >= 2; k++) {
     if (rand(s) > h.purse) break; // the easy one forgets that he has it
@@ -102,7 +104,12 @@ export function spendWell(c: Conquest, side: Who, lvl: Level): void {
     if (!best || best.v < 1) break;
     if (!put(best.b, best.a)) { if (whyNot(c, side, best.b, best.a) === 'Not enough silver' && best.v > 2.5) break; const cheap = wants.sort((x, y) => y.v - x.v).find((w) => w.v > 1.4 && !whyNot(c, side, w.b, w.a)); if (!cheap || !put(cheap.b, cheap.a)) break; }
   }
-  if (!c.sent[side] && lvl !== 'easy' && c.silver[side] >= 5) { const t = thirds(c).filter((k) => !armyAt(c, k)); if (t.length && wooChance(c, side) > 0.38 && rand(s) < 0.35) woo(c, side, t[Math.floor(rand(s) * t.length)]); }
+  court(c, side, lvl);
+}
+/** An embassy to a people of neither side: whoever wants them sends it before he buys anything. */
+function court(c: Conquest, side: Who, lvl: Level): void {
+  const s = dice(c);
+  if (!c.sent[side] && lvl !== 'easy' && c.silver[side] >= 5) { const t = thirds(c).filter((k) => !armyAt(c, k) && c.lean?.[k] !== other(side)); if (t.length && wooChance(c, side) > 0.38 && rand(s) < (means(c, side, 'folk') ? 0.85 : 0.3)) woo(c, side, t[Math.floor(rand(s) * t.length)]); }
 }
 const sea = (c: Conquest, side: Who): boolean => armiesOf(c, side).some((a) => near(c, a.at).some((n) => n.sea));
 
@@ -111,16 +118,24 @@ export function handOver(c: Conquest): void {
   if (c.phase !== 'mine' || c.fight) return;
   closeAsks(c); if ((c.phase as string) === 'over') return; dusk(c, c.me);
   const side = other(c.me); c.phase = 'his'; wake(c, side); if ((c.phase as string) === 'over') return;
-  spendWell(c, side, c.level); c.queue = armiesOf(c, side).map((a) => a.id); learns(c); fleetTurn(c, side, c.level);
+  rethink(c, side); spendWell(c, side, c.level); c.queue = armiesOf(c, side).map((a) => a.id); learns(c); fleetTurn(c, side, c.level);
 }
+/** How often an order stands. The best of them have the quickest riders. */
+const STANDS: Record<Level, number> = { easy: 0.9, even: 0.6, hard: 0.2 };
+/** What an army has before it: who stands where it is and where it is to go, and next to either. */
+const markOf = (c: Conquest, a: Army, to: string): string => [a.at, ...near(c, a.at).map((n) => n.to), to, ...near(c, to).map((n) => n.to)].map((k) => c.armies.filter((x) => x.at === k && x.side !== a.side).map((x) => `${k}${x.units.length}`).join()).join('|') + a.units.length;
 /** One step of one of his armies. False when he has done, and the turn is yours again. */
 export function hisStep(c: Conquest): boolean {
   if (c.phase !== 'his' || c.fight) return false;
   const a = c.armies.find((x) => x.id === c.queue[0]);
   if (!a) { c.queue.shift(); if (c.queue.length) return hisStep(c); dusk(c, other(c.me)); nextTurn(c); if ((c.phase as string) === 'mine') foretell(c); return false; }
   // the easy one is slow: now and then an army of his does nothing with its turn
-  const moved = !(c.level === 'easy' && a.at !== seatOf(c, a.side) && rand(dice(c)) < 0.18) && act(c, a, c.level, c.plan.find((p) => p.army === a.id && !p.feint)?.to);
+  const o = c.plan.find((p) => p.army === a.id), slow = c.level === 'easy' && a.at !== seatOf(c, a.side) && rand(dice(c)) < 0.18;
+  // the order was written before you moved. If nothing has changed round him it stands, whatever you have done farther off
+  const old = !slow && !!o?.to && o.mark === markOf(c, a, o.to) && c.towns[seatOf(c, a.side)].owner === a.side && !armyAt(c, seatOf(c, a.side), c.me) && rand(dice(c)) < STANDS[c.level];
+  const moved = !slow && (old && o.to !== a.at && !o.raid ? march(c, a, o.to) : act(c, a, c.level, o?.to));
   if (!moved || a.steps <= 0) c.queue.shift();
+  look(c);
   return true;
 }
 /** One thing done with an army, by either side's head. False if it stays where it is. */
@@ -135,16 +150,15 @@ export function act(c: Conquest, a: Army, lvl: Level, keep?: string): boolean {
   if (!c.fight && lvl !== 'easy' && a.steps === 0) pushOn(c, a, () => choices(c, a, lvl));
   return true;
 }
-/** What he means to do next, shown on the map: as it stands now, and on the hardest level not always the truth. */
+/** His orders for the next turn, as things stand now. They are not shown: only the lesson, and whoever asks for it in the settings, sees them. */
 export function foretell(c: Conquest): void {
   const he = other(c.me); c.plan = [];
-  const rng = c.rng; // looking does not move the die
+  const rng = c.rng; c.rng = (c.rng ^ (c.turn * 7919 + 77)) | 0; // looking does not move the die
   for (const a of armiesOf(c, he)) {
     const was = a.steps, str = a.struck; a.steps = 1; delete a.struck;
-    const l = choices(c, a, c.level).filter((x) => x.deed !== 'watch' && x.deed !== 'split' && x.deed !== 'join').sort((x, y) => y.v - x.v), first = l[0], false_ = l.slice(1).find((x) => x.to && !x.deed && c.towns[x.to].owner === c.me);
+    const l = choices(c, a, c.level).filter((x) => x.deed !== 'watch' && x.deed !== 'split' && x.deed !== 'join').map((x) => ({ ...x, v: x.v + (rand(dice(c)) - 0.5) * HEAD[c.level].noise })).sort((x, y) => y.v - x.v), x = l[0];
     a.steps = was; if (str) a.struck = str;
-    const feint = rand(dice(c)) < HEAD[c.level].feint && false_ ? false_ : undefined, x = feint ?? first;
-    if (x.to || x.storm) c.plan.push({ army: a.id, to: x.to ?? a.at, ...(x.deed === 'raid' ? { raid: true as const } : {}), ...(x.p !== undefined ? { p: 1 - x.p } : {}), ...(feint ? { feint: true as const } : {}) });
+    if (x.to || x.storm) c.plan.push({ army: a.id, to: x.to ?? a.at, ...(x.deed === 'raid' ? { raid: true as const } : {}), ...(x.p !== undefined ? { p: 1 - x.p } : {}), mark: markOf(c, a, x.to ?? a.at) });
   }
   c.rng = rng;
 }

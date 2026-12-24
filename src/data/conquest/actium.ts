@@ -8,10 +8,10 @@ export const ACTIUM: War = {
     { name: 'Octavian', people: 'Octavian\'s', colour: '#27466f', dark: '#8eabd6', look: 'romans', style: 'romans', silver: 18, ships: 6, general: c('Octavian', 'voice'),
       chiefs: [c('Marcus Agrippa', 'march'), c('Statilius Taurus', 'foot'), c('Lucius Arruntius', 'horse'), c('Marcus Titius', 'walls'), c('Valerius Messalla', 'horse', -31), c('Cornelius Gallus', 'store', -30)],
       armies: [{ at: 'brundisium', chief: 'Octavian', units: [['guard', 1], ['foot', 4], ['horse', 1]] }, { at: 'messana', chief: 'Marcus Agrippa', units: [['foot', 4], ['light', 1]] }],
-      units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Gallic horse', light: 'Slingers' }, say: 'Fewer lands and less silver. Agrippa gives better odds at sea.' },
-    { name: 'Antony', people: 'Antony\'s', colour: '#6d5614', dark: '#c9a052', look: 'romans', style: 'romans', silver: 6, ships: 6, general: c('Mark Antony', 'horse'),
+      units: { foot: 'Legionaries', guard: 'Praetorians', horse: 'Gallic horse', light: 'Slingers' }, say: 'Fewer lands, all Italy sworn, and Agrippa\'s better odds at sea.' },
+    { name: 'Antony', people: 'Antony\'s', colour: '#6d5614', dark: '#c9a052', look: 'romans', style: 'romans', silver: 4, ships: 6, general: c('Mark Antony', 'horse'),
       chiefs: [c('Canidius Crassus', 'foot'), c('Gaius Sosius', 'walls'), c('Domitius Ahenobarbus', 'voice'), c('Gellius Publicola', 'march'), c('Quintus Dellius', 'store')],
-      armies: [{ at: 'athenae', or: 'actium', chief: 'Mark Antony', units: [['guard', 1], ['foot', 4], ['horse', 2]] }, { at: 'ephesus', chief: 'Canidius Crassus', units: [['foot', 3], ['light', 1]] }],
+      armies: [{ at: 'athenae', or: 'actium', chief: 'Mark Antony', units: [['guard', 1], ['foot', 3], ['horse', 2]] }, { at: 'ephesus', chief: 'Canidius Crassus', units: [['foot', 3], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'Veterans of Philippi', horse: 'The kings\' horse', light: 'Archers of the East' }, say: 'Egypt\'s gold, the kings of the East, and Romans who count victories.' },
   ],
   places: {

@@ -31,13 +31,6 @@ export function Roster({ c, a, foe }: { c: Conquest; a: Army; foe?: boolean }) {
 export const VET = ['', 'have won a battle', 'veterans'];
 export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string; title?: string }): string => u.title ?? u.name ?? sideOf(c, side).units[u.k] ?? '';
 
-/** What he is seen to be about, at a place, or with an army of his. */
-export function threat(c: Conquest, at: string): string | undefined {
-  const p = c.plan.find((x) => x.to === at), a = p && c.armies.find((x) => x.id === p.army); if (!a || !p) return undefined;
-  const name = surname(a.chief.name), here = a.at === at, odds = p.p !== undefined ? `: your chance ${pct(p.p)}` : '';
-  if (p.raid) return `${name} means to burn the country here.`;
-  return here ? `${name} means to storm it${odds}.` : `${name} means to come here${odds}.`;
-}
-/** the same, as a place where men fight */
+/** a place where men fight */
 export const ON = { plain: 'on open ground', hills: 'in the hills', river: 'across a river', forest: 'in the forest' } as const;
 export const GROUND = { plain: 'open ground', hills: 'hills', river: 'a river', forest: 'forest' } as const;

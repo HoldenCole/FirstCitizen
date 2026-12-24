@@ -3,7 +3,7 @@ import { c, type War } from './shape';
 export const HANNIBAL: War = {
   id: 'hannibal', name: 'Hannibal\'s war', year: -218, season: 2, of: 24, frame: [-7.6, 35.2, 19.2, 46], age: 'manipular', weaker: 1, third: 'Syracuse and the Numidians',
   sides: [
-    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 15, ships: 3, general: c('Publius Scipio', 'foot'),
+    { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 18, ships: 3, general: c('Publius Scipio', 'foot'),
       chiefs: [c('Sempronius Longus', 'voice'), c('Marcellus', 'walls'), c('Fabius Maximus', 'store'), c('Claudius Nero', 'march'), c('Gnaeus Scipio', 'horse'), c('Livius Salinator', 'foot'), c('Gaius Laelius', 'horse', -210)],
       armies: [{ at: 'placentia', chief: 'Publius Scipio', units: [['foot', 4], ['horse', 1], ['light', 1]] }, { at: 'lilybaeum', or: 'capua', chief: 'Sempronius Longus', units: [['foot', 3], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'More towns, more silver, and Hannibal already over the Alps.' },

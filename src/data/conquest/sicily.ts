@@ -7,7 +7,7 @@ export const SICILY: War = {
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 16, ships: 5, general: c('Gaius Duilius', 'voice'),
       chiefs: [c('Gnaeus Scipio Asina', 'march'), c('Lucius Scipio', 'walls', -259), c('Aquillius Florus', 'foot', -259), c('Atilius Calatinus', 'walls', -258), c('Atilius Regulus', 'foot', -256), c('Manlius Vulso', 'store', -256)],
-      armies: [{ at: 'messana', chief: 'Gaius Duilius', units: [['guard', 1], ['foot', 4], ['horse', 1]] }, { at: 'neapolis', or: 'tarentum', chief: 'Gnaeus Scipio Asina', units: [['foot', 3], ['light', 1]] }],
+      armies: [{ at: 'messana', chief: 'Gaius Duilius', units: [['guard', 1], ['foot', 4], ['horse', 1]] }, { at: 'neapolis', or: 'tarentum', chief: 'Gnaeus Scipio Asina', units: [['foot', 4], ['light', 1]] }],
       units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Javelin men' }, say: 'The raven boards at sea, but winter storms sink Roman ships.' },
     { name: 'Carthage', people: 'Punic', colour: '#5c3f86', dark: '#9d7fd0', look: 'punic', style: 'punic', silver: 3, ships: 4, general: c('Hamilcar', 'store'),
       chiefs: [c('Hannibal, son of Gisco', 'march'), c('Boodes', 'march'), c('Hanno', 'horse'), c('Bostar', 'foot', -256), c('Hasdrubal, son of Hanno', 'horse', -256), c('Xanthippus the Spartan', 'voice', -255)],
