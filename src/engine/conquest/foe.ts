@@ -11,10 +11,10 @@ import { daring, deeds, doDeed, fleetTurn, learns, pushOn, tastes, wary } from '
 import { dusk, sally, type Deed } from './orders';
 import { stormOn, tollOf } from './seasons';
 import { think } from './search';
-import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
+import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
-const HEAD: Record<Level, { noise: number; dare: number; feint: number; purse: number }> = { easy: { noise: 2.6, dare: 0.36, feint: 0, purse: 0.6 }, even: { noise: 0.8, dare: 0.45, feint: 0, purse: 1 }, hard: { noise: 0.25, dare: 0.5, feint: 0.3, purse: 1 } };
+const HEAD: Record<Level, { noise: number; dare: number; feint: number; purse: number }> = { easy: { noise: 3.4, dare: 0.34, feint: 0, purse: 0.5 }, even: { noise: 0.8, dare: 0.45, feint: 0, purse: 1 }, hard: { noise: 0.25, dare: 0.5, feint: 0.3, purse: 1 } };
 const strength = (a: Army): number => a.units.reduce((n, u) => n + power(u), 0);
 const valueOf = (c: Conquest, at: string, side: Who): number => { const p = placeOf(c, at); return p.rank === 'seat' && p.of !== side ? 7 : p.worth + (p.feeds === other(side) ? 2 : 0) + (p.gives ? WANTED[p.gives] : 0); };
 /** The worst that can fall on a place next turn, as a chance for the one who comes. */
@@ -115,7 +115,8 @@ export function hisStep(c: Conquest): boolean {
   if (c.phase !== 'his' || c.fight) return false;
   const a = c.armies.find((x) => x.id === c.queue[0]);
   if (!a) { c.queue.shift(); if (c.queue.length) return hisStep(c); dusk(c, other(c.me)); nextTurn(c); if ((c.phase as string) === 'mine') foretell(c); return false; }
-  const moved = act(c, a, c.level, c.plan.find((p) => p.army === a.id && !p.feint)?.to);
+  // the easy one is slow: now and then an army of his does nothing with its turn
+  const moved = !(c.level === 'easy' && a.at !== seatOf(c, a.side) && rand(dice(c)) < 0.18) && act(c, a, c.level, c.plan.find((p) => p.army === a.id && !p.feint)?.to);
   if (!moved || a.steps <= 0) c.queue.shift();
   return true;
 }
