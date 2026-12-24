@@ -23,7 +23,7 @@ export const TERMS: Record<Term, TermDef> = {
   late: { say: (w, _me, at) => `You come late: ${w.places[at!].name} has fallen already.`, place: own, do: (c, at) => { if (at && !armyAt(c, at)) c.towns[at] = { ...c.towns[at], owner: other(c.me), garr: placeOf(c, at).rank === 'open' ? 0 : 2 }; } },
   friends: { say: (w, _me, at) => `${w.places[at!].folk} ${plural(w.places[at!].folk!) ? 'have' : 'has'} sworn to your house already.`, place: thirds, do: (c, at) => { if (at) c.towns[at] = { owner: c.me, garr: placeOf(c, at).rank === 'open' ? 0 : 2 }; } },
   theirs: { say: (w, _me, at) => `${w.places[at!].folk} ${plural(w.places[at!].folk!) ? 'have' : 'has'} gone over to the other side.`, place: thirds, do: (c, at) => { if (at) c.towns[at] = { owner: other(c.me), garr: placeOf(c, at).rank === 'open' ? 0 : 2 }; } },
-  empty: { say: () => 'There is no silver: whoever comes must bring his own.', do: (c) => { c.silver[c.me] = Math.max(2, c.silver[c.me] - 5); } },
+  empty: { say: () => 'There is little silver: whoever comes must bring his own.', do: (c) => { c.silver[c.me] = Math.max(2, c.silver[c.me] - 5); } },
   widow: { say: () => 'A rich widow has bought horses for you.', do: (c) => join(c, band({ k: 'horse' })) },
   fever: { say: () => 'There is fever in every camp, and in theirs.', do: (c) => { for (const a of c.armies) for (const u of a.units) u.men = Math.max(45, u.men - 28); } },
   gate: { say: () => 'A gate has been paid for. Nobody writes which.', do: (c) => { c.strat[c.me] = 'gate'; } },

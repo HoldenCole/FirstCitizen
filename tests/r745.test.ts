@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import '../src/engine/conquest/modules';
+import { arrange, drawUp, edgeOf, SHAPE, shapeLine, SHAPES, type Shape } from '../src/engine/conquest/line';
+import { buy, evenly, march, newConquest, oddsAt, playStrat, settleFight, storm, weigh, whyNot, YARDS } from '../src/engine/conquest/rules';
+import { armiesOf, near, type Army, type Conquest, type Fight } from '../src/engine/conquest/state';
+import { adviser } from '../src/engine/conquest/advice';
+import type { Design } from '../src/engine/consilia';
+
+const WARS = ['aurelian', 'dacia', 'four', 'gaul', 'hannibal', 'mithridates', 'sicily', 'spartacus'] as const;
+/** Hannibal's war at turn 8, with his army a step before yours, in the open */
+function meeting(k: number): Conquest | undefined {
+  const c = newConquest('hannibal', 0, 'even', k); c.phase = 'mine'; c.turn = 8; const a = armiesOf(c, 0)[0], b = armiesOf(c, 1)[0], to = near(c, a.at).find((n) => !n.sea); if (!to) return undefined;
+  b.at = to.to; c.towns[to.to].owner = 1; a.steps = 1; march(c, a, to.to); return c.fight?.kind === 'field' && c.fight.line ? c : undefined;
+}
+const some = (n: number): Conquest[] => { const out: Conquest[] = []; for (let k = 1; out.length < n && k < 400; k++) { const c = meeting(k); if (c) out.push(c); } return out; };
+
+describe('the morning of a battle', () => {
+  it('the number on the screen is that of a common line, however he moves his men: he cannot look for the highest', () => {
+    for (const c of some(12)) {
+      const f = c.fight!, said = f.p, own = SHAPES.map((s) => { shapeLine(c, f, s); weigh(c, f); return [evenly(c, f).p, f.p] as const; });
+      expect(own.every(([x]) => Math.abs(x - said) < 1e-9)).toBe(true); // what is shown
+      expect(new Set(own.map(([, p]) => p.toFixed(3))).size).toBeGreaterThan(2); // and what it is, which does hang on it
+    }
+  });
+  it('what each button says a line is good against is so', () => {
+    const armies: Army[] = WARS.flatMap((w) => ([0, 1] as const).flatMap((s) => armiesOf(newConquest(w, s, 'even', 11), s))), site = { land: ['open', 'open', 'open', 'open', 'open'] as never };
+    const worth = (s: Shape, d: Design, lane: number): number => armies.reduce((n, a) => n + edgeOf(a.units, arrange(a.units, s), site, { d, lane }), 0) / armies.length;
+    const best = (d: Design, lane: number): Shape => SHAPES.slice().sort((x, y) => worth(y, d, lane) - worth(x, d, lane))[0];
+    expect(armies.length).toBeGreaterThan(25);
+    expect([best('oblique', 0), SHAPE.left[1]]).toEqual(['left', 'good if he comes there; thin right']); expect([best('oblique', 4), SHAPE.right[1]]).toEqual(['right', 'good if he comes there; thin left']);
+    expect([best('envelop', 2), best('ditch', 2), SHAPE.wings[1]]).toEqual(['wings', 'wings', 'good if his ends are strong, or he has dug in']);
+    expect([best('feign', 2), best('rush', 2), SHAPE.back[1]]).toEqual(['back', 'back', 'good against a trap or a rush; fewer dead']);
+    expect([best('wedge', 1), best('wedge', 3), SHAPE.deep[1]]).toEqual(['deep', 'deep', 'good if he strikes beside it']);
+    for (const d of ['line', 'envelop', 'wedge', 'feign', 'ditch', 'rush', 'harass'] as const) expect(Math.max(...SHAPES.map((s) => worth(s, d, 2))), `${d}: an even line is never far wrong`).toBeLessThan(0.09);
+  });
+});
+
+describe('what the map says and what happens', () => {
+  it('a gate that was bought is open in the storm that was counted with it, and used up by it', () => {
+    let n = 0; for (let k = 1; k < 20; k++) {
+      const c = newConquest('hannibal', 0, 'even', k); c.phase = 'mine'; c.turn = 8; c.strat[0] = 'gate'; const a = armiesOf(c, 0)[0], at = Object.keys(c.towns).find((t) => c.towns[t].owner === 1 && c.towns[t].garr > 1 && !c.armies.some((x) => x.at === t)); if (!at) continue;
+      a.at = at; a.camped = true; delete a.struck; const told = oddsAt(c, a, at, ['gate'])!; expect(storm(c, a)).toBe(true); expect(c.fight!.used).toContain('gate'); expect(c.fight!.p).toBeCloseTo(told, 2);
+      playStrat(c); expect(c.fight!.used, 'who came today has no ladders, and no other way in').toContain('gate'); settleFight(c); expect(c.strat[0]).toBeUndefined(); n++;
+    }
+    expect(n).toBeGreaterThan(5);
+  });
+  it('the account of the evening agrees with itself: bands, men and armies that are no more', () => {
+    let half = 0, gone = 0; for (const early of [true, false]) for (const c of some(60)) {
+      if (early) c.turn = 3; const f = c.fight as Fight, me = c.armies.find((x) => x.id === f.mine)!, he = c.armies.find((x) => x.id === f.foe)!, had = [me.units.length, he.units.length], r = settleFight(c)!, now = [me, he].map((x) => (c.armies.includes(x) ? x.units.length : 0));
+      if (r.destroyed) { gone++; expect(r.destroyed === 'mine' ? r.men : r.his).toBe(0); }
+      // an army that was called up again after its end is another army
+      expect([had[0] - now[0], had[1] - now[1]]).toEqual([r.bands, r.hisBands]); const left = r.won ? r.his : r.men; if (!r.destroyed && now[r.won ? 1 : 0] <= Math.ceil(had[r.won ? 1 : 0] / 2)) { half++; expect(left).toBeLessThan(0.62); }
+    }
+    expect(gone + half).toBeGreaterThan(5);
+  });
+  it('nobody builds a fleet in a turn', () => {
+    const c = newConquest('sicily', 0, 'even', 4); c.phase = 'mine'; c.silver = [60, 60]; const from = c.ships.slice() as [number, number];
+    for (const s of [0, 1] as const) { c.ships[s] = 2; let n = 0; while (buy(c, s, { what: 'ships' })) n++; expect(n).toBe(YARDS); expect(whyNot(c, s, { what: 'ships' })).toBe('The yards build two in a turn'); }
+    c.turn++; expect(buy(c, 0, { what: 'ships' })).toBe(true); expect(from.length).toBe(2);
+  });
+  it('whoever loses at good odds without fighting is told that it was the dice, and not a cause of two in a hundred', () => {
+    for (const c of some(10)) { const f = c.fight!; drawUp(c, f); f.p = 0.96; const say = adviser(c, f)(false); expect(say).toBe('At 96% one day in 25 is lost. This was it'); expect(say.split(' ').length).toBeLessThan(13); }
+  });
+});

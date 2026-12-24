@@ -127,7 +127,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   // the war as it can be seen: without his next move, where that is not shown (engine/conquest/read.ts)
   const veil = useMemo(() => asSeen(c), [c]), v = showsNext(c) ? c : veil;
   // a battle stays on the screen until what was left of it has been read
-  const field = useRef<Conquest['fight']>(undefined), nth = useRef(0); if (c.fight && !field.current) { field.current = c.fight; nth.current++; } const busy = !!field.current;
+  const since = useRef(new Set<News>()), field = useRef<Conquest['fight']>(undefined), nth = useRef(0); if (c.fight && !field.current) { field.current = c.fight; nth.current++; since.current = new Set(c.news); } const busy = !!field.current;
   // his turn runs by itself, a step at a time, and stops where you have to answer
   const [beat, setBeat] = useState(0), blind = useRef(false);
   useEffect(() => {
@@ -151,6 +151,8 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
     const mine = armyAt(c, k, c.me), way = a && canGo(c, a).find((x) => x.to === k)?.way;
     if (mine) { setSel(mine.id); setAim(undefined); setLine(undefined); play('click'); return; }
     if (!way) { const b = armiesOf(c, c.me).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
+    // a second press on a place marches there; a battle begins only with its own button, where its price stands
+    if (aim === k && way && way !== 'move' && way !== 'take' && way !== 'sit') { play('click'); return; }
     if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k) && !maybe(c, k) && !roadSay(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
   const end = () => { if (c.phase !== 'mine' || c.fight) return; if (two) { two.end(); return; } setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); before.current = new Set(c.news); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
@@ -172,7 +174,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   /** the menu lies over the map and over a battle alike */
   const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   const Battle = two?.Fight ?? Fight;
-  if (field.current) return <><Battle key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; setLine(t ? { t } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
+  if (field.current) return <><Battle key={nth.current} life={!!life} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} road={road} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
   const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x));

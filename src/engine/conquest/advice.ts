@@ -111,6 +111,7 @@ export function adviser(c: Conquest, f: Fight): (won: boolean) => string {
   const w = whyFight(c, f), slip = f.slips?.find((x) => !x.good), deed = f.slips?.find((x) => x.good), p = f.p, fought = !!f.slips, a = f.a, idle = !!a?.reserve && !!a.over;
   return (won) => {
     const against = heaviest(w, true), heavy = against && against.pts <= -12;
+    if (!won && !fought && p >= 0.6) return `At ${r(p * 100)}% one day in ${Math.max(2, r(1 / (1 - p)))} is lost. This was it`;
     if (!won) return (slip && slip.gain >= 8 && !(heavy && slip.gain < 14) ? slip.say : undefined) ?? (idle ? 'You lost with the reserve still standing behind the line' : undefined) ?? ofArmies(c, w, against, false) ?? (slip?.say || `At ${r(p * 100)}%, this happens. Fight it yourself`);
     if (slip && slip.gain >= 16) return slip.say;
     return (fought && deed ? deed.say : undefined) ?? (p < 0.45 ? `You won at ${r(p * 100)}%. Do not count on it` : undefined) ?? ofArmies(c, w, heaviest(w, false), true) ?? slip?.say ?? ofArmies(c, w, against, false) ?? `The staff gave you ${r(p * 100)}%, and were right`;

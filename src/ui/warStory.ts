@@ -16,7 +16,7 @@ export const lineOf = (c: Conquest, d: WarDeed): string => { const p = placeOf(c
 
 /** How it went with the real men. Only what is known, and dated. */
 const TRUTH: Record<string, string> = {
-  'Publius Scipio': 'fell in Spain, 211 BC', Hannibal: 'took poison in Bithynia, about 183 BC', 'Hasdrubal Barca': 'fell at the Metaurus, 207 BC', Marcellus: 'fell in an ambush, 208 BC', 'Gnaeus Scipio': 'fell in Spain, 211 BC', 'Fabius Maximus': 'died old, 203 BC',
+  'Publius Scipio': 'fell in Spain, 211 BC', 'scipio:Publius Scipio': 'died at Liternum, his own country house, about 183 BC', Hannibal: 'took poison in Bithynia, about 183 BC', 'Hasdrubal Barca': 'fell at the Metaurus, 207 BC', Marcellus: 'fell in an ambush, 208 BC', 'Gnaeus Scipio': 'fell in Spain, 211 BC', 'Fabius Maximus': 'died old, 203 BC',
   'Julius Caesar': 'was murdered in Rome, 44 BC', Vercingetorix: 'was put to death in Rome, 46 BC', Commius: 'got away to Britain, about 50 BC', Labienus: 'fell at Munda, 45 BC', 'Titus Labienus': 'fell at Munda, 45 BC', 'Publius Crassus': 'fell at Carrhae, 53 BC', Dumnorix: 'was killed as he fled, 54 BC',
   'Cornelius Sulla': 'died in his bed near Puteoli, 78 BC', Mithridates: 'died by the sword of his guard, 63 BC', 'Lucius Lucullus': 'died in Rome, about 56 BC',
   'Pompey the Great': 'was murdered on landing in Egypt, 48 BC', 'Gaius Curio': 'fell in Africa, 49 BC', 'Mark Antony': 'fell on his own sword, 30 BC', 'Gaius Trebonius': 'was murdered at Smyrna, 43 BC', 'Decimus Brutus': 'was killed on the run, 43 BC', 'Metellus Scipio': 'killed himself at sea, 46 BC', 'Marcus Petreius': 'died in Africa, 46 BC', 'Domitius Ahenobarbus': 'fell at Pharsalus, 48 BC', 'Attius Varus': 'fell at Munda, 45 BC',

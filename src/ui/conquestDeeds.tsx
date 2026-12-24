@@ -6,9 +6,10 @@ import { shutRoad } from '../engine/conquest/boons';
 import { riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
-import { chanceFor } from '../engine/conquest/proelium';
-import { canGo, say, seaChance, type Result } from '../engine/conquest/rules';
+import { canGo, oddsAt, say, seaChance, type Result } from '../engine/conquest/rules';
 import { stormOn, tollOf } from '../engine/conquest/seasons';
+import { chanceFor } from '../engine/conquest/proelium';
+import { reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
 import { armyAt, CAP, near, other, placeOf, has, wintry, type Army, type Ask, type Conquest } from '../engine/conquest/state';
 import * as F from './stageFigures';
@@ -63,12 +64,12 @@ export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to:
 }
 /** The orders that belong to an army where it stands. */
 export function ArmyDeeds({ c, a, act }: { c: Conquest; a: Army; act: Do }) {
-  const foe = comes(c, a.at), garr = c.towns[a.at].owner === c.me ? Math.min(2, c.towns[a.at].garr) : 0;
-  const now = foe && 1 - chanceFor(c, foe, a, garr, a.at, 'field'), then = foe && 1 - chanceFor(c, foe, { ...a, dug: true }, garr, a.at, 'field'), l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
+  // the same man, and the same number, as in the warning beside it (conquestKit.tsx)
+  const foe = reachOf(c, a.at) ?? comes(c, a.at), his = (x: Conquest) => foe && (oddsAt(x, foe, a.at) ?? 1), now = foe && 1 - his(c)!, then = foe && 1 - his({ ...c, armies: c.armies.map((x) => (x.id === a.id ? { ...x, dug: true as const } : x)) })!, l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
   return <>
     {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe ? `${pct(then!)} against ${surname(foe.chief.name)}, not ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
     {canForce(c, a) && canNext(c, a) && <Verb name="Force the road" say="one step more; tired, and one man in twenty lost" onClick={() => act(() => { doDeed(c, a, 'force'); })} />}
-    {l.map((n) => { const b = armyAt(c, n.to, c.me)!, room = Math.min(a.units.length, CAP - b.units.length); return <Verb key={n.to} name={`Join ${surname(b.chief.name)}`} say={room === a.units.length ? `one army of ${a.units.length + b.units.length} bands` : `${room} of his bands go over`} onClick={() => act(() => { doDeed(c, a, 'join', n.to); })} />; }).slice(0, 1)}
+    {l.map((n) => { const b = armyAt(c, n.to, c.me)!, room = Math.min(a.units.length, CAP - b.units.length); return <Verb key={n.to} name={`Join ${surname(b.chief.name)}`} say={room === a.units.length ? `one army of ${a.units.length + b.units.length} bands` : `${room} of ${surname(a.chief.name)}’s bands go to ${surname(b.chief.name)}`} onClick={() => act(() => { doDeed(c, a, 'join', n.to); })} />; }).slice(0, 1)}
   </>;
 }
 const canNext = (c: Conquest, a: Army): boolean => canGo(c, { ...a, steps: 1 }).length > 0;
@@ -113,7 +114,7 @@ export { asked };
 /** What a battle did to names: a band that has one now, one that is no more, a general hurt or taken. */
 export function honourFacts(r: Result): Fact[] {
   const h = r.honour; if (!h) return [];
-  return [...(h.named ? [{ label: `They are ${h.named.replace(/^The /, 'the ')} now`, value: '', cls: 'up' as const }] : []), ...(h.gone ?? []).map(([t]) => ({ label: `${t} fell`, value: '', cls: r.won ? 'up' as const : 'down' as const })), ...(h.hurt ? [{ label: `${h.hurt} is wounded`, value: '', cls: 'down' as const }] : []), ...(h.caught ? [{ label: `${h.caught[0]} is taken`, value: '', cls: r.won ? 'up' as const : 'down' as const }] : [])];
+  return [...(h.named ? [{ label: `A band has earned a name: ${h.named.replace(/^The /, 'the ')}`, value: '', cls: 'up' as const }] : []), ...(h.gone ?? []).map(([t]) => ({ label: `${t} fell`, value: '', cls: r.won ? 'up' as const : 'down' as const })), ...(h.hurt ? [{ label: `${h.hurt} is wounded`, value: '', cls: 'down' as const }] : []), ...(h.caught ? [{ label: `${h.caught[0]} is taken`, value: '', cls: r.won ? 'up' as const : 'down' as const }] : [])];
 }
 /** The war that comes after this one in the list, for the one who has just ended it. */
 export const nextWar = (c: Conquest) => WARS[(WARS.findIndex((w) => w.id === c.war) + 1) % WARS.length];

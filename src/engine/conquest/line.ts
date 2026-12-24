@@ -40,6 +40,11 @@ export function arrange(units: readonly Unit[], shape: Shape): number[] {
   for (const k of ['horse', 'light', 'beasts'] as const) idx((u) => u.k === k).forEach((i, n) => { at[i] = o[k][n % o[k].length]; });
   return at;
 }
+/** The name of each on its button, and what it is good against (tests/r745.test.ts holds these words to the numbers below). */
+export const SHAPE: Record<Shape, [string, string]> = {
+  even: ['An even line', 'never far wrong'], left: ['Lean left', 'good if he comes there; thin right'], right: ['Lean right', 'good if he comes there; thin left'],
+  wings: ['Strong ends', 'good if his ends are strong, or he has dug in'], deep: ['A deep middle', 'good if he strikes beside it'], back: ['Keep men back', 'good against a trap or a rush; fewer dead'],
+};
 export const SEES = 5;
 
 // —— the ground ——

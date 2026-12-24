@@ -7,7 +7,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import * as Field from '../engine/acies';
 import * as Sea from '../engine/navalia';
 import type { Obsidio } from '../engine/obsidio';
-import { chanceNow, seatOf, toWin, type Buy } from '../engine/conquest/rules';
+import { chanceNow, evenly, seatOf, toWin, type Buy } from '../engine/conquest/rules';
 import { whyAt, whyBuy, whyFight, whyPlan, whyWoo, type Reason, type Why } from '../engine/conquest/why';
 import { seatCounts } from '../engine/conquest/ownFirsts';
 import { showsNext } from '../engine/conquest/first';
@@ -37,8 +37,8 @@ const bodyWords = (b: Field.Body): string => `${b.tired >= 5 ? `Tired ${r(b.tire
 const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.querySelectorAll(q) ?? [])].indexOf(el);
 /** What each part of a screen answers, the finer parts first. */
 const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
-  ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f); return { head: oddsLine(w, 'Your chance'), why: w }; }],
-  ['.fg-quick', (_e, { c, f }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
+  ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f.a || showsNext(c) ? f : evenly(c, f)); return { head: oddsLine(w, 'Your chance'), why: w }; }],
+  ['.fg-quick', (_e, { c, f }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `It was ${pct(f.p)} as you stood this morning, and is ${pct(chanceNow(c))} now`, more: 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', () => ({ head: 'When the turns are gone, whoever has more left holds it' })],
   ['.cq-threat', (_e, { c, a, aim }) => { const at = aim ?? a?.at, h = at ? reachOf(c, at) : undefined, p = c.plan.find((x) => x.to === at) ?? (at && h ? { army: h.id, to: at } : undefined), w = p && whyPlan(c, p); return w ? { head: oddsLine(w, 'If he comes'), why: w } : { head: 'Bread comes only through towns of yours that touch' }; }],
   ['.cq-buy', (e, { c, a }) => { const b = e.dataset.buy ? JSON.parse(e.dataset.buy) as Buy : undefined, x = b && a && whyBuy(c, a, b); return x ? { head: `Against ${x.who} it would be ${pct(x.to.p)}, not ${pct(x.from.p)}`, why: x.to } : b?.what === 'band' ? { head: { foot: 'Foot is the middle of the line: two thirds of the weight', guard: 'Picked foot: a third better than the levy', horse: 'Horse is the wings: one third of the weight', light: 'One volley in each battle', beasts: 'One charge in each battle, and they may turn' }[b.kind] } : b?.what === 'ships' ? { head: 'Each ship more than his is 11 in a hundred at sea' } : undefined; }],
@@ -72,7 +72,7 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.fg-at', (e, { f }) => {
     const ours = e.classList.contains('ours'), i = ours ? Number(e.dataset.lane) : nth(e, '.fg-at:not(.ours)'), fa = f?.a, x = f?.x as (Obsidio | Sea.Navalia) | undefined;
     if (fa) { const b = (ours ? fa.mine : fa.foe)[i]; return b && (b.up ? { head: `Heart ${r(b.nerve)} of 100. At none, they run`, more: bodyWords(b) } : { head: 'They have run. Whoever faces them is free' }); }
-    if (x && 'posts' in x) { const p = x.posts[i]; return p && { head: `The wall ${r(p.wall)} of 100. At 25 it is open`, more: `${r(p.men)} of 100 men stand on it.` }; }
+    if (x && 'posts' in x) { const p = x.posts[i]; return p && { head: `The wall ${r(p.wall)} of 100. At 25 it is open`, more: `${Math.min(100, r(p.men))} of 100 men stand on it.` }; }
     if (x && 'wind' in x) { const b = (ours ? x.mine : x.foe)[i]; return b && { head: `Hulls ${r(b.hull)}, men ${r(b.men)}, oars ${r(b.oars)}, each of 100`, more: b.kind === 'heavy' ? 'Heavy ships: slow, and strong when they board.' : 'Light ships: quick, and weak when they are boarded.' }; }
     return undefined;
   }],

@@ -1,10 +1,11 @@
 // The morning of a battle in Conquest (R736): the field from a height, his men on it as he has drawn them up, and yours, band
 // by band, where you put them. A band is taken up with a press and set down with another; six common ways of standing are
-// buttons. The staff's odds follow every man that is moved (engine/conquest/line.ts), and what stands here is what fights.
+// buttons. What a line is good against stands on its button; what it is worth today nobody says before the first blow (R745), for
+// whoever sees the odds follow every man he moves has only to look for the highest number. What stands here is what fights.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setField } from '../engine/conquest/proelium';
-import { byNight, canNight, playStrat, weigh } from '../engine/conquest/rules';
-import { drawFor, helper, kinOf, menOf, moveBand, REAR, shapeLine, SHAPES, siteOf, type FoeLine, type Shape } from '../engine/conquest/line';
+import { byNight, canNight, evenly, playStrat, weigh } from '../engine/conquest/rules';
+import { drawFor, helper, kinOf, menOf, moveBand, REAR, SHAPE, shapeLine, SHAPES, siteOf, type FoeLine, type Shape } from '../engine/conquest/line';
 import { usable, garrisonMen } from '../engine/conquest/proelium';
 import { other, type Conquest, type Fight, type Unit } from '../engine/conquest/state';
 import type { Kin } from '../engine/consilia';
@@ -20,10 +21,6 @@ import { play } from './sound';
 import './conquestLineup.css';
 
 export const LANES = ['the left wing', 'the left', 'the middle', 'the right', 'the right wing', 'behind the line'];
-const SHAPE: Record<Shape, [string, string]> = {
-  even: ['An even line', 'a little of everything'], left: ['Lean left', 'deep on the left, thin on the right'], right: ['Lean right', 'deep on the right, thin on the left'],
-  wings: ['Strong ends', 'a thin middle, and few get away'], deep: ['A deep middle', 'through him, or not at all'], back: ['Keep men back', 'a thin line, and fewer dead'],
-};
 export const KIN: Record<Kin, string> = { steady: 'loses heart slowly', drill: 'gets its breath back quickly', wild: 'strong in the first rush', pike: 'strong on open ground, weak in the side', swift: 'slips away, and rides round', mailed: 'breaks a line on open ground, and tires' };
 const kindSay = (u: Unit, kin?: Kin): string => (u.k === 'light' ? 'one volley, from where they stand' : u.k === 'beasts' ? 'one charge, and horses fear them' : kin ? KIN[kin] : u.k === 'horse' ? 'at home on the ends of the line' : 'holds where it stands');
 
@@ -42,11 +39,12 @@ export function clueOf(c: Conquest, f: Fight, h: FoeLine): string {
   const as = h.as ?? 'even', n = [0, 1, 2, 3, 4].map((x) => h.at.filter((y) => y === x).length), l = as === 'deep' ? [1, 2, 3].sort((x, y) => n[y] - n[x] || Math.abs(x - 2) - Math.abs(y - 2))[0] : 2; return CLUES[as][i](LANES[l]);
 }
 
-export function Lineup({ c, f, look, far, commit, fight, settle, back, say }: { /** two at one battle: what the button of settling says */ say?: string; c: Conquest; f: Fight; look: Pugna['look']; /** the town on the horizon, as it will stand there in the battle */ far?: Horizon; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
+export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open }: { /** what every line is worth is shown, as his next move is: the setting (R743) */ open?: boolean; /** two at one battle: what the button of settling says */ say?: string; c: Conquest; f: Fight; look: Pugna['look']; /** the town on the horizon, as it will stand there in the battle */ far?: Horizon; commit: () => void; fight: () => void; settle: () => void; back: () => void }) {
   const tall = useTall(), p = useMemo(() => planOf(5, tall), [tall]), [hand, setHand] = useState<number>(), top = useRef<HTMLDivElement>(null), he = other(c.me);
   const units = menOf(c, f), him = c.armies.find((a) => a.id === f.foe), his = him?.units ?? garrisonMen(f.garr ?? 1), line = f.line!, foe = f.his!, dust = !!(foe.dust || foe.or), key = line.at.join() + f.night;
   const a = useMemo(() => { const x = JSON.parse(JSON.stringify(c)) as Conquest, g = x.fight!; if (g.his?.or) g.his = drawFor(x, g, 'line'); return setField(x, g); }, [key]);
   const land = useMemo(() => { const l = fieldLand(p, a.land, sceneOf(look, far)); return { back: l.back + groundMore(p, a.land, siteOf(c, f.at, f.attack).prize), front: l.front }; }, [p, look, dust]), prize = a.prize;
+  const said = open ? f.p : evenly(c, f).p, own = !open && line.shape !== 'even';
   const y = (foes: boolean) => (foes ? p.fy : p.my);
   const set = (i: number, to: number) => { moveBand(c, f, i, to); weigh(c, f); play('click'); commit(); };
   const lane = (i: number) => { if (hand === undefined) return; if (line.at[hand] !== i) set(hand, i); else play('click'); setHand(undefined); };
@@ -87,14 +85,14 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say }: { 
         {prize && <span class="fg-tag fg-prize" data-tip={PRIZE[prize.k][1]} style={place(...prizeAt(p, prize), p.W, p.H)}><b>{PRIZE[prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(f.p)}</b> <span>{dust ? 'your chance, half in the dark' : 'your chance'}</span></p><p class="fg-line">{line1}</p></div>
+        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(said)}</b> <span>{open ? 'your chance' : 'in an even line'}</span></p><p class="fg-line">{line1}</p></div>
         <div class="cq-verbs">
           {SHAPES.map((s) => <Verb key={s} on={line.shape === s} name={SHAPE[s][0]} say={SHAPE[s][1]} onClick={() => { shapeLine(c, f, s); weigh(c, f); setHand(undefined); play('click'); commit(); }} />)}
           {canNight(c) && <Verb on={f.night} name="Go in by night" say="no arrows, no plan, nobody sees" onClick={() => { byNight(c); play('click'); commit(); }} />}
           {trick && usable(trick, 'field', f.attack) && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={TRICKS[trick][1]} onClick={() => { playStrat(c); play('click'); commit(); }} />}
           {(mh || fh) && <p class="cq-hint">{[mh && `${mh.chief.name} comes to you on the fourth turn.`, fh && `${fh.chief.name} comes to him on the fourth turn.`].filter(Boolean).join(' ')}</p>}
         </div>
-        <div class="fg-go"><button class="btn primary fg-trumpet" data-first onClick={fight}>Sound the advance</button><button class="linkish" onClick={settle}>{say ?? <>Settle it, {pct(f.p)}</>}</button><button class="linkish cq-back" onClick={back}>Back</button></div>
+        <div class="fg-go"><button class="btn primary fg-trumpet" data-first onClick={fight}>Sound the advance</button><button class="linkish" onClick={settle}>{say ?? <>Settle it{own ? ' as they stand' : `, ${pct(f.p)}`}</>}</button><button class="linkish cq-back" onClick={back}>Back</button></div>
       </div>
     </div>
   );

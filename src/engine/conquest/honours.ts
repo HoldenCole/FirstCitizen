@@ -17,7 +17,7 @@ const LEARNS = [1, 3, 6];
 /** The name for a band that has earned one: from the lists of its war, or from where it won. */
 export function titleFor(c: Conquest, side: Who, u: Unit, at: string): string {
   const used = new Set([...c.armies.flatMap((a) => a.units.map((x) => x.title)), ...(c.lost ?? []).map((x) => x.title)]), l = TITLES[c.war]?.[side][u.k] ?? [];
-  return (u.name ? undefined : l.find((x) => !used.has(x))) ?? [`The victors of ${placeOf(c, at).name}`, `The second of ${placeOf(c, at).name}`, `The third of ${placeOf(c, at).name}`].find((x) => !used.has(x)) ?? 'The old hands';
+  return (u.name ? undefined : l.find((x) => !used.has(x))) ?? [`The victors of ${placeOf(c, at).name}`, `The steadfast of ${placeOf(c, at).name}`, `The survivors of ${placeOf(c, at).name}`].find((x) => !used.has(x)) ?? 'The old hands';
 }
 /** What there was to learn in that battle, the likeliest first. */
 export function lessonsOf(c: Conquest, f: Fight, a: Army, kept: number): Lesson[] {
