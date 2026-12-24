@@ -44,7 +44,7 @@ export const wiser = (m: Moment, o: Ordo, worth: [Deed, number][]): Deed => call
 /** Where the fight itself says otherwise (it is the last turn, or he is half dead), it is no example of it. */
 const teaches = (m: Moment, o: Ordo, worth: [Deed, number][]): boolean => (m === 'trick' ? called(m, o).includes(worth[0][0]) : called(m, o).some((d) => goodDeed(worth, d)));
 export function stand(s: Dice, m: Moment): Stand {
-  let last: Stand | undefined, tries = 0; for (let i = 0; i < 3000; i++) { const o = newRank(s), n = Math.floor(rand(s as GameState) * 5); for (let t = 0; t < n && !o.over; t++) doDeed(s as GameState, o, rand(s as GameState) < 0.5 ? wiseDeed(o) : rashDeed(s as GameState, o)); if (o.over || !fits(o, m)) continue; o.says = []; o.blows = []; last = { m, o, worth: weigh(o) }; if (teaches(m, o, last.worth) || ++tries > 7) return last; }
+  let last: Stand | undefined, tries = 0; for (let i = 0; i < 3000; i++) { const o = newRank(s), n = Math.floor(rand(s as GameState) * 5); for (let t = 0; t < n && !o.over; t++) doDeed(s as GameState, o, rand(s as GameState) < 0.5 ? wiseDeed(o) : rashDeed(s as GameState, o)); if (o.over || !fits(o, m)) continue; o.says = ['Read the turn, then act']; o.blows = []; last = { m, o, worth: weigh(o) }; if (teaches(m, o, last.worth) || ++tries > 7) return last; }
   if (last) return last; throw new Error(`no ${m}`);
 }
 /** all of them once, the first an easy one */

@@ -2,13 +2,14 @@
 // out to be in ten times, and what is good against it on the whole. The numbers are the engine's (signa.ts by way of drill.ts), and
 // so is the answer: it is weighed over all that the sign can mean.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { bestFor, meansOf, SIGNS, specimen, tenths, type Signed, type Subject } from '../engine/conquest/drill';
+import { bestFor, meansOf, showsLine, SIGNS, specimen, tenths, type Signed, type Subject } from '../engine/conquest/drill';
 import { goodFor, type Meaning } from '../engine/signa';
 import { covered } from './fieldGame';
 import { AFLOAT, BEFORE, COMES, FOOT, WALL, WATER } from './foeSigns';
 import { moveFocus, typing } from './keys';
 import { COLOURS, SignsArt } from './practiceArt';
-import { VERB } from './siegeGame';
+import type { Move, Obsidio } from '../engine/obsidio';
+import { costOf, VERB } from './siegeGame';
 import './practice.css';
 
 /** the names of the signs, as they stand over the men */
@@ -24,15 +25,15 @@ export function Ten({ k, sign, means, now }: { k: Signed; sign: string; means: r
   const l = tenths(means), w = WHAT(k);
   return <p class="pr-ten" role="img" aria-label={`Of ten times, ${sign}: ${l.map(([a, n]) => `${n} ${w[a]}`).join(', ')}`}><span class="pr-of">Ten times <b>{sign}</b>:</span>{l.map(([a, n]) => <span class={`pr-grp ${now === a ? 'now' : ''}`} key={a}><i>{Array.from({ length: n }, (_, i) => <Shield key={i} />)}</i><small><b>{n}</b> {w[a]}</small></span>)}</p>;
 }
-const PLACES: [Signed, string, string][] = [['field', 'On the field', 'over his men'], ['out', 'On their wall', 'when you attack a town'], ['in', 'Before your wall', 'when you hold a town'], ['sea', 'On the water', 'over his ships']];
+const PLACES: [Signed, string][] = [['field', 'On the field'], ['out', 'On their wall'], ['in', 'Before your wall'], ['sea', 'On the water']];
 const rows = (k: Signed): string[][] => { const l = [...SIGNS[k]] as string[], n = k === 'sea' ? 5 : 3; const out: string[][] = []; for (let i = 0; i < l.length; i += n) out.push(l.slice(i, i + n)); return out; };
 export function Best({ k, sign }: { k: Signed; sign: string }) {
-  const best = useMemo(() => bestFor(k, sign).act, [k, sign]), good = goodFor(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', best); return <p class="pr-best"><b>{verbFor(k, best)}</b>{good && <>, {good}</>}</p>;
+  const [best, good] = useMemo(() => { const o = bestFor(k, sign); return [o.act, k === 'field' || k === 'sea' ? goodFor(k, o.act) : costOf(specimen(k, ['', sign, '']) as Obsidio, o as Move)]; }, [k, sign]); return <p class="pr-best"><b>{verbFor(k, best)}</b>{good && <>, {good}</>}</p>;
 }
 /** the one sign to work on, as it looks */
-export const WorkOn = ({ k, sign }: { k: Signed; sign: string }) => { const n = k === 'sea' ? 5 : 3, at = k === 'sea' ? 2 : 1; return <div class="pr-see"><SignsArt k={k} signs={Array.from({ length: n }, (_, i) => (i === at ? sign : ''))} only={at} /></div>; };
+export const WorkOn = ({ k, sign }: { k: Signed; sign: string }) => { const n = k === 'sea' ? 5 : 3, at = k === 'sea' ? 2 : 1; return <div class="pr-see"><SignsArt k={k} signs={Array.from({ length: n }, (_, i) => (i === at ? sign : ''))} only={at} near /></div>; };
 function One({ k, sign }: { k: Signed; sign: string }) {
-  const at = k === 'sea' ? 2 : 1, means = useMemo(() => meansOf(k, specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : 'quiet'))), at), [k, sign]);
+  const at = k === 'sea' ? 2 : 1, means = useMemo(() => meansOf(k, specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : ''))), at), [k, sign]);
   return <div class="pr-one"><h3>{SHORT[k][sign]}</h3><Ten k={k} sign={SHORT[k][sign]} means={means} /><Best k={k} sign={sign} /></div>;
 }
 export function SignTable({ first, back }: { first?: Subject; back: () => void }) {
@@ -41,7 +42,7 @@ export function SignTable({ first, back }: { first?: Subject; back: () => void }
   useEffect(() => { const key = (e: KeyboardEvent) => { if (typing(e) || !top.current || covered(top.current)) return; if (e.key !== 'Tab') e.stopImmediatePropagation(); /* what lies under the page hears nothing */ if (e.repeat) return; if (e.key === 'Escape') { e.preventDefault(); go.current(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); const q = PLACES[Number(e.key) - 1]; if (q) setK(q[0]); } }; document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, []);
   return <div class="cq cq-choose pr pr-table" style={COLOURS} ref={top}>
     <div class="cq-top"><h1>The signs</h1><span class="pr-places" role="group" aria-label="Where">{PLACES.map(([q, name]) => <button key={q} class={`linkish ${q === k ? 'sel' : ''}`} aria-pressed={q === k} onClick={() => setK(q)}>{name}</button>)}</span><button class="linkish pb-out" data-back onClick={back}>Back</button></div>
-    <div class="pr-sheets" key={k}><p class="pr-say">What can be seen {PLACES.find(([q]) => q === k)![2]}, what it was in ten times, and what is mostly good against it. One sign in eight is a show.</p>
+    <div class="pr-sheets" key={k}><p class="pr-say">Each sign, and what they did in ten times. <b>In red</b>, the order that is mostly good. {showsLine()}</p>
       {rows(k).map((l) => <section class="pr-sheet" style={{ '--n': k === 'sea' ? 5 : 3 }} key={l.join()}><SignsArt k={k} signs={[...l, ...Array<string>((k === 'sea' ? 5 : 3) - l.length).fill('')]} /><div class="pr-under3">{l.map((q) => <One k={k} sign={q} key={q} />)}</div></section>)}
     </div></div>;
 }

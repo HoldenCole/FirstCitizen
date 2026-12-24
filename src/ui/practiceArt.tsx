@@ -26,11 +26,12 @@ export const VIEW = { kind: 'battle', step: 2, of: 3, title: '', place: '', us: 
 
 type Core = [number, number, number, number];
 /** The other side as it can be seen, with these signs over its bodies; `only`: no more of the picture than one of them. */
-export function SignsArt({ k, signs, only }: { k: Signed; signs: readonly string[]; only?: number }) {
+/** `near`: and only that body, without his own. */
+export function SignsArt({ k, signs, only, near }: { k: Signed; signs: readonly string[]; only?: number; near?: boolean }) {
   const x = useMemo(() => specimen(k, signs), [k, signs.join()]), look = useMemo(() => lookOf(k, x), [x]);
   const p = useMemo(() => (k === 'sea' ? seaPlan(false) : planOf(3, false)), [k]), g = useMemo(() => groundOf(p, false), [p]), at = only ?? 0, L = layOf(g, k === 'out');
   const wide = (y: number, h: number, w = p.bw * 1.3): Core => (only === undefined ? [p.core[0], y, p.core[2], h] : [p.cx(at, true) - w / 2, y, w, h]);
-  const core = k === 'field' ? (only === undefined ? wide(p.fy - p.bh / 2 - 74, p.bh + 118) : wide(p.fy - p.bh / 2 - 60, p.my - p.fy + p.bh + 100)) : k === 'sea' ? (only === undefined ? wide(p.fy - 112, 208) : wide(p.fy - 100, p.my - p.fy + 190, p.bw * 1.5)) : k === 'out' ? wide(L.top - 58, L.foot - L.top + (only === undefined ? 92 : 300), g.half * 1.9) : only === undefined ? wide(L.camp - 128, 176) : wide(L.camp - 110, L.top - L.camp + 220, g.half * 1.9);
+  const core = k === 'field' ? (only === undefined ? wide(p.fy - p.bh / 2 - 74, p.bh + 118) : wide(p.fy - p.bh / 2 - 60, near ? p.bh + 120 : p.my - p.fy + p.bh + 100)) : k === 'sea' ? (only === undefined ? wide(p.fy - 112, 208) : wide(p.fy - 100, near ? 200 : p.my - p.fy + 190, p.bw * 1.5)) : k === 'out' ? wide(L.top - 58, L.foot - L.top + (only === undefined || near ? 92 : 300), g.half * 1.9) : only === undefined ? wide(L.camp - 58, 190) : wide(L.camp - 110, near ? 190 : L.top - L.camp + 220, g.half * 1.9);
   const art = k === 'field' ? <FieldPicture p={p} a={x as Acies} look={look} given={[]} sees={() => false} home={p.W / 2 + 170} show={IDLE} open={false} /> : k === 'sea' ? <SeaPicture p={p} n={{ ...(x as Navalia), plan: [] }} given={[]} show={IDLE} beat={0} open={false} /> : <SiegePicture g={g} o={{ ...(x as Obsidio), plan: [] }} look={look} given={[]} show={IDLE} beat={0} open={false} />;
   return <div class={`pr-art fg fg-on-${look.ground} ${k === 'sea' ? 'fg-sea' : ''}`} aria-hidden="true"><Board w={p.W} h={p.H} core={core} label="" art={art}>{null}</Board></div>;
 }

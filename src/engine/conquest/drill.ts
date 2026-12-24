@@ -14,7 +14,7 @@ import { rashOrders } from '../acies';
 import { rashMoves } from '../obsidio';
 import { rashSignals } from '../navalia';
 import { soundMoves, soundOrders, soundSignals, unknown } from '../consulta';
-import { looks as onField, near as nearField, reading, TEMPERS, type Mind, type Sign as FieldSign } from '../mens';
+import { looks as onField, near as nearField, reading, TEMPERS, type Mind, type Temper, type Sign as FieldSign } from '../mens';
 import { looks as onSea, type Sign as SeaSign } from '../mensMaris';
 import { looks as onWall, type Sign as WallSign } from '../mensMuri';
 import { rand } from '../rng';
@@ -113,7 +113,7 @@ function draw(s: Dice, k: Signed, sign: string): Problem | undefined {
   if (o.over || o.mind!.sign[at] !== sign) return undefined; const d = seed();
   return { k, x: alone(o, at), at, sign, days: Array.from({ length: 24 }, () => alone({ ...o, plan: unknown('siege', d, o).plan }, at)), means: meansOf(k, o, at), clues: [] };
 }
-export function problem(s: Dice, k: Signed, sign: string): Problem { for (let i = 0; i < 4000; i++) { const p = draw(s, k, sign); if (p) return p; } throw new Error(`no ${sign} in ${k}`); }
+export function problem(s: Dice, k: Signed, sign: string): Problem { for (let i = 0; i < 4000; i++) { const p = draw(s, k, sign); if (p && answers(p).length > 2) return p; } throw new Error(`no ${sign} in ${k}`); }
 /** A row of them: every sign at least once, the first an easy one, no sign twice running, and never the same row again. */
 export function rowOf(s: Dice, k: Signed): string[] {
   const all = [...SIGNS[k]] as string[], out = [...all]; while (out.length < ROW[k]) { const l = all.filter((x) => out.filter((y) => y === x).length < 2 && x !== all[0]); out.push(one(s, l)); }
@@ -160,7 +160,7 @@ export function truthOf(p: Problem, act: string, lied: boolean): string {
 /** ...and where nothing of it is worth a saying, what it cost the two of you. */
 function tallyOf(p: Problem, none: boolean, ok: boolean): string {
   const r = Math.round, [mine, his] = p.k === 'field' ? [(p.x as Acies).last!.mine[p.at], (p.x as Acies).last!.foe[p.at]] : p.k === 'sea' ? [(p.x as Navalia).last!.mine[p.at], (p.x as Navalia).last!.foe[p.at]] : p.k === 'out' ? [(p.x as Obsidio).last!.army, (p.x as Obsidio).last!.posts[p.at]] : [(p.x as Obsidio).last!.posts[p.at], (p.x as Obsidio).last!.army];
-  const a = Math.max(0, r(mine)), b = Math.max(0, r(his)); if (ok && a > b) return `It cost you ${a}. No order did much better.`; return `${none ? 'You gave no order, and lost' : 'You lost'} ${a || 'nothing'}, and they ${b || 'nothing'}.`;
+  const a = Math.max(0, r(mine)), b = Math.max(0, r(his)); if (!a && !b) return 'Nobody lost a man by it.'; if (ok && a > b) return `It cost you ${a}. No order did much better.`; return `${none ? 'You gave no order, and lost' : 'You lost'} ${a || 'nothing'}, and they ${b || 'nothing'}.`;
 }
 /** What the tale of a turn says of one place; "your right" is not "your right horse". */
 export const sayingOf = (t: Told | undefined, place: string): string | undefined => [...(t?.well ?? []), ...(t?.ill ?? [])].find((q) => q.includes(place) && !(q.includes(`${place} horse`) && !place.endsWith('horse')))?.replace(/, though nobody came$/, ', for little');
@@ -197,16 +197,26 @@ export function readings(k: Signed, x: Any, given: readonly Answer[]): Reading1[
 }
 
 // —— the table of signs ——
+/** how many of his signs are a show: by such a general, on the whole */
+export const showsOf = (t: Temper): number => Field.newAcies({ rng: 1 } as GameState, { p: 0.5, style: 'punic', ground: 'plain', mind: { t } }).mind!.lie;
+/** ...in words: one in so many, by a cunning man, and by the others */
+export const showsLine = (): string => { const rest = TEMPERS.filter((t) => t !== 'cunning'), n = (v: number): string => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][Math.round(1 / v)] ?? String(Math.round(1 / v)); return `A cunning general: one sign in ${n(showsOf('cunning'))} is a show. The others: one in ${n(rest.reduce((k, t) => k + showsOf(t), 0) / rest.length)}.`; };
 /** Bodies that stand there to be looked at, each with the sign that is wanted over it. */
-export function specimen(k: Signed, signs: readonly string[]): Any {
+export function specimen(k: Signed, signs: readonly string[], way: number = 2): Any {
   const s: Dice = { rng: 1749 };
   if (k === 'field') { const a = threeOf(Field.newAcies(s as GameState, { p: 0.5, style: 'punic', ground: 'plain', mind: { t: 'careful' } }), 1); a.turn = 2; a.foe.forEach((b, i) => { b.tired = 16; if (signs[i] === 'column' || signs[i] === 'loose') b.horse = true; else delete b.horse; }); a.mind!.sign = [...signs]; delete a.mind!.dust; return a; }
-  if (k === 'sea') { const n = Sea.newNavalia(s, { p: 0.5, way: 'rowers', wind: 'still', shallows: false }); n.mind!.sign = [...signs]; return n; }
-  const o = Wall.newObsidio(s, { p: 0.5, side: k, way: k === 'out' ? 'stubborn' : 'romans', wall: 90 }); if (k === 'out') o.posts.forEach((x, i) => { x.work = { kind: signs[i] === 'hammers' ? 'mine' : 'ram', done: 1, hp: 100 }; }); else o.turn = 2; o.mind!.sign = [...signs]; return o;
+  if (k === 'sea') { const n = Sea.newNavalia(s, { p: 0.5, way: FLEETS[way], wind: 'still', shallows: false }); n.mind!.sign = [...signs]; return n; }
+  const o = Wall.newObsidio(s, { p: 0.5, side: k, way: k === 'out' ? 'stubborn' : 'romans', wall: 90 }); if (k === 'out') o.posts.forEach((x, i) => { x.work = { kind: signs[i] === 'hammers' ? 'mine' : 'ram', done: 1, hp: 100 }; }); else { o.turn = 2; o.posts.forEach((x, i) => { if (['quiet', 'engines'].includes(signs[i])) x.work = { kind: 'ram', done: 1, hp: 100 }; }); } o.mind!.sign = [...signs]; return o;
 }
 /** What is good against a sign on the whole: worth most over all the things that it can mean. */
 export function bestFor(k: Signed, sign: string): Answer {
-  const at = k === 'sea' ? 2 : 1, x = specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : 'quiet'))), one = alone(x, at), l = meansOf(k, x, at);
+  const at = k === 'sea' ? 2 : 1, sum = new Map<string, [Answer, number]>();
+  // at sea it hangs much on whose ships they are: it is asked of all of them
+  for (const way of k === 'sea' ? [0, 1, 2, 3] : [2]) { for (const [o, v] of against(k, sign, at, way)) { const was = sum.get(o.act); sum.set(o.act, [o, (was?.[1] ?? 0) + v]); } }
+  return [...sum.values()].sort((a, b) => b[1] - a[1])[0][0];
+}
+function against(k: Signed, sign: string, at: number, way: number): [Answer, number][] {
+  const x = specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : '')), way), one = alone(x, at), l = meansOf(k, x, at);
   const day = (act: string): Any => (k === 'field' ? { ...one, plan: (x as Acies).foe.map((_b, i): FoePlan => (i === at ? { act: act as FoeAct, ...(act === 'flank' || act === 'close' ? { to: at + 1 } : {}) } : { act: 'stand' })) } : k === 'sea' ? { ...one, plan: act === 'stand' ? [] : [{ lane: at, act, ...(act === 'round' ? { to: at + 1 } : {}) }] } : { ...one, plan: act === 'none' ? [] : [{ at, act }] }) as Any;
-  const all = (k === 'field' ? Field.ordersFor(one as Acies, at) : k === 'sea' ? Sea.signalsFor(one as Navalia, at) : Wall.movesFor(one as Obsidio, at)) as Answer[]; return all.map((o): [Answer, number] => [o, l.reduce((n, [act, v]) => n + v * worthOf(k, day(act), [o]), 0)]).sort((a, b) => b[1] - a[1])[0][0];
+  const all = (k === 'field' ? Field.ordersFor(one as Acies, at) : k === 'sea' ? Sea.signalsFor(one as Navalia, at) : Wall.movesFor(one as Obsidio, at)) as Answer[]; return all.map((o): [Answer, number] => [o, l.reduce((n, [act, v]) => n + v * worthOf(k, day(act), [o]), 0)]);
 }

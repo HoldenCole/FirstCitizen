@@ -33,7 +33,7 @@ export const VERB: Record<OutAct | InAct, string> = { ram: 'Bring up a ram', tow
 const WORK: Record<Work, string> = { ram: 'ram', tower: 'tower', mine: 'mine' };
 
 /** What it is good for, and what is certain about it: the rest hangs on what they do. */
-function costOf(o: Obsidio, m: Move): string {
+export function costOf(o: Obsidio, m: Move): string {
   const good = goodFor('siege', m.act);
   switch (m.act) {
     case 'ram': return `at the wall in ${turns(readyIn(o, 'ram'))}`;
