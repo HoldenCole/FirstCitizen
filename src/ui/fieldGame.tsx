@@ -65,7 +65,7 @@ export function Board({ w, h, core, art, children, label }: { w: number; h: numb
   return <div class="fg-board" ref={box} role="group" aria-label={label}><div class="fg-sheet" style={{ width: `${w * at.k}px`, height: `${h * at.k}px`, left: `${at.x}px`, top: `${at.y}px`, '--k': String(at.k) }}>{at.k > 0 && <>{art}{children}</>}</div></div>;
 }
 export const place = (x: number, y: number, W: number, H: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
-export const useTall = (): boolean => { const q = '(max-aspect-ratio: 1/1)', [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
+export const useTall = (q = '(max-aspect-ratio: 1/1)'): boolean => { const [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
 
 const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'riding round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
 const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? 'dust' : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
@@ -183,7 +183,7 @@ function where(o: Ordo, d: Deed): [number, number] {
   }
 }
 export function Rank({ o, v, send, done, stay, day, after, open = told() }: { o: Ordo; /** practice: what stands in the foot when it is over, and on the button */ after?: OwnWords['after']; /** whom they will strike is shown (settings, and the first battle of the first war) */ open?: boolean; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
-  const [, turn] = useState(0), tall = useTall(), box = useRef<HTMLDivElement>(null); // on a narrow screen what can be done stands under the picture
+  const [, turn] = useState(0), tall = useTall('(max-aspect-ratio: 1/1), (max-height: 520px)'), box = useRef<HTMLDivElement>(null); // on a narrow screen, or a low one, what can be done stands under the picture
   const back = useMemo(() => (v ? rankBack(v, 'rk', o.war?.deck ? 'deck' : o.war?.open) : ''), [o]);
   const list = o.over ? [] : deeds(o);
   const keys = o.over ? [] : DEEDS.slice(0, 9).map((d) => (list.includes(d) ? d : undefined));

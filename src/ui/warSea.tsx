@@ -107,8 +107,8 @@ export function seaMeeting(p: Plan, w: SeaBefore): { mine: Lies[]; foe: Lies[]; 
 }
 
 /** Where the ships lie on the sheet: lower than men do, for the coast stands above them. */
-/** `low`: a phone's picture that is wider than it is high, for the orders take the room: the lines lie nearer, and the squadrons further apart, or their names run into one another. */
-export const seaPlan = (tall: boolean, low = false): Plan => { const q = planOf(5, tall); return tall && low ? { ...q, core: [q.W / 2 - 428, 168, 856, 536], cx: (i, foe) => q.W / 2 + (i - 2) * 170 * (foe ? 0.94 : 1), fy: 350, my: 530, sy: 238, ry: 668 } : tall ? { ...q, fy: 368, my: 614, sy: 238, ry: 790 } : { ...q, fy: 288, my: 536, sy: 164, ry: 692 }; };
+/** `low`: how many times wider than high a phone's picture is, where the orders take the room: the lines lie nearer, and the squadrons as far apart as the width allows, or their names run into one another. */
+export const seaPlan = (tall: boolean, low = 0): Plan => { const q = planOf(5, tall); if (tall && low) { const w = Math.min(1180, Math.max(720, 568 * low)); return { ...q, core: [q.W / 2 - w / 2, 168, w, 568], cx: (i, foe) => q.W / 2 + (i - 2) * w * 0.198 * (foe ? 0.97 : 1), fy: 394, my: 566, sy: 222, ry: 700 }; } return tall ? { ...q, fy: 368, my: 614, sy: 238, ry: 790 } : { ...q, fy: 288, my: 536, sy: 164, ry: 692 }; };
 export interface SeaView { p: Plan; n: Navalia; given: Signal[]; show: Show<SeaBefore>; beat: number; coast?: Coast; own?: Pick<OwnWords, 'under' | 'over'>; open?: boolean }
 /** The whole sheet. */
 export function SeaPicture({ p, n: g, given, show, beat, coast, own, open = told() }: SeaView) {

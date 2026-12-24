@@ -34,3 +34,18 @@ html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe)
 /* one press that waits on: in the line where it says how long */
 .fg-wait { margin: 0; padding: 0 2px; min-height: 0; font-size: 1rem; line-height: 1.2; } .fg-siege .fg-me { min-height: 1.5em; } .cq-waiton { font-size: .98rem; max-width: 12.5rem; line-height: 1.2; text-align: center; }
 @media (max-width: 720px) { .fg-siege .fg-me { min-height: 4.1em; align-content: start; } .fg-wait { min-height: 26px; } .cq-end:has(.cq-waiton) { flex-wrap: wrap; } .cq-waiton { flex: 1 0 100%; max-width: none; min-height: 30px; } }
+/* a phone held sideways: the picture on the left, the orders on the right, and the button that ends the turn always in reach */
+@media (max-height: 520px) and (min-width: 560px) {
+  .fg-play.fg-play { flex-direction: row; } .fg-play.fg-play > .fg-board { flex: 1 1 54%; min-width: 0; }
+  .fg-play.fg-play > .fg-foot.fg-foot { flex: 0 0 46%; min-width: 0; min-height: 0; overflow-y: auto; display: block; padding: 6px 12px 0; border-top: 0; border-left: 1px solid var(--rule); }
+  .fg-play.fg-play .fg-foot .fg-verbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; } .fg-play.fg-play .fg-verbs :is(.fg-verb, .fg-gap) { height: 44px; min-height: 0; } .fg-play.fg-play .fg-verb .key { display: none; }
+  .fg-play.fg-play .fg-line { min-height: 0; margin-bottom: 4px; } .fg-play.fg-play .fg-me { min-height: 0; gap: 0 14px; font-size: .95rem; line-height: 1.35; } .fg-play.fg-play .fg-whom { min-height: 0; } .fg-play.fg-play .fg-verbs .fg-verb .n { font-size: .82rem; }
+  .fg-play.fg-play .fg-foot .fg-go { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; padding: 6px 0; margin: 0; background: var(--paper-hi); } .fg-play.fg-play .fg-go > .fg-trumpet { width: auto; margin: 0; padding-inline: 14px; } .fg-play.fg-play .fg-go > .fg-left { order: 0; }
+  .fg-play.fg-play .fg-tag { white-space: normal; width: 62px; font-size: .76rem; line-height: 1; } .fg-play.fg-play .fg-tag b.does { font-size: .74rem; } .fg-play.fg-play .fg-tag small { font-size: .7rem; } .fg-play.fg-play .fg-heart { width: 40px; }
+  .fg-head.fg-head { flex-wrap: nowrap; padding: 2px 12px; gap: 12px; white-space: nowrap; } .fg-head.fg-head :is(.fg-place, .fg-turns > i) { display: none; } .fg-head.fg-head h2 { font-size: 1.15rem; }
+}
+/* the pages before a fight on that phone: every door of the title in reach, and the button that begins */
+@media (max-height: 520px) and (min-width: 560px) {
+  .title-scene .title-words.title-words { top: 10px; } .title-scene .title-words h1 { font-size: 2.1rem; line-height: 1; } .title-scene .title-menu.title-menu { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 44px; margin-top: 10px; } .title-scene .title-menu.title-menu button { padding-block: 5px; } .title-scene .title-menu.title-menu button:first-child { grid-column: 1 / -1; } .title-scene .title-menu.title-menu button:not(:first-child) span { display: none; }
+  .cq-choose .cq-tell { overflow-y: auto; } .cq-choose .cq-begin { position: sticky; bottom: 0; z-index: 3; flex: none; background: var(--paper-hi); padding-block: 6px; } .cq-choose .cq-begin .cq-go { white-space: nowrap; min-height: 44px; padding-block: 6px; } .pb.pb .pb-tell > .pb-over { flex: none; min-height: 0; } .pb.pb .pb-tell .cq-side svg { display: none; } .pb.pb .pb-tell .cq-side { display: block; } .pb.pb .pb-tell .cq-side * { max-width: none; } .pb.pb .pb-over:has(.pb-where) { flex-direction: column; } .pb.pb .pb-where { position: static; } .cq-choose .cq-begin label small, .cq-choose .cq-begin button:not(.cq-go) small { display: none; }
+}

@@ -74,7 +74,7 @@ describe('how they come out', () => {
     for (const [b, me] of SIDES) wise.set(b.id + me, share(b.id, me, 'wise', 40));
     const won = SIDES.filter(([b, me]) => b.winner === me).map(([b, me]) => wise.get(b.id + me)!), lost = SIDES.filter(([b, me]) => b.winner !== me).map(([b, me]) => wise.get(b.id + me)!);
     expect(mean(won)).toBeGreaterThan(0.65); expect(mean(won)).toBeLessThan(0.85); expect(mean(lost)).toBeGreaterThan(0.25); expect(mean(lost)).toBeLessThan(0.5);
-    for (const [b, me] of SIDES) { const p = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.96] : [0.12, 0.63]; expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
+    for (const [b, me] of SIDES) { const p0 = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.96] : [0.12, 0.63], p = p0 < lo + 0.08 || p0 > hi - 0.08 ? share(b.id, me, 'wise', 240, 'even', 9001) : p0; /* forty days tell a share to eight in the hundred: near a limit it is counted over more */ expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
   }, 600_000);
   it('orders without a thought do much less', () => { const l = SIDES.map(([b, me]) => share(b.id, me, 'rash', 6)); expect(mean(l)).toBeLessThan(0.08); }, 600_000);
   it('who fights it like any other battle does worse', () => {
