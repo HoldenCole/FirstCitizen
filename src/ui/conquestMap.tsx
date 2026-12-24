@@ -27,9 +27,11 @@ export interface MapProps { c: Conquest; sel?: number; aim?: string; onPlace?: (
 export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) {
   const w = war(c), s = useMemo(() => sheetOf(w), [w]), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0, vw: 0 });
   const chosen = c.armies.find((a) => a.id === sel), look = aim ?? chosen?.at ?? armiesOf(c, c.me)[0]?.at;
+  // how near he looks: 1 is the scale at which every name can be read; two fingers, or the wheel, change it between the whole war and near by
+  const zoom = useRef(1), scales = (el: HTMLElement) => { const fit = Math.min(el.clientWidth / s.core[2], el.clientHeight / s.core[3]), base = Math.max(fit, quiet ? 0 : 8.6 / s.u); return { fit, base, most: base * 1.8 }; };
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    const lay = () => { const vw = el.clientWidth, vh = el.clientHeight, fit = Math.min(vw / s.core[2], vh / s.core[3]), k = Math.max(fit, quiet ? 0 : 8.6 / s.u); setAt((o) => { const cw = s.core[2] * k, ch = s.core[3] * k, p = look ? s.at[look] : undefined;
+    const lay = () => { const vw = el.clientWidth, vh = el.clientHeight, z = scales(el), k = Math.min(z.most, Math.max(z.fit, z.base * zoom.current)); setAt((o) => { const cw = s.core[2] * k, ch = s.core[3] * k, p = look ? s.at[look] : undefined;
       const px = p ? (p[0] - s.box[0]) * k : 0, py = p ? (p[1] - s.box[1]) * k : 0, x0 = s.core[0] * k, y0 = s.core[1] * k;
       const x = cw <= vw + 1 ? (vw - cw) / 2 - x0 : Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, vw / 2 - px)), y = ch <= vh + 1 ? (vh - ch) / 2 - y0 : Math.min(-y0, Math.max(vh - ch - y0, vh / 2 - py));
       // the sheet stays where the finger has put it, as long as what is looked at can be seen
@@ -39,6 +41,14 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   // a narrow screen shows a part of the war, and the rest is a push of the finger away
   const drag = useRef<{ x: number; y: number; ox: number; oy: number; on: boolean } | undefined>(undefined);
   const moved = (e: PointerEvent) => { const d = drag.current, el = box.current; if (!d || !el) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.on && Math.hypot(dx, dy) < 8) return; d.on = true; const cw = s.core[2] * at.k, ch = s.core[3] * at.k, x0 = s.core[0] * at.k, y0 = s.core[1] * at.k; setAt((o) => ({ ...o, ...(cw > o.vw + 1 ? { x: Math.min(-x0 + 8, Math.max(o.vw - cw - x0 - 8, d.ox + dx)) } : {}), ...(ch > el.clientHeight + 1 ? { y: Math.min(-y0, Math.max(el.clientHeight - ch - y0, d.oy + dy)) } : {}) })); };
+  const fingers = useRef(new Map<number, { x: number; y: number }>()), [pinch, setPinch] = useState<{ d: number; f: number; x: number; y: number } | undefined>(undefined);
+  /** the sheet at another scale, with the point between the fingers where it was */
+  const nearer = (f: number, x: number, y: number) => { const el = box.current; if (!el) return; const z = scales(el), k = Math.min(z.most, Math.max(z.fit, at.k * f)), g = k / at.k, cw = s.core[2] * k, ch = s.core[3] * k, x0 = s.core[0] * k, y0 = s.core[1] * k, vw = el.clientWidth, vh = el.clientHeight; if (Math.abs(g - 1) < 0.005) return; zoom.current = k / z.base;
+    setAt({ k, vw, x: cw <= vw + 1 ? (vw - cw) / 2 - x0 : Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, x - (x - at.x) * g)), y: ch <= vh + 1 ? (vh - ch) / 2 - y0 : Math.min(-y0, Math.max(vh - ch - y0, y - (y - at.y) * g)) }); };
+  const down = (e: PointerEvent) => { if (quiet) return; const l = fingers.current; l.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false };
+    if (l.size === 2) { const [p, q] = [...l.values()], r = box.current!.getBoundingClientRect(); drag.current.on = true; setPinch({ d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), f: 1, x: (p.x + q.x) / 2 - r.left, y: (p.y + q.y) / 2 - r.top }); } };
+  const move = (e: PointerEvent) => { const l = fingers.current; if (l.has(e.pointerId)) l.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!pinch) { moved(e); return; } if (l.size < 2) return; const [p, q] = [...l.values()], z = scales(box.current!); setPinch({ ...pinch, f: Math.min(z.most / at.k, Math.max(z.fit / at.k, Math.hypot(p.x - q.x, p.y - q.y) / pinch.d)) }); };
+  const up = (e: PointerEvent) => { fingers.current.delete(e.pointerId); if (pinch) { nearer(pinch.f, pinch.x, pinch.y); setPinch(undefined); } if (!fingers.current.size) setTimeout(() => { drag.current = undefined; }, 0); };
   const country = useMemo(() => countryArt(w), [w]), [head, rest] = country.split('<!--cells-->'), kept = Object.values(c.towns).map((t) => t.owner).join(''), cells = useMemo(() => heldArt(c), [w, kept, c.me]);
   // a wreath on each seat that is worth something to the other side
   const wreath = useMemo(() => new Set(([c.me, other(c.me)] as const).filter((x) => seatCounts(c, x)).map((x) => seatOf(c, other(x)))), [w, kept, c.me]);
@@ -66,8 +76,8 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   const lay = useMemo(() => (at.k > 0 ? layMap(towns, bodies, { x: s.core[0] * at.k, y: s.core[1] * at.k, w: s.core[2] * at.k, h: s.core[3] * at.k }) : { names: {}, armies: {} }), [at.k, JSON.stringify([towns, bodies])]);
   const season = useMemo(() => seasonArt(c, s.at, s.u, s.box), [w, c.turn]);
   return (
-    <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={(e) => { if (!quiet) drag.current = { x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, on: false }; }} onPointerMove={moved} onPointerUp={() => { setTimeout(() => { drag.current = undefined; }, 0); }} onPointerLeave={() => { drag.current = undefined; }}>
-      {at.k > 0 && <div class="cq-sheet" ref={sheet} style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: `translate(${at.x}px, ${at.y}px)` }}>
+    <div class={`cq-map ${quiet ? 'cq-quiet' : ''}`} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => { fingers.current.delete(e.pointerId); if (!pinch) drag.current = undefined; }} onWheel={(e) => { if (quiet) return; e.preventDefault(); const r = box.current!.getBoundingClientRect(); nearer(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }}>
+      {at.k > 0 && <div class="cq-sheet" ref={sheet} style={{ width: `${s.box[2] * at.k}px`, height: `${s.box[3] * at.k}px`, transform: pinch ? `translate(${pinch.x - (pinch.x - at.x) * pinch.f}px, ${pinch.y - (pinch.y - at.y) * pinch.f}px) scale(${pinch.f})` : `translate(${at.x}px, ${at.y}px)`, ...(pinch ? { transition: 'none' } : {}) }}>
         <svg viewBox={s.box.join(' ')} aria-hidden="true" focusable="false">
           <g dangerouslySetInnerHTML={{ __html: head }} /><g dangerouslySetInnerHTML={{ __html: cells }} /><g dangerouslySetInnerHTML={{ __html: season }} /><g dangerouslySetInnerHTML={{ __html: rest }} />{seenAs.current.art && <g class="cq-shift" key={`h${seenAs.current.nth}`} dangerouslySetInnerHTML={{ __html: seenAs.current.art }} />}
           {w.crossings && <g dangerouslySetInnerHTML={{ __html: crossArt(c) }} />}
