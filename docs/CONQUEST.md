@@ -143,3 +143,9 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 ## R778: the evening says what was yours
 - "By your own hand": the men, the rival, the standard and the line that the player broke in the front rank (`Fight.hand`, `byHand` in `engine/conquest/rank.ts`). A line that ran because the whole field ran is not counted.
 - A battle that was settled and lost gives two reasons and what stood best for the player (`whyLost`, `alsoLost` in `ui/conquestAsk.tsx`).
+
+## R779: small faults the strategist named
+- A harbour that was burnt has nothing to take for four turns, for either side (`Town.bare`, `EMPTY` in `engine/conquest/fleet.ts`); its page says until when.
+- The staff go in where the wall is down, not up a whole one beside it; where the hole is full of men they send the engines first. "Press them there" is said in three ways.
+- The head of a siege stays on one line when "Break off" appears.
+- Whole wars on Hard: 209 of 400 won, against 206 before.

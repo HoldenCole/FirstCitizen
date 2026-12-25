@@ -3,7 +3,7 @@
 import { WARS, type Boon } from '../data/conquest';
 import { asked, answer, defOf, LESSONS } from '../engine/conquest/ask';
 import { giver, shutRoad } from '../engine/conquest/boons';
-import { riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
+import { emptied, riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
 import { canGo, oddsGoing, say, seaChance, type Result } from '../engine/conquest/rules';
@@ -60,6 +60,7 @@ export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to:
     {a && canWatch(c, a, to) && <Verb name={own ? 'Cover it' : 'Lie in wait there'} say={own ? `${surname(a.chief.name)} meets whoever comes` : hides(c, a, to) ? 'whoever comes is ambushed' : 'he meets whoever comes'} onClick={go(() => { doDeed(c, a, 'watch', to); })} />}
     {a && canSplit(c, a, to) && <Verb name="Send half there" say={`${Math.floor(a.units.length / 2)} bands, under ${a.aide ? a.aide.name : standIn(c, c.me)}`} onClick={go(() => { doDeed(c, a, 'split', to); })} />}
     {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `you take ${SEARAID + (giver(c, c.me, 'docks') ? 1 : 0)} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the loser is two ships fewer`} onClick={go(() => { sail(c, c.me, to, say); })} />}
+    {!ships && !own && p.port && emptied(c, to) && <span class="cq-far">Its harbour is burnt: nothing to take before turn {c.towns[to].bare}.</span>}
     {p.folk && c.towns[to].owner === 2 && a && canRaid(c, a, to) && <span class="cq-far">Burnt people are not won over.</span>}
   </>;
 }

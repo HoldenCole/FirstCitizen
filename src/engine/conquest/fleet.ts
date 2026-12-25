@@ -8,7 +8,7 @@ import { dice, did, held, near, other, placeOf, sideOf, wintry, type Conquest, t
 import type { Result } from './rules';
 
 type Say = (c: Conquest, n: News) => void;
-export const SAILS = 3, SEARAID = 2, /** a harbour with walls has engines on them */ ENGINES = 0.2;
+export const SAILS = 3, SEARAID = 2, /** a harbour that was burnt has nothing to take for so long: two of them in turn paid for a war (R779) */ EMPTY = 4, /** a harbour with walls has engines on them */ ENGINES = 0.2;
 /** The chance that a raid costs a ship. */
 export const riskAt = (c: Conquest, at: string): number => Math.max(wintry(c) ? 0.3 : 0, placeOf(c, at).rank === 'open' ? 0 : ENGINES);
 /** The ports that a side's ships can reach from its own, along the lanes. */
@@ -20,9 +20,10 @@ export function shores(c: Conquest, side: Who): Set<string> {
 /** What the ships can do there: burn the coast, or fight for it. */
 export function sailTo(c: Conquest, side: Who, at: string): 'raid' | 'fight' | undefined {
   if (c.turn < SAILS || c.fight || c.sailed?.[side] || c.ships[side] < 1 || !placeOf(c, at).port || c.towns[at].owner === side || !shores(c, side).has(at)) return undefined;
-  if (c.ships[side] > c.ships[other(side)]) return (c.towns[at].poor ?? 0) <= c.turn ? 'raid' : undefined;
+  if (c.ships[side] > c.ships[other(side)]) return (c.towns[at].poor ?? 0) <= c.turn && !emptied(c, at) ? 'raid' : undefined;
   return c.towns[at].owner === 2 || c.ships[other(side)] < 1 ? undefined : 'fight';
 }
+export const emptied = (c: Conquest, at: string): boolean => (c.towns[at].bare ?? 0) > c.turn;
 export function sail(c: Conquest, side: Who, at: string, say: Say): boolean {
   const way = sailTo(c, side, at); if (!way) return false;
   (c.sailed ??= [false, false])[side] = true; did(c, side, way === 'raid' ? 'searaid' : 'seek');
@@ -34,7 +35,7 @@ export function sail(c: Conquest, side: Who, at: string, say: Say): boolean {
 function plunder(c: Conquest, side: Who, at: string, say: Say): number {
   const p = placeOf(c, at), mine = side === c.me;
   if (rand(dice(c)) < riskAt(c, at)) { c.ships[side]--; say(c, { at, by: side, kind: 'snow', text: `${mine ? 'You lose' : `${sideOf(c, side).name} ${/^The /.test(sideOf(c, side).name) ? 'lose' : 'loses'}`} a ship off ${p.name}`, good: !mine }); }
-  const g = SEARAID + (giver(c, side, 'docks') ? 1 : 0); c.silver[side] += g; c.towns[at].poor = Math.max(c.towns[at].poor ?? 0, c.turn + 1); if (c.towns[at].owner === 2) c.ill[side]++;
+  const g = SEARAID + (giver(c, side, 'docks') ? 1 : 0); c.silver[side] += g; c.towns[at].poor = Math.max(c.towns[at].poor ?? 0, c.turn + 1); c.towns[at].bare = c.turn + EMPTY; if (c.towns[at].owner === 2) c.ill[side]++;
   say(c, { at, by: side, kind: 'raid', text: `${mine ? 'Your' : sideOf(c, side).people} ships burn the harbour of ${p.name}: ${g} silver`, good: mine });
   return g;
 }

@@ -30,7 +30,7 @@ export function fieldStaff(a: Field.Acies, off = false, may: (a: Field.Acies, la
   const weak = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: x.b.nerve })), off), spare = weak && weak.v < 42 ? can(weak.i, 'reserve') : undefined; if (spare) return { o: spare, say: `${up(L(weak!.i))} is shaken. We would send the reserve` };
   const hole = all.find((x) => !x.b.up && x.f.up && can(x.i, 'reserve')); if (hole) return { o: can(hole.i, 'reserve'), say: `A hole at ${L(hole.i)}. We would fill it` };
   const free = ours.find((x) => !x.f.up && can(x.i, 'wheel')); if (free) return { o: can(free.i, 'wheel'), say: `Nobody stands before ${L(free.i)}. Wheel it in` };
-  const worn = lowest(ours.filter((x) => x.f.up && !charging(a, x.i)).map((x) => ({ i: x.i, v: Math.min(x.f.nerve, 110 - x.f.tired) + x.b.tired * 0.5 })), off), press = worn && worn.v < 78 ? can(worn.i, 'press') : undefined; if (press) return { o: press, say: `They are worn before ${L(worn!.i)}. Press them there` };
+  const worn = lowest(ours.filter((x) => x.f.up && !charging(a, x.i)).map((x) => ({ i: x.i, v: Math.min(x.f.nerve, 110 - x.f.tired) + x.b.tired * 0.5 })), off), press = worn && worn.v < 78 ? can(worn.i, 'press') : undefined; if (press) return { o: press, say: [`They are worn before ${L(worn!.i)}. Press them there`, `Worn men stand before ${L(worn!.i)}. We would lean on them`, `Before ${L(worn!.i)} they are worn out. Forward there`][a.turn % 3] };
   const tired = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: -x.b.tired })), off), rest = tired && tired.v < -35 ? can(tired.i, 'hold') : undefined; if (rest) return { o: rest, say: `${up(L(tired!.i))} is out of breath. Let it hold` };
   const shoot = ours.find((x) => x.f.up && can(x.i, 'volley')); if (shoot && a.turn <= 3) return { o: can(shoot.i, 'volley'), say: 'The lines are even. We would shoot first' };
   return { say: 'The lines are even. We would keep them so, and watch' };
@@ -46,7 +46,12 @@ export function carefulMoves(o: Siege.Obsidio): Siege.Move[] {
   return best;
 }
 function siegeStaff(o: Siege.Obsidio, off: boolean): string {
-  const l = carefulMoves(o), m = l[off ? l.length - 1 : 0]; if (!m) return 'We would wait, and let them eat'; const P = Siege.nameOf(o, m.at);
+  const l = carefulMoves(o); let m = l[off ? l.length - 1 : 0];
+  // nobody goes up a whole wall while there is a hole in another
+  if (m?.act === 'storm' && !off) { const at = [0, 1, 2].filter((i) => !manned(o, i) && Siege.movesFor(o, i).some((x) => x.act === 'storm')).sort((x, y) => Siege.access(o, y) - Siege.access(o, x))[0]; if (at !== undefined && Siege.access(o, at) > Siege.access(o, m.at) + 0.1) m = { act: 'storm', at };
+    // ...and where the hole is full of men, the engines go first
+    const hole = [0, 1, 2].find((i) => o.posts[i].wall <= Siege.BREACH); if (hole !== undefined && Siege.access(o, m.at) < 0.6) m = { act: 'shoot', at: hole }; }
+  if (!m) return 'We would wait, and let them eat'; const P = Siege.nameOf(o, m.at);
   return ({ ram: `We would bring up a ram to ${P}`, tower: `We would build a tower against ${P}`, mine: `We would dig a mine under ${P}`, shoot: `We would clear ${P} with the engines`, guard: `They may come out at ${P}. We would stand guard`, storm: `We would go in at ${P} now`, ring: 'We would dig the ring, and let hunger work', herald: 'We would send them a herald now', sally: `We would go out at ${P}, and break their work`, fire: `We would throw fire at ${P}`, counter: `We would dig to their mine at ${P}`, mend: `We would build up ${P} again`, man: `We would send more men to ${P}`, ration: 'We would cut the bread while there is some', treat: 'We would ask for a truce, to win time', own: 'We would use what only this day gives' } as Record<string, string>)[m.act] ?? 'We would wait, and let them eat';
 }
 function seaStaff(n: Sea.Navalia, off: boolean): string {
