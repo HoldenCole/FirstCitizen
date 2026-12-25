@@ -37,7 +37,7 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
       const px = p ? (p[0] - s.box[0]) * k : 0, py = p ? (p[1] - s.box[1]) * k : 0, x0 = s.core[0] * k, y0 = s.core[1] * k;
       const x = cw <= vw + 1 ? (vw - cw) / 2 - x0 : Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, vw / 2 - px)), y = ch <= vh + 1 ? (vh - ch) / 2 - y0 : Math.min(-y0, Math.max(vh - ch - y0, vh / 2 - py));
       // the sheet stays where the finger has put it, as long as what is looked at can be seen
-      if (o.k === k && o.vw === vw && p && px + o.x > 60 && px + o.x < vw - 60) { if (quiet) return o; const low = vh - ch - y0, held = Math.min(Math.max(-y0, low), Math.max(Math.min(-y0, low), o.y)), up = py + held > vh - 34 ? vh - 34 - py : py + held < 60 ? 60 - py : held; return Math.abs(up - o.y) < 1 ? o : { ...o, y: up }; } return { k, x, y, vw }; }); };
+      if (o.k === k && o.vw === vw && p && px + o.x > 0 && px + o.x < vw) { if (quiet) return o; const side = Math.min(70, vw / 5), xs = Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, px + o.x < side ? side - px : px + o.x > vw - side ? vw - side - px : o.x)), xn = cw <= vw + 1 ? o.x : xs; const low = vh - ch - y0, held = Math.min(Math.max(-y0, low), Math.max(Math.min(-y0, low), o.y)), up = py + held > vh - 34 ? vh - 34 - py : py + held < 60 ? 60 - py : held; return Math.abs(up - o.y) < 1 && Math.abs(xn - o.x) < 1 ? o : { ...o, x: xn, y: up }; } return { k, x, y, vw }; }); };
     lay(); if (typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(lay); ro.observe(el); return () => ro.disconnect();
   }, [s, look, quiet]);
   // a narrow screen shows a part of the war, and the rest is a push of the finger away

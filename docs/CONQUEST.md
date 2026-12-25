@@ -197,3 +197,10 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - A bribed gate says that a capital takes a turn longer; "no new army before turn 26" is not said in a war of 24.
 - **Armies stand by their towns**: the leader alone beside the town is worth more than the whole troop out at sea (`layMap` in `warMap.ts`). Measured over 2,554 armies: 15 in 100 stand off with a line to their town, not 26, and no word lies on another.
 - **The road home**: "16 in a hundred on the road" struck off every band that fell under thirty by it, and with thin ranks that was the whole army. Thin bands of one kind now join each other in the evening (`closeUp` in `after.ts`), on both sides, and the button says how many are left.
+
+## R788: the last of what the sixth round named
+- **The man who comes again, in chains** (`caught` in `honours.ts`, ask `chains` in `ask.ts`): the rival of War after war, taken in a battle or in single combat, is brought before you with his face and one line by how you last parted. Let him go: he leads again in this war, and writes afterwards that he owes you. Keep him: he writes from his chains. His side's silver has no say in it.
+- **Great moments** (`greats.ts`): the pocket at Cannae, the hollow, the wing that comes in behind them, an army cut in two, both wings gone, the last body standing. Each is called out once, over the picture, on the turn when it happens, and only if the chance did not fall. It is said nowhere else.
+- **The map holds still** when the panel under it grows (`room` in `conquestMap.tsx`); on a phone it moves only as far as it must to show the town that is looked at.
+- **Standards and elephants** carry the colour of their side. An order that is put out by another says so ("Taken back: Press"). A stratagem says which one it would replace.
+- Words: horse "closing up" like everybody, "Board them" for "Over the side", "Their general" for a "He" whom nobody knew.

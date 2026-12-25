@@ -189,10 +189,10 @@ export function seaLessons(real: Sea.Navalia, shown = true): Lesson[] {
   const n = shown ? real : asSeen(real);
   if (n.over || n.fate === 'lost') return [];
   const out: Lesson[] = [], L = (i: number) => Sea.laneName(n, i), go: Step = { at: { at: TRUMPET }, line: 'Two signals a turn. Then make them' };
-  const verb = (o: Sea.Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Over the side' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
+  const verb = (o: Sea.Signal): string => o.act === 'ram' ? 'Ram' : o.act === 'shear' ? 'Shear their oars' : o.act === 'board' ? (n.locked[o.lane] ? 'Board them' : 'Grapple and board') : o.act === 'fire' ? 'Throw fire' : o.act === 'back' ? 'Back water' : o.act === 'cut' ? 'Cut loose' : o.act === 'round' ? (o.to! < o.lane ? 'Fall on the left' : 'Fall on the right') : n.mine[o.lane].up ? 'Second line here' : 'Close the gap';
   const put = (id: LessonId, o: Sea.Signal, what: string, how: string) => out.push({ id, road: [{ at: { lane: o.lane }, line: what }, { at: { verb: verb(o) }, line: how }, go] });
   const w = Sea.wiseSignals(n).find((o) => o.lane !== 2) ?? Sea.wiseSignals(n)[0]; if (w && n.turn <= 2) { const v = Sea.foresee(n, [], w); put('signals', w, shown ? `The arrows are their next moves. Choose ${L(w.lane)}` : `Read how they stand. Choose ${L(w.lane)}`, w.act === 'reserve' || !shown ? 'That is a good signal now' : `They lose ${v.foe} by it, and you ${v.mine}`); }
-  const held = n.locked.findIndex((x, i) => x && n.mine[i].up); if (held >= 0) put('grapple', { lane: held, act: 'board' }, `${L(held).replace(/^t/, 'T')} is grappled. Choose it`, 'More men on deck: go over the side. Fewer: cut loose');
+  const held = n.locked.findIndex((x, i) => x && n.mine[i].up); if (held >= 0) put('grapple', { lane: held, act: 'board' }, `${L(held).replace(/^t/, 'T')} is grappled. Choose it`, 'More men on deck: board them. Fewer: cut loose');
   if (n.wind === 'ours' && n.pots > 0) { const f = n.mine.findIndex((b, i) => b.up && !n.locked[i] && n.foe[i].up); if (f >= 0) put('wind', { lane: f, act: 'fire' }, 'The wind is behind you. Choose a squadron', 'Fire flies with the wind, and never against it'); }
   return out;
 }

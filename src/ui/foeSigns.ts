@@ -19,13 +19,12 @@ export const told = (): boolean => store.prefs.nextMove === true;
 /** Hannibal: cunning. Before the first blow, and for as long as nothing else is worth the line. */
 export const temperLine = (m: Mind | undefined, name?: string): string => (m ? name ? `${name}: ${m.t}.` : `Their general is called ${m.t}.` : '');
 /** why he did what he did, when it is over */
-export const whyLine = (m: Mind | undefined): string => m?.why ?? '';
+export const whyLine = (m: Mind | undefined): string => (m?.why ?? '').replace(/^He /, 'Their general '); // under a victory nobody knew who "he" was (R788)
 
 // —— the field ——
 export const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
-const HORSE: Partial<Record<FieldSign, string>> = { close: 'knee to knee' };
 const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'rode round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
-export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : (a.foe[i].horse && HORSE[x]) || FOOT[x]; };
+export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : FOOT[x]; };
 export const howField = (a: Acies, i: number): string => { const b = a.foe[i]; return !b.up ? '' : b.nerve < 32 ? 'shaken' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tired' : a.turn > 1 && b.tired < 8 ? 'fresh' : ''; };
 const twice = (l: string[]): string => { const [x, y] = l.slice(-2); return !x ? '' : !y ? `They ${x}.` : x === y ? `They ${x}, twice running.` : `They ${x}, then ${y}.`; };
 /** What stood before this body in the last two turns, and dust behind it now. */

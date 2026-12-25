@@ -56,7 +56,7 @@ function siegeStaff(o: Siege.Obsidio, off: boolean): string {
 }
 function seaStaff(n: Sea.Navalia, off: boolean): string {
   const l = Sea.wiseSignals(asSeen(n)), o = l[off ? l.length - 1 : 0]; if (!o) return 'We would keep the line whole, and wait'; const L = Sea.laneName(n, o.lane);
-  return ({ ram: `We would ram them at ${L}`, shear: `We would break their oars first, at ${L}`, board: n.locked[o.lane] ? `Over the side, at ${L}` : `We would grapple them at ${L}`, fire: `We would throw fire at ${L}`, back: `We would back ${L} out of reach`, round: `We would bring ${L} round upon the next`, cut: `We would cut loose at ${L}`, reserve: `We would send the second line to ${L}`, own: 'We would use what only this day gives' } as Record<string, string>)[o.act] ?? 'We would keep the line whole, and wait';
+  return ({ ram: `We would ram them at ${L}`, shear: `We would break their oars first, at ${L}`, board: n.locked[o.lane] ? `We would board them, at ${L}` : `We would grapple them at ${L}`, fire: `We would throw fire at ${L}`, back: `We would back ${L} out of reach`, round: `We would bring ${L} round upon the next`, cut: `We would cut loose at ${L}`, reserve: `We would send the second line to ${L}`, own: 'We would use what only this day gives' } as Record<string, string>)[o.act] ?? 'We would keep the line whole, and wait';
 }
 /** What they say in a battle; nothing in the front rank, where there is no staff. */
 export function fightOpinion(c: Conquest): string | undefined {

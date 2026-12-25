@@ -47,7 +47,7 @@ describe('what a sign can be', () => {
     fields(160, (a) => a.foe.forEach((_b, i) => line(seenField(a, i), meansField(a, i), fieldMeans(a, i))));
     walls(60, (o) => o.posts.forEach((_p, i) => line(seenWall(o, i), meansWall(o, i), wallMeans(o, i))));
     seas(60, (v) => v.foe.forEach((_b, i) => { if (!v.locked[i]) line(seenSea(v, i), meansSea(v, i), seaMeans(v, i)); }));
-    expect([...seen].sort()).toEqual(['a crowd', 'at ease', 'baskets of earth', 'closing up', 'column', 'engines wound', 'gaps', 'hammering', 'knee to knee', 'ladders ready', 'lying still', 'men on deck', 'men on the watch', 'noise at the small door', 'oars out', 'quiet', 'smoke', 'standing', 'stirring', 'swinging', 'timber coming up', 'torches lit']);
+    expect([...seen].sort()).toEqual(['a crowd', 'at ease', 'baskets of earth', 'closing up', 'column', 'engines wound', 'gaps', 'hammering', 'ladders ready', 'lying still', 'men on deck', 'men on the watch', 'noise at the small door', 'oars out', 'quiet', 'smoke', 'standing', 'stirring', 'swinging', 'timber coming up', 'torches lit']);
   });
   it('what is named first is what is behind it most often, and nothing is named that is not behind it now and then: counted in battles', () => {
     const all = new Map<string, { did: Record<string, number>; n: number; says: Record<string, number>; first: Record<string, number> }>();
