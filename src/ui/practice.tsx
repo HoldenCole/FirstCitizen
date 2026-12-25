@@ -31,6 +31,8 @@ import { finished, practised } from './practiceKeep';
 import { Hand, there } from './practiceHand';
 import { Sea } from './seaGame';
 import { Siege } from './siegeGame';
+import { Duel } from './duel';
+import { newDuel, strike, type Certamen } from '../engine/conquest/duel';
 import { play } from './sound';
 import { Earned } from './conquestPraemia';
 import './conquest.css';
@@ -140,6 +142,12 @@ function RankWhole({ done, leave }: { done: (l: Read[], won: boolean) => void; l
   return <Page k="rank" part="A whole fight" leave={leave} k2="whole" ask={{ o: b }} more={<span class="fg-turns"><span>{b.over ? '' : `turn ${b.turn} of ${b.of}`}</span></span>}><div class="fg fg-on-plain"><Rank o={b} v={VIEW} open={false} send={send} done={() => done(reads, aimMet(b))} /></div></Page>;
 }
 
+// —— man against man (R786) ——
+function Single({ leave, again }: { leave: () => void; again: () => void }) {
+  const dice = useRef<Dice>({ rng: luck() }).current, d = useRef<Certamen | undefined>(undefined), [, tick] = useReducer((n: number) => n + 1, 0); d.current ??= newDuel(dice as GameState, { name: 'Their champion', p: 0.55 }); const x = d.current;
+  return <Page k="rank" part="Man against man" leave={leave} k2="single" more={<span class="fg-turns"><span>{x.over ? '' : `turn ${x.turn} of ${x.of}`}</span></span>}><div class="fg fg-on-plain"><Duel d={x} v={VIEW} send={(m) => { strike(dice as GameState, x, m); tick(0); }} end={<div class="cq-verbs"><button class="btn primary" data-first onClick={again}>Another man</button><button class="linkish" onClick={leave}>Leave</button></div>} /></div></Page>;
+}
+
 // —— how it went ——
 function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: Subject; reads: Read[]; won?: boolean; tale?: string; fight: boolean; again: () => void; on: () => void; onSay: string; leave: () => void; war?: () => void }) {
   const good = reads.filter((r) => r.good).length, miss = new Map<string, number>(); for (const r of reads) if (!r.good && !r.usual) miss.set(r.name, (miss.get(r.name) ?? 0) + 1); const work = [...miss].sort((a, b) => b[1] - a[1])[0]?.[0], miss1 = reads.find((r) => r.name === work && !r.good && !r.usual), means = miss1?.means;
@@ -156,10 +164,10 @@ function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: 
 type At = { k: Subject; step: 'signs' | 'fight' | 'read' | 'end'; nth: number; reads?: Read[]; won?: boolean; tale?: string; large?: boolean };
 /** `over`: it was opened out of a battle, and goes back to it. */
 export function PracticePage({ back, first, table: atTable, war, over }: { back: () => void; first?: Subject; table?: boolean; war?: () => void; over?: boolean }) {
-  const [at, setAt] = useState<At | undefined>(first && !atTable ? { k: first, step: 'signs', nth: 0 } : undefined), [table, setTable] = useState(!!atTable), had = useRef<Read[]>([]);
+  const [at, setAt] = useState<At | undefined>(first && !atTable ? { k: first, step: 'signs', nth: 0 } : undefined), [table, setTable] = useState(!!atTable), [single, setSingle] = useState(0), had = useRef<Read[]>([]);
   const go = (k: Subject, step: At['step'], more: Partial<At> = {}) => { play('click'); setAt((o) => ({ k, step, nth: (o?.nth ?? 0) + 1, ...more })); }, menu = () => { setAt(undefined); };
   const shut = () => { if (atTable && !at) back(); else setTable(false); };
-  const page = !at ? <Menu back={back} go={(k) => go(k, 'signs')} table={() => setTable(true)} war={war} over={over} /> : (() => {
+  const page = single ? <Single key={single} leave={() => setSingle(0)} again={() => setSingle((n) => n + 1)} /> : !at ? <Menu single={() => { play('click'); setSingle(1); }} back={back} go={(k) => go(k, 'signs')} table={() => setTable(true)} war={war} over={over} /> : (() => {
     const { k, step, nth } = at, next = SUBJECTS[(SUBJECTS.indexOf(k) + 1) % SUBJECTS.length], seen = () => setTable(true);
     if (step === 'signs') { const done = (l: Read[]) => { had.current = l; go(k, 'read', { reads: [...l] }); }; return k === 'rank' ? <RankSigns key={nth} done={done} leave={menu} /> : <Signs key={nth} k={k} done={done} leave={menu} table={seen} />; }
     if (step === 'fight') { const done = (l: Read[], won: boolean, tale?: string) => { const all = [...had.current, ...l]; finished(k, all.filter((r) => r.good).length, all.length); go(k, 'end', { reads: l, won, tale, large: at.large }); }; return k === 'rank' ? <RankWhole key={nth} done={done} leave={menu} /> : <Whole key={nth} k={k} large={!!at.large} done={done} leave={menu} table={seen} />; }
@@ -170,12 +178,12 @@ export function PracticePage({ back, first, table: atTable, war, over }: { back:
   return <div class={over ? 'modal pr-over' : 'pr-root'}>{over && <i class="modal-close" style={{ display: 'none' }} />}{/* a controller's B goes back out of it */}{table && <SignTable moves first={at?.k} back={shut} />}<div class="pr-under" hidden={table}>{page}</div></div>;
 }
 
-function Menu({ back, go, table, war, over }: { back: () => void; go: (k: Subject) => void; table: () => void; war?: () => void; over?: boolean }) {
+function Menu({ back, go, table, war, over, single }: { single: () => void;  back: () => void; go: (k: Subject) => void; table: () => void; war?: () => void; over?: boolean }) {
   const top = useRef<HTMLDivElement>(null), did = practised().done; useKeys(top, back);
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-choose pr pr-menu" style={COLOURS} ref={top}>
     <div class="cq-top"><h1>Practice</h1><span class="cq-say">read their signs, answer them, and see what they were</span><button class="linkish pb-door" onClick={table}>All signs</button><button class="linkish pb-out" data-back onClick={back}>{over ? 'Back to your battle' : 'Back'}</button></div>
     <div class="pr-five">{SUBJECTS.map((k, i) => { const d = did[k]; return <button key={k} data-first={SUBJECTS.find((q) => !did[q]) === k || (i === 0 && SUBJECTS.every((q) => did[q])) ? true : undefined} onClick={() => go(k)}><SubjectArt k={k} /><b>{LESSON[k][0]}</b><span>{LESSON[k][1]}</span><em>{d ? <><Leaf is="good" />done, {d[0]} of {d[1]} read</> : 'three to five minutes'}</em></button>; })}</div>
-    <p class="pr-school">The map has a school of its own: {war ? <button class="linkish" onClick={war}>First command, in Conquest</button> : <b>First command, in Conquest</b>}</p>
+    <p class="pr-school">Between the armies: <button class="linkish" onClick={single}>Single combat</button>, one man and you. The map has a school of its own: {war ? <button class="linkish" onClick={war}>First command, in Conquest</button> : <b>First command, in Conquest</b>}</p>
   </div>;
 }

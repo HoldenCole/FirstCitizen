@@ -1,6 +1,7 @@
 // Conquest: a war that comes from outside, as a text or a file, is looked through at the door (R741). It is only data and is
 // never run; but its words are printed and its numbers index lists, so whatever is not such a war is sent back whole: a name
 // with a mark of the page's own language in it, a place that is not on the map, an army of a thousand bands, a turn that is not one.
+import { sane as duelSane } from './duel';
 import { FIGURES, type Figure } from '../ductus';
 import type { Kind, War } from '../../data/conquest';
 import type { Conquest } from './state';
@@ -44,7 +45,7 @@ export function sane(c: Conquest, w: War): boolean {
   const x = c as unknown as Bag, at = (k: unknown): boolean => typeof k === 'string' && Object.prototype.hasOwnProperty.call(w.places, k), side = (k: unknown): boolean => k === 0 || k === 1;
   const unit = (u: unknown): boolean => bag(u) && KINDS.includes(u.k as Kind) && num(u.men, 0, 200) && num(u.vet, 0, 99) && maybe(u.name, text) && maybe(u.title, text);
   const army = (a: unknown): boolean => bag(a) && whole(a.id, 0, 1e6) && side(a.side) && at(a.at) && list(a.units, 24, unit) && bag(a.chief) && text(a.chief.name) && num(a.chief.health, -200, 200) && maybe(a.chief.knows, (z) => list(z, 20, text)) && maybe(a.aide, (y) => bag(y) && text(y.name) && maybe(y.health, (z) => num(z, 0, 200)) && maybe(y.knows, (z) => list(z, 20, text)) && maybe(y.wins, (z) => num(z, 0, 999))) && num(a.steps, -9, 9) && maybe(a.watch, at) && maybe(a.back, at);
-  const fight = (f: unknown): boolean => bag(f) && ['field', 'siege', 'sea'].includes(f.kind as string) && at(f.at) && at(f.from) && whole(f.mine, -1, 1e6) && maybe(f.foe, (y) => whole(y, -1, 1e6)) && num(f.p, 0, 1) && maybe(f.hand, (h) => bag(h) && whole(h.kills, 0, 999) && maybe(h.rival, text)) && list(f.used, 5, (y) => TRICKS.includes(y as string)) && list(f.hisUsed, 5, (y) => TRICKS.includes(y as string)) && maybe(f.a, battle) && maybe(f.x, battle)
+  const fight = (f: unknown): boolean => bag(f) && ['field', 'siege', 'sea'].includes(f.kind as string) && at(f.at) && at(f.from) && whole(f.mine, -1, 1e6) && maybe(f.foe, (y) => whole(y, -1, 1e6)) && num(f.p, 0, 1) && maybe(f.hand, (h) => bag(h) && whole(h.kills, 0, 999) && maybe(h.rival, text)) && list(f.used, 5, (y) => TRICKS.includes(y as string)) && list(f.hisUsed, 5, (y) => TRICKS.includes(y as string)) && maybe(f.a, battle) && maybe(f.x, battle) && maybe(f.d, (y) => duelSane(y))
     && [f.line, f.his].every((l) => maybe(l, (y) => bag(y) && list(y.at, 24, (z) => whole(z, 0, 5))));
   const tally = (t: unknown): boolean => bag(t) && Object.values(t).every((y) => num(y, -999, 9999)), news = (l: unknown): boolean => list(l, 60, (n) => bag(n) && at(n.at) && text(n.text)), word = (l: unknown): boolean => list(l, 400, text), orders = (l: unknown): boolean => list(l, 12, (o) => bag(o) && text(o.act) && [o.lane, o.to, o.at].every((z) => maybe(z, (y) => whole(y, -1, 5))));
   // what a war keeps in mind beside its towns and its armies; all of it may be missing

@@ -1,0 +1,11 @@
+/* ——— Single combat (R786, ui/duel.tsx) ——— */
+.fg-play.vv .fg-foot { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); align-items: start; gap: 6px 32px; min-height: 142px; }
+.fg-play.vv { position: relative; } .vv-two { grid-row: 1 / 4; display: flex; flex-direction: column; gap: 8px; } .vv-two p { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; color: var(--ink-2); } .vv-two p > b { font: 400 1.2rem/1.2 var(--head); color: var(--ink); } .vv-two p > span:last-child { grid-column: 1 / -1; font-size: 1rem; } .vv-two span b { color: var(--ink); font-weight: 600; } .vv-two em { font-style: normal; color: var(--rubric); }
+.vv-hp { display: inline-flex; gap: 4px; } .vv-hp i { width: 6px; height: 20px; border: 1px solid var(--ink-2); transform: skewX(-12deg); } .vv-hp i.has { background: var(--rubric); border-color: var(--rubric); }
+.vv .fg-line { min-height: 1.4em; font-size: 1.15rem; } .vv-was { color: var(--ink-2); } .vv .fg-verbs { grid-template-columns: repeat(5, minmax(0, 1fr)); } .vv-ask { justify-self: start; }
+.vv-sign { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); font: 400 1.7rem/1.2 var(--head); color: var(--ink); background: color-mix(in srgb, var(--paper-hi) 88%, transparent); padding: 2px 14px 4px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+.vv-help { grid-column: 2; margin: 0; display: flex; flex-wrap: wrap; gap: 2px 20px; color: var(--ink-2); } .vv-help b { color: var(--ink); font-weight: 600; }
+@media (max-width: 720px) {
+  .fg-play.vv .fg-foot { grid-template-columns: minmax(0, 1fr); gap: 6px; } .fg-play.vv { position: relative; } .vv-two { grid-row: auto; flex-direction: row; gap: 18px; } .vv-two p { flex: 1 1 0; min-width: 0; } .vv-two p > b { font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vv-two p > span:last-child { font-size: .92rem; }
+  .vv .fg-verbs { grid-template-columns: 1fr 1fr; } .vv .fg-line { min-height: 2.7em; font-size: 1.02rem; } .vv-sign { font-size: 1.25rem; top: 10px; } .vv-help { grid-column: 1; font-size: .95rem; }
+}

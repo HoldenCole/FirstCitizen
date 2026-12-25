@@ -41,7 +41,9 @@ import { moveFocus, typing } from './keys';
 import { ranked, stood, type Ranked } from './warField';
 import { chiefFace, Muster, rgbOf, type Host } from './warScene';
 import { remember } from './warStory';
-import { DuxBeside, DuxEve, duxFace, DuxStands, swornFace } from './conquestDux';
+import { Duel } from './duel';
+import { strike } from '../engine/conquest/duel';
+import { DuelEnd, DuxBeside, DuxEve, duxFace, DuxStands, swornFace } from './conquestDux';
 import { inFight } from '../engine/conquest/duxWar';
 import { farTown, wallKind } from './warWalls';
 import { bandName, heed, VET } from './conquestKit';
@@ -72,7 +74,7 @@ export function Fight(x: FightIn) {
   return <Safe on={x.pair ? undefined : { name: 'Settle this battle', run: () => { quitRank(x.c, x.f); if (x.c.fight) settleFight(x.c, x.f.a || x.f.x ? chanceNow(x.c) : undefined); x.commit(); x.close(); } }}><Day {...x} /></Safe>;
 }
 function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
-  heed(); const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string; /** the turn that won it, or cost most (engine/conquest/tale.ts) */ tale?: string; /** the second reason of a day that was settled and lost */ also?: string } | undefined>(pair?.end), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f, !!f.x]), look = useMemo(() => lookOf(c, f), [f, !!f.x]), w = war(c);
+  heed(); const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string; /** the turn that won it, or cost most (engine/conquest/tale.ts) */ tale?: string; /** the second reason of a day that was settled and lost */ also?: string } | undefined>(pair?.end), [lining, setLining] = useState(false), [duelt, setDuelt] = useState<string>(), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f, !!f.x]), look = useMemo(() => lookOf(c, f), [f, !!f.x]), w = war(c);
   const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0).map((u) => (c.towns[f.at].owner === 2 ? { ...u, name: p.folk ? 'Tribal foot' : 'Town foot' } : u)), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men ${p.camp ? 'on' : 'of'} ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men ${p.camp ? 'on' : 'of'} ${p.name}` }; }, [f]);
   const seen = useMemo(() => (f.a && !showsNext(c) ? asSeen(f.a) : f.a), [f.a]);
   useBed(f.o && !end ? 'field' : undefined, sideOf(c, c.me).look, f.o && gone(f.o));
@@ -88,7 +90,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   useEffect(() => { cue('theme', f.attack || f.foe === undefined ? sideOf(c, c.me).look : foeOf(c, f).look); }, []);
   // the staff's number is for a common line: what his own is worth nobody tells him before the first blow
   useMemo(() => { if (!pair && !f.a && !f.x && f.line && f.line.shape !== 'even') { shapeLine(c, f, 'even'); weigh(c, f); } }, []);
-  const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : lining && f.line ? 'line' : 'eve';
+  const step = end ? 'end' : f.d ? 'duel' : f.o ? 'rank' : f.a || f.x ? 'field' : lining && f.line ? 'line' : 'eve';
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   /** the line of the page after it, and what it was about: the next one is about something else */
   const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale, f.kind === 'siege'), it = aboutOf(t); if (it) c.tale = it; return t; };
@@ -113,7 +115,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   return (
     <div class="cq cq-fight" style={colours(w, c.me)} ref={top}>
       <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''} ${f.night && (step === 'line' || step === 'field') ? 'pb-night' : ''}`}>
-        <div class={`fg-head ${titleOf(c, f).length > 9 ? 'long' : ''}`}><h2>{titleOf(c, f)}</h2>{step === 'rank' && inFight(c, f) ? <DuxStands c={c} /> : <span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>}
+        <div class={`fg-head ${titleOf(c, f).length > 9 ? 'long' : ''}`}><h2>{titleOf(c, f)}</h2>{(step === 'rank' || step === 'duel') && inFight(c, f) ? <DuxStands c={c} /> : <span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>}
           {turn && <span class="fg-turns" aria-label={`${f.kind === 'siege' && !f.o ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? `last ${f.kind === 'siege' && !f.o ? 'round' : 'turn'}` : `${f.kind === 'siege' && !f.o ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>}
           {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>{pair ? pair.say : dayDone(c) ? 'End it: the day is yours' : <>Settle it, {pct(chanceNow(c))}</>}</button>}{step === 'field' && canLift(c) && <button class="linkish fg-quick fg-lift" onClick={leaveWall}>Break off</button>}{step === 'field' && !pair && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <Staff key={turn?.turn} say={() => fightOpinion(c)} />}{step === 'rank' && !pair && <Offer k="rank" />}<AskKey />
           {menu && <button class="linkish fg-menu" data-back onClick={menu}>Menu</button>}
@@ -128,7 +130,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
             <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : f.line ? 'draw up your men, then one to three minutes' : 'one to three minutes'} onClick={() => { if (quick) settle(); else begin(); }} />
             <Verb name={quick ? 'Fight it yourself' : pair ? pair.say : 'Settle it'} say={quick ? 'one to three minutes' : pair ? 'only if you both will' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else begin(); }} />
             {trick && trick !== 'night' && <Verb on={f.used.length > 0} name={`${f.used.includes(trick) ? 'Do without' : 'Use'} ${TRICKS[trick][0].toLowerCase()}`} say={f.used.includes(trick) ? 'it is in use, and counted in your chance' : trick === 'gate' && f.used.includes('gate') && noLadders(c, me) ? 'it opens tonight; there are no ladders yet' : TRICKS[trick][1]} why={can ? undefined : 'Not in a fight like this'} onClick={() => { playStrat(c); play('click'); redraw(); }} />}
-            <DuxEve c={c} f={f} commit={redraw} />
+            <DuxEve c={c} f={f} commit={redraw} byHand={!pair && (!life || plays('ranks'))} was={duelt} />
             {canSail(c) && me && <Verb name="Sail home" say={`back to ${placeOf(c, me.at).name}; the sea is won, the day is gone`} onClick={() => { sailHome(c); commit(); close(); }} />}
             {!pair && me && canTurn(c) && !firstDay(c) && <Verb name="Call it off" say={me.at === f.at ? 'no storm this turn; nobody is lost' : `back to ${placeOf(c, me.at).name}; nobody is lost, the turn is`} onClick={() => { turnBack(c); commit(); close(); }} />}
             {canCut(c) && <Verb name="Cut your way back" say={`${pct(CUT)} of your men are lost`} onClick={() => { cutBack(c); commit(); close(); }} />}
@@ -138,6 +140,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
         </div>}
         {step === 'line' && <Lineup c={c} f={f} look={look} far={horizon} commit={redraw} fight={() => { if (pair) { pair.ready(); return; } openFight(c); play('battle'); redraw(); }} open={showsNext(c)} settle={settle} back={() => { shapeLine(c, f, 'even'); weigh(c, f); setLining(false); redraw(); }} {...(pair ? { say: pair.say } : {})} />}
         {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={seen!} open={showsNext(c)} him={names.him && surname(names.him.name)} look={look} far={horizon} bands={bands} {...(pair ? { way: pair.way, own: { horn: pair.horn } } : {})} send={(o) => { if (pair) { pair.send(o); return; } weighField(f, f.a!, o); noteTurn(f); playField(f, dice(c), f.a!, o, () => chanceNow(c)); redraw(); }} army={!pair && !firstDay(c)} few={firstDay(c)} odds={pair ? undefined : chanceNow(c)} said={causeLine(f, f.a.last?.says ?? [])} reads={pair ? undefined : readsNow(f, f.a)} went={pair ? undefined : rowsNow(f, f.a)} moved={pair ? undefined : movedNow(f, f.a)} lied={lieSay(f, f.a, liar(c, f))} done={finish} downs={2 - (f.downs ?? 0)} down={!firstDay(c) && [0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
+        {step === 'duel' && f.d && <Duel d={f.d} v={view} me={c.dux?.name} send={(m) => { strike(dice(c), f.d!, m); redraw(); }} end={<DuelEnd c={c} f={f} done={(w) => { setDuelt(w); redraw(); }} />} />}
         {step === 'rank' && f.o && <Rank open={showsNext(c)} key={`rank${f.o.war?.told === 1 && f.o.turn === 1 ? 'n' : ''}`} o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); amid(c, f); redraw(); }} done={() => { leaveRank(c, f); redraw(); }} stay={canStay(c, f) ? () => { stay(c, f); play('battle'); redraw(); } : undefined} day={f.a && f.lane !== undefined ? [cap(laneName(f.a, f.lane)), f.a.mine[f.lane].nerve, f.a.foe[f.lane].nerve] : undefined} />}
       </div>
       {!pair && <Teach key={step} lessons={step === 'line' ? [] : fightHelp(c, f, !firstDay(c) && [0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)))} turn={`${f.at} ${step} ${turn?.turn ?? 0}`} many={isFirst(c) && (step !== 'field' || !showsNext(c))} room={isFirst(c)} />}

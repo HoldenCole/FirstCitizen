@@ -178,3 +178,11 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - **A war that is decided ends**: three places in four held for four turns, and the other side asks for peace (`GRIP` in `ask.ts`); it is said two turns before. Not in a war with a goal of its own.
 - **Blame**: "No order went to..." is said of one or two bodies, not of a line that nobody could have ordered. An elephant has a trunk and a hide, and no shield. Who has fought a war does not fight it again, and that is said.
 - **The front page**: War after war and The known world stand in the list, over the wars.
+
+## R786: single combat is fought
+"Call out the man opposite" was one roll of the dice beside a front rank fought blow by blow. Now it is a fight (`duel.ts`, `ui/duel.tsx`, `ui/duelArt.ts`).
+- **A turn**: he shows one of five signs, and it is mostly true; you choose one of five answers, and both move at once. Three wounds each, breath that runs out, a man off his feet is hit twice as hard. The numbers on the buttons are what the sign is worth with any man: what this one is like (rash, wary, sly, strong) is said only when it is over. Whatever you do over and over, he learns.
+- **What it is worth**: a man who reads him wins about 60 in 100 at the 52% that the button says, no single habit comes near that (tests/r786.test.ts).
+- **When he is down**: take him alive (40%, or his guard cuts you) or let them carry him off. Three steps back and one more, and you are among your own men, who saw it.
+- **He may call you out**: about three field battles in ten, and then any commander may go, whether he has learnt it or not.
+- Practice has a door to it. Whoever settles his fights in the front rank, in a life, has the roll as before.

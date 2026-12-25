@@ -1,11 +1,14 @@
 // Conquest (R740): what a commander of the player's own is known for. After each war he has one thing more that nobody else can
 // do: an order of his own, which costs something or can go wrong, and is no sum added to his men. He gives one such order in a
 // turn. The numbers that the buttons show are the numbers that are rolled here.
+import { FIRST } from '../../data/conquest';
 import { clamp, rand } from '../rng';
 import { shutRoad } from './boons';
+import { newDuel } from './duel';
 import { FULL, march, say, take, watched, wayTo, weigh } from './rules';
 import { thin } from './seasons';
-import { armiesOf, armyAt, dice, did, near, other, placeOf, sideOf, shortOf, type Army, type Conquest, type Fight } from './state';
+import { GENERAL, OFFICER } from './honours';
+import { armiesOf, armyAt, dice, did, leads, near, other, placeOf, sideOf, shortOf, type Army, type Conquest, type Fight } from './state';
 import { bodyOf, duxArmy, hurtHim, inFight, type DuxIn } from './duxWar';
 
 export type Way = 'duel' | 'oath' | 'water' | 'dark' | 'pilot' | 'corn' | 'letters' | 'swear' | 'ladder' | 'bait';
@@ -60,7 +63,8 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   const d = c.dux, b = bodyOf(c); if (!d || !b || f.a || f.x || !inFight(c, f)) return [];
   const foe = c.armies.find((x) => x.id === f.foe), out: Order[] = [], trick = c.strat[c.me] ? 'You hold a stratagem already' : f.used.length ? 'One trick in a battle' : undefined, why = spent(c), put = (way: Way, name: string, text: string, no?: string) => { if (knows(d, way)) out.push({ way, name, say: text, ...(why || no ? { why: why ?? no } : {}) }); };
   if (f.kind === 'field' && foe) {
-    put('duel', `Call out ${last(foe.chief.name)}`, `${pct(duelChance(c))}: he is carried off; if not, ${last(d.name)} is`, b.health < 40 ? 'He is hurt too badly' : foe.chief.health < 40 ? 'He lies in his tent' : undefined);
+    const no = why ?? (b.health < 40 ? 'He is hurt too badly' : foe.chief.health < 40 ? 'He lies in his tent' : f.d ? 'Once in a battle' : undefined), text = `${pct(duelChance(c))}: he is carried off; if not, ${last(d.name)} is`;
+    if (knows(d, 'duel')) put('duel', `Call out ${last(foe.chief.name)}`, text, no); else if (!no && callsOut(c, f)) out.push({ way: 'duel', name: `${last(foe.chief.name)} calls you out`, say: `go, or stay where you are; ${text}` });
     put('bait', 'Feign a flight', `${pct(baitChance(c, f))}: they come on in disorder; if not, yours believe it`, trick);
   }
   if (f.kind === 'field') put('swear', 'Swear to stay', `every heart is higher; if it is lost, he is cut down: health −${SWORN}`, trick);
@@ -68,6 +72,29 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   return out;
 }
 const last = (n: string): string => shortOf(n);
+/** Now and then it is he who rides out between the lines, and then any man may go (R786). It hangs on the day and not on the dice: to look twice changes nothing. */
+export const callsOut = (c: Conquest, f: Fight): boolean => { const foe = c.armies.find((x) => x.id === f.foe); if (!foe || c.war === FIRST.id || f.lair) return false; let h = (c.seed ^ (c.turn * 7919) ^ (foe.id * 104729)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h % 100 < 30; };
+/** He goes out: it is fought, and not rolled. What it is worth is what the button said. */
+export function goOut(c: Conquest, f: Fight): boolean {
+  const d = c.dux, foe = c.armies.find((x) => x.id === f.foe), o = ordersEve(c, f).find((x) => x.way === 'duel'); if (!d || !foe || !o || o.why) return false;
+  d.gave = c.turn; did(c, c.me, '~duel'); f.d = newDuel(dice(c), { name: foe.chief.name, p: duelChance(c) + (c.level === 'easy' ? 0.08 : c.level === 'hard' ? -0.04 : 0), health: bodyOf(c)!.health }); return true;
+}
+/** to lay hands on him while his guard runs up, and what it costs if they are there first */
+export const SEIZE = 0.4, GUARD = 20, FLESH = 8;
+/** It is over. `take`: he tries to bring him home alive. */
+export function endDuel(c: Conquest, f: Fight, take = false): string {
+  const x = f.d, d = c.dux, foe = c.armies.find((a) => a.id === f.foe), me = c.armies.find((a) => a.id === f.mine); delete f.d; if (!x?.over || !d || !foe || !me) return '';
+  const s = dice(c), he = foe.chief, name = last(d.name), cuts = 3 - x.me.hp; let word = '';
+  if (x.over === 'won') {
+    d.duels = (d.duels ?? 0) + 1; if (cuts) hurtHim(c, cuts * FLESH, f.at); foe.shaken = c.turn + 2;
+    if (take && rand(s) < SEIZE) {
+      (c.held ??= []).push({ name: he.name, of: foe.side, ...(he.general ? { general: true as const } : {}) }); if (he.general) c.hired.push(`+${he.name}`); did(c, foe.side, 'caught');
+      const n = he.general ? GENERAL : OFFICER; if (c.silver[foe.side] >= n) (c.asks ??= []).push({ id: 'captive', who: he.name, n });
+      const a = foe.aide; foe.chief = a ? leads(a) : { name: 'A legate', health: 100 }; delete foe.aide; word = `${last(he.name)} is your prisoner, before both armies`; say(c, { at: f.at, by: c.me, kind: 'taken', text: `${name} takes ${last(he.name)} alive, man against man`, good: true });
+    } else { he.health = Math.min(he.health, 25); if (take) hurtHim(c, GUARD, f.at); word = take ? `His guard is quicker, and ${name} bleeds for it` : `${last(he.name)} is carried back behind his line`; }
+  } else if (x.over === 'lost') { hurtHim(c, 45, f.at); me.shaken = c.turn + 2; word = `${name} is dragged back by his heels, bleeding`; } else { if (cuts) hurtHim(c, cuts * FLESH, f.at); if (x.over === 'fled') { me.shaken = c.turn + 1; word = `${name} is back in the line, and every man saw it`; } else word = 'The horns call both of them back'; }
+  weigh(c, f); return word;
+}
 const tell = (c: Conquest, at: string, text: string, good: boolean): void => say(c, { at, by: c.me, kind: 'word', text, good });
 
 /** He gives it. What came of it is told in the news of the war, and (for a battle) returned. */
