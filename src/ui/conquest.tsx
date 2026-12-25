@@ -87,9 +87,9 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
-      <div class="cq-top"><h1>Conquest</h1><button class="linkish pb-door" onClick={() => battle()}>Great battles</button><span class="cq-say">{battlesLine()}</span><button class="linkish pb-door" onClick={() => setWorld(true)}>The known world</button><button class="linkish pb-door" onClick={() => setRoad(true)}>War after war</button><button class="linkish pb-door" onClick={() => setMake(true)}>A war of your own</button><button class="linkish pb-door pr-door" onClick={drill}>Practice</button>{houses().length > 0 && <button class="linkish pb-door dx-door" onClick={() => setHall(true)}>The hall</button>}<button class="linkish pb-door" onClick={() => setGlory(true)}>Honours</button><button class="linkish pb-out" data-back onClick={onBack}>Back<span class="cq-far"> to the title</span></button></div>
+      <div class="cq-top"><h1>Conquest</h1><button class="linkish pb-door" onClick={() => battle()}>Great battles</button><span class="cq-say">{battlesLine()}</span><button class="linkish pb-door" onClick={() => setMake(true)}>A war of your own</button><button class="linkish pb-door pr-door" onClick={drill}>Practice</button>{houses().length > 0 && <button class="linkish pb-door dx-door" onClick={() => setHall(true)}>The hall</button>}<button class="linkish pb-door" onClick={() => setGlory(true)}>Honours</button><button class="linkish pb-out" data-back onClick={onBack}>Back<span class="cq-far"> to the title</span></button></div>
       <div class="cq-pick">
-        <WarList id={id} won={won} pick={(x) => { setId(x); if (x === FIRST.id) setMe(0); }} old={old && old.phase !== 'over' ? old : undefined} go={() => setC(old)} day={fought() ? undefined : () => battle(FIRST_DAY.id)} />
+        <WarList id={id} won={won} pick={(x) => { setId(x); if (x === FIRST.id) setMe(0); }} old={old && old.phase !== 'over' ? old : undefined} go={() => setC(old)} day={fought() ? undefined : () => battle(FIRST_DAY.id)} doors={[['War after war', 'keep your best men', () => setRoad(true)], ['The known world', 'many powers', () => setWorld(true)]]} />
         <div class="cq-tell">
           <WarMap c={sample} quiet />
           <OwnRule c={sample} goal={goalOf(sample)} />

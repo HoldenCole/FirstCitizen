@@ -169,3 +169,12 @@ The player drew a line and meant a manoeuvre: the middle pulled back to make an 
 - **The other side** may see it (about half of them, `answer`): sooner if he reads well, if he has heard that you do it (`m…` keys in his memory of you), late in the day, and the second time. Then he answers it, more often than not, and the page says "They have seen what your line is about". What he will do is not told.
 - **Measured** with sound play (`duct.mts`, some 700 battles each, two orders a turn win 76): begun at dawn the moves win between 53 and 74, begun on turn 4 between 72 and 82. By his plan it is another matter: enclosing wins 88 against a hidden reserve and 43 against a feigned flight, fanning out 80 against an envelopment and 47 against a horse battle, all back 82 to 94 against horse and rushes. A move and no other order at all wins 0 to 10.
 - Not in the first battle of the first war, on small fields, for two at one battle, nor where a great battle has a rule of its own. A life has none of it, and its battles are played as they were (`tests/r783.test.ts`, r736, r741).
+
+## R784–R785: what the sixth round of buyers named
+Three buyers played the version of R782. The action buyer would pay 8 dollars for Conquest alone (it was 8), the history buyer 9 (it was 12).
+- **What won the day** (`tale.ts`): an hour in the front rank that moved the chance more than any turn is named as the reason (`hour`), and what went well without an order counts for half. At Cannae "the pocket closed on them", in an enclosure "the hollow closed on them".
+- **The offer of a march** names whoever could stand against him at that place next turn, and his chance then (`meets` in `read.ts`). "At the walls next turn 89%" was said with Hannibal one step away, and it was 28.
+- **A shore**: a beaten army with no road left is taken off by its own ships with half its bands, if its side holds the sea (`harbour` in `rules.ts`). Both sides have it.
+- **A war that is decided ends**: three places in four held for four turns, and the other side asks for peace (`GRIP` in `ask.ts`); it is said two turns before. Not in a war with a goal of its own.
+- **Blame**: "No order went to..." is said of one or two bodies, not of a line that nobody could have ordered. An elephant has a trunk and a hide, and no shield. Who has fought a war does not fight it again, and that is said.
+- **The front page**: War after war and The known world stand in the list, over the wars.

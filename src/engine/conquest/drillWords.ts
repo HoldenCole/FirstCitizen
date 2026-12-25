@@ -22,8 +22,8 @@ export const WORDS: Record<Subject, readonly Word[]> = {
 };
 /** in the whole fight */
 export const IN_FIGHT: Record<Exclude<Subject, 'rank'>, readonly Word[]> = {
-  field: [{ at: 'left', line: 'One order a turn. Give it where the sign is plainest' }, { at: 'settle', line: 'Your chance. Press it, and the staff finish it for you' }, { at: 'wheel', line: 'Wheel strikes the next of them in the side' }],
-  out: [{ at: 'left', line: 'Two orders a round, at one place or at two' }, { at: 'settle', line: 'Your chance. Press it, and the staff finish it for you' }, { at: 'time', line: 'So long you can stay. Then you must go' }],
-  in: [{ at: 'left', line: 'Two orders a round, at one place or at two' }, { at: 'settle', line: 'Your chance. Press it, and the staff finish it for you' }, { at: 'time', line: 'Hold out so long, and help comes' }],
-  sea: [{ at: 'left', line: 'Two signals a turn. The other squadrons lie still' }, { at: 'settle', line: 'Your chance. Press it, and the staff finish it for you' }, { at: 'wind', line: 'It turns: the next wind stands beside it' }],
+  field: [{ at: 'left', line: 'One order a turn. Give it where the sign is plainest' }, { at: 'settle', line: 'How likely you are to win. The staff can finish it' }, { at: 'wheel', line: 'Wheel strikes the next of them in the side' }],
+  out: [{ at: 'left', line: 'Two orders a round, at one place or at two' }, { at: 'settle', line: 'How likely you are to win. The staff can finish it' }, { at: 'time', line: 'So long you can stay. Then you must go' }],
+  in: [{ at: 'left', line: 'Two orders a round, at one place or at two' }, { at: 'settle', line: 'How likely you are to win. The staff can finish it' }, { at: 'time', line: 'Hold out so long, and help comes' }],
+  sea: [{ at: 'left', line: 'Two signals a turn. The other squadrons lie still' }, { at: 'settle', line: 'How likely you are to win. The staff can finish it' }, { at: 'wind', line: 'It turns: the next wind stands beside it' }],
 };

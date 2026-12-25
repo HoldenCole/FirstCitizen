@@ -437,8 +437,13 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   armiesGone(c, r.destroyed === 'his' ? loser?.chief.name : undefined);
   return r;
 }
+/** The nearest place of his own on the coast, without an army in it, for men who are taken off a shore: the port that they sailed from is often full. */
+function harbour(c: Conquest, a: Army): string | undefined { const wet = (k: string): boolean => near(c, k).some((n) => n.sea), d = steps(c, a.at); return wet(a.at) ? Object.keys(c.towns).filter((k) => k !== a.at && c.towns[k].owner === a.side && !armyAt(c, k) && wet(k)).sort((x, y) => (d[x] ?? 99) - (d[y] ?? 99))[0] : undefined; }
 function flee(c: Conquest, a: Army, not?: string): void {
   const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < firmOf(c) ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
+  // who has no road left, but the sea at his back and his own ships on it, is taken off with half his bands (R785): a landing that was beaten used to be lost to the last man
+  const port = !by && c.ships[a.side] > 0 && c.ships[a.side] >= c.ships[other(a.side)] ? harbour(c, a) : undefined;
+  if (port && a.units.length > 1) { a.units = a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.ceil(a.units.length / 2)); a.from = a.at; a.at = port; a.went = c.turn; a.steps = 0; say(c, { at: port, by: a.side, kind: 'battle', text: `The ships take ${a.chief.name} off, with half his men`, good: a.side === c.me }); return; }
   // in the first turns nobody is shut in for good: he gets away by night, and leaves half his bands behind
   if (off && a.units.length) { a.units = a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.max(1, Math.ceil(a.units.length / 2))); say(c, { at: off, by: a.side, kind: 'battle', text: `${a.chief.name} slips away to ${placeOf(c, off).name} with half his men`, good: a.side !== c.me }); }
   if (to) { a.from = a.at; a.at = to; a.went = c.turn; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
@@ -467,7 +472,7 @@ export function fightsOn(c: Conquest, side: Who, bare = false, /** whose army is
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? standIn(c, side), ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   const rises = c.towns[at].owner !== side; if (rises) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}${old ? `, under ${shortOf(g.name)}` : ''}${rises ? ', and the place is theirs' : ''}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}${rises ? ', now theirs' : old ? `, under ${shortOf(g.name)}` : ''}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

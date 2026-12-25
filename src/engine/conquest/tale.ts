@@ -7,7 +7,7 @@ import { laneName as seaName, takeTurn as seaTurn, weight as hulls, type Navalia
 import { BREACH, isReady, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
 import { fieldLied, seaLied, wallLied } from '../signa';
 import type { GameState } from '../types';
-import { whole } from '../ductus';
+import { inside, whole } from '../ductus';
 import { readings, rowsOf, type Row, type Signed } from './drill';
 import type { Fight } from './state';
 
@@ -52,6 +52,9 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
   const loose = orders.find((o) => o.act === 'loose'), send = orders.find((o) => o.act === 'reserve'); if (loose) { const ran = x.says.some((t) => t.startsWith('The elephants turn')); (ran ? ill : well).push([ran ? 'the elephants ran through your own men' : 'your elephants went in', 20]); }
   if (send && !stood.mine[send.lane]) well.push(['the reserve filled the hole', 18]);
   if (x.says.includes('You are hit, and carried back')) ill.push(['you were hit, and carried back', 9]);
+  // the sentence of the day (R785): the pocket at Cannae, the hollow that they walked into, the wing that came in behind them
+  const shut = orders.filter((o) => o.act === 'wheel' && o.to === 2 && (o.lane === 1 || o.lane === 3) && stood.mine[o.lane]).length, m = a.man, got = [0, 1, 2, 3, 4].reduce((q, i) => q + (x.foe[i] ?? 0) - (x.mine[i] ?? 0), 0);
+  if (n === 5 && got > 0) { if (a.rule === 'cannae1' && shut && stood.foe[2] && x.foe[2] >= 20) well.push([shut > 1 ? 'the pocket closed on them from both sides' : 'the pocket began to close on them', 90]); else if (m?.k === 'jaws' && x.foe[2] >= 20 && inside(a)) well.push(['the hollow closed on them', 70]); else if (m && (m.k === 'hook0' || m.k === 'hook4') && m.on < a.turn - 1) well.push(['your wing came in behind them', 50]); }
   const f = a.mine.findIndex((b, i) => stood.mine[i] && !b.up), by = [f - 1, f + 1].filter((i) => a.mine[i]?.up);
   const ran = f >= 0 && !a.over ? `${cap(mineOf(laneName(a, f)))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, f))) || has(mineOf(laneName(a, f))) === 'have' ? 'have' : 'has'} run${by.length === 2 ? ': both beside it stand open' : by.length ? `: ${mineOf(laneName(a, by[0]))} stands open` : ''}.` : undefined;
   return { well, ill, ...(ran ? { ran } : {}) };

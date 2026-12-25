@@ -202,7 +202,7 @@ export function think(s: Dice, a: Acies, m: Mind): void {
   const now = 1 - level(a), x = m.plan as Scheme, old = a.turn - m.on, t = TURNS[m.t], fails = old >= 1 && now < m.from - 0.05, over = old >= RUNS[x], whim = rand(s as GameState) < t.whim;
   if (!(fails && rand(s as GameState) < t.fail) && !(over && rand(s as GameState) < 0.6) && !whim) return;
   m.was = [...m.was.filter((y) => y !== x), x]; begin(s, a, m, pick(s, leaning(a, m.t, m)) ?? 'wait');
-  if (fails) says(m, a.turn, gaveUp(a.turn, a.foe[0].str + a.mine[1].nerve), true); else if (whim && a.turn > 2) says(m, a.turn, 'He changed his mind, and never told his officers why.', true);
+  if (fails) says(m, a.turn, gaveUp(a.turn, a.foe[0].str + a.mine[1].nerve), true); else if (whim && a.turn > 2) says(m, a.turn, 'Their general changed his mind, and never told his officers why.', true);
 }
 /** One turn of it. The second line and the elephants are his too. */
 export function turnOf(s: Dice, a: Acies, m: Mind): FoePlan[] {
@@ -253,7 +253,7 @@ export function noted(a: Acies, m: Mind, orders: readonly Order[]): void {
   if (orders.some((o) => o.act === 'reserve') && a.turn <= 3) m.saw.r = 1;
   if (a.man?.on === a.turn) m.saw[`m${a.man.k.replace(/\d/, '')}`] = 1; // a move of the whole line is remembered whole (R783)
   if (orders.some((o) => o.act === 'press' && a.plan[o.lane]?.act === 'feign')) m.saw.f = (m.saw.f ?? 0) + 1;
-  const key = [...keys].sort().map((k) => `${k} `).join(''); m.same = key && m.same?.key === key ? { key, n: m.same.n + 1 } : { key, n: 1 }; if (m.same.n === 2 && m.w >= 0.5) says(m, a.turn, 'You gave the same orders twice, and he saw it.', true);
+  const key = [...keys].sort().map((k) => `${k} `).join(''); m.same = key && m.same?.key === key ? { key, n: m.same.n + 1 } : { key, n: 1 }; if (m.same.n === 2 && m.w >= 0.5) says(m, a.turn, 'You gave the same orders twice, and their general saw it.', true);
   m.hist = [...m.hist, a.plan.map((p) => p.act)].slice(-9);
 }
 /** What this day has shown of you, for those who come after him. */

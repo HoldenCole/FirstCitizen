@@ -5,9 +5,9 @@
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
-import { canGo, oddsAt } from './rules';
+import { canGo, oddsAt, oddsGoing } from './rules';
 import { sees } from './sight';
-import { other, placeOf, shortOf, type Army, type Conquest, type Fight } from './state';
+import { armyAt, other, placeOf, shortOf, type Army, type Conquest, type Fight } from './state';
 
 const WHOLE = Symbol('whole');
 /** The thing without the cover: for the picture of a turn that is being played, when the orders of both sides have been given. */
@@ -38,5 +38,10 @@ export const LOOKS: Record<Field.Style, string> = {
 export const short = (n: string): string => shortOf(n); // not the thing itself: the files load in a ring, and it could be empty here
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */
 export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
+/** Before he marches there: whoever of theirs could stand against him at that place next turn, and his chance then. The offer named the walls and said nothing of the army next door (R785). */
+export function meets(c: Conquest, a: Army, at: string): { who: Army; p: number } | undefined {
+  if (armyAt(c, at, other(a.side))) return undefined; const d: Conquest = { ...c, armies: c.armies.map((x) => (x === a ? { ...a, at, steps: 0 } : x)) };
+  return c.armies.filter((x) => x.side !== a.side && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)).map((who) => ({ who, p: 1 - (oddsGoing(d, who, at) ?? 0) })).sort((x, y) => x.p - y.p)[0];
+}
 /** the places that he can reach in one march, yours first */
 export const reaches = (c: Conquest, x: Army): { name: string; yours: boolean }[] => canGo(c, { ...x, steps: 1 }).map((w) => ({ name: placeOf(c, w.to).name, yours: c.towns[w.to].owner === c.me })).sort((p, q) => +q.yours - +p.yours);

@@ -2,6 +2,7 @@
 import { opens, ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
+import { meets } from '../engine/conquest/read';
 import { besideSay } from '../engine/conquest/line';
 import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
 import { pct, GIFTS, TRICKS, surname, threat, Verb, Roster, GROUND } from './conquestKit';
@@ -19,6 +20,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), odds = a && (way === 'field' || way === 'sea') ? oddsGoing(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
     const land = a && way === 'sea' ? ashore(c, a, aim, foe, gate ? ['gate'] : []) : undefined;
     const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
+    const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined; if (met && met.p < 0.75) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${pct(met.p)} is your chance if he comes.`);
     return <>
       <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'}` : ''}.{leanSay(c, aim)}</p>{!foe && <Gives c={c} at={aim} />}{foe && <Roster c={c} a={foe} foe />}</div>
       <div class="cq-verbs" role="group" aria-label={p.name}>

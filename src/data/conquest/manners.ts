@@ -7,7 +7,7 @@ export type Manner = 'snare' | 'shadow' | 'ships' | 'speed' | 'storm' | 'raid' |
 export const BY_GIFT: Record<Gift, Manner> = { horse: 'raid', foot: 'bold', walls: 'storm', march: 'speed', store: 'shadow', voice: 'bold' };
 /** the line for a man who has none of his own; # is his name */
 export const LINES: Record<Manner, string> = {
-  snare: '# lies in wait where the road is narrow', shadow: '# will not give battle, and waits for hunger', ships: '# trusts to his ships before his men', speed: '# marches day and night',
+  snare: '# lies in wait where the road is narrow', shadow: '# likes hunger better than a battle', ships: '# trusts to his ships before his men', speed: '# marches day and night',
   storm: '# does not sit before a wall: he storms it', raid: '# burns the country and is gone', gold: '# buys what he cannot take', rock: '# fights with the spade first', bold: '# goes for whatever stands in front of him',
 };
 export const MANNERS: Record<string, [Manner, string?]> = {
