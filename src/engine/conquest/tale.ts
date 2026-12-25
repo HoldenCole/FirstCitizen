@@ -118,11 +118,13 @@ function ofSea(n: Navalia, signals: readonly Signal[], plan: readonly Signal[], 
 
 // —— the turns ——
 export const BIG = 8; const SMALL = 4;
+/** ...and from here on the page tells how far it moved, and why (R765) */
+export const MOVED = 5;
 const top = (l: Saying[]): string[] => l.filter(([, w]) => w > 3).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([t]) => t);
 function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string }, lied: boolean, reads: [number, boolean][]): void {
   const t = x.turn, a = Math.round(chance() * 100), y = play(), b = x.over ? (x.over === 'won' ? 100 : 0) : Math.round(chance() * 100), well = top(y.well), ill = top(y.ill), last = f.told?.[f.told.length - 1];
   if (lied) f.lied = true;
-  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}) }; if (!x.over && a - b >= BIG) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= BIG) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
+  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}) }; if (!x.over && a - b >= MOVED) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= MOVED) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
   f.told = [...(f.told ?? []), now];
 }
 /** Asked before the turn is played, while his plan is still there to be judged by. */
@@ -130,7 +132,7 @@ const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move
 /** He was caught at a false sign in the turn that is just over: said then, and not on every line until the evening (R765). */
 export const lieSay = (f: Teller, x: { turn: number }, /** he is known for it from an earlier battle */ known = false): string | undefined => { const t = f.told?.[f.told.length - 1]; return t?.lied && t.t === x.turn - 1 ? 'One of his signs was false last turn.' : known && x.turn === 1 ? 'He has lied before.' : undefined; };
 /** How far the chance went in the turn that is just over: it moved on the button, and nobody saw from where (R765). */
-export const movedNow = (f: Teller, x: { turn: number; over?: unknown }): string | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 && Math.abs(t.a - t.b) >= 5 && !(f.back && f.back.n === f.told!.length) ? `Your chance was ${t.a}%, and is ${t.b}%.` : undefined; };
+export const movedNow = (f: Teller, x: { turn: number; over?: unknown }): string | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 && Math.abs(t.a - t.b) >= MOVED && !(f.back && f.back.n === f.told!.length) ? `Your chance was ${t.a}%, and is ${t.b}%.` : undefined; };
 /** How the signs of the turn that is just over were read; and all of them, for the evening. */
 export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): [number, boolean][] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
 export const readsAll = (f: Teller): [number, number] => { const l = (f.told ?? []).flatMap((t) => t.reads ?? []); return [l.filter(([, g]) => g).length, l.length]; };

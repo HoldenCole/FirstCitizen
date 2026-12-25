@@ -147,7 +147,7 @@ export function step(o: Obsidio, moves: readonly Move[], theirs: readonly Move[]
       const a = access(o, i), stand = Math.max(0, p.men) / 100 * ni, manned = has(ins, i, 'man') ? 0.78 : 1;
       const hit = HIT * a * fo * die() * manned * (shot ? 1.12 : 1) * (o.surprise && o.turn === 1 ? 1.5 : 1), cost = (29 - 14 * a) * (0.35 + 0.65 * stand) * die() * (shot ? 0.7 : 1);
       p.men -= hit; b.army += cost; o.out.heart -= cost * 0.75; o.in.heart -= hit * 0.16; b.stormed.push(i);
-      if (p.men > 0) b.says.push(has(ins, i, 'man') ? `They ran men to ${nameOf(o, i)}, and your storm is thrown back`.replace('your', o.side === 'out' ? 'your' : 'the') : `The storm at ${nameOf(o, i)} is thrown back`);
+      if (p.men > 0) b.says.push(o.side === 'out' && has(ins, i, 'man') ? `They ran men to ${nameOf(o, i)}, and your storm is thrown back` : `The storm at ${nameOf(o, i)} is thrown back`);
     }
     b.posts[i] = Math.max(0, Math.round(men0 - p.men));
     if (!has(go, i, 'storm')) p.men = Math.max(p.men, 6);

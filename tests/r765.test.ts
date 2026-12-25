@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { WARS, warOf } from '../src/data/conquest';
+import { BATTLES } from '../src/data/conquest/battles';
+import { plainMoves, plainOrders, plainSignals } from '../src/engine/conquest/augur';
+import type { GameState } from '../src/engine/types';
 import { LANDS } from '../src/engine/conquest/factumMaps';
 import { factumOf } from '../src/engine/conquest/factum';
 import { newRun, set, settleRun, takeSpoil } from '../src/engine/conquest/iter';
@@ -12,7 +15,7 @@ import { praises, type Laurel } from '../src/engine/conquest/save';
 import { canLift, canStorm, laid, lift, newConquest, openFight, opens, playStrat, priceOf, storm, whyNot, march, canGo } from '../src/engine/conquest/rules';
 import { MODULES } from '../src/engine/conquest/seam';
 import { armiesOf, dice, near, other, placeOf, type Conquest } from '../src/engine/conquest/state';
-import { lieSay, movedNow, type Teller } from '../src/engine/conquest/tale';
+import { lieSay, movedNow, playField, playSea, playWall, type Teller } from '../src/engine/conquest/tale';
 import { takeTurn as takeRound, type Obsidio } from '../src/engine/obsidio';
 
 /** an army of yours before walls of his, and what is there */
@@ -49,6 +52,12 @@ describe('a storm that goes ill', () => {
 describe('what is said', () => {
   it('he lied: on the turn after it, and not until the evening', () => { const f: Teller = { told: [{ t: 2, a: 50, b: 40, lied: true }] } as Teller; expect(lieSay(f, { turn: 3 })).toMatch(/last turn/); expect(lieSay(f, { turn: 4 })).toBeUndefined(); expect(lieSay({} as Teller, { turn: 1 }, true)).toBeTruthy(); expect(lieSay({} as Teller, { turn: 2 }, true)).toBeUndefined(); });
   it('how far the chance went, when it went far', () => { const f = (a: number, b: number) => ({ told: [{ t: 2, a, b }] }) as Teller; expect(movedNow(f(62, 51), { turn: 3 })).toBe('Your chance was 62%, and is 51%.'); expect(movedNow(f(62, 60), { turn: 3 })).toBeUndefined(); expect(movedNow(f(62, 51), { turn: 4 })).toBeUndefined(); });
+  it('why it went so far: nearly every time, in the great battles', () => {
+    let down = 0, up = 0, why = 0, well = 0; for (const b of BATTLES) for (const me of [0, 1] as const) for (let k = 0; k < 3; k++) { const g = newGreat(b.id, me, 'even', 7 + k * 131), d = g as unknown as GameState, now = () => chanceOf(g);
+      while (!overOf(g)) { if (g.a) { const o = plainOrders(g.a); playField(g, d, g.a, o, now, () => fieldTurn(g, o)); } else if (g.b) { const o = plainMoves(g.b); playWall(g, d, g.b, o, now, () => wallTurn(g, o)); } else { const o = plainSignals(g.n!); playSea(g, d, g.n!, o, now, () => seaTurn(g, o)); }
+        const x = g.told!.at(-1)!; if (overOf(g) || Math.abs(x.a - x.b) < 5) continue; if (x.b < x.a) { down++; if (x.said) why++; } else { up++; if (x.said) well++; } } }
+    expect(down).toBeGreaterThan(100); expect(why / down).toBeGreaterThan(0.95); expect(up).toBeGreaterThan(50); expect(well / up).toBeGreaterThan(0.75);
+  }, 120_000);
   it('nobody is careful of his men who loses battle after battle', () => { const l = { v: 1, turns: 20, bands: 0, level: 'even', lost: 3 } as unknown as Laurel; expect(praises(l)).not.toContain('sparing'); expect(praises({ ...l, lost: 1 })).toContain('sparing'); });
 });
 

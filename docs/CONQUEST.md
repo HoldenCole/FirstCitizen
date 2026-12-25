@@ -68,3 +68,18 @@ A light mode beside the wars: thirty-four countries from Britain to Media, three
 - **What is not told:** who moves next against whom. Each power draws how bold it is, whom it cannot leave alone and how it likes the sea, and the page never says so. The odds of a day are always told.
 - **Nobody is called to a lost garrison:** a town of yours with no army in it, whose day stands at 8 in a hundred or less (or 95 or more), is settled and told in one line (`decided`).
 - **Measured** (the machine in the player's place, 12 games a power): about one in eight won on Middle, one in four or five on Easy, hardly any on Hard; a win takes 11 to 50 turns, most often 20 to 35.
+
+## R764: call it off, and how the signs were read
+Whoever came to fight may still leave before the first blow ("Call it off"): nobody is lost, the turn is. After each turn a leaf beside a body tells whether its sign was read well, and the end of the battle counts them.
+
+## R765: the odds are a man's
+Three buyers lost by hand what the staff said they would win: the odds had been measured with the machine that weighs every order. Now they are those of a man who reads some of the signs.
+- **How:** `HEAD` in `engine/conquest/augur.ts` lowers what is promised below the fair general; `MAN` in `pugnae.ts` makes the enemy of a great battle weaker for the same promise. A life's battles are untouched (`foretold(..., false)`, and the fingerprint in `tests/r736.test.ts`).
+- **Measured, wars on Middle, told about 52 in 100:** plain answers to every sign win 38 to 49, half sound orders 50 to 65, the machine 65 to 76. In the great battles the plain answers stay about 7 to 25 below what is told, and the machine 15 to 24 above it; some sides (the losers of Zama and Cynoscephalae, the Gauls at Alesia, Antony at Actium, both in the Teutoburg Forest) are hardly ever won without the rule of their own.
+- **Cannae and Alesia** are won by what won them: the men packed in the hollow tire, the staff count the hollow as a gain, and a wall does not fall under the horse that has come down behind the ladders. At Actium the sails are seen before the wind turns.
+- **An ambush** finds about six in ten at rest, not all of them always, and costs one silver more each time, up to three.
+- **A bribed gate** opens a town on the day the army comes. A capital keeps half its wall, and wants its turn.
+- **A siege can be broken off** from the second round: a battle lost, at what it has cost so far.
+- **After each turn** that moved the chance by five or more, the page says from where to where, and why.
+- **War after war** sends a man who was no Roman only where he could have been.
+- **How a war ends:** who has no army and no silver for another has lost. The menu says so.

@@ -1,5 +1,6 @@
 // R736: the rules of Conquest's battles. What the staff say is what comes true, however the battle is fought on.
 import { describe, expect, it } from 'vitest';
+import { GAVE_UP } from '../src/engine/mens';
 import { WARS } from '../src/data/conquest';
 import { giveOrder, newAcies, rashOrders, takeTurn as fieldTurn, wiseOrders, type Acies, type Order } from '../src/engine/acies';
 import type { Design } from '../src/engine/consilia';
@@ -65,7 +66,7 @@ describe('the line and the plan (R736)', () => {
     const styles = ['punic', 'host', 'pikes', 'hillmen', 'romans', 'slaves'] as const, grounds = ['plain', 'hills', 'river', 'forest'] as const; let h = 7;
     for (let k = 0; k < 120; k++) {
       const s = { rng: k * 7919 + 1 } as GameState, a = newAcies(s, { p: 0.2 + (k % 7) / 10, style: styles[k % 6], ground: grounds[k % 4], small: k % 5 === 0, eye: k % 3 === 0, beasts: k % 4 === 1, blind: k % 6 === 0, horse: k % 3 }); for (const x of ['design', 'prize', 'aid', 'late', 'night', 'must']) expect(x in a).toBe(false);
-      while (!a.over) fieldTurn(s, a, k % 2 ? rashOrders(s, a) : k % 9 ? [] : wiseOrders(a)); for (const x of JSON.stringify(a) + s.rng) h = (h * 31 + x.charCodeAt(0)) | 0;
+      while (!a.over) fieldTurn(s, a, k % 2 ? rashOrders(s, a) : k % 9 ? [] : wiseOrders(a)); let all = JSON.stringify(a); for (const t of GAVE_UP) all = all.replaceAll(t, GAVE_UP[0]); /* one thing is said in four ways since R765: the fight is the same */ for (const x of all + s.rng) h = (h * 31 + x.charCodeAt(0)) | 0;
     }
     expect(h).toBe(-909970201); // the same to the letter, until somebody means to change it: R743 gave the generals of a life minds of their own, and weighed them again
   });

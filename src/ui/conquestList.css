@@ -6,7 +6,7 @@
 .cq-wars .cq-old { min-height: 56px; border-bottom: 1px solid var(--rule); } .cq-wars .cq-old span { grid-column: 1; grid-row: 2; }
 .cq-wars .cq-now { display: none; }
 .cq-sprig { width: 21px; height: 21px; fill: var(--sp); stroke: var(--sp); stroke-width: 1; } .cq-sprig path + path { stroke: none; } html[data-theme="dark"] .cq-sprig { fill: var(--sp-dark); stroke: var(--sp-dark); }
-.cq-own { flex: none; margin: 0; padding: 9px 24px 8px; border-top: 1px solid var(--rule); font: 400 1.14rem/1.3 var(--head); text-align: center; } .cq-own + .cq-sides { border-top: 0; }
+.cq-own { flex: none; margin: 0; padding: 9px 24px 8px; border-top: 1px solid var(--rule); font: 400 1.14rem/1.3 var(--head); text-align: center; } .cq-own span { color: var(--ink-2); } .cq-own + .cq-sides { border-top: 0; }
 @media (max-height: 740px) and (min-width: 721px) { .cq-wars button { min-height: 38px; padding-block: 5px; } .cq-age h2 { margin-top: 9px; } }
 @media (max-width: 720px) {
   .cq-choose .cq-top { padding-bottom: 5px; } .cq-choose .cq-say { font-size: .95rem; }

@@ -39,4 +39,4 @@ export function WarList({ id, won, pick, old, go }: { id: War['id']; won: Won; p
 export const goalOf = (c: Conquest): string => `${TWISTS[c.war]?.goal?.(c, c.me) ?? `Hold ${toWin(c)} of the ${Object.keys(c.towns).length} places, with ${placeOf(c, seatOf(c, other(c.me))).name}${c.turn < firmOf(c) ? `, on turn ${FIRM} or later` : ''}`}.`;
 /** ...and once he has all of it before that turn, what is still wanted */
 export const almost = (c: Conquest): string | undefined => (c.turn < firmOf(c) && masters(c, c.me) ? `You have it. Hold it until turn ${FIRM}` : undefined);
-export const OwnRule = ({ c }: { c: Conquest }) => { const t = TWISTS[c.war]?.say; return t ? <p class="cq-own">{t}</p> : null; };
+export const OwnRule = ({ c, goal }: { c: Conquest; /** what wins it */ goal: string }) => { const t = TWISTS[c.war]?.say; return <p class="cq-own">{t && <>{t} </>}<span>{goal}</span></p>; };
