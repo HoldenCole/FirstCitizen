@@ -23,7 +23,7 @@ import type { Level, Who } from './state';
 import { DONE } from './rules';
 import { backLine, type Teller, type Told } from './tale';
 
-export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; rows?: Teller['rows']; back?: { n: number; line: string }; /** how the day stood when he went down */ went?: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
+export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; rows?: Teller['rows']; back?: { n: number; line: string }; /** how the day stood when he went down */ went?: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number; /** it was as good as won, and he ended it: the day is his own (R771) */ done?: true } }
 export const other = (w: Who): Who => (w === 0 ? 1 : 0);
 export const hostOf = (g: Great, side: Who = g.me): Host => battleOf(g.id)!.hosts[side];
 const dice = (g: Great): GameState => g as unknown as GameState;
@@ -559,7 +559,7 @@ const lossNow = (g: Great): { mine: number; foe: number } => { if (g.a) { const 
 export const dayDone = (g: Great): boolean => partOf(g).turn >= 3 && chanceOf(g) >= DONE;
 export function settleGreat(g: Great): void {
   if (overOf(g)) return; const s = dice(g), p = chanceOf(g), done = dayDone(g), won = rand(s) < p || done, had = lossNow(g), x = battleOf(g.id)!, w = x.wear, he = other(g.me), of = (side: Who, win: boolean) => w[side] * (x.winner === side ? (win ? 1 : 1.7) : win ? 0.75 : 1) * (0.8 + rand(s) * 0.4);
-  g.settled = { won, mine: clamp(Math.max(had.mine, of(g.me, won)), 0, 0.95), foe: clamp(Math.max(had.foe, of(he, !won)), 0, 0.95) }; delete g.o;
+  g.settled = { won, mine: clamp(Math.max(had.mine, of(g.me, won)), 0, 0.95), foe: clamp(Math.max(had.foe, of(he, !won)), 0, 0.95), ...(done ? { done: true as const } : {}) }; delete g.o;
 }
 /** Once in a battle on land he may go down into the line himself. */
 export const canGoDown = (g: Great): boolean => !!g.a && !g.a.over && g.lane === undefined && !g.o && !g.a.busy && !(g.id === 'cremona' && g.me === 1);
@@ -591,8 +591,8 @@ export function accountOf(g: Great): Account {
   const x = battleOf(g.id)!, he = other(g.me), won = overOf(g) === 'won', l = g.settled ?? lossNow(g), at = partOf(g);
   // most of the dead of a lost day fell in the running: he who lost then and wins now is spared that, and he who won then and is beaten now is not
   const men = (side: Who, share: number): number | undefined => { const { lost, army } = x.hosts[side], beaten = (side === g.me) !== won, k = clamp(share / x.wear[side], 0.12, 2); return lost ? round(side === x.winner ? (beaten && army ? army * 0.24 * k : lost * k) : beaten ? lost * Math.min(k, 1.35) : lost * 0.22 * k) : undefined; }, mine = men(g.me, l.mine), foe = men(he, l.foe), hist = x.hosts[g.me].lost;
-  const cheap = g.id === 'actium' ? k(g.n!, 'queen') !== 2 && !g.settled : hist && mine ? mine < hist : l.mine < x.wear[g.me] * 0.85;
-  return { won, ...(won ? { medal: x.winner !== g.me ? 'turned' as const : cheap ? 'better' as const : 'was' as const } : {}), turn: at.turn, of: at.of, settled: !!g.settled, mine: l.mine, foe: l.foe, ...(mine ? { menMine: mine } : {}), ...(foe ? { menFoe: foe } : {}) };
+  const cheap = g.id === 'actium' ? k(g.n!, 'queen') !== 2 && !(g.settled && !g.settled.done) : hist && mine ? mine < hist : l.mine < x.wear[g.me] * 0.85;
+  return { won, ...(won ? { medal: x.winner !== g.me ? 'turned' as const : cheap ? 'better' as const : 'was' as const } : {}), turn: at.turn, of: at.of, settled: !!g.settled && !g.settled.done, mine: l.mine, foe: l.foe, ...(mine ? { menMine: mine } : {}), ...(foe ? { menFoe: foe } : {}) };
 }
 export const count = (n: number): string => (n < 1000 ? String(n) : `${Math.floor(n / 1000)},${String(n % 1000).padStart(3, '0')}`);
 const PART: [number, string][] = [[0.05, 'one man in twenty'], [0.1, 'one man in ten'], [0.15, 'one man in seven'], [0.2, 'one man in five'], [0.25, 'one man in four'], [0.34, 'one man in three']];
