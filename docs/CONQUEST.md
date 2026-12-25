@@ -195,3 +195,4 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - **The Cannae recipe**: measured over 150 battles on each level it wins 87 in 100 on Easy, 57 on Middle and 7 on Hard, where a man who reads the signs wins 99, 94 and 47. The enemy is as he was. "What was done then" is told on Easy, or when the day has been won.
 - **Two men of one name** (Domitius Ahenobarbus, Publius Scipio) are told apart by the year of the war, not by its name.
 - A bribed gate says that a capital takes a turn longer; "no new army before turn 26" is not said in a war of 24.
+- **Armies stand by their towns**: the leader alone beside the town is worth more than the whole troop out at sea (`layMap` in `warMap.ts`). Measured over 2,554 armies: 15 in 100 stand off with a line to their town, not 26, and no word lies on another.

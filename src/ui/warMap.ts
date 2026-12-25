@@ -30,9 +30,9 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   const armySpots = (a: MapArmy): [Stand, number][] => {
     const t = by.get(a.at)!, l: [Stand, number][] = [], H = t.half * 1.36;
     for (const thin of a.thin ? [false, true] : [false]) {
-      const w = thin ? a.thin! : a.w, more = thin ? 70 : 0, put = (cx: number, top: number, cost: number, off: boolean) => l.push([{ x: cx - w / 2, y: top, w, h: a.h, off, ...(thin ? { thin } : {}) }, cost + more + lies(cx, top + a.h / 2, t)]);
+      const w = thin ? a.thin! : a.w, more = thin ? 45 : 0, put = (cx: number, top: number, cost: number, off: boolean) => l.push([{ x: cx - w / 2, y: top, w, h: a.h, off, ...(thin ? { thin } : {}) }, cost + more + lies(cx, top + a.h / 2, t)]);
       put(t.x + 8, t.y + 4, 0, false); put(t.x - 14, t.y + 4, 8, false); put(t.x + 26, t.y + 4, 14, false); put(t.x + t.half + w / 2 + 2, t.y - a.h * 0.55, 30, false); put(t.x - t.half - w / 2 - 2, t.y - a.h * 0.55, 30, false);
-      for (let ring = 0; ring < 6; ring++) for (let q = 0; q < 16; q++) { const g = (q / 16) * 6.2832 + ring * 0.2, r = 1 + ring * 0.3, cx = t.x + Math.cos(g) * (t.half + w / 2 + 6) * r, cy = t.y - H / 2 + Math.sin(g) * (H / 2 + a.h / 2 + 6) * r; put(cx, cy - a.h / 2, 60 + ring * 90 + Math.abs(Math.sin(g)) * 6, ring > 0); }
+      for (let ring = 0; ring < 6; ring++) for (let q = 0; q < 16; q++) { const g = (q / 16) * 6.2832 + ring * 0.2, r = 1 + ring * 0.3, cx = t.x + Math.cos(g) * (t.half + w / 2 + 6) * r, cy = t.y - H / 2 + Math.sin(g) * (H / 2 + a.h / 2 + 6) * r; put(cx, cy - a.h / 2, 60 + ring * 150 + Math.abs(Math.sin(g)) * 6, ring > 0); }
     }
     return l;
   };
@@ -45,7 +45,9 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   const all: Piece[] = [...armies.filter((a) => by.has(a.at)).map((a) => piece(false, a.id, a.at, armySpots(a))), ...towns.map((t) => piece(true, t.k, t.k, nameSpots(t)))];
   // What two cost each other: words that run together cannot be read at all, so that costs more than any place out of the way, and side by side they want a space between.
   // Two names that touch at all cost as much as the farthest place does: a small slip used to be cheaper than a step aside (R750).
-  const pair = (p: Piece, a: Box, q: Piece, b: Box): number => (p.name || q.name ? over({ x: a.x - 4, y: a.y, w: a.w + 8, h: a.h }, b, 1) * 8 + (p.name && q.name && over(a, b) > 0 ? 300 : 0) : over(a, b, 2) * 5);
+  // ...and so do a name and the line under an army that says whose it is (R787).
+  const tagOf = (b: Box): Box => ({ x: b.x, y: b.y + b.h - 16, w: b.w, h: 15 });
+  const pair = (p: Piece, a: Box, q: Piece, b: Box): number => (p.name || q.name ? over({ x: a.x - 4, y: a.y, w: a.w + 8, h: a.h }, b, 1) * 8 + (over(p.name ? a : tagOf(a), q.name ? b : tagOf(b)) > 0 ? 300 : 0) : over(a, b, 2) * 5);
   const rest = (p: Piece, b: Box, but?: Piece): number => { let s = 0; for (const q of all) if (q !== p && q !== but) s += pair(p, b, q, q.spots[q.at][0]); return s; };
   const settle = (p: Piece): boolean => { let low = Infinity, top = p.at; for (let i = 0; i < p.spots.length; i++) { const [b, c] = p.spots[i]; if (c >= low) break; const s = c + rest(p, b); if (s < low - 0.001) { low = s; top = i; } } const moved = top !== p.at; p.at = top; return moved; };
   const middle = (p: Piece): [number, number] => { const [b] = p.spots[p.at]; return [b.x + b.w / 2, b.y + b.h / 2]; }, trouble = (p: Piece): number => rest(p, p.spots[p.at][0]) + p.spots[p.at][1];
