@@ -19,7 +19,7 @@ html[data-theme="dark"] .fg.fg-winter { --fg-ground: #50524e; --fg-far: #3a3d3c;
 .fg-head { flex: none; display: flex; align-items: baseline; gap: 4px 18px; flex-wrap: wrap; padding: 10px 24px 8px; border-bottom: 1px solid var(--rule); }
 .modal .fg-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.15; } .fg-place { color: var(--ink-2); font-size: .95rem; }
 .fg-turns { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; color: var(--ink-2); } .fg-turns > i { width: 16px; height: 3px; background: var(--rule); } .fg-turns > i.on { background: var(--rubric); height: 5px; } .fg-turns > i.past { background: var(--ink-2); } .fg-turns > span { margin-left: 4px; }
-.fg-quick { font-size: .95rem; } .fg-head:has(.fg-lift) .fg-place { display: none; }
+.fg-quick { font-size: .95rem; } .fg-hand { margin: 6px 16px 0; font-size: 1.1rem; text-align: center; text-wrap: balance; } .fg-hand b { font-weight: 600; } .fg-head:has(.fg-lift) .fg-place { display: none; }
 .fg-play { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .fg-board { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--fg-ground); }
 .fg-sheet { position: absolute; } .fg-svg, .fg-back, .fg-front { position: absolute; inset: 0; width: 100%; height: 100%; } .fg-back svg, .fg-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }

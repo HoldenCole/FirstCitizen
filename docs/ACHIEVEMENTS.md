@@ -95,6 +95,8 @@ The numbers in the descriptions (clients, cases, children, friends, followers, p
 
 ## Calling Steamworks from a desktop build
 
+**The shell must not load the game through `file://`.** Chrome gives a page that was opened as a file an old copy of `localStorage` now and then: a war that had just been saved was missing after 19 of 48 reloads, and after none of 48 at an address. Serve it from a scheme of its own (Electron: `protocol.handle` with a `standard`, `secure` scheme) or from a local address, and keep the saves in files beside it.
+
 Every honour, whichever way it is won, ends up as an id pushed onto `s.player.achievements`: `checkAchievements` for the checked ones, and the direct grants (`triumph.ts`, `purple.ts`, `era.ts`, `court.ts`, `events.ts`, `turn.ts`, `decisions.ts`) for the rest. So a desktop build needs one hook and no change to the engine, which stays pure:
 
 1. The desktop shell (Electron or Tauri with a Steamworks binding such as steamworks.js, or the SDK's `ISteamUserStats`) subscribes to the UI store: `store.subscribe(listener)` in `src/ui/store.ts`. The store emits after every `commit()`, that is after each action, event choice, end of month, new game and load.
