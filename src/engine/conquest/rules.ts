@@ -6,7 +6,7 @@ import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
 import type { Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
 import { standIn, manyGates, bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
-import { aidEdge, arrange, drawUp, lineEdge, menOf as menInLine, remember } from './line';
+import { aidEdge, aidFor, arrange, drawUp, lineEdge, menOf as menInLine, remember } from './line';
 import { told, wake as wakeFoe } from './wits';
 import type { Obsidio } from '../obsidio';
 import { MODULES } from './seam';
@@ -168,7 +168,7 @@ export function oddsAt(c: Conquest, a: Army, at: string, used: readonly Strat[] 
   if (a.at !== at && near(c, a.at).some((n) => n.to === at && n.sea) && watched(c, a.side, at)) return seaChance(c, a.side);
   if (he) return chanceFor(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at), aidEdge(c, a, at) - aidEdge(c, he, at));
   if (t.owner === a.side || t.garr <= 0) return undefined;
-  const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, field ? aidEdge(c, a, at) : 0);
+  const field = placeOf(c, at).rank === 'open'; return chanceFor(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, aidFor(c, a, at, field ? 'field' : 'siege'));
 }
 
 /** The same for an army that has yet to march there: what the cold takes on the road is gone before the battle (R754). The map said 36 and the next page 29. */
@@ -219,7 +219,7 @@ export function take(c: Conquest, side: Who, at: string): void {
   const p = placeOf(c, at), t = c.towns[at], was = t.owner, ate = was === 2 ? [] : c.armies.filter((a) => a.side === was && a.at !== at && eats(c, a));
   if (was === 2) c.ill[side]++;
   t.owner = side; t.garr = p.rank === 'open' ? 0 : 1; if (p.of === side) delete t.poor; else t.poor = Math.max(t.poor ?? 0, c.turn + POOR); c.silver[side] += p.rank === 'open' ? 1 : 2;
-  if (side === c.me) c.tally.taken++;
+  if (side === c.me) { c.tally.taken++; c.fresh = c.turn; }
   // where a side is called after its general, it is the man who is there that takes it
   const s = sideOf(c, side), by = s.name === s.general.name ? armyAt(c, at, side)?.chief.name ?? s.name : s.name;
   say(c, { at, by: side, kind: 'take', text: `${side === c.me ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
@@ -270,7 +270,7 @@ export function weigh(c: Conquest, f: Fight, /** what it is, for one who knew hi
   if (f.kind === 'sea') { f.p = seaChance(c, c.me); return f.p; }
   const mine = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
   // the two lines, seen or half seen, and who is on the road to help (line.ts)
-  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : 0, at = (e: number): number => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
+  const aid = f.kind === 'field' ? aidEdge(c, mine, f.at) - aidEdge(c, foe, f.at) : f.attack ? aidFor(c, mine, f.at, f.kind) : -aidFor(c, foe, f.at, f.kind), at = (e: number): number => (f.attack ? chanceFor(c, mine, foe, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, foe ? sally(c, c.me, f.at) : 0, aid + e)
     : 1 - chanceFor(c, foe, mine, t.owner === c.me || !mine ? (mine ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, mine ? sally(c, other(c.me), f.at) : 0, -aid - e)), day = (p: number): number => (f.night ? 1 / (1 + Math.exp(-Math.log(p / (1 - p)) * NIGHT)) : p);
   if (really) return day(at(lineEdge(c, f, true)[0][0]));
   f.p = day(lineEdge(c, f).reduce((n, [e, w]) => n + at(e) * w, 0));
@@ -409,6 +409,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   const real = !!foe || (f.garr ?? 0) >= 2;
   if (me) r.bands = bleed(me, mineCost, !won); else t.garr = Math.max(0, t.garr - (won ? (rand(dice(c)) < 0.6 ? 1 : 0) : 9));
   if (foe) r.hisBands = bleed(foe, foeCost, won); else if (won) r.hisBands = f.garr ?? 0; else if (!f.lifted && t.garr > 1 && rand(dice(c)) < 0.65) { t.garr--; r.hisBands = 1; }
+  if (real && !third) { if (won) c.fresh = c.turn; else delete c.fresh; }
   if (!third) { c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++; }
   if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
   if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? leads(me.aide) : { name: 'A tribune', health: 100 }; delete me.aide; }
@@ -427,7 +428,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   }
   if (winner) drop(c, winner);
   if (me && foe) TWISTS[c.war]?.beat?.(c, won ? c.me : he, winner, loser);
-  if (side === came && c.phase !== 'over') { if (f.kind === 'siege') { t.garr = 0; take(c, side, f.at); } else if (winner && c.armies.includes(winner)) { if (!foe && f.attack) t.garr = 0; stand(c, winner, f.at); } }
+  if (side === came && c.phase !== 'over') { if (f.kind === 'siege') { t.garr = 0; take(c, side, f.at); } else if (winner && c.armies.includes(winner)) { if (!foe && f.attack) t.garr = 0; stand(c, winner, f.at); if (winner.camped && opens(c, winner, winner.at)) delete winner.struck; /* the gate was bought for tonight, whoever lay before it (R777) */ } }
   if (c.towns[f.at].owner !== ownerWas) r.taken = true;
   // an army that came out to meet him goes back to where it lay
   for (const a of [winner, loser]) if (a?.back) { if (a === winner && a.at === f.at && !armyAt(c, a.back)) a.at = a.back; delete a.back; }

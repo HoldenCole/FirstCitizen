@@ -133,3 +133,9 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 - Nothing says what he will do next: whether he hunts the player is a throw of the dice unless he was dared.
 - Roads played by the machine are as long as before (1.27 wars won against 1.26, 110 roads each).
 - An old road opens: the enemy is found in its next war, and its first letter comes after that.
+
+## R777: the end of a war
+- **Two armies before a seat.** An army of the same side next to the capital, by road, that has not fought yet, helps to storm it (`aidFor` in `engine/conquest/line.ts`); before other walls it does not. It holds for both sides. The foot of the map says who stands beside it, or that a second army would help (`besideSay`).
+- **A gate that was bought** opens on the day, also for an army that had to beat another before the walls. A seat has too many gates to be opened by one.
+- **Peace** is asked of a side that has won a battle or taken a place in the last two turns and has not been beaten since (`Conquest.fresh`). A war that is opened from an older save hears of peace after its next victory.
+- Whole wars played by the machine, 400 on Hard: 206 won against 198 before, and as long.

@@ -13,6 +13,7 @@ import { stormOn, tollOf } from './seasons';
 import { think } from './search';
 import { buy, canGo, canLevy, canStorm, march, missing, musters, nextTurn, nightMarch, offered, oddsAt, oddsGoing, seatOf, storm, thirds, wake, whyNot, woo, wooChance, type Buy } from './rules';
 import { isFirst, spendLittle, urge } from './first';
+import { aidFor } from './line';
 import { TWISTS } from './twists';
 import { bentAt, bentDare, bentFight, rethink, wants as means } from './strategy';
 import { look } from './sight';
@@ -45,13 +46,13 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
   // stay
   const sits = here.owner !== side && here.garr > 0;
   out.push({ v: pull(a.at) + home - danger(a.at) - (eats(c, a, a.at, f) ? 0 : 3) + (sits ? valueOf(c, a.at, side) * (here.garr <= 1 ? 1.4 : here.garr === 2 ? 1 : 0.7) + 1.5 : 0) + (canLevy(c, a) ? Math.min(2.5, sick * 1.1 + (a.units.length < 5 ? 1.2 : 0)) : 0) });
-  if (canStorm(c, a)) { const used = strat(c, side, 'siege', true), p = chanceFor(c, a, undefined, here.garr, a.at, 'siege', used); out.push({ storm: true, p, v: p >= h.dare ? pull(a.at) + home * 0.6 + p * valueOf(c, a.at, side) * 1.7 - (1 - p) * S * 0.5 + 1.5 : -20 }); }
+  if (canStorm(c, a)) { const used = strat(c, side, 'siege', true), p = chanceFor(c, a, undefined, here.garr, a.at, 'siege', used, [], 0, aidFor(c, a, a.at, 'siege')); out.push({ storm: true, p, v: p >= h.dare ? pull(a.at) + home * 0.6 + p * valueOf(c, a.at, side) * 1.7 - (1 - p) * S * 0.5 + 1.5 : -20 }); }
   for (const { to, way } of canGo(c, a)) {
     const val = valueOf(c, to, side), at = pull(to);
     let v = -home * 0.95, p: number | undefined;
     if (way === 'move') v += at - danger(to) + guard(to, false) - guard(to, true);
     else if (way === 'take') v += at + val * 1.6 + 1.2 - danger(to);
-    else if (way === 'sit') { const g = c.towns[to].garr, q = chanceFor(c, a, undefined, g, to, 'siege', strat(c, side, 'siege', true)); v += (c.towns[to].owner === 2 ? 0.45 : 1) * val * (q > h.dare ? 1.5 * q : 1 / g + 0.25) + at * 0.6 - danger(to) - (S < g ? 3 : 0); }
+    else if (way === 'sit') { const g = c.towns[to].garr, q = chanceFor(c, a, undefined, g, to, 'siege', strat(c, side, 'siege', true), [], 0, aidFor(c, a, to, 'siege')); v += (c.towns[to].owner === 2 ? 0.45 : 1) * val * (q > h.dare ? 1.5 * q : 1 / g + 0.25) + at * 0.6 - danger(to) - (S < g ? 3 : 0); }
     else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + bentFight(c, side) + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
     if (!eatsAt(c, a, to, f)) v -= 2.6;
     v -= tollOf(c, a, to) * S * 1.6 + stormOn(c, a.at, to) * (S * 0.3 + 2) + (way === 'field' || way === 'sea' ? 0 : wary(c, a, to, lvl) * S * 0.5);

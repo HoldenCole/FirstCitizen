@@ -11,7 +11,7 @@ import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
 import { stands, stood } from './wits';
 import { force, foeOf, garrisonMen, power } from './proelium';
-import { armiesOf, near, other, placeOf, sideOf, war, type Army, type Conquest, type Fight, type Unit, type Who } from './state';
+import { armiesOf, near, other, placeOf, shortOf, sideOf, war, type Army, type Conquest, type Fight, type Unit, type Who } from './state';
 
 export type Shape = 'even' | 'left' | 'right' | 'wings' | 'deep' | 'back';
 export const SHAPES: readonly Shape[] = ['even', 'left', 'right', 'wings', 'deep', 'back'];
@@ -184,6 +184,15 @@ export function helper(c: Conquest, side: Who, at: string, not?: number): Army |
 }
 /** ...and what that is worth to the first, in the staff's coin. */
 export const aidEdge = (c: Conquest, a: Army | undefined, at: string): number => { if (!a) return 0; const h = helper(c, a.side, at, a.id); if (!h) return 0; const p = (x: Army) => x.units.reduce((n, u) => n + power(u), 0); return 0.055 * clamp(p(h) / Math.max(1, p(a)), 0.3, 1.1); };
+/** ...in a battle on the road, and before the walls of a seat, where a war ends: there the two armies storm together (R777). */
+export const aidFor = (c: Conquest, a: Army | undefined, at: string, kind: 'field' | 'siege' | 'sea'): number => (kind === 'field' || (kind === 'siege' && placeOf(c, at).rank === 'seat') ? aidEdge(c, a, at) * (kind === 'siege' ? AT_SEAT : 1) : 0);
+const AT_SEAT = 1.6;
+/** For the map: who would help him there; before the seat of the other side, that somebody could. Twelve words at the most. */
+export function besideSay(c: Conquest, a: Army, at: string, /** there is an army that he can see: one that he cannot see is not given away */ field: boolean): string | undefined {
+  const p = placeOf(c, at), t = c.towns[at], seat = p.rank === 'seat'; if (!seat && !field || (t.owner === a.side && !field)) return undefined;
+  const h = helper(c, a.side, at, a.id); if (h) return `${shortOf(h.chief.name)} stands beside it, and helps${field ? ' from the fourth turn' : ''}.`;
+  return seat && t.owner === other(a.side) && armiesOf(c, a.side).length > 1 ? 'A second army of yours beside it would help.' : undefined;
+}
 /** From which end of the line it comes: the way that the road runs. */
 const endOf = (c: Conquest, from: string, at: string): number => { const w = war(c).places; return w[from].at[0] <= w[at].at[0] ? 0 : 4; };
 

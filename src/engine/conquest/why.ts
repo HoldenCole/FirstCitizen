@@ -3,7 +3,7 @@
 // the foot in the middle of the line. The shares are given as points of a hundred, from an even fight: 50 and all the shares make
 // the number on the screen (tests/r733.test.ts). A thing that is new in leanFor wants a line of its own in `split`.
 import type { Kind } from '../../data/conquest';
-import { aidEdge, lineEdge } from './line';
+import { aidEdge, aidFor, lineEdge } from './line';
 import { sally } from './orders';
 import { leanFor } from './proelium';
 import { chilled, oddsAt, seaSharp, watched, wooChance } from './rules';
@@ -53,7 +53,7 @@ function seaWhy(c: Conquest, side: Who, p: number): Why {
 export function whyFight(c: Conquest, f: Fight): Why {
   if (f.kind === 'sea') return seaWhy(c, c.me, f.p);
   const me = c.armies.find((x) => x.id === f.mine), he = c.armies.find((x) => x.id === f.foe), t = c.towns[f.at];
-  const road = f.kind === 'field' ? aidEdge(c, me, f.at) - aidEdge(c, he, f.at) : 0, e = lineEdge(c, f), lines = e.reduce((n, [x, w]) => n + x * w, 0);
+  const road = f.kind === 'field' ? aidEdge(c, me, f.at) - aidEdge(c, he, f.at) : f.attack ? aidFor(c, me, f.at, f.kind) : -aidFor(c, he, f.at, f.kind), e = lineEdge(c, f), lines = e.reduce((n, [x, w]) => n + x * w, 0);
   return f.attack ? split(c, me, he, f.garr ?? 0, f.at, f.kind, f.used, f.hisUsed, he ? sally(c, c.me, f.at) : 0, c.me, f.p, road, lines)
     : split(c, he, me, t.owner === c.me || !me ? (me ? Math.min(2, t.garr) : t.garr) : 0, f.at, f.kind, f.hisUsed, f.used, me ? sally(c, other(c.me), f.at) : 0, c.me, f.p, -road, -lines);
 }
@@ -63,7 +63,7 @@ export function whyAt(c: Conquest, a: Army, at: string, used: readonly Strat[] =
   const p = a.side === c.me ? x : 1 - x, t = c.towns[at], he = armyAt(c, at, other(a.side));
   if (a.at !== at && near(c, a.at).some((n) => n.to === at && n.sea) && watched(c, a.side, at)) return seaWhy(c, c.me, p);
   if (he) return split(c, a, he, t.owner === other(a.side) ? Math.min(2, t.garr) : 0, at, 'field', used, [], sally(c, a.side, at), c.me, p, aidEdge(c, a, at) - aidEdge(c, he, at));
-  const field = placeOf(c, at).rank === 'open'; return split(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, c.me, p, field ? aidEdge(c, a, at) : 0);
+  const field = placeOf(c, at).rank === 'open'; return split(c, a, undefined, t.garr, at, field ? 'field' : 'siege', used, [], 0, c.me, p, aidFor(c, a, at, field ? 'field' : 'siege'));
 }
 /** What he means to do, with your chance in it. */
 export function whyPlan(c: Conquest, i: Intent): Why | undefined {

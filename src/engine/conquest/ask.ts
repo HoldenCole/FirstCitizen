@@ -123,7 +123,7 @@ export function morning(c: Conquest): void {
     // the longer it has lasted, the sooner a beaten side has had enough
     const long = c.turn - from, lead = 0.34 - 0.012 * long, men = 1.7 - 0.045 * long, enough = toWin(c) - (long > 4 ? 3 : 2);
     const m = held(c, c.me).length, h = held(c, other(c.me)).length;
-    if (x > lead && m >= enough && might(c, c.me) > men * might(c, other(c.me))) {
+    if (x > lead && m >= enough && might(c, c.me) > men * might(c, other(c.me)) && c.fresh !== undefined && c.turn - c.fresh <= 2 /* nobody asks for peace of a man whom he has just beaten (R777) */) {
       // the first time he has an answer other than peace, as you have
       if (c.level !== 'easy' && !c.heard?.includes('rally')) { const w = sideOf(c, other(c.me)); (c.heard ??= []).push('rally', `peace${c.turn}`); for (const a of armiesOf(c, other(c.me))) add(a, { k: 'foot', men: 80, vet: 0 }); say(c, { at: held(c, other(c.me))[0] ?? held(c, c.me)[0], by: other(c.me), kind: 'word', text: `${w.name} ${/^The /.test(w.name) ? 'want' : 'wants'} no peace: every man takes up arms`, good: false }); }
       else { (c.asks ??= []).push({ id: 'peace' }); return; }
