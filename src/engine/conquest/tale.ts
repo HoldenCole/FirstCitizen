@@ -8,6 +8,7 @@ import { BREACH, isReady, nameOf, takeTurn as wallTurn, type Move, type Obsidio 
 import { fieldLied, seaLied, wallLied } from '../signa';
 import type { GameState } from '../types';
 import { inside, whole } from '../ductus';
+import { roughly } from './augur';
 import { readings, rowsOf, type Row, type Signed } from './drill';
 import type { Fight } from './state';
 
@@ -136,7 +137,24 @@ function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () 
   f.told = [...(f.told ?? []), now];
 }
 /** The turn that is just over, place by place. */
-export const rowsNow = (f: Teller, x: { turn: number; over?: unknown }): (NonNullable<Teller['rows']> & { fell?: true }) | undefined => { if (!f.rows || x.over || f.rows.t !== x.turn - 1 || !f.rows.l.length) return undefined; const t = f.told?.[f.told.length - 1]; return t && t.t === f.rows.t && t.a - t.b >= MOVED ? { ...f.rows, fell: true } : f.rows; };
+export interface Worth { /** by so many points each place moved his chance */ at: number[]; /** ...and what is left: the hour, and what stands before him now */ rest: number }
+export const rowsNow = (f: Teller, x: { turn: number; over?: unknown }): (NonNullable<Teller['rows']> & { fell?: true; worth?: () => Worth | undefined }) | undefined => { const r = rowsOver(f, x); return r && held?.f === f && held.t === r.t ? { ...r, worth: () => worthOfTurn(f) } : r; };
+const rowsOver = (f: Teller, x: { turn: number; over?: unknown }): (NonNullable<Teller['rows']> & { fell?: true }) | undefined => { if (!f.rows || x.over || f.rows.t !== x.turn - 1 || !f.rows.l.length) return undefined; const t = f.told?.[f.told.length - 1]; return t && t.t === f.rows.t && t.a - t.b >= MOVED ? { ...f.rows, fell: true } : f.rows; };
+/** What the turn was worth, place by place (R787). The turn is over; one place after another is put back to what it was before it, and the staff are asked again: what the chance
+ *  moves by is what was won or lost there. From the left and from the right, and the mean of the two, for two holes side by side are worse than one and one. Asked only when he
+ *  asks, and kept nowhere: after a reload the table has no such column. */
+let held: { f: Teller; t: number; x: Acies | Obsidio | Navalia; was: string; chance: () => number; got?: Worth } | undefined;
+type Lines = { mine?: unknown[]; foe?: unknown[]; posts?: unknown[]; locked?: unknown[] };
+const linesOf = (x: Acies | Obsidio | Navalia): Lines => { const { mine, foe, posts, locked } = x as unknown as Lines; return { ...(mine && { mine }), ...(foe && { foe }), ...(posts && { posts }), ...(locked && { locked }) }; };
+const hold = (f: Teller, x: Acies | Obsidio | Navalia, chance: () => number): void => { held = { f, t: x.turn, x, was: JSON.stringify(linesOf(x)), chance }; };
+export function worthOfTurn(f: Teller): Worth | undefined {
+  const h = held, t = f.told?.[f.told.length - 1]; if (!h || h.f !== f || h.x.over || h.x.turn !== h.t + 1 || t?.t !== h.t) return undefined; if (h.got) return h.got;
+  const x = linesOf(h.x) as Record<string, unknown[]>, now: Record<string, unknown[]> = {}, was = JSON.parse(h.was) as Record<string, unknown[]>, n = (x.posts ?? x.mine).length, at: number[] = Array.from({ length: n }, () => 0);
+  for (const k in x) now[k] = [...x[k]];
+  const put = (i: number, from: Record<string, unknown[]>): void => { for (const k in x) x[k][i] = from[k][i]; }, all = [...at.keys()];
+  try { roughly(48, () => { for (const way of [all, [...all].reverse()]) { all.forEach((i) => put(i, was)); let p = h.chance(); for (const i of way) { put(i, now); const q = h.chance(); at[i] += (q - p) * 50; p = q; } } }); } finally { all.forEach((i) => put(i, now)); }
+  const l = at.map(Math.round); return (h.got = { at: l, rest: t.b - t.a - l.reduce((p, v) => p + v, 0) });
+}
 const row = (f: Teller, k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): void => { f.rows = { t: x.turn, k, l: rowsOf(k, x, l) }; };
 /** Asked before the turn is played, while his plan is still there to be judged by. */
 const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): Read[] => readings(k, x, l).map((r) => (r.best ? [r.at, r.good, true] : r.usual ? [r.at, r.good, 'usual'] : [r.at, r.good]));
@@ -150,9 +168,9 @@ const costLine = (t: Told): string => (t.cost && (t.b < t.a ? t.cost[0] - t.cost
 export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): Read[] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
 export const readsAll = (f: Teller): [number, number] => { const l = (f.told ?? []).flatMap((t) => t.reads ?? []); return [l.filter(([, g]) => g).length, l.length]; };
 /** A turn is played, and written down. `chance`: what the page says his chance is. */
-export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { const all = [...whole(a, orders)].filter((o) => o.lane >= 0) /* what every body does in a move of the whole line (R783) */, own = orders.filter((o) => o.lane >= 0); row(f, 'field', a, all); note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return ofField(a, all, plan, stood); }, fieldLied(a), read('field', a, own), () => [weight(a.mine), weight(a.foe)], () => a.foe.filter((b) => b.up).length); }
-export function playWall(f: Teller, s: GameState, o: Obsidio, moves: Move[], chance: () => number, turn: () => void = () => { wallTurn(s, o, moves); }): void { row(f, o.side, o, moves); note(f, o, chance, () => { const was = JSON.parse(JSON.stringify({ ...o, mind: undefined, last: undefined })) as Obsidio, plan = o.plan.map((m) => ({ ...m })); turn(); return ofWall(o, moves, plan, was); }, wallLied(o), read(o.side, o, moves)); }
-export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { row(f, 'sea', n, signals); note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n), read('sea', n, signals), () => [hulls(n.mine), hulls(n.foe)], () => n.foe.filter((b) => b.up).length); }
+export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { const all = [...whole(a, orders)].filter((o) => o.lane >= 0) /* what every body does in a move of the whole line (R783) */, own = orders.filter((o) => o.lane >= 0); row(f, 'field', a, all); hold(f, a, chance); note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return ofField(a, all, plan, stood); }, fieldLied(a), read('field', a, own), () => [weight(a.mine), weight(a.foe)], () => a.foe.filter((b) => b.up).length); }
+export function playWall(f: Teller, s: GameState, o: Obsidio, moves: Move[], chance: () => number, turn: () => void = () => { wallTurn(s, o, moves); }): void { row(f, o.side, o, moves); hold(f, o, chance); note(f, o, chance, () => { const was = JSON.parse(JSON.stringify({ ...o, mind: undefined, last: undefined })) as Obsidio, plan = o.plan.map((m) => ({ ...m })); turn(); return ofWall(o, moves, plan, was); }, wallLied(o), read(o.side, o, moves)); }
+export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { row(f, 'sea', n, signals); hold(f, n, chance); note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n), read('sea', n, signals), () => [hulls(n.mine), hulls(n.foe)], () => n.foe.filter((b) => b.up).length); }
 /** The line of the last turn, when it cost much: the cause first. What the battle itself says of it follows, if it is something else. */
 export function causeLine(f: Teller, says: readonly string[]): string | undefined {
   if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;

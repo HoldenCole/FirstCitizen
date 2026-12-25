@@ -23,7 +23,7 @@ import { dashes } from './habits';
 import { isFirst } from './first';
 import { look, sees } from './sight';
 import { shortOf } from './strategy';
-import { armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, leads, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
+import { homeOf, armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, leads, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
 
 export const FULL = { open: 0, walls: 3, seat: 5 } as const;
 export const START_GARR = { open: 0, walls: 2, seat: 5 } as const;
@@ -72,20 +72,22 @@ export const best = (a: Army): Unit | undefined => a.units.filter((u) => u.k ===
 /** Men are raised only where the army stands on ground of its own that is fed, with nobody before the walls. */
 export const canLevy = (c: Conquest, a: Army): boolean => c.towns[a.at].owner === a.side && fed(c, a.side).has(a.at);
 export const musters = (c: Conquest, side: Who): string[] => { const f = fed(c, side), w = war(c); return held(c, side).filter((k) => f.has(k) && (w.places[k].rank !== 'open' || w.places[k].feeds === side) && !armyAt(c, k)); };
+/** Why no man can join him where he stands. */
+export const noLevy = (c: Conquest, a?: Army): string => { if (!a || c.towns[a.at].owner !== a.side) return 'Only in a town of your own'; const home = homeOf(c, a.side); return home ? `No road of yours leads from here to ${placeOf(c, home).name}` : 'You have no walled town left'; };
 /** Why it cannot be bought, or nothing. */
 export function whyNot(c: Conquest, side: Who, b: Buy, a?: Army): string | undefined {
   if (side === c.me && c.phase === 'his') return 'Not while he moves'; // the levy opened over his turn (R748)
-  if ((b.what === 'band' || b.what === 'fill' || b.what === 'aide') && (!a || !canLevy(c, a))) return 'Only in a town of your own that is fed';
+  if ((b.what === 'band' || b.what === 'fill' || b.what === 'aide') && (!a || !canLevy(c, a))) return noLevy(c, a);
   if (b.what === 'band' && a!.units.length >= CAP) return 'The army is full';
   if (b.what === 'band' && !sideOf(c, side).units[b.kind]) return 'You have none';
   if (b.what === 'band' && b.kind === 'light' && a!.units.filter((u) => u.k === 'light').length >= 3) return 'Three are enough';
   if (b.what === 'band' && b.kind === 'beasts' && a!.units.filter((u) => u.k === 'beasts').length >= 2) return 'Two are enough';
-  if (b.what === 'pick' && (!a || !canLevy(c, a))) return 'Only in a town of your own that is fed';
+  if (b.what === 'pick' && (!a || !canLevy(c, a))) return noLevy(c, a);
   if (b.what === 'pick' && !best(a!)) return 'No band of foot has won a battle';
   if (b.what === 'fill' && !missing(a!)) return 'No man is missing';
   if (b.what === 'aide' && a!.aide) return `${a!.aide.name} serves here already`;
   if (b.what === 'army' && armiesOf(c, side).length >= MOST_ARMIES) return 'Four armies are the most';
-  if (b.what === 'army' && mourns(c, side)) return `An army was lost: no new one before turn ${c.fallen![side] + MOURNS + 1}`;
+  if (b.what === 'army' && mourns(c, side)) { const on = c.fallen![side] + MOURNS + 1; return on > c.of ? 'An army was lost: no new one before the war ends' : `An army was lost: no new one before turn ${on}`; }
   if (b.what === 'army' && !musters(c, side).includes(b.at)) return 'Not there';
   if (b.what === 'ships' && c.ships[side] >= MOST_SHIPS) return 'The docks are full';
   if (b.what === 'ships' && built(c, side) >= (mending(c, side) ? 1 : YARDS)) return mending(c, side) ? 'The yards mend what came back: one in a turn' : 'The yards build two in a turn';
@@ -223,6 +225,7 @@ export function take(c: Conquest, side: Who, at: string): void {
   // where a side is called after its general, it is the man who is there that takes it
   const s = sideOf(c, side), by = s.name === s.general.name ? armyAt(c, at, side)?.chief.name ?? s.name : s.name;
   say(c, { at, by: side, kind: 'take', text: `${side === c.me ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
+  if (p.rank === 'seat' && p.of === was && was !== side) { const next = homeOf(c, was as Who); if (next && was === c.me) say(c, { at: next, by: was, kind: 'word', text: `Men are raised from ${placeOf(c, next).name} now, a silver dearer`, good: false }); }
   if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
   // the bread that came through it comes no more, and that is told on the day and not when the first man falls down (R745)
   const starve = ate.filter((a) => c.armies.includes(a) && !eats(c, a) && (a.side === c.me || sees(c, a.at)));
@@ -387,6 +390,9 @@ export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
 }
 export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string; /** a sea battle: the ships that the beaten side lost */ sunk?: number; /** the two armies, and whether it was dark: for what is done in the evening (after.ts) */ mine?: number; foe?: number; night?: true; /** names won and lost, wounds and prisoners (honours.ts) */ honour?: Honour }
 const menOf = (a: Army | undefined): number => a?.units.reduce((n, u) => n + u.men, 0) ?? 0;
+/** a beaten landing: a third of the men, and every band that was thin already */
+const SUNK: Cost = { mid: 0.45, wing: 0.45 };
+export const seaToll = (a: Army): number => { const x = { ...a, units: a.units.map((u) => ({ ...u })) }; return bleed(x, SUNK, true); };
 function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Result {
   const f = c.fight!, me = c.armies.find((x) => x.id === f.mine), foe = c.armies.find((x) => x.id === f.foe), he = other(c.me), t = c.towns[f.at], ownerWas = t.owner;
   delete c.fight;
@@ -400,8 +406,10 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
     r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; beatenAtSea(c, loser); if (won) c.tally.won++; else c.tally.lost++;
-    if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
-    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) { arrive(c, a, f.at); const g = c.fight as Fight | undefined; if (g && g.attack && !g.lair) g.ashore = true; if (a.camped && !c.fight && (opens(c, a, a.at) || giver(c, a.side, 'engineers'))) delete a.struck; /* the gate that was paid for opens tonight to men who come off the ships too (R752) */ } else drop(c, a); }
+    // the men who go down with the ships are counted like all others, and an army that is gone is said to be (R787)
+    const n = a.units.length, gone = (): void => { const m = n - a.units.length; if (a.side === c.me) { r.bands += m; c.tally.bands += m; } else { r.hisBands += m; c.tally.hisBands += m; } if (!a.units.length) { r.destroyed = a.side === c.me ? 'mine' : 'his'; armyFell(c, a.side); } };
+    if (!k) { bleed(a, SUNK, true); gone(); say(c, { at: f.at, by: a.side, kind: 'landing', text: a.units.length ? `${a.chief.name} is beaten back to his ships` : `${a.chief.name}'s army is at the bottom of the sea`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
+    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); gone(); if (a.units.length) { arrive(c, a, f.at); const g = c.fight as Fight | undefined; if (g && g.attack && !g.lair) g.ashore = true; if (a.camped && !c.fight && (opens(c, a, a.at) || giver(c, a.side, 'engineers'))) delete a.struck; /* the gate that was paid for opens tonight to men who come off the ships too (R752) */ } else drop(c, a); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; duxAfter(c, f, r, me, foe); if (c.phase !== 'over') armiesGone(c); return r;
   }
   // he against people of neither side: it is no battle of yours, whoever has the better of it

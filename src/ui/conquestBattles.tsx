@@ -123,7 +123,8 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
                 <span><b>{h.name}</b><i>{h.chief}: {h.men}</i><span class="pb-say">{h.say}</span><small>{r ? <><Wreath m={r.medal} /> {MEDAL[r.medal]}, {LEVELS[r.level][0].toLowerCase()}</> : <>{x.winner === k ? 'It won. ' : 'It lost. '}The staff give you {pct(oddsOf(x, k, level))}</>}</small></span>
               </button>); })}
           </div>
-          <div class="pb-did"><button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button>{shown && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
+          {/* the plan of the day is told to whoever learns; to the others when they have fought it (R787) */}
+          <div class="pb-did">{level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1) ? <button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button> : <p>What was done then is told when you have won it, or on Easy.</p>}{shown && (level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1)) && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
           <div class="cq-begin">
             <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{HOW[l][0]}</b><span>{HOW[l][1]}</span></button>)}</div>
             <button class="btn primary cq-go" onClick={() => begin(id, me, level)}>Fight it</button>

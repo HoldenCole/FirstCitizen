@@ -145,8 +145,12 @@ let said: { key: string; p: number } | undefined;
  *  won a gate with his own hand saw his chance fall (R774). In a life the dice stay as they were. */
 const sameDay = (kind: Kind, x: Any): string => { const q = x as { foe?: readonly { q: number }[]; in?: { q: number }; out?: { q: number } }; return JSON.stringify([kind, x.turn, x.of, q.foe?.map((b) => b.q), q.in?.q, q.out?.q]); };
 /** Of so many ends that this battle can come to, how many are his. */
+/** a rough look at many ends of one day: each is tried so many times at most (tale.ts worthOfTurn) */
+let few = 0;
+export function roughly<T>(tries: number, ask: () => T): T { few = tries; try { return ask(); } finally { few = 0; said = undefined; } }
 export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 60 : kind === 'field' ? 144 : 120, /** by whom it is fought: by a man, or by the fair general (a life, whose battles are weighed by him) */ man = true): number {
   if (x.over) return x.over === 'won' ? 1 : 0;
+  if (few) n = Math.min(n, few);
   const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + man + text, h = hash(man ? sameDay(kind, x) : text), easy = easyOne(x); let won = 0;
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true, easy ? ROUGH[kind] : 0)) won++;

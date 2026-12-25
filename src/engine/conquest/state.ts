@@ -83,9 +83,17 @@ export function steps(c: Conquest, from: string): Record<string, number> {
   for (let k = q.shift(); k !== undefined; k = q.shift()) for (const n of near(c, k)) if (out[n.to] === undefined) { out[n.to] = out[k] + 1; q.push(n.to); }
   return out;
 }
+/** Where a side has its bread and its men from: its seat; and if that is lost, the best walled town that it has left (R787: a war was frozen for sixteen turns when Rome fell, with silver in hand and six walled towns). */
+export function homeOf(c: Conquest, side: Who): string | undefined {
+  const w = war(c); let best: string | undefined;
+  for (const k in w.places) { if (c.towns[k].owner !== side) { continue; } const p = w.places[k]; if (p.rank === 'seat' && p.of === side) return k; if (p.rank !== 'open' && (best === undefined || p.worth > w.places[best].worth)) best = k; }
+  return best;
+}
+/** ...and whether that is a makeshift: every band is a silver dearer */
+export const exiled = (c: Conquest, side: Who): boolean => { const w = war(c); for (const k in w.places) if (w.places[k].rank === 'seat' && w.places[k].of === side) return c.towns[k].owner !== side; return false; };
 /** The places that bread reaches: those of a side that hang together with its seat, or with a country that feeds it. */
 export function fed(c: Conquest, side: Who): Set<string> {
-  const w = war(c), own = TWISTS[c.war], out = new Set<string>(), q = Object.keys(w.places).filter((k) => c.towns[k].owner === side && (w.places[k].feeds === side || own?.feeds?.(c, side, k) || (w.places[k].rank === 'seat' && w.places[k].of === side)));
+  const home = homeOf(c, side), w = war(c), own = TWISTS[c.war], out = new Set<string>(), q = Object.keys(w.places).filter((k) => c.towns[k].owner === side && (w.places[k].feeds === side || own?.feeds?.(c, side, k) || k === home));
   q.forEach((k) => out.add(k));
   for (let k = q.shift(); k !== undefined; k = q.shift()) for (const n of near(c, k)) if (!out.has(n.to) && c.towns[n.to].owner === side && !(n.sea && own?.cut?.(c, side))) { out.add(n.to); q.push(n.to); }
   return out;

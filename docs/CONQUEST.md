@@ -186,3 +186,12 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - **When he is down**: take him alive (40%, or his guard cuts you) or let them carry him off. Three steps back and one more, and you are among your own men, who saw it.
 - **He may call you out**: about three field battles in ten, and then any commander may go, whether he has learnt it or not.
 - Practice has a door to it. Whoever settles his fights in the front rank, in a life, has the roll as before.
+
+## R787: what the strategist of the sixth round named
+- **An army that goes down with its ships** is counted ("Bands wiped out"), called lost, and the page before the fight says how many of its bands would go (`seaToll` in `rules.ts`). It said "a third of it drowns" to an army of 34 men in the hundred, and all seven bands were gone without a word.
+- **A seat that is lost** froze the war: nobody could be raised anywhere. Now the best walled town that is left takes its place (`homeOf` in `state.ts`): bread and men come from there, each band a silver dearer, until the seat is taken back. For both sides. Whole wars end as they did (`lenp.mts`, 24 of each side and war). Whoever cannot buy is told why: not his town, no road to that place, or no walled town left.
+- **What each place was worth** (`worthOfTurn` in `tale.ts`): "What they did" has a column of points. The turn is over, and the staff put one place after another back to what it was before it; what the chance moves by was won or lost there. What is left is the hour and how they stand now, and all of it adds up to what the page showed. It is reckoned when it is asked for, and not kept in the save.
+- **Most places on the last turn** wins as well: said in the header for the last two fifths of a war.
+- **The Cannae recipe**: measured over 150 battles on each level it wins 87 in 100 on Easy, 57 on Middle and 7 on Hard, where a man who reads the signs wins 99, 94 and 47. The enemy is as he was. "What was done then" is told on Easy, or when the day has been won.
+- **Two men of one name** (Domitius Ahenobarbus, Publius Scipio) are told apart by the year of the war, not by its name.
+- A bribed gate says that a capital takes a turn longer; "no new army before turn 26" is not said in a war of 24.

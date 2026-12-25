@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { AGES, FIRST, WARS, warOf, warsOf, type War } from '../data/conquest';
 import { best } from '../engine/conquest/save';
 import { FIRM, firmOf, masters, seatOf, toWin } from '../engine/conquest/rules';
-import { other, placeOf, sideOf, type Conquest, type Who } from '../engine/conquest/state';
+import { held, other, placeOf, sideOf, type Conquest, type Who } from '../engine/conquest/state';
 import { TWISTS } from '../engine/conquest/twists';
 import { yearLabel } from '../engine/util';
 import type { laurels } from './conquestKeep';
@@ -41,5 +41,5 @@ export function WarList({ id, won, pick, old, go, day, doors }: { /** the other 
 /** what wins it: how many places, and which of them by name */
 export const goalOf = (c: Conquest): string => `${TWISTS[c.war]?.goal?.(c, c.me) ?? `Hold ${toWin(c)} of the ${Object.keys(c.towns).length} places, with ${placeOf(c, seatOf(c, other(c.me))).name}${c.turn < firmOf(c) ? `, on turn ${FIRM} or later` : ''}`}.`;
 /** ...and once he has all of it before that turn, what is still wanted */
-export const almost = (c: Conquest): string | undefined => (c.turn < firmOf(c) && masters(c, c.me) ? `You have it. Hold it until turn ${FIRM}` : undefined);
+export const almost = (c: Conquest): string | undefined => (c.turn < firmOf(c) && masters(c, c.me) ? `You have it. Hold it until turn ${FIRM}` : !TWISTS[c.war]?.goal && !TWISTS[c.war]?.last && c.turn > c.of * 0.6 ? `Most places on turn ${c.of} wins, ${held(c, c.me).length} to ${held(c, other(c.me)).length}; or ${toWin(c)}${c.towns[seatOf(c, other(c.me))].owner !== c.me ? `, with ${placeOf(c, seatOf(c, other(c.me))).name}` : ''}` : undefined);
 export const OwnRule = ({ c, goal }: { c: Conquest; /** what wins it */ goal: string }) => { const t = TWISTS[c.war]?.say; return <p class="cq-own">{t && <>{t} </>}<span>{goal}</span></p>; };

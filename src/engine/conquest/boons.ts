@@ -2,7 +2,7 @@
 // as long as no enemy stands before it and it has not been burnt. Each is one thing that can be felt, and said in a line.
 import { warOf, type Boon, type Kind } from '../../data/conquest';
 import { isPass } from '../../data/conquest/passes';
-import { seasonAt, seasonNo, type Conquest, type Who } from './state';
+import { exiled, seasonAt, seasonNo, type Conquest, type Who } from './state';
 
 /** Which place of a side gives this now. */
 export function giver(c: Conquest, side: Who, g: Boon): string | undefined {
@@ -19,7 +19,8 @@ export const harvest = (c: Conquest, paying: readonly string[], turn: number): n
 /** A side that is left with a third of the places, or fewer: every man at home takes up arms, and foot is cheaper. */
 export const pressed = (c: Conquest, side: Who): boolean => { let n = 0, all = 0; for (const k in c.towns) { all++; if (c.towns[k].owner === side) n++; } return n * 3 <= all; };
 /** What a boon takes off a price. */
-export function cheaper(c: Conquest, side: Who, what: Kind | 'fill' | 'ships', price: number): number {
+export function cheaper(c: Conquest, side: Who, what: Kind | 'fill' | 'ships', full: number): number {
+  const price = what !== 'ships' && what !== 'fill' && exiled(c, side) ? full + 1 : full;
   if (what === 'foot' && pressed(c, side)) return price - 1;
   if (what === 'horse' && giver(c, side, 'stud')) return price - 2;
   if (what === 'light' && giver(c, side, 'archers')) return price - 1;

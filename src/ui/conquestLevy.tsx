@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Kind } from '../data/conquest';
 import { COST } from '../engine/conquest/proelium';
-import { best, bribed, laid, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
+import { noLevy, best, bribed, laid, buy, canLevy, musters, offered, priceOf, seatOf, STRATS, whyNot, type Buy } from '../engine/conquest/rules';
 import { armiesOf, bandsOf, held, income, keptAt, upkeep, other, placeOf, sideOf, war, CAP, type Army, type Conquest, type Strat } from '../engine/conquest/state';
 import { reachOf } from '../engine/conquest/read';
 import { Modal } from './common';
@@ -18,7 +18,7 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
       {a && <div class="cq-ranks"><div class="cq-chief"><Fig art={chiefArt(c, c.me)} w={150} h={165} x={-74} y={-158} /><b>{a.chief.name}</b>{a.aide && <span>with {a.aide.name}</span>}</div>
         {Array.from({ length: CAP }, (_, i) => a.units[i]).map((u, i) => <div class={`cq-band ${u ? '' : 'none'}`} key={i}>{u ? <><Man c={c} side={c.me} u={u} /><i class="cq-men"><i style={{ width: `${u.men}%` }} /></i><b>{bandName(c, c.me, u)}</b>{u.vet > 0 && <span>{VET[Math.min(2, u.vet)]}</span>}</> : <span>room for a band</span>}</div>)}
       </div>}
-      {a && !at && <p class="cq-note">{a.chief.name} is not in a town of yours that is fed: no men can join him here.</p>}
+      {a && !at && <p class="cq-note">No men can join {a.chief.name} here. {noLevy(c, a)}.</p>}
       <div class="cq-shop">
         <div><h2>Men</h2>{a && <Row b={{ what: 'fill' }} name="Fill the ranks" say="your old bands, brought back to strength" />}
           {a && best(a) && s.units.guard && <Row b={{ what: 'pick' }} name={`Better arms for ${bandName(c, c.me, best(a)!).replace(/^The /, 'the ')}`} say={`they stand with ${s.units.guard.replace(/^The /, 'the ')}`} />}
