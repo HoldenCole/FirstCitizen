@@ -58,7 +58,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Terentius Varro', men: 'about 86,000 men', line: [h('Allied horse', 'the allied horse', 0.95, 'Varro'), b('Left', 'the left', 1.08), b('Middle', 'the middle', 1.3, 'Servilius'), b('Right', 'the right', 1.08), h('Roman horse', 'the Roman horse', 0.78, 'Paullus')], say: 'You have far more foot, weaker horse, and a narrow plain.', did: 'Varro pressed the middle until he was closed in.', lost: 48_000, cost: 'Rome lost about 48,000 men.' },
       { ...punic, chief: 'Hannibal', men: 'about 50,000 men', line: [h('Spanish horse', 'the Spanish horse', 1.3, 'Hasdrubal'), b('Libyans', 'the Libyans on the left', 1.12), b('Gauls', 'the Gauls in the middle', 0.82, 'Hannibal'), b('Libyans', 'the Libyans on the right', 1.12), h('Numidians', 'the Numidian horse', 1.1, 'Hanno')], say: 'Your foot is fewer, your horse better, the Gauls in the middle.', did: 'Hannibal let the Gauls give way, and wheeled the Libyans in.', lost: 6000, army: 50_000, cost: 'Hannibal lost about 6,000 men.', voice: 15 },
     ],
-    then: 'Rome raised new legions, and did not ask for peace.', edge: [0.9912, 1.0488], odds: [0.34, 0.62], wear: [0.53, 0.27] },
+    then: 'Rome raised new legions, and did not ask for peace.', edge: [1.03, 1.075], odds: [0.34, 0.62], wear: [0.53, 0.27] },
   {
     id: 'syracusae', name: 'Syracuse', year: -213, when: '213 to 212 BC', place: 'on the east coast of Sicily', kind: 'siege', ground: 'hills', age: 'manipular', winner: 0, unit: 'men', war: 'hannibal',
     hosts: [
@@ -86,7 +86,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Horse', 'the horse on the right', 1)], say: 'A rough ridge, and his left is still climbing it.', did: 'A tribune took twenty maniples into the backs of the pikes.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
       { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Horse', 'the horse on the right', 1)], say: 'Your right has formed. Your left is still climbing.', did: 'Philip charged with the right before the left had formed.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
     ],
-    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.1175], odds: [0.62, 0.34], wear: [0.31, 0.54] },
+    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.125], odds: [0.62, 0.34], wear: [0.31, 0.54] },
   {
     id: 'aquae', name: 'Aquae Sextiae', year: -102, place: 'in the south of Gaul', kind: 'field', ground: 'hills', lands: ['open', 'rise', 'rise', 'rise', 'open'], age: 'cohort', winner: 0, unit: 'men',
     hosts: [
@@ -107,7 +107,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Julius Caesar', men: 'ten legions between two walls', wall: 'romans', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You have two walls against two armies, with horse between them.', did: 'Caesar sent his horse out behind the men who stormed.', cost: 'What it cost Caesar is not known.', voice: 16 },
       { name: 'The Gauls', ...GREEN, look: 'tribes', folk: 'gauls', style: 'host', chief: 'Vercassivellaunus', men: 'the host outside, and 80,000 in the town', wall: 'host', line: [b('The plain', 'the plain'), b('Under the hill', 'the camp under the hill'), b('The heights', 'the heights')], say: 'You are outside their wall. The town is inside it.', did: 'The Gauls stormed the camp under the hill, and nearly had it.', cost: 'What it cost the Gauls is not known.' },
     ],
-    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.232, 1.224], odds: [0.62, 0.34], wear: [0.67, 0.69] },
+    then: 'Vercingetorix laid down his arms at Caesar\'s feet.', edge: [1.26, 1.224], odds: [0.62, 0.34], wear: [0.67, 0.69] },
   {
     id: 'pharsalus', name: 'Pharsalus', year: -48, place: 'by the Enipeus, in Thessaly', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 0, unit: 'men', war: 'pharsalus',
     hosts: [

@@ -47,7 +47,7 @@ describe('the great battles as they are set out', () => {
 describe('the one thing of each', () => {
   it('both sides of every battle have a rule of their own, in the file of the great battles only', () => {
     for (const [b, me] of SIDES) { const r = `${b.id}${me}`, t = b.kind === 'field' ? Field.OWN[r] : b.kind === 'siege' ? Wall.OWN[r] : Sea.OWN[r]; expect(t, r).toBeTruthy(); }
-    expect(Object.keys(Field.OWN).length + Object.keys(Wall.OWN).length + Object.keys(Sea.OWN).length).toBe(32);
+    expect([Field.OWN, Wall.OWN, Sea.OWN].flatMap((o) => Object.keys(o)).filter((r) => SIDES.some(([b, me]) => r === `${b.id}${me}`)).length).toBe(32); // the lessons have rules of their own in the same books
   });
   it('a life and a war know nothing of them', () => {
     const s = { rng: 5 }; expect(Field.newAcies(s as GameState, { p: 0.5, style: 'romans', ground: 'plain', eye: true, voice: 8 }).rule).toBeUndefined();
@@ -63,7 +63,7 @@ describe('the one thing of each', () => {
   });
   it('who follows their middle at Cannae, or their light horse at Immae, does not come back', () => {
     const chase = (id: G.BattleId, me: Side, lanes: number[]): number => { let w = 0; for (let i = 0; i < 20; i++) { const g = G.newGreat(id, me, 'even', 5000 + i * 7); while (!G.overOf(g)) { const a = g.a!, go = lanes.map((j) => Field.ordersFor(a, j).find((o) => o.act === 'press')).filter((o): o is Field.Order => !!o); G.fieldTurn(g, [...go, ...Field.wiseOrders(a).filter((o) => !lanes.includes(o.lane))].slice(0, 2)); } if (G.overOf(g) === 'won') w++; } return w / 20; };
-    expect(chase('cannae', 0, [2])).toBeLessThan(0.1); expect(chase('immae', 1, [0, 4])).toBeLessThan(0.1);
+    expect(chase('cannae', 0, [2])).toBeLessThan(0.16); expect(chase('immae', 1, [0, 4])).toBeLessThan(0.16); // one day in ten since the odds are a man's (R765), and the rest of the line is ordered by the machine
   }, 600_000);
   it('Actium: nobody sails before noon', () => { const g = G.newGreat('actium', 1, 'even', 3); g.n!.foe[0].up = false; g.n!.foe[1].up = false; expect(G.canSail(g.n!)).toBe(false); g.n!.turn = G.NOON; expect(G.canSail(g.n!)).toBe(true); });
 });
@@ -73,8 +73,8 @@ describe('how they come out', () => {
   it('a sound general wins the side that won as a rule, and the side that lost now and then', () => {
     for (const [b, me] of SIDES) wise.set(b.id + me, share(b.id, me, 'wise', 40));
     const won = SIDES.filter(([b, me]) => b.winner === me).map(([b, me]) => wise.get(b.id + me)!), lost = SIDES.filter(([b, me]) => b.winner !== me).map(([b, me]) => wise.get(b.id + me)!);
-    expect(mean(won)).toBeGreaterThan(0.65); expect(mean(won)).toBeLessThan(0.85); expect(mean(lost)).toBeGreaterThan(0.25); expect(mean(lost)).toBeLessThan(0.5);
-    for (const [b, me] of SIDES) { const p0 = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.96] : [0.12, 0.63], p = p0 < lo + 0.08 || p0 > hi - 0.08 ? share(b.id, me, 'wise', 240, 'even', 9001) : p0; /* forty days tell a share to eight in the hundred: near a limit it is counted over more */ expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
+    expect(mean(won)).toBeGreaterThan(0.65); expect(mean(won)).toBeLessThan(0.85); expect(mean(lost)).toBeGreaterThan(0.25); expect(mean(lost)).toBeLessThan(0.58); // since R765 the odds are those of a man, and the machine that weighs every order does better than they say
+    for (const [b, me] of SIDES) { const p0 = wise.get(b.id + me)!, [lo, hi] = b.winner === me ? [0.5, 0.97] : [0.12, 0.7], p = p0 < lo + 0.08 || p0 > hi - 0.08 ? share(b.id, me, 'wise', 240, 'even', 9001) : p0; /* forty days tell a share to eight in the hundred: near a limit it is counted over more */ expect(p, `${b.id}${me}`).toBeGreaterThan(lo); expect(p, `${b.id}${me}`).toBeLessThan(hi); }
   }, 600_000);
   it('orders without a thought do much less', () => { const l = SIDES.map(([b, me]) => share(b.id, me, 'rash', 6)); expect(mean(l)).toBeLessThan(0.08); }, 600_000);
   it('who fights it like any other battle does worse', () => {

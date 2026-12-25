@@ -1,5 +1,5 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
-import { ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
+import { opens, ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
 import { doOwn, ownDeeds, twistOf, type Deed } from '../engine/conquest/twists';
@@ -24,7 +24,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}.<Manner a={foe} /> {stanceOf(c, foe)}</b>}
         <Unseen c={c} at={aim} />
         {warn.length > 0 && <em class="cq-threat">{warn.join(' ')}</em>}
-        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate ? 'the gate opens: storm now' : giver(c, c.me, 'engineers') ? 'engineers: storm now' : 'storm next turn'} ${pct(odds!)}, or starve it: ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? way === 'sea' ? `at sea ${pct(odds)}${land !== undefined ? `, then ${foe || p.rank === 'open' ? 'on land' : 'at the walls'} ${pct(land)}` : ''}; beaten at sea, a third drown` : `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
+        {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Fight at sea and land' : 'March there'} say={way === 'sit' ? `${gate && opens(c, a, aim) ? 'the gate opens: storm now' : giver(c, c.me, 'engineers') ? 'engineers: storm now' : 'storm next turn'} ${pct(odds!)}, or starve it: ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? way === 'sea' ? `at sea ${pct(odds)}${land !== undefined ? `, then ${foe || p.rank === 'open' ? 'on land' : 'at the walls'} ${pct(land)}` : ''}; beaten at sea, a third drown` : `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me, aim))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         <PlaceDeeds c={c} a={a} to={aim} act={act} drop={drop} /><DuxDeeds c={c} a={a} to={aim} act={act} />
         <Riders c={c} at={aim} act={act} />

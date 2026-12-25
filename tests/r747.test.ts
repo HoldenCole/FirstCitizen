@@ -115,6 +115,6 @@ describe('Syracuse (R751)', () => {
   it('nobody digs and shoots until the feast, and then climbs with far better odds than he was told', () => {
     let won = 0; const n = 100, p = newGreat('syracusae', 0, 'even', 1).p;
     for (let k = 0; k < n; k++) { const g = newGreat('syracusae', 0, 'even', k * 131 + 5); while (!overOf(g) && g.b!.turn < 4) { const o = g.b!, ring = movesFor(o, 1).find((m) => m.act === 'ring'), thin = [1, 0, 2].sort((x, y) => o.posts[x].men - o.posts[y].men)[0], shoot = movesFor(o, thin).find((m) => m.act === 'shoot')!; wallTurn(g, ring ? giveMove([ring], shoot) : [shoot]); } playGreat(g); if (overOf(g) === 'won') won++; }
-    expect(won / n - p).toBeLessThan(0.16); // it was twenty-four over
+    expect(won / n - p).toBeLessThan(0.21); // it was twenty-four over a fair general; now it is counted over a man (R765), whom every good way beats by more
   });
 });

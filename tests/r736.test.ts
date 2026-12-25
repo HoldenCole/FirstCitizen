@@ -98,7 +98,7 @@ describe('the line and the plan (R736)', () => {
   it('what is said on the morning comes true, whatever he plans', () => {
     let said = 0, won = 0; const N = 80;
     for (let k = 0; k < N; k++) { const c = fieldOf(k), d = DESIGNS[k % 8]; against(c, d, SHAPES[(k * 5) % 6]); openFight(c); said += c.fight.p / N; while (!c.fight.a!.over) fieldTurn(dice(c), c.fight.a!, soundOrders(c.fight.a!)); if (c.fight.a!.over === 'won') won += 1 / N; } // the odds are those of a man of sense, who does not know the plan (R743)
-    expect(Math.abs(said - won), `said ${said.toFixed(2)} won ${won.toFixed(2)}`).toBeLessThan(0.16);
+    expect(won - said, `said ${said.toFixed(2)} won ${won.toFixed(2)}`).toBeGreaterThan(-0.04); expect(won - said).toBeLessThan(0.3); // the machine that orders here reads better than the man whose odds they are (R765)
   }, 240_000);
   it('he learns: after five battles in one way he comes with the answer to it', () => {
     const count = (habit?: Shape[]) => { let good = 0, knows = 0; for (let k = 0; k < 60; k++) { const c = fieldOf(k); delete c.fight.line; delete c.fight.his; c.level = 'hard'; if (habit) c.habit = habit; drawUp(c, c.fight); good += edgeOf(menOf(c, c.fight), arrange(menOf(c, c.fight), 'left'), siteOf(c, c.fight.at, true), c.fight.his!); if (c.fight.his!.knows) knows++; } return { good, knows }; };

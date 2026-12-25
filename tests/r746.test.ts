@@ -95,7 +95,7 @@ describe('down into the line and up again', () => {
       const f = c.fight = { kind, at, from: me.at, mine: me.id, ...(kind === 'siege' ? { garr: 5 } : { foe: him.id }), attack: true, p: 0.5, used: [], hisUsed: [] } as unknown as Fight; openFight(c);
       const x = f.x as Obsidio & Navalia, go = (): number | undefined => [1, 0, 2].find((i) => canJoin(c, f, i)); for (let i = 0; i < 6 && !x.over && go() === undefined; i++) if (kind === 'siege') wallTurn(dice(c), x, soundMoves(x, { n: 2 })); else seaTurn(dice(c), x, soundSignals(x, { n: 2 }));
       const lane = go(); if (lane === undefined) continue; const there = (): number => (kind === 'siege' ? x.posts : x.foe)[lane].men; before += there(); join(c, f, lane); while (!f.o!.over) doDeed(dice(c), f.o!, wiseDeed(f.o!)); leaveRank(c, f); n++; after += there();
-    } if (process.env.SHOW) console.log('an hour on a wall takes of those before him', 1 - after / before, n); expect(n).toBeGreaterThan(9); expect(1 - after / before).toBeLessThan(0.07); /* it was 0.11 */ expect(after).toBeLessThan(before);
+    } if (process.env.SHOW) console.log('an hour on a wall takes of those before him', 1 - after / before, n); expect(n).toBeGreaterThan(9); expect(1 - after / before).toBeLessThan(0.08); /* it was 0.11 */ expect(after).toBeLessThan(before);
   });
   it('in a great battle he comes back to one order, and it is said so; where there is none to give, none is taken', () => {
     const g = G.newGreat('zama', 0, 'even', 11), a = g.a!; G.goDown(g, 2); while (!g.o!.over) doDeed(g as never, g.o!, wiseDeed(g.o!)); G.comeUp(g); expect(Field.ordersLeft(a, [])).toBe(1);

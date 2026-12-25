@@ -11,7 +11,7 @@ import { readings, type Signed } from './drill';
 import type { Fight } from './state';
 
 /** One turn that was played: the chance before it and after it, in hundredths; and, the weightiest first, what went well in it and what went ill. */
-export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string; /** the signs that he answered with an order: the place, and whether it was well read (drill.ts) */ reads?: [number, boolean][] }
+export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string; /** the signs that he answered with an order: the place, and whether it was well read (drill.ts) */ reads?: [number, boolean][]; /** one of his signs was false (R765) */ lied?: true }
 /** What a battle keeps for it: a Fight of a war, or a great battle. */
 export interface Teller { told?: Told[]; /** he was caught at showing what was not so */ lied?: true; /** what came of his spell in the front rank, said until the next turn: `n`, how many turns were told by then */ back?: { n: number; line: string } }
 type Saying = [string, number];
@@ -25,7 +25,7 @@ const ILL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
   hold: { charge: 'held, and the charge went in', press: 'held, and was pushed', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', any: 'held, and nobody came' },
   give: { charge: 'gave ground, but was caught', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
   wheel: { charge: 'turned aside before a charge', press: 'turned aside while they came on', any: 'turned aside, for little' },
-  stand: { charge: 'had no order against a charge', press: 'had no order when they came', shoot: 'had no order under their volleys', beasts: 'had no order against the elephants', rest: 'had no order while they rested', close: 'was shut in on both sides', any: 'had no order, and suffered' },
+  stand: { charge: 'took a charge without an order', press: 'was pushed back, without an order', shoot: 'stood under their volleys', beasts: 'met the elephants without an order', rest: 'let them rest', close: 'was shut in on both sides', any: 'was worn down where it stood' },
 };
 const WELL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
   press: { rest: 'caught them drawing breath', stand: 'pressed men who only waited', press: 'pressed harder than they did', charge: 'threw their charge back', shoot: 'ran in under their volleys', flank: 'caught their riders turning', feign: 'caught them as they drew back', beasts: 'stopped the elephants', close: 'cut its way through', any: 'pressed, and drove them' },
@@ -50,7 +50,7 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
   if (send && !stood.mine[send.lane]) well.push(['the reserve filled the hole', 18]);
   if (x.says.includes('You are hit, and carried back')) ill.push(['you were hit, and carried back', 9]);
   const f = a.mine.findIndex((b, i) => stood.mine[i] && !b.up), by = [f - 1, f + 1].filter((i) => a.mine[i]?.up);
-  const ran = f >= 0 && !a.over ? `${cap(mineOf(laneName(a, f)))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, f))) ? 'have' : 'has'} run${by.length === 2 ? ': both beside it stand open' : by.length ? `: ${mineOf(laneName(a, by[0]))} stands open` : ''}.` : undefined;
+  const ran = f >= 0 && !a.over ? `${cap(mineOf(laneName(a, f)))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, f))) || has(mineOf(laneName(a, f))) === 'have' ? 'have' : 'has'} run${by.length === 2 ? ': both beside it stand open' : by.length ? `: ${mineOf(laneName(a, by[0]))} stands open` : ''}.` : undefined;
   return { well, ill, ...(ran ? { ran } : {}) };
 }
 
@@ -62,7 +62,7 @@ function ofWall(o: Obsidio, moves: readonly Move[], plan: readonly Move[], was: 
     const at = nameOf(o, i), w = was.posts[i].work, sally = did(ins, i, 'sally'), guard = did(outs, i, 'guard');
     if (b.burnt.includes(i) && w) { bad.push([out ? `the ${WORK[w.kind]} at ${at} was lost${guard ? '' : ', unguarded'}` : `you destroyed the ${WORK[w.kind]} at ${at}`, 26]); }
     if (sally) (guard ? good : bad).push([guard ? out ? `your guard met them at ${at}` : `your men came out into a guard` : out ? `nobody stood guard at ${at}` : `your men caught them at ${at}`, 14]);
-    if (b.stormed.includes(i)) { const took = p.men <= 0, k = b.posts[i] - b.army; if (took || k > 4) good.push([out ? took ? `your men were over ${at}` : `the storm thinned them at ${at}` : took ? `they were over ${at}` : `the storm thinned your men at ${at}`, took ? 45 : 12 + k]); else bad.push([out ? `your men climbed ${at} against a crowd` : `they climbed ${at}, and were thrown back`, 12 - k]); }
+    if (b.stormed.includes(i)) { const took = p.men <= 0, k = b.posts[i] - b.army; if (took || k > 4) good.push([out ? took ? `your men were over ${at}` : `the storm thinned them at ${at}` : took ? `they were over ${at}` : `the storm thinned your men at ${at}`, took ? 45 : 12 + k]); else bad.push([out ? `your men climbed ${at}, and ${was.posts[i].men >= 60 ? 'met a crowd' : 'were thrown back'}` : `they climbed ${at}, and were thrown back`, 12 - k]); }
     else if (b.posts[i] >= 7 && did(outs, i, 'shoot')) good.push([out ? `your archers thinned ${at}` : `their archers thinned ${at}`, b.posts[i]]);
     if (was.posts[i].wall > BREACH && p.wall <= BREACH) good.push([out ? `the wall came down at ${at}` : `they broke through at ${at}`, 34]);
     if (did(ins, i, 'mend') && b.walls[i] < -8) bad.push([out ? `they built ${at} up again` : `your men built ${at} up again`, 9]);
@@ -122,11 +122,15 @@ const top = (l: Saying[]): string[] => l.filter(([, w]) => w > 3).sort((x, y) =>
 function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string }, lied: boolean, reads: [number, boolean][]): void {
   const t = x.turn, a = Math.round(chance() * 100), y = play(), b = x.over ? (x.over === 'won' ? 100 : 0) : Math.round(chance() * 100), well = top(y.well), ill = top(y.ill), last = f.told?.[f.told.length - 1];
   if (lied) f.lied = true;
-  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}) }; if (!x.over && a - b >= BIG) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; }
+  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}) }; if (!x.over && a - b >= BIG) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= BIG) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
   f.told = [...(f.told ?? []), now];
 }
 /** Asked before the turn is played, while his plan is still there to be judged by. */
 const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): [number, boolean][] => readings(k, x, l).map((r) => [r.at, r.good]);
+/** He was caught at a false sign in the turn that is just over: said then, and not on every line until the evening (R765). */
+export const lieSay = (f: Teller, x: { turn: number }, /** he is known for it from an earlier battle */ known = false): string | undefined => { const t = f.told?.[f.told.length - 1]; return t?.lied && t.t === x.turn - 1 ? 'One of his signs was false last turn.' : known && x.turn === 1 ? 'He has lied before.' : undefined; };
+/** How far the chance went in the turn that is just over: it moved on the button, and nobody saw from where (R765). */
+export const movedNow = (f: Teller, x: { turn: number; over?: unknown }): string | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 && Math.abs(t.a - t.b) >= 5 && !(f.back && f.back.n === f.told!.length) ? `Your chance was ${t.a}%, and is ${t.b}%.` : undefined; };
 /** How the signs of the turn that is just over were read; and all of them, for the evening. */
 export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): [number, boolean][] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
 export const readsAll = (f: Teller): [number, number] => { const l = (f.told ?? []).flatMap((t) => t.reads ?? []); return [l.filter(([, g]) => g).length, l.length]; };
@@ -138,6 +142,7 @@ export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], 
 export function causeLine(f: Teller, says: readonly string[]): string | undefined {
   if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;
   const x = f.told?.[f.told.length - 1]; if (!x?.said) return undefined;
+  const help = says.find((t) => / (?:is here|has come up against you)$/.test(t)); if (help) return `${help}. ${x.said}`;
   const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
 }
 /** He comes back out of the front rank, and the chance is another than when he went (R752): what he did to them there, and what his own men made of it. */
@@ -151,14 +156,15 @@ export function backLine(foe: number, mine: number, /** how the day stood when h
 export function taleOf(f: Teller, won: boolean, morning: number, left?: number, before?: string, siege = false): string | undefined {
   const w = (t: string): string => (siege ? t.replace(/\bturn\b/g, 'round').replace(/\bTurn\b/g, 'Round') : t);
   const all = f.told ?? [], r = Math.round; if (!all.length) return undefined;
-  const size = (x: Told): number => (won ? x.b - x.a : x.a - x.b) * (x === all[all.length - 1] && left === undefined ? 0.5 : 1), l = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).map((t) => ({ x, t, n: size(x) }))).filter((q) => q.n >= SMALL).sort((p, q) => q.n - p.n);
+  const size = (x: Told): number => (won ? x.b - x.a : x.a - x.b) * (x === all[all.length - 1] && left === undefined ? 0.5 : 1), most = Math.max(0, ...all.map(size)), l = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).map((t) => ({ x, t, n: size(x) }))).filter((q) => q.n >= SMALL).sort((p, q) => q.n - p.n);
   if (left !== undefined && (won ? left < 0.5 : left >= 0.5)) return won ? `You left it to the staff at ${r(left * 100)}%, and it came off.` : `You left it to the staff at ${r(left * 100)}%, and it went wrong.`;
   const act = (t: string): string => t.replace(/^(your|the) (left|right|middle|far left|far right)( horse)? /, ''), it = l.find((q) => !before || act(q.t) !== act(before)) ?? l[0];
   if (it) {
     // twelve words: the short words for it first, then the shorter thing said
-    const n = `Turn ${it.x.t}`, heads = won ? [`${n} won it:`, `${n}:`] : [`${n} cost you most:`, `${n} cost most:`], brief = it.t.replace(/, unguarded$/, ''), all = [...heads.map((h) => `${h} ${it.t}.`), ...heads.map((h) => `${h} ${brief}.`), `${n}: ${it.t}.`]; return w(all.find((q) => words(q) <= 12) ?? all[all.length - 1]);
+    // "cost most" is said of the turn that did, and of no other (R765): Syracuse was laid on the sixth round, and the third had cost three times as much
+    const n = `Turn ${it.x.t}`, heads = it.n < most * 0.9 ? [`${n}:`] : won ? [`${n} won it:`, `${n}:`] : [`${n} cost you most:`, `${n} cost most:`], brief = it.t.replace(/, unguarded$/, ''), all = [...heads.map((h) => `${h} ${it.t}.`), ...heads.map((h) => `${h} ${brief}.`), `${n}: ${it.t}.`]; return w(all.find((q) => words(q) <= 12) ?? all[all.length - 1]);
   }
-  const plain = w(all.length === 1 && left === undefined ? 'It was over in one turn.' : won ? morning >= 0.55 ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.');
+  const plain = w(all.length === 1 && left === undefined ? 'It was over in one turn.' : won ? left !== undefined ? `The staff ended it for you at ${r(left * 100)}%.` : morning >= 0.55 && all.every((x) => x.b >= x.a - SMALL) ? 'You had the better of it from the first turn.' : 'No one turn won it: you wore them down.' : morning < 0.4 ? `It stood at ${r(morning * 100)}% in the morning, and no turn changed that.` : 'No one turn lost it: it slipped away slowly.');
   if (aboutOf(plain) !== before) return plain;
   // that was said of the last battle: then the best, or the worst, of what was done today, small as it was; or nothing
   const small = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).slice(0, 1).map((t) => ({ x, t, n: size(x) }))).sort((p, q) => q.n - p.n)[0]; return small && w(`Turn ${small.x.t}: ${small.t}.`);

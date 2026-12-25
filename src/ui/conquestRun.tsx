@@ -40,7 +40,7 @@ const wars = (n: number): string => `${n} ${n === 1 ? 'war' : 'wars'}`;
 type Table = (p: { c: Conquest; leave: () => void; again: () => void; life: InLife }) => ComponentChildren;
 export function Road({ back, Campaign }: { back: () => void; /** the table that a war is played on (ui/conquest.tsx) */ Campaign: Table }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), [r, setR] = useState<Run>(() => keptRun() ?? newRun(fresh())), [at, setAt] = useState(0), [playing, setPlaying] = useState(() => r.war?.phase === 'over'), top = useRef<HTMLDivElement>(null);
-  const keep = () => { keepRun(r); tick(0); }, step = r.over ? 'over' : r.war ? 'war' : r.house.pick ? 'way' : r.spoils ? 'spoil' : 'go';
+  const keep = () => { keepRun(r); tick(0); }, step = r.over ? 'over' : r.war ? 'war' : r.house.pick?.length ? 'way' : r.spoils ? 'spoil' : 'go';
   useEffect(() => { if (!playing) top.current?.querySelector<HTMLElement>('[data-first], .rn-three button')?.focus({ preventScroll: true }); }, [step, playing, r]);
   useEffect(() => {
     if (playing) return; const key = (e: KeyboardEvent) => {
@@ -52,7 +52,7 @@ export function Road({ back, Campaign }: { back: () => void; /** the table that 
   if (r.war && playing) {
     const c = r.war, stop = () => { keepRun(r); setPlaying(false); };
     return <Campaign key={c.seed} c={c} leave={stop} again={stop} life={{ road: true, keep: () => keepRun(r), left: '', bar: <span class="cq-count">war <b>{c.run}</b></span>,
-      menu: (shut, settings) => <Modal onClose={shut}><h2>War {c.run}</h2><div class="cq-menu"><p>{twistOf(c)?.goal?.(c, c.me)}. Lose this war, and the road ends.</p><button class="btn primary" data-first onClick={shut}>Go on</button><button class="btn" onClick={settings}>Settings</button><button class="btn" onClick={() => { shut(); stop(); }}>Leave it for now</button></div></Modal>,
+      menu: (shut, settings) => <Modal onClose={shut}><h2>War {c.run}</h2><div class="cq-menu"><p>{goal(c)}. Lose this war, and the road ends.</p><button class="btn primary" data-first onClick={shut}>Go on</button><button class="btn" onClick={settings}>Settings</button><button class="btn" onClick={() => { shut(); stop(); }}>Leave it for now</button></div></Modal>,
       end: <After c={c} n={r.wars + 1} go={() => { settleRun(r); if (r.over) writeMark(markOf(r)); keepRun(r); setAt(0); setPlaying(false); cue('theme', 'romans'); }} /> }} />;
   }
   const m = manIn(r), side = sample ? sideOf(sample, sample.me) : undefined, w = sample && war(sample), l = marks(), begun = r.wars > 0 || !!r.war || !!r.over;
@@ -90,7 +90,7 @@ function After({ c, n, go }: { c: Conquest; n: number; go: () => void }) {
   const won = c.won === c.me, top = useRef<HTMLDivElement>(null), t = c.tally; useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}><EndScene c={c} />
     <div class="cq-last"><h1>{won ? `War ${n} is won` : 'The road ends here'}</h1><p>{c.dux?.fell ? `${c.dux.name} fell at ${placeOf(c, c.dux.fell.at).name}. ` : ''}{held(c, c.me).length} of the {Object.keys(c.towns).length} places are yours.</p>
-      <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Bands lost', t.bands], ['Bands destroyed', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Bands wiped out', t.bands], ['Of theirs', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="row"><button class="btn primary" data-first onClick={go}>{won ? 'What it has given him' : 'What he leaves behind'}</button></div></div>
     <div class="ws-after"><WarMap c={c} quiet /><Story c={c} /></div></div>;
 }

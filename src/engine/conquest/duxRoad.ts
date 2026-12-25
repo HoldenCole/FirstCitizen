@@ -110,7 +110,7 @@ export function comeHome(h: House, c: Conquest): Past | undefined {
     const keys = won ? Object.keys(c.towns).filter((k) => c.towns[k].owner === c.me && w.places[k].of !== c.me && d.took.includes(w.places[k].name)).sort((x, y) => Number(!!calledAfter(w, c.me, w.places[y].name)) - Number(!!calledAfter(w, c.me, w.places[x].name)) || w.places[y].worth - w.places[x].worth) : [], at = keys[0] && w.places[keys[0]], name = at && calledAfter(w, c.me, at.name);
     if (at && !m.names.some((x) => x.at === at.name || (name && x.name === name))) { m.names.push({ at: at.name, ...(name ? { name } : {}) }); if (name) p.name = name; }
     h.silver = d.silver + (won ? Math.min(3, Math.floor(c.silver[c.me] / 6)) : 0); const a = duxArmy(c); h.old = (a?.units ?? []).filter((u) => u.title && u.k !== 'beasts').map((u) => u.title!).slice(0, 2);
-    h.pick = threeWays(c, m.ways, h); h.shown = shown(c);
+    const l = threeWays(c, m.ways, h); /* after ten wars there is nothing left that he is not known for, and nothing to choose (R765) */ if (l.length) { h.pick = l; h.shown = shown(c); }
   }
   h.letters = deal(h); return p;
 }

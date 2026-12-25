@@ -66,6 +66,9 @@ export function mindOf(s: Dice, u: Wits | undefined, by: Bag<Temper>): Mind {
   const t = u?.t ?? pick(s, by) ?? 'bold';
   return { t, w: u?.w ?? 0.6, lie: clamp(LIES[t] + (u?.lie ?? 0.04), 0, 0.5), plan: u?.plan ?? '', at: u?.at ?? -1, on: 1, from: 0.5, was: [], ...(u?.ways ? { ways: u.ways } : {}), saw: {}, hist: [], sign: [] };
 }
+/** He gives up a plan that fails: said in one of four ways, so that it is not the same line after every battle (R765). */
+const GAVE_UP = ['His first plan was failing, and he had another.', 'He saw it go wrong, and tried something else.', 'It was not working, so he gave it up.', 'He lost faith in his own plan, and changed it.'];
+export const gaveUp = (turn: number, x: number): string => GAVE_UP[(turn + Math.abs(Math.round(x))) % GAVE_UP.length];
 export const says = (m: Mind, turn: number, why: string, first = false): void => { if (!m.why || !first) { m.why = why; m.whyAt = turn; } };
 
 // —— the field ——
@@ -199,7 +202,7 @@ export function think(s: Dice, a: Acies, m: Mind): void {
   const now = 1 - level(a), x = m.plan as Scheme, old = a.turn - m.on, t = TURNS[m.t], fails = old >= 1 && now < m.from - 0.05, over = old >= RUNS[x], whim = rand(s as GameState) < t.whim;
   if (!(fails && rand(s as GameState) < t.fail) && !(over && rand(s as GameState) < 0.6) && !whim) return;
   m.was = [...m.was.filter((y) => y !== x), x]; begin(s, a, m, pick(s, leaning(a, m.t, m)) ?? 'wait');
-  if (fails) says(m, a.turn, 'His first plan was failing, and he had another.', true); else if (whim && a.turn > 2) says(m, a.turn, 'He changed his mind, and never told his officers why.', true);
+  if (fails) says(m, a.turn, gaveUp(a.turn, a.foe[0].str + a.mine[1].nerve), true); else if (whim && a.turn > 2) says(m, a.turn, 'He changed his mind, and never told his officers why.', true);
 }
 /** One turn of it. The second line and the elephants are his too. */
 export function turnOf(s: Dice, a: Acies, m: Mind): FoePlan[] {

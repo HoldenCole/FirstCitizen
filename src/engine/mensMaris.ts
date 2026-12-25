@@ -1,6 +1,6 @@
 // The mind of the other admiral (R743): what engine/mens.ts is for the field. Oars that quicken, men who crowd the decks, a ship that
 // swings: each of them fits more than one thing.
-import { capped, mindOf, pick, rate, shares, suits, TURNS, says, type Bag, type Dice, type Mind, type Temper, type Wits } from './mens';
+import { gaveUp, capped, mindOf, pick, rate, shares, suits, TURNS, says, type Bag, type Dice, type Mind, type Temper, type Wits } from './mens';
 import type { Navalia, ShipAct, Signal, Way } from './navalia';
 import { rand } from './rng';
 import type { GameState } from './types';
@@ -32,7 +32,7 @@ export function dawn(s: Dice, n: Navalia, u?: Wits): Mind { const m = mindOf(s, 
 function begin(s: Dice, n: Navalia, m: Mind, x: Plan, at?: number): void { m.plan = x; m.at = at ?? Number(pick(s, Object.fromEntries(n.mine.map((b, i) => [i, b.up ? 1 + (100 - b.hull) / 30 + (b.kind === 'heavy' && x === 'oars' ? 1 : 0) : 0.2])))); m.on = n.turn; m.from = -1; }
 export function think(s: Dice, n: Navalia, m: Mind, now: number): void {
   if (m.from < 0) m.from = now; const t = TURNS[m.t], d = () => rand(s as GameState), old = n.turn - m.on, fails = old >= 1 && now < m.from - 0.05, whim = d() < t.whim; if (!(fails && d() < t.fail) && !(old >= 4 && d() < 0.4) && !whim) return;
-  m.was = [...m.was.filter((y) => y !== m.plan), m.plan]; begin(s, n, m, pick(s, leaning(n, m.t, m)) ?? 'ram'); m.from = now; if (fails) says(m, n.turn, 'His first plan was failing, and he had another.', true);
+  m.was = [...m.was.filter((y) => y !== m.plan), m.plan]; begin(s, n, m, pick(s, leaning(n, m.t, m)) ?? 'ram'); m.from = now; if (fails) says(m, n.turn, gaveUp(n.turn, n.mine[1].hull + n.foe[0].men), true);
 }
 export type Sign = 'oars' | 'decks' | 'smoke' | 'swing' | 'quiet';
 const SEEN: Partial<Record<ShipAct, Bag<Sign>>> = { ram: { oars: 0.76, swing: 0.12, quiet: 0.12 }, shear: { oars: 0.7, swing: 0.24, quiet: 0.06 }, board: { decks: 0.68, oars: 0.12, quiet: 0.07, smoke: 0.13 }, fire: { smoke: 0.7, decks: 0.3 }, back: { swing: 0.5, quiet: 0.34, smoke: 0.16 }, round: { swing: 0.72, oars: 0.28 }, cut: { swing: 0.6, quiet: 0.4 }, stand: { quiet: 0.84, decks: 0.06, oars: 0.05, smoke: 0.02, swing: 0.03 } };

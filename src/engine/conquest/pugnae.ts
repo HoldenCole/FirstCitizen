@@ -57,7 +57,7 @@ Field.OWN.cannae1 = {
     out.mine[2] *= 1 - 0.09 * d;
   },
   plan(_s, a) { if (asThen(a) && a.turn <= 5 && a.foe[2].tired < 78) plan(a, 2, 'press'); },
-  after(_s, a, _l, says) { if (hollow(a) >= 2 && !k(a, 'told')) { put(a, 'told', 1); says.push('They are packed into the hollow, and cannot lift their arms'); } },
+  after(_s, a, _l, says) { if (hollow(a) >= 2 && !k(a, 'told')) { put(a, 'told', 1); for (const i of FOOT) if (up(a.foe, i)) a.foe[i].tired += i === 2 ? 30 : 8; /* and it is to be seen on them (R765) */ says.push('They are packed into the hollow, and cannot lift their arms'); } },
   worth: (a, l) => (a.turn <= 3 && act(l, 2) === 'give' ? 9 : 0),
 };
 Field.OWN.cannae0 = {
@@ -422,7 +422,7 @@ Wall.OWN.alesia0 = {
     slower(o, b, 0.45, 0.6);
     const v = k(o, 'town'), t = k(o, 'men') / 100;
     if (v >= 0) { const met = doing(ins, v, 'man') || doing(ins, v, 'sally'), d = (doing(outs, v, 'storm') ? 17 : 11) * t * (met ? 0.5 : 1) * die(); o.posts[v].men -= d; b.posts[v] += Math.round(d); }
-    const i = ins.find((m) => m.act === 'own')?.at; if (i !== undefined) { const go = doing(outs, i, 'storm'); b.army += (go ? 16 : 4) * die(); o.out.heart -= go ? 20 : 3; if (go) b.says.unshift(`The horse comes down behind them, at ${Wall.nameOf(o, i)}`); }
+    const i = ins.find((m) => m.act === 'own')?.at; if (i !== undefined) { const go = doing(outs, i, 'storm'); b.army += (go ? 16 : 4) * die(); o.out.heart -= go ? 20 : 3; if (go) { const d = b.posts[i] * 0.6; o.posts[i].men += d; b.posts[i] -= Math.round(d); /* who has horse at his back climbs no wall: it was sent as Caesar sent it, and the wall fell in the same round (R765) */ b.says.unshift(`The horse comes down behind them, at ${Wall.nameOf(o, i)}`); } }
   },
   moves: (o, at, side, l) => (side === 'out' ? l : [...(k(o, 'horse') && o.turn >= 3 ? [{ at, act: 'own' as const }] : []), ...l.filter((m) => m.act === 'man' || m.act === 'sally' || m.act === 'mend')]),
   plan(s, o) {
@@ -461,6 +461,7 @@ Sea.OWN.actium0 = {
   after(_s, n, l, says) {
     if (n.turn >= NOON - 1) n.next = 'theirs';
     if (n.over) return;
+    if (n.turn === NOON - 2 && k(n, 'queen') === 1) says.unshift('Cleopatra has her sails aboard, and waits behind their middle'); // nobody takes sails into a fight who means to stay in it (R765)
     if (l.some((o) => o.act === 'own')) { put(n, 'queen', 2); const f = n.foe.map((_b, i) => i).filter((i) => n.foe[i].up).sort((x, y) => n.foe[y].hull - n.foe[x].hull)[0]; if (f !== undefined && Sea.alive(n.foe) > 1) { n.foe[f].up = false; n.locked[f] = false; } for (const b of n.foe) b.men = Math.max(12, b.men - 12); says.unshift('Cleopatra goes through under sail, and Antony after her'); if (Sea.alive(n.foe) <= 2) { n.over = 'won'; n.how = 'broke'; } } else if (n.turn === NOON + 1 && k(n, 'queen') === 1) { put(n, 'queen', 3); const f = n.foe.map((_b, i) => i).filter((i) => n.foe[i].up).sort((x, y) => n.foe[x].hull - n.foe[y].hull)[0]; if (f !== undefined) { const b = n.foe[f]; b.hull = Math.min(110, b.hull + 34); b.men = Math.min(110, b.men + 34); b.oars = 100; } says.unshift('The way is shut, and Cleopatra\'s ships join the fight'); }
   },
   worth: (n, l) => (l.some((o) => o.act === 'own') ? 34 : 0) * (n.turn >= 0 ? 1 : 0), wants: () => 12,
@@ -533,8 +534,10 @@ export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge
 export const partOf = (g: Great): Acies | Obsidio | Navalia => (g.a ?? g.b ?? g.n)!;
 export const overOf = (g: Great): 'won' | 'lost' | undefined => (g.settled ? (g.settled.won ? 'won' : 'lost') : partOf(g).over);
 export const tideOf = (g: Great): number => (g.a ? Field.tide(g.a) : g.b ? Wall.tide(g.b) : Sea.tide(g.n!));
+/** Ground that is given to draw them in is not ground that is lost: the staff at Cannae see what Hannibal is about (R765). */
+const HOLLOW = 0.45;
 /** What the staff would give for it now: these are the odds that settling it rolls. */
-export function chanceOf(g: Great): number { if (g.b || g.n) return wallOrWater(g); const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from(logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+export function chanceOf(g: Great): number { if (g.b || g.n) return wallOrWater(g); const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from((g.a?.rule === 'cannae1' ? HOLLOW * hollow(g.a) * (1 - d) : 0) + logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
 /** At a wall and at sea the staff fight it out in their heads from where it stands, as they do in a war (augur.ts, rules.ts chanceNow), and set that beside what the same
  *  men would have said at dawn. The mere count of men and hulls was no guide (R747): whoever threw all his fire at Actium, or shot at Syracuse until the wall was thin, and
  *  then left the rest to the staff, won twenty in a hundred more than he had been told. */

@@ -56,7 +56,7 @@ export function fieldAfter(a: Acies, says: string[], join: (b: Body) => void): v
   if (a.aid && a.turn === a.aid.on) for (const [who, l] of [['mine', a.mine], ['foe', a.foe]] as const) {
     const h = a.aid[who]; if (!h) continue;
     join(l[h.lane]); for (const b of l) if (b.up) b.nerve = Math.min(100, b.nerve + 6);
-    says.push(who === 'mine' ? `${h.name} is here` : `${h.name} has come up against you`);
+    says.unshift(who === 'mine' ? `${h.name} is here` : `${h.name} has come up against you`); // first: he was promised, and whoever was told of something else thought that he never came (R765)
   }
 }
 /** what a hill costs those who stand beside it below, in heart a turn, and what the loss of a camp costs an army */

@@ -30,8 +30,10 @@ export function force(a: Army | undefined, garr: number, kind: FightKind, /** th
   return { mid: Math.pow(Math.max(foot, 0.4) / 4, 0.36) * tired, wing: Math.pow(Math.max(horse, 0.3) / 1.5, 0.24) * tired, volleys: Math.min(3, light), tusks: kind === 'siege' ? 0 : Math.min(2, tusks), reserve: foot >= 2.6 };
 }
 const might = (f: Force): number => 0.68 * Math.log(f.mid) + 0.32 * Math.log(f.wing) + 0.03 * f.volleys + 0.04 * f.tusks + (f.reserve ? 0.03 : 0);
+/** A capital has more gates than one (R765): the one that was paid for is worth half the wall there, nobody is off it, and ladders are still needed. Rome fell to four silver on the seventh turn. */
+export const manyGates = (c: Conquest, at: string): boolean => placeOf(c, at).rank === 'seat';
 /** What walls add to those who stand on them. */
-const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (TWISTS[c.war]?.wall?.(c, at) ?? 0) + (gate ? 0 : (placeOf(c, at).rank === 'seat' ? 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
+const wallsOf = (c: Conquest, at: string, by: Army | undefined, gate: boolean): number => (TWISTS[c.war]?.wall?.(c, at) ?? 0) + (gate && !manyGates(c, at) ? 0 : (manyGates(c, at) ? gate ? 0.12 : 0.24 : 0.13) * (by && has(by, 'walls') ? 0.4 : 1));
 const EDGE: Record<Strat, number> = { ambush: 0.09, omen: 0.05, fresh: 0.05, night: 0, gate: 0.05 };
 
 /** On Hard his generals read you, and the best player wins fewer days by hand. The map says so, and who settles it rolls the same (R743):
@@ -42,7 +44,7 @@ const sharpness = (c: Conquest, a: Army | undefined, foe: Army | undefined, at: 
 /** What speaks for the one who comes on, `a`, against an army or a garrison, as one sum: nothing is even, and more is better. The
  *  "why" of a chance (why.ts) takes this same sum apart. `bare`: as if there were no wall. */
 export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0, /** with what the level makes of him */ sharp = true): number {
-  const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate ? 1 : 0)), kind, true));
+  const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate && !manyGates(c, at) ? 1 : 0)), kind, true));
   const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0) + more;
   return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE + (sharp ? sharpness(c, a, foe, at) : 0);
 }
@@ -62,6 +64,8 @@ export function foeOf(c: Conquest, f: Fight): { look: FoeLook; style: Style } {
 }
 export const garrisonMen = (n: number): Unit[] => Array.from({ length: n }, () => ({ k: 'foot' as const, men: 85, vet: 0 }));
 
+/** Whom an ambush finds at rest, and who has seen it and stands ready (R765). All of them rested, always: so both ends were pressed on the first turn without a look, and the day was won. */
+const surprised = (s: Conquest | ReturnType<typeof dice>, a: Acies): Acies['plan'] => a.plan.map(() => ({ act: rand(s as never) < 0.6 ? 'rest' as const : 'stand' as const }));
 /** The field, set out from the two armies. The scales are those of the life's own battles: what the army is worth is in its bodies. */
 export function setField(c: Conquest, f: Fight): Acies {
   const s = dice(c), p = placeOf(c, f.at), me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), st = foeOf(c, f), garrMe = me ? (f.attack && him ? sally(c, c.me, f.at) : 0) : c.towns[f.at].garr, garrHim = !f.attack && me ? sally(c, other(c.me), f.at) : 0;
@@ -79,12 +83,12 @@ export function setField(c: Conquest, f: Fight): Acies {
   a.reserve = m.reserve; a.foeReserve = h.reserve && a.foeReserve;
   if (m.volleys) a.volleys = m.volleys; if (m.tusks) a.tusks = m.tusks; if (h.volleys && !['riders', 'mailed'].includes(a.style)) a.shots = h.volleys; else if (!['riders', 'mailed'].includes(a.style)) delete a.shots; // he has slingers, or none
   const shake = (l: Acies['foe'], tired: number, nerve: number) => l.forEach((b) => { b.tired += tired; b.nerve = clamp(b.nerve + nerve, 20, 100); });
-  if (f.used.includes('ambush')) { shake(a.foe, 26, -12); a.plan = a.plan.map(() => ({ act: 'rest' as const })); } if (f.hisUsed.includes('ambush')) shake(a.mine, 26, -12);
+  if (f.used.includes('ambush')) { shake(a.foe, 26, -12); a.plan = surprised(s, a); } if (f.hisUsed.includes('ambush')) shake(a.mine, 26, -12);
   if (f.used.includes('omen')) shake(a.mine, 0, 14); if (f.hisUsed.includes('omen')) shake(a.foe, 0, 14);
   if (f.used.includes('fresh')) { if (a.reserve) a.spare = true; else a.reserve = true; } if (f.hisUsed.includes('fresh')) { if (a.foeReserve) shake(a.foe, 0, 8); a.foeReserve = true; }
   if (f.line) dress(c, f, a);
   if (f.line || !a.shots) { dawn(s, a, plainWits(c, f)); planFoe(s, a); }
-  if (f.used.includes('ambush')) { a.plan = a.plan.map(() => ({ act: 'rest' as const })); show(s, a, a.mind!); }
+  if (f.used.includes('ambush')) { a.plan = surprised(s, a); show(s, a, a.mind!); }
   return a;
 }
 

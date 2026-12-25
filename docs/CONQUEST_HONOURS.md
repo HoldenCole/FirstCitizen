@@ -8,7 +8,7 @@ Conquest has 30 of its own, defined in `src/engine/conquest/praemia.ts` and test
 | `FC_CQ_WAR` | Imperator | Win a great war. | The great wars |
 | `FC_CQ_BOTH` | Both sides of the hill | Win one great war from both sides. | The great wars |
 | `FC_CQ_SWIFT` | Came, saw, conquered | Win a great war in eight turns, not on easy. | The great wars |
-| `FC_CQ_SPARING` | Careful of his men | Win one with four bands lost at most, not on easy. | The great wars |
+| `FC_CQ_SPARING` | Careful of his men | Win, losing at most four bands and one battle, not on easy. | The great wars |
 | `FC_CQ_WEAKER` | Against the odds | Win with the weaker side, not on easy. | The great wars |
 | `FC_CQ_HARD` | Nothing given | Win a great war on hard. | The great wars |
 | `FC_CQ_REPUBLIC` | Mistress of the sea | Win every war of the Republic. | The great wars |

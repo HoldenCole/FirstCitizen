@@ -44,20 +44,26 @@ const ri = (r: { rng: number }, n: number): number => Math.floor(rand(die(r)) * 
 /** The countries that are small enough for a short war, by how many places they have. */
 const SMALL = 12;
 const small = (age: number): number[] => landsOf(age).filter((l) => typeof LANDS[l].of === 'number');
+/** Where a man who was no Roman could have made war: Vercingetorix was met in Cilicia, against Pompey (R765). Two Romans fight each other wherever there is a road. */
+const HAUNTS: Partial<Record<WarId, readonly string[]>> = { mithridates: ['Thrace', 'Cilicia'], spartacus: ['Thrace', 'The Rhone'], dacia: ['The Danube', 'Moesia', 'Thrace'], aurelian: ['Syria', 'Cilicia', 'The Nile'] };
+/** The small countries in which these two can meet, and the pairs of an age that can meet in more than one. */
+const between = (age: number, pair: number): number[] => { const ps = PAIRS[pair].map((i) => MADE_AGES[age].peoples[i]); return small(age).filter((l) => ps.every((p) => p.roman || (HAUNTS[p.from] ?? []).includes(LANDS[l].name))); };
+const pairsOn = (age: number): number[] => PAIRS.slice(0, pairsOf(age)).flatMap((_p, i) => (between(age, i).length > 1 ? [i] : []));
+export const landsOn = between;
 /** The ages with a road in them: more than one small country, and somebody to fight. */
-export const AGES_ON = MADE_AGES.flatMap((_a, i) => (small(i).length > 1 ? [i] : []));
+export const AGES_ON = MADE_AGES.flatMap((_a, i) => (pairsOn(i).length ? [i] : []));
 const of = (r: Run, last?: number): Factum => {
-  const f = dealOne(ri(r, 2 ** 31)), l = small(r.age).filter((x) => x !== last), pairs = PAIRS.slice(0, pairsOf(r.age)).flatMap((p, i) => (p.includes(r.people) ? [i] : []));
-  return { ...f, age: r.age, land: l[ri(r, l.length)], pair: pairs[ri(r, pairs.length)], long: 0, silver: 1, towns: 1, win: ri(r, 3) ? 1 : 0, clear: 0, dealt: 1 };
+  const f = dealOne(ri(r, 2 ** 31)), own = PAIRS.flatMap((p, i) => (i < pairsOf(r.age) && p.includes(r.people) ? [i] : [])), fit = own.filter((i) => pairsOn(r.age).includes(i)) /* a road that was begun before R765 may have none */, pairs = fit.length ? fit : own, pair = pairs[ri(r, pairs.length)], all = fit.length ? between(r.age, pair) : small(r.age), fresh = all.filter((x) => x !== last), l = fresh.length ? fresh : all;
+  return { ...f, age: r.age, land: l[ri(r, l.length)], pair, long: 0, silver: 1, towns: 1, win: ri(r, 3) ? 1 : 0, clear: 0, dealt: 1 };
 };
 const sideIn = (f: Factum, people: number): Who => { const [a] = PAIRS[f.pair]; return ((a === people) === !f.flip ? 0 : 1) as Who; };
 /** Two wars to choose from, in two countries, neither of them the one that he comes from. */
 function deal(r: Run): Offer[] {
-  const last = r.now ? factumOf(r.now.war)?.land : undefined, a = of(r, last); let b = of(r, last); for (let i = 0; i < 12 && b.land === a.land; i++) b = of(r, last);
+  const last = r.now ? factumOf(r.now.war)?.land : undefined, a = of(r, last); let b = of(r, last); for (let i = 0; i < 12 && b.land === a.land; i++) b = of(r, i < 6 ? last : undefined); // where there are but two countries, the other choice is to stay
   return [a, b].map((f, i) => ({ war: idOf(f), me: sideIn(f, r.people), seed: ri(r, 2 ** 31), ...(i ? { hard: true as const } : {}) }));
 }
 export function newRun(seed: number, names = 0, faces = 0): Run {
-  const s = { rng: seed | 0 }, age = AGES_ON[ri(s, AGES_ON.length)], people = ri(s, MADE_AGES[age].peoples.length), r = { v: 1, seed, rng: s.rng, age, people, wars: 0, battles: 0, lost: 0, taken: 0, bands: 0, units: [], with: [] } as unknown as Run;
+  const s = { rng: seed | 0 }, age = AGES_ON[ri(s, AGES_ON.length)], who = [...new Set(pairsOn(age).flatMap((i) => PAIRS[i]))], people = who[ri(s, who.length)], r = { v: 1, seed, rng: s.rng, age, people, wars: 0, battles: 0, lost: 0, taken: 0, bands: 0, units: [], with: [] } as unknown as Run;
   r.offers = deal(r); const o = r.offers[0]; r.house = newHouse(seed, warOf(o.war), o.me, names, faces); manOf(r.house).role = 2; return r;
 }
 export const manIn = (r: Run): Man => manOf(r.house);
@@ -73,7 +79,7 @@ const best = (l: readonly Unit[]): Unit[] => [...l].sort((a, b) => b.vet - a.vet
 const band = (k: Kind, vet = 0): Unit => ({ k, men: 100, vet });
 /** Into the next war: he leads the army of his side, with his own bands in it. */
 export function set(r: Run, i: number): Conquest | undefined {
-  const o = r.offers?.[i]; if (!o || r.war || r.over || r.spoils || r.house.pick) return undefined;
+  const o = r.offers?.[i]; if (!o || r.war || r.over || r.spoils || r.house.pick?.length) return undefined;
   const f = factumOf(o.war)!, c = openWar(o.war, o.me, levelIn(r, o), o.seed), h = r.house, he = other(o.me); r.now = o; delete r.offers;
   const count = (): number => armiesOf(c, he).reduce((n, x) => n + x.units.length, 0), bands = count();
   c.run = r.wars + 1; manOf(h).role = 2; enlist(c, h); const a = duxArmy(c)!;

@@ -30,7 +30,7 @@ export const HONOURS: readonly Honour[] = [
   { id: 'cq_war', on: 'war', name: 'Imperator', say: 'Win a great war.', n: (k) => one(great(k).length > 0) },
   { id: 'cq_both', on: 'war', name: 'Both sides of the hill', say: 'Win one great war from both sides.', n: (k) => one(great(k).some((l) => great(k).some((m) => m.war === l.war && m.me !== l.me))) },
   { id: 'cq_swift', on: 'war', name: 'Came, saw, conquered', say: 'Win a great war in eight turns, not on easy.', n: (k) => one(great(k).some((l) => firm(l) && praises(l).includes('swift'))) },
-  { id: 'cq_sparing', on: 'war', name: 'Careful of his men', say: 'Win one with four bands lost at most, not on easy.', n: (k) => one(great(k).some((l) => firm(l) && praises(l).includes('sparing'))) },
+  { id: 'cq_sparing', on: 'war', name: 'Careful of his men', say: 'Win, losing at most four bands and one battle, not on easy.', n: (k) => one(great(k).some((l) => firm(l) && praises(l).includes('sparing'))) },
   { id: 'cq_weaker', on: 'war', name: 'Against the odds', say: 'Win with the weaker side, not on easy.', n: (k) => one(great(k).some((l) => firm(l) && praises(l).includes('weaker'))) },
   { id: 'cq_hard', on: 'war', name: 'Nothing given', say: 'Win a great war on hard.', n: (k) => one(great(k).some((l) => l.level === 'hard')) },
   age(0, 'cq_republic', 'Mistress of the sea'), age(1, 'cq_civil', 'The Republic ends'), age(2, 'cq_emperors', 'For the emperors'),

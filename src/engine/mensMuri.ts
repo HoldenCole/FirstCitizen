@@ -1,6 +1,6 @@
 // The mind of the man on the other side of a wall (R743): what engine/mens.ts is for the field. He has a plan that nobody is told; what
 // is carried up, dug, wound or lit can be seen, and fits more than one thing.
-import { capped, mindOf, pick, rate, shares, suits, TURNS, says, type Bag, type Dice, type Mind, type Temper, type Wits } from './mens';
+import { gaveUp, capped, mindOf, pick, rate, shares, suits, TURNS, says, type Bag, type Dice, type Mind, type Temper, type Wits } from './mens';
 import type { InAct, Move, Obsidio, OutAct, Way } from './obsidio';
 import { clamp, rand } from './rng';
 import type { GameState } from './types';
@@ -59,7 +59,7 @@ export function think(s: Dice, o: Obsidio, m: Mind, now: number): void {
   const old = o.turn - m.on, t = TURNS[m.t], d = () => rand(s as GameState), fails = old >= 2 && now < m.from - 0.07, whim = d() < t.whim * 0.8;
   if (!(fails && d() < t.fail) && !(old >= 5 && d() < 0.4) && !whim) return;
   m.was = [...m.was.filter((y) => y !== m.plan), m.plan]; begin(s, o, m, pick(s, leaning(o, m.t, m)) ?? 'fast'); m.from = now;
-  if (fails) says(m, o.turn, 'His first plan was failing, and he had another.', true);
+  if (fails) says(m, o.turn, gaveUp(o.turn, o.food + o.posts[0].men), true);
 }
 
 // —— what can be seen from the other side ——

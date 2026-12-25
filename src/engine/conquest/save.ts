@@ -18,11 +18,11 @@ export function unpack(t: string): Conquest | undefined {
   } catch { return undefined; }
 }
 /** What stays on the first page of a war that was won: in how many turns, for how many bands, and how. */
-export interface Laurel { war: WarId; me: Who; level: Level; turns: number; bands: number }
+export interface Laurel { war: WarId; me: Who; level: Level; turns: number; bands: number; /** battles lost in it, since R765 */ lost?: number }
 export type Praise = 'swift' | 'sparing' | 'weaker';
 export const SWIFT = 8, SPARING = 4;
-export const laurelOf = (c: Conquest): Laurel => ({ war: c.war, me: c.me, level: c.level, turns: c.tally.turns, bands: c.tally.bands });
-export const praises = (l: Laurel): Praise[] => [...(l.turns <= SWIFT ? ['swift' as const] : []), ...(l.bands <= SPARING ? ['sparing' as const] : []), ...(WARS.find((w) => w.id === l.war)?.weaker === l.me ? ['weaker' as const] : [])];
+export const laurelOf = (c: Conquest): Laurel => ({ war: c.war, me: c.me, level: c.level, turns: c.tally.turns, bands: c.tally.bands, ...(c.tally.lost ? { lost: c.tally.lost } : {}) });
+export const praises = (l: Laurel): Praise[] => [...(l.turns <= SWIFT ? ['swift' as const] : []), /* a man who loses battle after battle is not careful, though no band of his was wiped out */ ...(l.bands <= SPARING && (l.lost ?? 0) <= 1 ? ['sparing' as const] : []), ...(WARS.find((w) => w.id === l.war)?.weaker === l.me ? ['weaker' as const] : [])];
 const RANK: Level[] = ['easy', 'even', 'hard'];
 /** The best of one side in one war: the harder level first, then the fewer turns. */
 export const best = (all: readonly Laurel[], war: WarId, me: Who): Laurel | undefined => all.filter((l) => l.war === war && l.me === me).sort((a, b) => RANK.indexOf(b.level) - RANK.indexOf(a.level) || a.turns - b.turns)[0];

@@ -91,9 +91,9 @@ export function DuxEnd({ c, go }: { c: Conquest; go: (l: Letter, house: number) 
   return <section class="dx-end" aria-label={m.name}>
     <DuxFace m={m} year={war(c).year} cloak={sd.colour} mood={m.died ? undefined : c.won === c.me ? 1 : -1} cls={m.died ? 'dx-dead' : ''} />
     <div class="dx-tale"><h2>{m.name}</h2>{line.map((t) => <p key={t}>{t}</p>)}
-      {h.pick && <><h3>What will he be known for?</h3><div class="cq-verbs dx-pick">{h.pick.map((w) => <Verb key={w} name={WAYS[w].name} say={h.shown?.includes(w) ? `${WAYS[w].from}: ${WAYS[w].say}` : WAYS[w].say} onClick={() => { known(h, w); play('good'); tick(0); }} />)}</div></>}
-      {!h.pick && (m.ways.length > 0 || m.knows?.length) && !m.died && <p>{[m.ways.length ? `Known for ${m.ways.map((w) => WAYS[w].name.toLowerCase()).join(', ')}.` : '', learntSay(m).trim()].filter(Boolean).join(' ')}</p>}
-      {!h.pick && (letters.length ? <><h3>{letters.length > 1 ? 'Two letters' : 'A letter'}</h3><div class="cq-verbs dx-letters">{letters.map((l) => <Verb key={l.war} name={`${warOf(l.war).name}, ${yearLabel(warOf(l.war).year)}`} say={<>{letterSay(l)} <i>{goesLine(h, l)}.</i></>} onClick={() => go(l, h.seed)} />)}</div></> : <p>No war comes after this one: the house of {houseName(h.men[0]) || m.name} is at rest.</p>)}
+      {!!h.pick?.length && <><h3>What will he be known for?</h3><div class="cq-verbs dx-pick">{h.pick.map((w) => <Verb key={w} name={WAYS[w].name} say={h.shown?.includes(w) ? `${WAYS[w].from}: ${WAYS[w].say}` : WAYS[w].say} onClick={() => { known(h, w); play('good'); tick(0); }} />)}</div></>}
+      {!h.pick?.length && (m.ways.length > 0 || m.knows?.length) && !m.died && <p>{[m.ways.length ? `Known for ${m.ways.map((w) => WAYS[w].name.toLowerCase()).join(', ')}.` : '', learntSay(m).trim()].filter(Boolean).join(' ')}</p>}
+      {!h.pick?.length && (letters.length ? <><h3>{letters.length > 1 ? 'Two letters' : 'A letter'}</h3><div class="cq-verbs dx-letters">{letters.map((l) => <Verb key={l.war} name={`${warOf(l.war).name}, ${yearLabel(warOf(l.war).year)}`} say={<>{letterSay(l)} <i>{goesLine(h, l)}.</i></>} onClick={() => go(l, h.seed)} />)}</div></> : <p>No war comes after this one: the house of {houseName(h.men[0]) || m.name} is at rest.</p>)}
     </div>
   </section>;
 }
