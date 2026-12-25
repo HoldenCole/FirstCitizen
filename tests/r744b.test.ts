@@ -1,4 +1,5 @@
 // R744, the second half: a newcomer knows what he sees. What a sign can be, and never what it is.
+import { isGreat } from '../src/engine/conquest/greats';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { laneName, newAcies, ordersFor, takeTurn, tide, type Acies, type FoeAct, type Order, type Style } from '../src/engine/acies';
@@ -125,7 +126,7 @@ describe('why it was won, and why it was lost', () => {
   });
   it('when a turn moves the chance by five or more, up or down (R765), its line begins with the cause; not when it does not, and not the same twice running', () => {
     let big = 0, up = 0, was: string | undefined;
-    for (let k = 1; k < 120; k++) { was = undefined; played(k, (f, a) => { const x = f.told!.at(-1)!, line = causeLine(f, a.last!.says); if (Math.abs(x.a - x.b) < MOVED || a.over) { expect(line).toBeUndefined(); was = undefined; return; } if (!line) return; big++; if (x.b > x.a) up++; expect(((x.b > x.a ? x.well : x.ill) ?? []).some((q) => x.said!.toLowerCase().startsWith(q.toLowerCase())) || x.said === x.ran).toBe(true); expect(line.startsWith(x.said!)).toBe(true); expect(x.said).not.toBe(was); was = x.said; if (x.ran) { const f0 = a.mine.findIndex((b) => !b.up); expect(f0).toBeGreaterThanOrEqual(0); } }); }
+    for (let k = 1; k < 120; k++) { was = undefined; played(k, (f, a) => { const x = f.told!.at(-1)!, line = causeLine(f, a.last!.says); if (isGreat(line)) { expect(line).toBe(x.said); expect(x.b).toBeGreaterThanOrEqual(x.a); expect(a.over).toBeFalsy(); expect(f.told!.filter((q) => q.said === x.said)).toHaveLength(1); was = undefined; return; } /* a great moment is called out whatever it moved, and once (R788) */ if (Math.abs(x.a - x.b) < MOVED || a.over) { expect(line).toBeUndefined(); was = undefined; return; } if (!line) return; big++; if (x.b > x.a) up++; expect(((x.b > x.a ? x.well : x.ill) ?? []).some((q) => x.said!.toLowerCase().startsWith(q.toLowerCase())) || x.said === x.ran).toBe(true); expect(line.startsWith(x.said!)).toBe(true); expect(x.said).not.toBe(was); was = x.said; if (x.ran) { const f0 = a.mine.findIndex((b) => !b.up); expect(f0).toBeGreaterThanOrEqual(0); } }); }
     expect(big).toBeGreaterThan(8); expect(up).toBeGreaterThan(1); /* few turns gain so much on this scale; how many are explained is counted in tests/r765.test.ts */
   });
   it('at a wall and at sea too no great fall of the chance goes without its cause, in twelve words (R752)', () => {
