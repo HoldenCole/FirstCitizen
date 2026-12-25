@@ -27,6 +27,8 @@ export const RIVAL_HP: Record<RivalKind, number> = { champion: 3, bearer: 2, cap
 /** ...what he takes from the chance of a blow at him, and how much harder his own go home */
 const PARRY: Record<RivalKind, number> = { champion: 0.12, bearer: 0.02, captain: 0.06, lancer: 0.08, elephant: 0.14 }, WEIGHT: Record<RivalKind, number> = { champion: 1.25, bearer: 0.9, captain: 1.05, lancer: 1.3, elephant: 1.4 };
 const COMES: Record<RivalKind, string> = { champion: 'A big man with a gold torque pushes through to you', bearer: 'Their standard is in front of you, and the man who carries it', captain: 'Their captain is here himself, on foot', lancer: 'A rider in mail comes through, with a long lance', elephant: 'An elephant comes through the line at you' };
+/** a blow that goes in and does not end it, and one that does not go in: an elephant is no man (R784) */
+const CUT: Partial<Record<RivalKind, string>> = { elephant: 'You cut its trunk, and it screams', lancer: 'You cut him, and the horse backs away' }, SLIP: Partial<Record<RivalKind, string>> = { elephant: 'It slides off the hide', lancer: 'It slides off his mail' };
 const FALLS: Record<RivalKind, string> = { champion: 'He goes down, and they have seen it', bearer: 'You have their standard', captain: 'Their captain is down, and nobody gives orders', lancer: 'The horse goes over with him', elephant: 'It turns, and goes back through its own men' };
 export type Deed = 'shield' | 'shove' | 'left' | 'right' | 'foe0' | 'foe1' | 'foe2' | 'gap' | 'standard' | 'drag' | 'lead' | 'back';
 export interface Ordo {
@@ -191,7 +193,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   if (i >= 0) {
     const f = o.foes[i], trick = f.lure; o.breath = Math.max(0, o.breath - 1); o.blows.push({ on: i, hit: ok });
     if (!ok && trick && rand(s) < SNARED) { o.says.push('He wanted you to do that'); struck(s, o, d); o.blows.push({ on: 'me', hit: true }); }
-    if (ok) { f.hp -= f.rival ? (f.look === 'open' ? 2 : 1) : f.kind !== 'brute' && (f.look === 'open' || rand(s) < 0.3) ? 2 : 1; rests(f); if (f.hp <= 0 && f.rival) { f.hp = 0; o.kills++; push += 2; fell(o, f.rival); } else if (f.hp <= 0) { f.hp = 0; o.kills++; push += rand(s) < 0.6 ? 1 : 0; o.says.push('He goes down'); } else o.says.push('You cut him, and he steps back'); } else if (!trick || !o.says.length) o.says.push('It goes into his shield');
+    if (ok) { f.hp -= f.rival ? (f.look === 'open' ? 2 : 1) : f.kind !== 'brute' && (f.look === 'open' || rand(s) < 0.3) ? 2 : 1; rests(f); if (f.hp <= 0 && f.rival) { f.hp = 0; o.kills++; push += 2; fell(o, f.rival); } else if (f.hp <= 0) { f.hp = 0; o.kills++; push += rand(s) < 0.6 ? 1 : 0; o.says.push('He goes down'); } else o.says.push((f.rival && CUT[f.rival]) ?? 'You cut him, and he steps back'); } else if (!trick || !o.says.length) o.says.push((f.rival && SLIP[f.rival]) ?? 'It goes into his shield');
   } else if (d === 'shove') {
     o.breath = Math.max(0, o.breath - 1);
     const f = shoved(o);
@@ -220,7 +222,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
     const at = f.at;
     if (at !== 'me' && o[at].hp <= 0) continue;
     const hit = rand(s) < lands(o, d, at, f); o.blows.push({ on: at, hit });
-    if (at === 'me') { if (hit) struck(s, o, d); else if (d === 'shield' && o.shield > 0 && rand(s) < (f.kind === 'brute' ? 0.9 : 0.4)) { o.shield--; o.says.push('A piece of your shield goes'); } } else if (hit) { o[at].hp--; if (o[at].hp <= 0) { push--; o.fell++; o[at].down = 2; o.says.push(`${o[at].name} is down, on your ${EDGE[at]}`); } else o.says.push(`${o[at].name} is hit`); }
+    if (at === 'me') { if (hit) struck(s, o, d); else if (d === 'shield' && o.shield > 0 && rand(s) < (f.kind === 'brute' ? 0.9 : 0.4)) { o.shield--; if (!o.says.includes('A piece of your shield goes')) o.says.push('A piece of your shield goes'); } } else if (hit) { o[at].hp--; if (o[at].hp <= 0) { push--; o.fell++; o[at].down = 2; o.says.push(`${o[at].name} is down, on your ${EDGE[at]}`); } else o.says.push(`${o[at].name} is hit`); }
   }
   if (!o.over) for (const k of SIDES) {
     if (o[k].hp <= 0) continue;

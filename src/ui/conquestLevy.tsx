@@ -27,7 +27,7 @@ export function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: 
         <div>{offered(c, c.me).length > 0 && <h2>Officers</h2>}{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}
           <h2>The state</h2>{war(c).lanes.length > 0 && <Row b={{ what: 'ships' }} name="A squadron" say={`you have ${c.ships[c.me]}, he has ${c.ships[other(c.me)]}`} />}
           {musters(c, c.me).slice(0, 2).map((k) => <Row key={k} b={{ what: 'army', at: k }} name={`An army at ${placeOf(c, k).name}`} say="two bands of foot, and a man to lead them" />)}
-          {held(c, c.me).filter((k) => !whyNot(c, c.me, { what: 'walls', at: k }) && armiesOf(c, other(c.me)).some((x) => x.at === k) === false && (k === seatOf(c, c.me) || !!reachOf(c, k))).slice(0, 2).map((k) => <Row key={`w${k}`} b={{ what: 'walls', at: k }} name={`Men for the walls of ${placeOf(c, k).name}`} say={`${c.towns[k].garr} bands are there`} />)}</div>
+          {held(c, c.me).filter((k) => !whyNot(c, c.me, { what: 'walls', at: k }) && armiesOf(c, other(c.me)).some((x) => x.at === k) === false && (k === seatOf(c, c.me) || !!reachOf(c, k))).slice(0, 2).map((k) => <Row key={`w${k}`} b={{ what: 'walls', at: k }} name={`Men for the walls of ${placeOf(c, k).name}`} say={c.towns[k].garr === 1 ? '1 band is there' : `${c.towns[k].garr || 'no'} bands are there`} />)}</div>
       </div>
       <button class="btn primary cq-shut" data-first onClick={close}>Back to the map</button>
     </div></Modal>

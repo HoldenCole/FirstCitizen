@@ -10,7 +10,7 @@ import { clamp, rand } from '../rng';
 import { mayBe, soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
 import { chanceNow } from './rules';
-import { backLine } from './tale';
+import { backLine, hourOf } from './tale';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
 
@@ -112,7 +112,7 @@ export function leaveRank(c: Conquest, f: Fight): void {
   } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.45 * AT_WALL - (o.rival?.down ? RIVAL : 0) - (o.over === 'broke' ? BROKE : 0)); b.men = clamp(b.men + all.mine * 0.4 * AT_WALL - (o.over === 'dead' ? 25 : 0), 5, 100); }
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o; delete f.lane;
-  if (o.over !== 'dead') f.back = { n: f.told?.length ?? 0, line: backLine(all.foe, all.mine, f.went, chanceNow(c)) }; delete f.went;
+  if (o.over !== 'dead') { const now = chanceNow(c); hourOf(f, f.went, now); f.back = { n: f.told?.length ?? 0, line: backLine(all.foe, all.mine, f.went, now) }; } delete f.went;
 }
 /** The rest is left to the staff while he stands there: his wounds are his own, and the day is rolled at the chance that was shown. */
 export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; keepHand(f, o); if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; delete f.went; if (f.a) { delete f.a.busy; f.a.lead = -1; } }

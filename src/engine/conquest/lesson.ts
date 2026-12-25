@@ -104,7 +104,7 @@ export function eveLessons(c: Conquest): Lesson[] {
 }
 
 const VERBS: Partial<Record<Field.Order['act'], string>> = { hold: 'Hold', press: 'Press', give: 'Give ground', volley: 'Shoot', loose: 'Loose the elephants', ride: 'Ride there yourself' };
-export const verbOfOrder = (a: Field.Acies, o: Field.Order): string => o.act === 'wheel' ? (Math.abs(o.to! - o.lane) > 1 ? 'Ride round behind' : o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : VERBS[o.act] ?? 'Hold';
+export const verbOfOrder = (a: Field.Acies, o: Field.Order): string => o.act === 'wheel' ? (Math.abs(o.to! - o.lane) > 1 ? 'Ride round' : o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : VERBS[o.act] ?? 'Hold';
 const bare = (a: Field.Acies, i: number): string => Field.laneName(a, i).replace(/^your /, 'the ');
 /** which men are to be chosen, said so that nobody asks "the right what?" */
 const menAt = (a: Field.Acies, i: number): string => { const t = bare(a, i); return t === 'the middle' ? 'your men in the middle' : /^the horse/.test(t) ? t.replace('the', 'your') : /^the (left|right|far left|far right)$/.test(t) ? `your men on ${t}` : t; };

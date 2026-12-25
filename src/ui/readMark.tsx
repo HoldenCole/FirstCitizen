@@ -17,7 +17,7 @@ export function readsLine(l: Reads | undefined, /** something follows that says 
 export function butLine(l: Reads | undefined, went: Went | undefined, names: readonly string[]): [say: string, where?: string] | undefined {
   if (!went?.fell || !l?.length || l.some(([, good]) => !good)) return undefined;
   const bare = went.l.filter(([, , mine, better]) => !mine && better).map(([at]) => names[at]).filter(Boolean);
-  return bare.length ? ['But no order went to', bare.length > 3 ? 'most of the line' : bare.join(', ')] : ['Still they had the better of it.'];
+  return bare.length && bare.length < 3 ? ['But no order went to', bare.join(', ')] : ['Still they had the better of it.'];
 }
 /** The line of the turn that is over, and "What they did" for whoever wants to know why (howWent.tsx). */
 export const ReadsLine = ({ reads, went, names }: { reads?: Reads; went?: Went; names: readonly string[] }) => { const but = butLine(reads, went, names), t = readsLine(reads, !!but); return t || went ? <small class="fg-reads">{t && ` ${t}`}{but && <> {but[0]}{but[1] && <> <b>{but[1]}</b>.</>}</>}{went && <HowWent went={went} names={names} />}</small> : null; };

@@ -82,7 +82,7 @@ const WAY: Record<Style, string> = {
 };
 const SHORT5 = ['Horse', 'Left', 'Middle', 'Right', 'Horse'], SHORT3 = ['Left', 'Middle', 'Right'];
 const myWord = (a: Acies, i: number): string => { const b = a.mine[i]; return !b.up ? 'broken' : b.nerve < WAVERS ? 'wavering' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tiring' : ''; };
-const verbOf = (a: Acies, o: Order): string => o.act === 'move' ? NAMES[o.fig!] : o.act === 'recall' ? 'Call it back' : o.act === 'hold' ? 'Hold' : o.act === 'press' ? 'Press' : o.act === 'give' ? 'Give ground' : o.act === 'wheel' ? (Math.abs(o.to! - o.lane) > 1 ? 'Ride round behind' : o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : o.act === 'volley' ? 'Shoot' : o.act === 'loose' ? 'Loose the elephants' : o.act === 'scout' ? 'Send riders to look' : 'Ride there yourself';
+const verbOf = (a: Acies, o: Order): string => o.act === 'move' ? NAMES[o.fig!] : o.act === 'recall' ? 'Call it back' : o.act === 'hold' ? 'Hold' : o.act === 'press' ? 'Press' : o.act === 'give' ? 'Give ground' : o.act === 'wheel' ? (Math.abs(o.to! - o.lane) > 1 ? 'Ride round' : o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : o.act === 'volley' ? 'Shoot' : o.act === 'loose' ? 'Loose the elephants' : o.act === 'scout' ? 'Send riders to look' : 'Ride there yourself';
 /** how it stands, when nothing has broken */
 const standing = (a: Acies, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(a); return t > 0.6 ? 'You have the better of it.' : t > 0.53 ? 'You are a little ahead.' : t >= 0.47 ? 'It is even.' : t >= 0.4 ? 'They are a little ahead.' : 'They have the better of it.'; };
 const same = (x: Order, y: Order): boolean => x.lane === y.lane && x.act === y.act && x.to === y.to && x.fig === y.fig;
@@ -95,7 +95,7 @@ function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string
   // what there is one of goes to one place: a second order takes it from the first, and says so before it does (R756)
   const there = ['reserve', 'ride', 'volley', 'loose', 'scout'].includes(o.act) ? given.find((x) => x.act === o.act && x.lane !== o.lane) : undefined;
   if (there) return { them: `here, and not at ${laneName(a, there.lane)}`, you: '' };
-  if (o.act === 'wheel' && Math.abs(o.to! - o.lane) > 1) return { them: `their backs, at ${laneName(a, o.to!)}`, you: `breath −${10 + ROUND.tire}` };
+  if (o.act === 'wheel' && Math.abs(o.to! - o.lane) > 1) return { them: `their backs, ${a.mine.length === 5 ? ['far left', 'on the left', 'in the middle', 'on the right', 'far right'][o.to!] : ['on the left', 'in the middle', 'on the right'][o.to!]}`, you: `breath −${10 + ROUND.tire}` };
   const said = orderField(o); if (said) return { them: said[0], you: said[1] };
   if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart, ${a.turn >= a.of ? 'now' : 'once'}`, you: '' };
   if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}, hit ${between(rideRisk(a, given, o))}`, you: '' };

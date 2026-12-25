@@ -5,7 +5,7 @@ import { doorOf } from '../engine/conquest/door';
 import { isFirst } from '../engine/conquest/first';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { praises, unpack } from '../engine/conquest/save';
-import { held, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
+import { held, other, placeOf, shortOf, sideOf, war, type Conquest } from '../engine/conquest/state';
 import { twistOf } from '../engine/conquest/twists';
 import { Modal } from './common';
 import { toFile } from './conquestKeep';
@@ -47,7 +47,7 @@ export function End({ c, leave, again, live, road }: { road?: (l: Letter, house:
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
       {won && <Earned />}
       {isMade(c.war) && <p class="cq-note">The code of this war: <b>{codeOf(factumOf(c.war)!)}</b></p>}
-      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div></div>
+      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div>{c.dux && !c.dux.fell && !isFirst(c) && !isMade(c.war) && <p class="cq-hint">{shortOf(c.dux.name)} has fought this war. To fight it again, another man goes.</p>}</div>
     {c.dux && road && <DuxEnd c={c} go={road} />}
     <div class="ws-after"><WarMap c={c} quiet marks={deedsOf(c).map((d) => ({ at: d.at, won: d.won }))} /><Story c={c} /></div>
   </div>;

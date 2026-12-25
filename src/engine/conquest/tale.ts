@@ -16,7 +16,7 @@ export type Read = [number, boolean, (true | 'usual')?];
 /** One turn that was played: the chance before it and after it, in hundredths; and, the weightiest first, what went well in it and what went ill. */
 export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string; /** the signs that he answered with an order: the place, and whether it was well read (drill.ts) */ reads?: Read[]; /** what the turn cost, out of the strength that each had before it, in hundredths; and a body of theirs broke in it (R768) */ cost?: [number, number]; broke?: true; /** one of his signs was false (R765) */ lied?: true }
 /** What a battle keeps for it: a Fight of a war, or a great battle. */
-export interface Teller { told?: Told[]; /** the turn that is over, place by place (drill.ts, R769) */ rows?: { t: number; k: Signed; l: Row[] }; /** he was caught at showing what was not so */ lied?: true; /** what came of his spell in the front rank, said until the next turn: `n`, how many turns were told by then */ back?: { n: number; line: string } }
+export interface Teller { told?: Told[]; /** the turn that is over, place by place (drill.ts, R769) */ rows?: { t: number; k: Signed; l: Row[] }; /** he was caught at showing what was not so */ lied?: true; /** what came of his spell in the front rank, said until the next turn: `n`, how many turns were told by then */ back?: { n: number; line: string }; /** his best hour in the front rank: the chance in hundredths when he went, and when he came back (R784) */ hour?: { a: number; b: number } }
 type Saying = [string, number];
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1), words = (t: string): number => t.split(/\s+/).length;
 /** a place of the line as he would call it: your left, your right horse; or the name that it has in a great battle */
@@ -46,8 +46,8 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
     if (!stood.mine[i]) continue; const who = mineOf(laneName(a, i)), o = orders.find((q) => q.lane === i && LINE.includes(q.act)), my = (o?.act ?? 'stand') as Act, to = o?.act === 'wheel' ? o.to! : i, his = plan[i]?.act ?? 'stand';
     if (!stood.foe[to]) continue; const down = stood.mine[i] && !a.mine[i].up, broke = stood.foe[to] && !a.foe[to].up;
     const gave = x.foe[to] / (wheel.some((w) => w.to === to) && to !== i ? 1 : 1 + wheel.filter((w) => w.to === i).length), took = x.mine[i], net = gave - took + (broke ? 25 : 0) - (down ? 25 : 0);
-    const k = o ? 1.25 : 1; // what he ordered himself tells him more
-    if (net > 0) well.push([agree(who, (broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any)!), net * k]); else ill.push([agree(who, (ILL[my][his] ?? ILL[my].any)!).replace(/,? without an order$/, orders.some((q) => q.act === 'reserve' && q.lane === i) ? ', though the reserve came' : '$&'), -net * k]);
+    const k = o ? 1.25 : 1, w = o ? k : 0.5; // what he ordered himself tells him more, and what went well without an order is not what he won by (R784)
+    if (net > 0) well.push([agree(who, (broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any)!), net * w]); else ill.push([agree(who, (ILL[my][his] ?? ILL[my].any)!).replace(/,? without an order$/, orders.some((q) => q.act === 'reserve' && q.lane === i) ? ', though the reserve came' : '$&'), -net * k]);
   }
   const loose = orders.find((o) => o.act === 'loose'), send = orders.find((o) => o.act === 'reserve'); if (loose) { const ran = x.says.some((t) => t.startsWith('The elephants turn')); (ran ? ill : well).push([ran ? 'the elephants ran through your own men' : 'your elephants went in', 20]); }
   if (send && !stood.mine[send.lane]) well.push(['the reserve filled the hole', 18]);
@@ -157,6 +157,8 @@ export function causeLine(f: Teller, says: readonly string[]): string | undefine
   const help = says.find((t) => / (?:is here|has come up against you)$/.test(t)); if (help) return `${help}. ${x.said}`;
   const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
 }
+/** An hour in the front rank is kept if it was the best of the day: it may be what won it (R784). */
+export function hourOf(f: Teller, from?: number, to?: number): void { if (from === undefined || to === undefined) return; const a = Math.round(from * 100), b = Math.round(to * 100); if (b - a > (f.hour ? f.hour.b - f.hour.a : 0)) f.hour = { a, b }; }
 /** He comes back out of the front rank, and the chance is another than when he went (R752): what he did to them there, and what his own men made of it. */
 export function backLine(foe: number, mine: number, /** how the day stood when he went down, and how it stands now */ from?: number, to?: number): string {
   const n = (p: number): number => Math.round(p * 100), day = from === undefined || to === undefined ? '' : n(from) === n(to) ? ' The day stands as it did.' : ` The day: ${n(from)}% before, ${n(to)}% now.`;
@@ -170,6 +172,8 @@ export function taleOf(f: Teller, won: boolean, morning: number, left?: number, 
   const all = f.told ?? [], r = Math.round; if (!all.length) return undefined;
   const size = (x: Told): number => (won ? x.b - x.a : x.a - x.b) * (x === all[all.length - 1] && left === undefined ? 0.5 : 1), most = Math.max(0, ...all.map(size)), l = all.flatMap((x) => ((won ? x.well : x.ill) ?? []).map((t) => ({ x, t, n: size(x) }))).filter((q) => q.n >= SMALL).sort((p, q) => q.n - p.n);
   if (left !== undefined && (won ? left < 0.5 : left >= 0.5)) return won ? `You left it to the staff at ${r(left * 100)}%, and it came off.` : `You left it to the staff at ${r(left * 100)}%, and it went wrong.`;
+  // what he did himself was told as the work of a wing that had no order (R784)
+  if (won && f.hour && f.hour.b - f.hour.a >= Math.max(most, SMALL)) return `Your hour in the line won it: ${f.hour.a}% before, ${f.hour.b}% after.`;
   const act = (t: string): string => t.replace(/^(your|the) (left|right|middle|far left|far right)( horse)? /, ''), it = l.find((q) => !before || act(q.t) !== act(before)) ?? l[0];
   if (it) {
     // twelve words: the short words for it first, then the shorter thing said

@@ -21,7 +21,7 @@ import { costOfField } from './proelium';
 import { pay, worth } from './rank';
 import type { Level, Who } from './state';
 import { DONE } from './rules';
-import { backLine, type Teller, type Told } from './tale';
+import { backLine, hourOf, type Teller, type Told } from './tale';
 
 export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; rows?: Teller['rows']; back?: { n: number; line: string }; /** how the day stood when he went down */ went?: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number; /** it was as good as won, and he ended it: the day is his own (R771) */ done?: true } }
 export const other = (w: Who): Who => (w === 0 ? 1 : 0);
@@ -579,7 +579,7 @@ export function comeUp(g: Great): void {
   pay(a, g.lane, w.foe, w.mine); g.health = Math.max(0, g.health - o.hurt);
   // he is on his horse again behind the line: this turn has one order less, and the next has both. He used to be left down there, with no order at all and the word of it only half true (R746)
   a.lead = -1; if (o.over === 'dead') { g.health = 0; cheer(a.mine, -10); }
-  delete g.o; if (o.over !== 'dead') g.back = { n: g.told?.length ?? 0, line: backLine(w.foe, w.mine, g.went, chanceOf(g)) }; delete g.went;
+  delete g.o; if (o.over !== 'dead') { const now = chanceOf(g); hourOf(g, g.went, now); g.back = { n: g.told?.length ?? 0, line: backLine(w.foe, w.mine, g.went, now) }; } delete g.went;
 }
 
 // —— what it came to ——

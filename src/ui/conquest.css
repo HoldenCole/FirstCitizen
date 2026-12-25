@@ -63,3 +63,5 @@ html[data-theme="dark"] .cq { --ts-ink: #17110c; --ts-skin: #c99c74; --ts-hair: 
 html[data-still] :is(.cq-sheet, .cq-army, .cq-cell, .cq-bar i) { transition: none; } html[data-still] :is(.cq-plan path, .cq-flash, .cq-line) { animation: none !important; }
 /* the title has one line more: it stays above the river, and can be read over the bridge */
 .title-menu button { text-shadow: 0 0 3px var(--paper-hi), 0 0 3px var(--paper-hi), 0 0 6px var(--paper-hi), 0 0 9px var(--paper-hi); } @media (min-width: 721px) and (max-height: 820px) { .title-menu button { padding-block: .14em; } }
+/* what is to be won may take two lines; the menu stays where it is (R784) */
+@media (min-width: 1000px) { .cq-war .cq-top { flex-wrap: nowrap; } .cq-war .cq-top > * { flex: none; } .cq-war .cq-top > .cq-date + .cq-count { flex: 0 1 auto; min-width: 0; } }
