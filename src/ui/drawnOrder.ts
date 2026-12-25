@@ -5,6 +5,7 @@
 // give, and costs what they cost.
 import type { Acies, Order } from '../engine/acies';
 import type { Navalia, Signal } from '../engine/navalia';
+import type { Move, Obsidio } from '../engine/obsidio';
 import type { Plan } from './fieldArt';
 
 export interface Pt { x: number; y: number }
@@ -92,6 +93,24 @@ export function readSea(p: Plan, n: Navalia, from: From, line: readonly Pt[], ca
   if (dy < -p.bh * 0.35 && Math.abs(e.x - line[0].x) < p.bw) return find(i, 'back');
   if (dy > (p.my - p.fy) * 0.16) { const j = near(p, n.foe.length, line[0].x + (e.x - line[0].x) * Math.max(1, (y0 - p.fy) / dy), true); return j === i ? find(i, 'ram') : Math.abs(j - i) === 1 ? find(i, 'round', j) : { then: [] }; }
   return { then: [] };
+}
+
+/** What a line says at a wall (R781), of what may be ordered now. Outside: up to the wall is a storm, towards it and no farther is shooting, along the
+ *  whole of the town is the ring, and beside your own camp is to stand guard. Inside: out to their camp is a sally, to their engine is fire (or a mine of
+ *  your own), and along the wall or behind it is to man it. Of which place it speaks is told by where it ends. */
+export function readWall(p: Plan, o: Obsidio, lay: { foot: number; camp: number }, line: readonly Pt[], can: (at: number) => readonly Move[]): Said<{ lane: number; m: Move }> {
+  const a = line[0], e = line[line.length - 1]; if (!e) return { then: [] };
+  const lane = near(p, o.posts.length, e.x, false), pitch = p.cx(1) - p.cx(0), /** 0 at the camp, 1 at the foot of the wall */ far = (q: Pt): number => (q.y - lay.camp) / (lay.foot - lay.camp), t0 = far(a), t = far(e), went = t - t0, wide = Math.abs(e.x - a.x);
+  if (lane < 0) return { then: [] };
+  const find = (...acts: Move['act'][]): Said<{ lane: number; m: Move }> => { const l = can(lane); for (const x of acts) { const m = l.find((q) => q.act === x); if (m) return { now: { lane, m }, then: [] }; } return { then: [] }; };
+  if (o.side === 'out') {
+    if (went > 0.12 && t > 0.8) return find('storm');
+    if (wide > pitch * 1.3) return find('ring');
+    if (went > 0.12) return find('shoot');
+    return went < -0.12 || wide > pitch * 0.2 ? find('guard') : { then: [] };
+  }
+  if (went < -0.12) return t > 0.3 && o.posts[lane].work ? find('fire', 'counter', 'sally') : find('sally');
+  return went > 0.12 || wide > pitch * 0.2 ? find('man') : { then: [] };
 }
 
 /** what is still to be done of a line: the men, what they do next, and the line itself for the picture */

@@ -9,6 +9,8 @@ import type { Went } from './howWent';
 import { Mark, ReadsLine, type Reads } from './readMark';
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
+import { readWall } from './drawnOrder';
+import { Ink } from './ink';
 import { groundOf, isCamp } from './siegeArt';
 import type { Horizon } from './warField';
 import { moves, useShow } from './warPlay';
@@ -106,6 +108,8 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
             <span class="fg-tag up">{out && men(x.men)}{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
             <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b>{!open && <Mark reads={reads} at={i} />} <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
           </button>); })}
+        <Ink p={p} up={() => true} over={!!o.over} grabs={[]} read={(_from, l) => readWall(p, o, L, l, (at) => movesFor(o, at))} busy={!!show.now} first={out ? 'Drag from your men to draw an order' : 'Drag from the wall to draw an order'} start={(i) => { show.skip(); setPick(i); }}
+          drawn={({ now }) => { if (o.over || !now) return; const { lane, m } = now; setPick(lane); setGiven(own?.one ? [m] : given.some((x) => same(x, m)) ? given : giveMove(given, m)); play('click'); }} words={({ lane, m }) => { const c = own?.cost?.(m.act, m.at) ?? costOf(o, m); return <>{own?.verb?.(m.act, m.at) ?? VERB[m.act]}{m.at >= 0 && <>, {(own?.names?.[lane] ?? nameOf(o, lane)).toLowerCase()}</>}{c && !tall && <small> {c}</small>}</>; }} />
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{o.over && !own?.after && <b class="fg-won">{o.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{moved && !o.over && <small class="fg-reads"> {moved}</small>}{!open && !o.over && <ReadsLine reads={reads} went={went} names={names} />}{all && !o.over ? <small> They are {all}.</small> : null}</p>

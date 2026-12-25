@@ -153,3 +153,8 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 ## R780: words and marks that were never explained
 "What is this?" in a battle now also answers for the words of a sign (come on, charge, close in, draw you on, ride round you: `DOING` in `ui/conquestAsk.tsx`), the leaf by a name, "You read that sign well", and the dust behind a body. It says what a word is, never which of them he will do. The I and II over a band say how much stronger it is.
 "Storm it" at a breach says "open, if few stand in it": men who are sent there can still throw a storm back.
+
+## R781: a line drawn at a wall, and bands that are dragged
+Two buyers dragged at a siege and in the line-up, and nothing happened.
+- **At a wall** (`readWall` in `ui/drawnOrder.ts`): from outside, up to the wall storms it, short of it shoots, along the whole town digs the ring, back or beside the camp stands guard. From inside, out to their camp is a sally, to their engine is fire, along the wall or behind it sends men there. The place is where the line ends. The word stands beside the hand before it is let go. It gives only what the keys give (tests/r781). Engines, spies and envoys stay on their keys.
+- **Drawing up**: a band is dragged to a part of the line or behind it. Pressing it and then its place still works, and so do the keys.

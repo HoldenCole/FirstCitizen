@@ -59,6 +59,30 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open
     };
     document.addEventListener('keydown', on, true); return () => document.removeEventListener('keydown', on, true);
   }, []);
+  // a band is dragged to its place as well (R781): it goes along with the hand, and stands where it is let go
+  const [over, setOver] = useState<number>(), sheet = useRef<{ p: typeof p; rear: number; set: typeof set; line: typeof line }>({ p, rear: 0, set, line }); sheet.current = { p, rear: (p.my + p.bh / 2 + (tall ? 740 : p.ry)) / 2, set, line };
+  useEffect(() => {
+    const el = top.current; if (!el) return; let off: (() => void) | undefined;
+    const down = (e: PointerEvent) => {
+      const b = (e.target as Element).closest<HTMLElement>('.cq-tok'), board = b?.closest<HTMLElement>('.fg-sheet'); if (!b || !board || off || e.button !== 0 || document.documentElement.hasAttribute('data-asking')) return;
+      const k = Number(b.dataset.band), x0 = e.clientX, y0 = e.clientY; let on = false, to: number | undefined;
+      const go = (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId || (!on && Math.hypot(m.clientX - x0, m.clientY - y0) < 10)) return;
+        if (!on) { on = true; setHand(k); b.dataset.held = '1' /* no class: the page writes those anew */; }
+        b.style.transform = `translate(${m.clientX - x0}px, ${m.clientY - y0}px)`;
+        const { p: q, rear } = sheet.current, box = board.getBoundingClientRect(), x = ((m.clientX - box.left) / box.width) * q.W, y = ((m.clientY - box.top) / box.height) * q.H;
+        let l = 0; for (let i = 1; i < 5; i++) if (Math.abs(q.cx(i) - x) < Math.abs(q.cx(l) - x)) l = i;
+        to = y > rear ? REAR : l; setOver(to);
+      };
+      const stop = (done: boolean) => { off?.(); off = undefined; if (!on) return; b.style.transform = ''; delete b.dataset.held; setOver(undefined); setHand(undefined); const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true)); if (done && to !== undefined && to !== sheet.current.line.at[k]) sheet.current.set(k, to); };
+      const up = (m: PointerEvent) => { if (m.pointerId === e.pointerId) stop(true); }, no = (m: PointerEvent) => { if (m.pointerId === e.pointerId) stop(false); }, key = (q: KeyboardEvent) => { if (q.key === 'Escape' && on) { q.preventDefault(); q.stopPropagation(); stop(false); } }, left = () => stop(false);
+      window.addEventListener('pointermove', go); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', no); window.addEventListener('keydown', key, true); window.addEventListener('blur', left);
+      off = () => { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', no); window.removeEventListener('keydown', key, true); window.removeEventListener('blur', left); };
+    };
+    const still = (e: Event) => { if (off) e.preventDefault(); };
+    el.addEventListener('pointerdown', down); for (const k of ['dragstart', 'selectstart', 'contextmenu']) document.addEventListener(k, still);
+    return () => { off?.(); el.removeEventListener('pointerdown', down); for (const k of ['dragstart', 'selectstart', 'contextmenu']) document.removeEventListener(k, still); };
+  }, []);
   const sides = [stood(units.map((u) => ({ ...u, name: '' })), line.at), stood(his.map((u) => ({ ...u, name: '' })), foe.at)];
   const art = (
     <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -77,8 +101,8 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open
   return (
     <div class="fg-play cq-line-up" ref={top}>
       <Board w={p.W} h={p.H} core={[p.core[0], tall ? 176 : 118, p.core[2], tall ? 740 : 632]} art={art} label="The field, before the battle">
-        {[0, 1, 2, 3, 4].map((i) => <button class={`fg-at cq-spot ${hold ? 'can' : ''}`} key={`s${i}`} disabled={!hold} tabIndex={hold ? 0 : -1} style={{ ...place(p.cx(i), p.my, p.W, p.H), width: `${(p.bw * 1.16 / p.W) * 100}%`, height: `${((p.bh + 26) / p.H) * 100}%` }} aria-label={`To ${LANES[i]}`} onClick={() => lane(i)} />)}
-        <button class={`fg-at cq-spot ${hold ? 'can' : ''}`} disabled={!hold} tabIndex={hold ? 0 : -1} style={{ ...place(p.W / 2, rows.rear + (tall ? 40 : 34), p.W, p.H), width: `${((tall ? 330 : 700) / p.W) * 100}%`, height: `${((tall ? 92 : 80) / p.H) * 100}%` }} aria-label="Behind the line" onClick={() => lane(REAR)} />
+        {[0, 1, 2, 3, 4].map((i) => <button class={`fg-at cq-spot ${hold ? 'can' : ''} ${over === i ? 'over' : ''}`} key={`s${i}`} disabled={!hold} tabIndex={hold ? 0 : -1} style={{ ...place(p.cx(i), p.my, p.W, p.H), width: `${(p.bw * 1.16 / p.W) * 100}%`, height: `${((p.bh + 26) / p.H) * 100}%` }} aria-label={`To ${LANES[i]}`} onClick={() => lane(i)} />)}
+        <button class={`fg-at cq-spot ${hold ? 'can' : ''} ${over === REAR ? 'over' : ''}`} disabled={!hold} tabIndex={hold ? 0 : -1} style={{ ...place(p.W / 2, rows.rear + (tall ? 40 : 34), p.W, p.H), width: `${((tall ? 330 : 700) / p.W) * 100}%`, height: `${((tall ? 92 : 80) / p.H) * 100}%` }} aria-label="Behind the line" onClick={() => lane(REAR)} />
         {!dust && [0, 1, 2, 3, 4].map((i) => <span class="cq-toks his" key={`h${i}`} aria-hidden="true" style={{ ...place(p.cx(i, true), rows.his, p.W, p.H), width: `${(p.cx(1) - p.cx(0)) / p.W * 100}%` }}>{row(i, true).map(({ u, k }) => <Man key={k} c={c} side={f.foe === undefined ? c.me : he} u={f.foe === undefined ? { k: 'foot' } : u} />)}</span>)}
         {[0, 1, 2, 3, 4].map((i) => <span class="cq-toks" key={`t${i}`} style={{ ...place(p.cx(i), rows.mine, p.W, p.H), width: `${(p.cx(1) - p.cx(0)) / p.W * 100}%` }}>{bands(i)}</span>)}
         <span class="cq-toks" style={{ ...place(p.W / 2, rows.rear, p.W, p.H), width: `${((tall ? 330 : 700) / p.W) * 100}%` }}>{bands(REAR)}{!row(REAR, false).length && <em class="cq-none">nobody is kept back</em>}</span>
