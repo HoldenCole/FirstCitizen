@@ -371,6 +371,9 @@ export function chanceNow(c: Conquest): number {
   const gone = f.x ? MODULES[f.kind as 'siege' | 'sea']?.cost(f.x).mine.mid ?? 0 : 0;
   const d = Math.min(1, Math.max((at.turn - 1) / (at.of - (f.kind === 'siege' && f.attack ? 1 : 0) /* on the last round before a wall it counts alone (R747) */), WORN * gone)), k = (f.kind === 'field' ? 0.3 : 0.45) + 0.55 * d, was = logit(f.p); return clamp(1 / (1 + Math.exp(-(k * logit(at.tide) + (1 - k) * was - k * (1 - d) * (logit(f.t0 ?? 0.5) - was)))), 0.02, 0.98);
 }
+/** From the third turn on a day that stands at 95 in a hundred is his, and he may end it: nobody plays out four turns of a chase, or loses one to the dice of the button (R771). */
+export const DONE = 0.95;
+export const dayDone = (c: Conquest): boolean => { const f = c.fight, t = f?.a?.turn ?? (f?.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x).turn : undefined); return t !== undefined && t >= 3 && chanceNow(c) >= DONE; };
 export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;
   if (!f.a && !f.x) { spend(c, f); remember(c, f); }

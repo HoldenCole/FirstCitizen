@@ -20,6 +20,7 @@ import { foretold, plainMoves, plainOrders, plainSignals } from './augur';
 import { costOfField } from './proelium';
 import { pay, worth } from './rank';
 import type { Level, Who } from './state';
+import { DONE } from './rules';
 import { backLine, type Teller, type Told } from './tale';
 
 export interface Great { v: 1; id: BattleId; me: Who; level: Level; seed: number; rng: number; /** the staff's odds, and how it stood when it began */ p: number; t0: number; a?: Acies; b?: Obsidio; n?: Navalia; o?: Ordo; lane?: number; health: number; /** the turns as they were played, and whether he was caught at a false sign (tale.ts) */ told?: Told[]; lied?: true; rows?: Teller['rows']; back?: { n: number; line: string }; /** how the day stood when he went down */ went?: number; /** settled by the staff: won or not, and the men out of the line on either side */ settled?: { won: boolean; mine: number; foe: number } }
@@ -554,8 +555,10 @@ export const wallTurn = (g: Great, l: Wall.Move[]): void => { Wall.takeTurn(dice
 export const seaTurn = (g: Great, l: Sea.Signal[]): void => { Sea.takeTurn(dice(g), g.n!, l); };
 /** the share of a side that is out of the line at the end */
 const lossNow = (g: Great): { mine: number; foe: number } => { if (g.a) { const c = costOfField(g.a), one = (x: { mid: number; wing: number }) => (3 * x.mid + 2 * x.wing) / 5; return { mine: one(c.mine), foe: one(c.foe) }; } const l = g.b ? Wall.left(g.b) : Sea.left(g.n!); return { mine: 1 - l.mine, foe: 1 - l.foe }; };
+/** as in a war (rules.ts, R771) */
+export const dayDone = (g: Great): boolean => partOf(g).turn >= 3 && chanceOf(g) >= DONE;
 export function settleGreat(g: Great): void {
-  if (overOf(g)) return; const s = dice(g), p = chanceOf(g), won = rand(s) < p, had = lossNow(g), x = battleOf(g.id)!, w = x.wear, he = other(g.me), of = (side: Who, win: boolean) => w[side] * (x.winner === side ? (win ? 1 : 1.7) : win ? 0.75 : 1) * (0.8 + rand(s) * 0.4);
+  if (overOf(g)) return; const s = dice(g), p = chanceOf(g), done = dayDone(g), won = rand(s) < p || done, had = lossNow(g), x = battleOf(g.id)!, w = x.wear, he = other(g.me), of = (side: Who, win: boolean) => w[side] * (x.winner === side ? (win ? 1 : 1.7) : win ? 0.75 : 1) * (0.8 + rand(s) * 0.4);
   g.settled = { won, mine: clamp(Math.max(had.mine, of(g.me, won)), 0, 0.95), foe: clamp(Math.max(had.foe, of(he, !won)), 0, 0.95) }; delete g.o;
 }
 /** Once in a battle on land he may go down into the line himself. */

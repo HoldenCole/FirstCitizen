@@ -8,7 +8,7 @@ import { doDeed } from '../engine/ordo';
 import { foeOf, garrisonMen, usable } from '../engine/conquest/proelium';
 import { amid, canJoin, canStay, join, leaveRank, quitRank, stay } from '../engine/conquest/rank';
 import { MODULES } from '../engine/conquest/seam';
-import { canCut, canLift, canSail, canTurn, canYield, chanceNow, closeFight, CUT, cutBack, lift, noLadders, openFight, playStrat, refuge, sailHome, settleFight, turnBack, weigh, yieldGround, type Result } from '../engine/conquest/rules';
+import { canCut, canLift, canSail, canTurn, canYield, chanceNow, closeFight, dayDone, CUT, cutBack, lift, noLadders, openFight, playStrat, refuge, sailHome, settleFight, turnBack, weigh, yieldGround, type Result } from '../engine/conquest/rules';
 import type { Place } from '../data/conquest';
 import { adviser, weighField } from '../engine/conquest/advice';
 import { isFirst, showsNext } from '../engine/conquest/first';
@@ -92,7 +92,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   /** the line of the page after it, and what it was about: the next one is about something else */
   const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale, f.kind === 'siege'), it = aboutOf(t); if (it) c.tale = it; return t; };
-  const settle = () => { if (pair) { pair.settle(); return; } const p = f.a || f.x ? chanceNow(c) : undefined, lost = p === undefined ? whyLost(whyFight(c, f), f.p) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) ?? (r.won ? undefined : lost) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
+  const settle = () => { if (pair) { pair.settle(); return; } const sure = dayDone(c), p = f.a || f.x ? chanceNow(c) : undefined, lost = p === undefined ? whyLost(whyFight(c, f), f.p) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p !== undefined && sure ? 1 : p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) ?? (r.won ? undefined : lost) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
   const leaveWall = () => { quitRank(c, f); const told = adviser(c, f), r = lift(c); if (r) { tell(r); setEnd({ ...r, say: told(false), tale: 'You broke off, and led your men down again.' }); play('defeat'); } commit(); };
   const finish = () => { if (pair) { pair.finish(); return; } const told = adviser(c, f), r = closeFight(c); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won) }); } commit(); };
   const begin = () => { if (f.line && !f.a && !isFirst(c)) { setLining(true); play('click'); } else if (pair) pair.ready(); else { openFight(c); redraw(); } };
@@ -115,7 +115,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
       <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''} ${f.night && (step === 'line' || step === 'field') ? 'pb-night' : ''}`}>
         <div class={`fg-head ${titleOf(c, f).length > 9 ? 'long' : ''}`}><h2>{titleOf(c, f)}</h2>{step === 'rank' && inFight(c, f) ? <DuxStands c={c} /> : <span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>}
           {turn && <span class="fg-turns" aria-label={`${f.kind === 'siege' && !f.o ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? `last ${f.kind === 'siege' && !f.o ? 'round' : 'turn'}` : `${f.kind === 'siege' && !f.o ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>}
-          {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>{pair ? pair.say : <>Settle it, {pct(chanceNow(c))}</>}</button>}{step === 'field' && canLift(c) && <button class="linkish fg-quick" onClick={leaveWall}>Break off</button>}{step === 'field' && !pair && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <Staff key={turn?.turn} say={() => fightOpinion(c)} />}{step === 'rank' && !pair && <Offer k="rank" />}<AskKey />
+          {(step === 'field' || step === 'rank' && f.o?.over !== 'dead') && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <button class="linkish fg-quick" onClick={settle}>{pair ? pair.say : dayDone(c) ? 'End it: the day is yours' : <>Settle it, {pct(chanceNow(c))}</>}</button>}{step === 'field' && canLift(c) && <button class="linkish fg-quick" onClick={leaveWall}>Break off</button>}{step === 'field' && !pair && !(f.a ?? (mod && { over: mod.over(f.x) }))?.over && <Staff key={turn?.turn} say={() => fightOpinion(c)} />}{step === 'rank' && !pair && <Offer k="rank" />}<AskKey />
           {menu && <button class="linkish fg-menu" data-back onClick={menu}>Menu</button>}
         </div>
         {step === 'eve' && <div class="cq-eve ws-eve">

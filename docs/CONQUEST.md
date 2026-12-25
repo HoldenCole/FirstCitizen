@@ -107,3 +107,6 @@ On the road of "War after war" most ages have one people to fight, and every war
 - Another stratagem may be bought in place of the one in hand; the first is gone, and so is its price.
 - Every officer has a name (`standIn` in `engine/conquest/proelium.ts`).
 - The page of a siege shows the men where they went in, and says so when a breach gives them one round more.
+
+## R771: a day that is won can be ended
+From the third turn on, a battle that stands at 95 in a hundred or more can be ended as won ("End it: the day is yours", `dayDone` in `engine/conquest/rules.ts` and `pugnae.ts`). Below that "Settle it" is a throw of the dice, as it was.

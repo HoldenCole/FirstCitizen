@@ -5,7 +5,7 @@ import { gone, useBed } from './warSound';
 import { Earned } from './conquestPraemia';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, FIRST_DAY, type Battle, type BattleId, type Host } from '../data/conquest/battles';
-import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
+import { accountOf, bestOf, canGoDown, chanceOf, comeUp, dayDone, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
 import type { Conquest, Fight, Level, Who } from '../engine/conquest/state';
 import { doDeed } from '../engine/ordo';
 import type { Pugna } from '../engine/pugna';
@@ -175,7 +175,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
       <div class={cls}>
         <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us, true)} against {leads(them)}</span>
           <span class="fg-turns" aria-label={`${x.kind === 'siege' ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? `last ${x.kind === 'siege' ? 'round' : 'turn'}` : `${x.kind === 'siege' ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>
-          {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
+          {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>{dayDone(g) ? 'End it: the day is yours' : `Settle it, ${pct(chanceOf(g))}`}</button>}
           {step === 'field' && !at.over && <Staff key={at.turn} say={() => dayOpinion(g)} />}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
           <AskKey />
