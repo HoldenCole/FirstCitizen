@@ -461,7 +461,7 @@ export function fightsOn(c: Conquest, side: Who, bare = false, /** whose army is
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? standIn(c, side), ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${s.name} may call up every man until turn ${FIRM}: ${units.length} new bands at ${placeOf(c, at).name}${old ? `, under ${shortOf(g.name)}` : ''}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}${old ? `, under ${shortOf(g.name)}` : ''}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

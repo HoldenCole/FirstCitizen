@@ -3,7 +3,6 @@
 import type { Fight, Conquest } from '../engine/conquest/state';
 import type { Result } from '../engine/conquest/rules';
 import { other, placeOf, sideOf, yearAt } from '../engine/conquest/state';
-import { WARS } from '../data/conquest';
 
 export interface WarDeed { turn: number; at: string; kind: Fight['kind']; won: boolean; /** you came to him */ attack: boolean; me?: string; him?: string; /** bands in the field, and bands lost, yours and his */ in: [number, number]; lost: [number, number]; taken?: boolean; gone?: 'mine' | 'his'; fell?: string }
 export type Told = Conquest & { told?: WarDeed[] };
@@ -38,7 +37,7 @@ export function fates(c: Conquest): Fate[] {
     const s = sideOf(c, mine ? c.me : other(c.me)), names = [...new Set([s.general.name, ...c.armies.filter((a) => (a.side === c.me) === mine).map((a) => a.chief.name), ...told.map((d) => (mine ? d.me : d.him)).filter((x): x is string => !!x && !/^A /.test(x))])];
     for (const name of names) {
       const away = name === s.general.name && !c.armies.some((a) => a.chief.name === name) && !told.some((d) => d.me === name || d.him === name || d.fell === name);
-      if (away && names.length > 1 && !WARS.some((w) => w.id === c.war)) continue; // he was never in it: the war was made with other men (R767)
+      if (away && names.length > 1 && (s.general.from ?? -999) <= yearAt(c)) continue; // he was never in it: the war was made with other men (R767)
       const army = c.armies.find((a) => (a.side === c.me) === mine && a.chief.name === name), fell = told.find((d) => d.fell === name), end = [...told].reverse().find((d) => (mine ? d.me : d.him) === name && d.gone === (mine ? 'mine' : 'his')), last = [...told].reverse().find((d) => (mine ? d.me : d.him) === name);
       const here = fell ? `fell at ${placeOf(c, fell.at).name}, turn ${fell.turn}` : army ? `at ${placeOf(c, army.at).name} with ${bands(army.units.length)}` : end ? `lost his army at ${placeOf(c, end.at).name}, turn ${end.turn}` : last ? `last seen at ${placeOf(c, last.at).name}, turn ${last.turn}` : away && (s.general.from ?? -999) > yearAt(c) ? 'was not sent there yet' : 'has no army left';
       out.push({ name, mine, general: name === s.general.name, here, ...(truthOf(c.war, name) ? { truth: truthOf(c.war, name) } : {}) });
