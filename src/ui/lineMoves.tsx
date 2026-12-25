@@ -3,7 +3,7 @@
 // forward, where it falls back they fall back. A line round the end of theirs is a flank. The same shape stands beside its name on
 // the buttons, so that whoever has seen the list knows what to draw (tests/r783.test.ts).
 import type { Acies, Order } from '../engine/acies';
-import { FIGURES, NEEDS, type Figure } from '../engine/ductus';
+import { FIGURES, inside, NEEDS, type Figure } from '../engine/ductus';
 import type { From, Pt, Said } from './drawnOrder';
 import type { Plan } from './fieldArt';
 
@@ -22,6 +22,8 @@ export const DOES: Record<Figure, [string, string]> = {
   all: ['Everybody goes forward at once, and soon they are tired', 'Bad against men who draw you on.'],
   back: ['Two steps back, and then they stand', 'Whoever charges now runs a long way for nothing.'],
 };
+/** How the move stands that is being carried out: only what can be seen on the field. */
+export const goes = (a: Acies): string => (!a.man ? '' : a.man.seen ? 'and they see it' : a.man.k !== 'jaws' ? '' : inside(a) ? 'and they are in it' : a.turn > a.man.on + 1 && a.mine[2].pos <= -1 ? 'and nobody follows' : '');
 /** The shape: how far along the line (0 is the left horse, 4 the right), and how far forward (0 is your own front, 1 theirs). */
 const SHAPE: Record<string, [number, number][]> = {
   jaws: [[-0.2, 0.55], [0.5, 0.05], [1.2, -0.38], [2, -0.52], [2.8, -0.38], [3.5, 0.05], [4.2, 0.55]], hook: [[0, 0.1], [-0.55, 0.45], [-0.6, 1.1], [0.1, 1.55], [1.15, 1.5]],

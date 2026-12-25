@@ -36,7 +36,7 @@ import { Mark, ReadsLine, type Reads } from './readMark';
 import { play } from './sound';
 import { store } from './store';
 import { canMove, FIGURES, whole as wholeLine } from '../engine/ductus';
-import { LOOKS, NAMES, readMove, Shape } from './lineMoves';
+import { goes, LOOKS, NAMES, readMove, Shape } from './lineMoves';
 import { fewOrders } from '../engine/conquest/firstDay';
 import { whole } from '../engine/conquest/read';
 import { byOdds, howField, meansField, orderField, sawField, seenField, sureField, temperLine, told, whyLine } from './foeSigns';
@@ -188,7 +188,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
           {!a.over && !(list && may) && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane); return { v: own?.verb?.(o.act, o.lane) ?? verbOf(a, o), n: said ?? c.them, you: said ? undefined : c.you }; }}
             down={down && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) ? { v: 'Down into the line', n: downs === undefined ? <>it costs an order, <i>once a day</i></> : <>fight there, <i>{downs} left</i></>, go: () => down(pick) } : undefined} />}
           {may && !list && <button class="fg-line-all" data-army="list" onClick={() => setList(true)}>{begun ? <Shape k={begun.fig!} /> : null}<kbd class="key">M</kbd>{begun ? NAMES[begun.fig!] : 'Move the whole line'}</button>}
-          {a.man && !a.over && <button class="fg-line-all" data-army="back" aria-pressed={given.some((x) => same(x, back))} onClick={() => give(back)}><Shape k={a.man.k} /><span>{NAMES[a.man.k]}{a.man.seen ? <em>, and they see it</em> : ''}</span><u>{given.some((x) => same(x, back)) ? 'It is called back' : 'Call it back'}</u></button>}
+          {a.man && !a.over && <button class="fg-line-all" data-army="back" aria-pressed={given.some((x) => same(x, back))} onClick={() => give(back)}><Shape k={a.man.k} /><span>{NAMES[a.man.k]}{goes(a) && <em>, {goes(a)}</em>}</span><u>{given.some((x) => same(x, back)) ? 'It is called back' : 'Call it back'}</u></button>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Sound the trumpet'}</button>

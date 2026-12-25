@@ -8,7 +8,7 @@ import { battle } from '../src/engine/conquest/factumWard';
 import { taught } from '../src/engine/consuetudo';
 import type { GameState } from '../src/engine/types';
 import type { Pt } from '../src/ui/drawnOrder';
-import { DOES, figureOf, NAMES, onField, readMove } from '../src/ui/lineMoves';
+import { DOES, figureOf, goes, NAMES, onField, readMove } from '../src/ui/lineMoves';
 import { planOf } from '../src/ui/fieldArt';
 
 const dice = (n: number) => ({ rng: n }) as unknown as GameState;
@@ -70,5 +70,8 @@ describe('a move of the whole line', () => {
   });
   it('needs three turns: on the last ones it was five orders for the price of one', () => { const a = field(); expect([1, 4, 5, 7].map((turn) => canMove({ ...a, turn }))).toEqual([true, true, false, false]); });
   it('is not to be had on a small field, nor where a battle has a rule of its own', () => { const a = field(); expect(canMove(a)).toBe(true); expect(canMove({ ...a, small: true })).toBe(false); expect(canMove({ ...a, rule: 'cannae1' })).toBe(false); });
+  it('says how it goes, and only what can be seen', () => {
+    const a = field(); expect(goes(a)).toBe(''); a.man = { k: 'jaws', on: 1 }; a.turn = 3; a.mine[2].pos = -2; expect(goes(a)).toBe('and nobody follows'); a.foe[2].pos = 1; expect(goes(a)).toBe('and they are in it'); a.man = { k: 'wide', on: 1, seen: 2 }; expect(goes(a)).toBe('and they see it');
+  });
   it('is told in few words', () => { for (const k of FIGURES) for (const t of [NAMES[k], ...DOES[k]]) for (const q of t.split(/(?<=\.) /)) expect(q.split(' ').length, q).toBeLessThanOrEqual(12); });
 });
