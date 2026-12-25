@@ -6,7 +6,7 @@ import { didWords, type Row, type Signed } from '../engine/conquest/drill';
 import { Modal } from './common';
 import { verbFor } from './practiceSigns';
 
-export interface Went { k: Signed; l: readonly Row[] }
+export interface Went { k: Signed; l: readonly Row[]; /** the chance fell in it */ fell?: true }
 const ELSE: Record<string, string> = { reserve: 'the reserve', ride: 'rode there himself', scout: 'rode to look', volley: 'shot', loose: 'let the beasts go', own: 'as they thought best' };
 const ordered = (k: Signed, t: string): string => t.split('+').map((a) => (k === 'field' || k === 'sea' ? ELSE[a] : undefined) ?? verbFor(k, a)).join(', ');
 export function HowWent({ went, names }: { went: Went; names: readonly string[] }) {

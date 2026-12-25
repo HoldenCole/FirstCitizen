@@ -132,7 +132,7 @@ function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () 
   f.told = [...(f.told ?? []), now];
 }
 /** The turn that is just over, place by place. */
-export const rowsNow = (f: Teller, x: { turn: number; over?: unknown }): Teller['rows'] => (f.rows && !x.over && f.rows.t === x.turn - 1 && f.rows.l.length ? f.rows : undefined);
+export const rowsNow = (f: Teller, x: { turn: number; over?: unknown }): (NonNullable<Teller['rows']> & { fell?: true }) | undefined => { if (!f.rows || x.over || f.rows.t !== x.turn - 1 || !f.rows.l.length) return undefined; const t = f.told?.[f.told.length - 1]; return t && t.t === f.rows.t && t.a - t.b >= MOVED ? { ...f.rows, fell: true } : f.rows; };
 const row = (f: Teller, k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): void => { f.rows = { t: x.turn, k, l: rowsOf(k, x, l) }; };
 /** Asked before the turn is played, while his plan is still there to be judged by. */
 const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): Read[] => readings(k, x, l).map((r) => (r.best ? [r.at, r.good, true] : r.usual ? [r.at, r.good, 'usual'] : [r.at, r.good]));

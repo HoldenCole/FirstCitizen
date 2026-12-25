@@ -158,3 +158,6 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 Two buyers dragged at a siege and in the line-up, and nothing happened.
 - **At a wall** (`readWall` in `ui/drawnOrder.ts`): from outside, up to the wall storms it, short of it shoots, along the whole town digs the ring, back or beside the camp stands guard. From inside, out to their camp is a sally, to their engine is fire, along the wall or behind it sends men there. The place is where the line ends. The word stands beside the hand before it is let go. It gives only what the keys give (tests/r781). Engines, spies and envoys stay on their keys.
 - **Drawing up**: a band is dragged to a part of the line or behind it. Pressing it and then its place still works, and so do the keys.
+
+## R782: well read, and lost all the same
+"You read both signs well" stood beside a chance that had fallen by thirty, and was taken for a mistake of the game: it judges only the places that had an order. Where the chance fell by five or more and every sign was well read, the page now goes on (`butLine` in `ui/readMark.tsx`): "But no order went to the left", from the same table as "What they did", or "Still they had the better of it." In sixty battles this stood after 35 of 303 turns, and named a place in 30. It is about the turn that is over; nothing is told of the next.
