@@ -9,7 +9,7 @@ export const SPARTACUS: War = {
       chiefs: [c('Publius Varinius', 'store'), c('Gaius Toranius', 'march'), c('Quintus Arrius', 'horse'), c('Gellius Publicola', 'foot', -72), c('Lentulus Clodianus', 'voice', -72), c('Cassius Longinus', 'walls', -72), c('Marcus Lucullus', 'horse', -71), c('Tremellius Scrofa', 'march', -71)],
       armies: [{ at: 'capua', chief: 'Publius Varinius', units: [['foot', 4]] }, { at: 'venusia', or: 'brundisium', chief: 'Gaius Toranius', units: [['foot', 3]] }],
       units: { foot: 'Legionaries', guard: 'Sulla\'s veterans', horse: 'Italian horse', light: 'Slingers' }, say: 'Destroy Spartacus and his army before the summer of 71 ends.' },
-    { name: 'Spartacus', minor: 'A Thracian', people: 'rebel', colour: '#33505c', dark: '#8fb7c6', look: 'slaves', style: 'slaves', silver: 5, ships: 0, general: c('Spartacus', 'voice'),
+    { name: 'Spartacus', minor: 'A Thracian', people: 'rebel', colour: '#33505c', dark: '#8fb7c6', look: 'slaves', style: 'slaves', silver: 9, ships: 0, general: c('Spartacus', 'voice'),
       chiefs: [c('Crixus', 'foot'), c('Gannicus', 'horse', -72), c('Castus', 'march', -72)],
       armies: [{ at: 'vesuvius', chief: 'Spartacus', units: [['guard', 2], ['foot', 3]] }, { at: 'thurii', chief: 'Crixus', units: [['foot', 3]] }],
       units: { foot: 'Freed men', guard: 'Gladiators', horse: 'Herdsmen on horseback', light: 'Javelins' }, say: 'Outlive the summer of 71, or hold Rome from turn 7.' },
