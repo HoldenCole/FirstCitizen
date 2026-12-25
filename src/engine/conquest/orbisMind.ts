@@ -4,12 +4,17 @@
 
 import { rand } from '../rng';
 import type { Kind } from '../../data/conquest';
-import { alive, beside, buy, dice, endTurn, fullAt, go, hostAt, hostsOf, land, landsOf, missing, mostHosts, newTurn, oddsOf, power, priceOf, TRICKS, wake, waysOf, whyNot, worthOf, type Host, type Orbis } from './orbis';
+import { alive, beside, buy, dice, endTurn, fullAt, go, hostAt, hostsOf, land, landsOf, missing, mostHosts, newTurn, oddsOf, power, priceOf, seatOf, TRICKS, wake, waysOf, whyNot, worthOf, type Host, type Orbis } from './orbis';
 
 /** Armies of others within two marches of a place, that could be there before he is back. */
 const closing = (o: Orbis, p: number, k: string): number => { const n = new Set([k, ...beside(k).map((x) => x.to)]); for (const x of [...n]) for (const y of beside(x)) if (!y.sea) n.add(y.to); return o.hosts.filter((h) => h.p !== p && n.has(h.at) && h.units.length > 4).length; };
-const seatOf = (o: Orbis, p: number): string => power(o, p).seat;
 const foes = (o: Orbis, p: number, k: string): Host[] => beside(k).flatMap((n) => { const h = hostAt(o, n.to); return h && h.p !== p ? [h] : []; }).concat(o.hosts.filter((h) => h.at === k && h.p !== p));
+/** Marches through his own countries from a place to his seat; 9 when there is no such road. */
+function homeward(o: Orbis, p: number, from: string): number {
+  const seat = seatOf(o, p), seen = new Set([from]); let ring = [from];
+  for (let n = 0; ring.length && n < 9; n++) { if (ring.includes(seat)) return n; ring = ring.flatMap((k) => beside(k).map((x) => x.to)).filter((k) => !seen.has(k) && (k === seat || o.owner[k] === p) && !!seen.add(k)); }
+  return 9;
+}
 /** Steps from a place to the nearest country that is not his. */
 function outward(o: Orbis, p: number, from: string): string | undefined {
   const seen = new Set([from]), q: [string, string | undefined][] = [[from, undefined]];
@@ -37,9 +42,11 @@ export function choose(o: Orbis, h: Host): string | undefined {
   if (slow && rand(d) < 0.25) return undefined;
   const first = alive(o).filter((x) => x !== p).sort((a, b) => worthOf(o, b) - worthOf(o, a))[0], close = foes(o, p, seat).filter((x) => x.units.length > 4).length, danger = close || (r.mood.bold < 0.6 ? closing(o, p, seat) : 0), home = h.at === seat;
   let best: { to?: string; v: number } = { v: (home && close ? 8 : home && danger ? 3 : 0) + (men < 3.5 && o.owner[h.at] === p ? 9 : 0) + rand(d) * 3 };
+  // nobody at home, and somebody near it or before it: he turns round, however far he is (R769)
+  const bare = hostAt(o, seat)?.p !== p && (close > 0 || !!danger), far = bare ? homeward(o, p, h.at) : 0;
   for (const { to, way } of waysOf(o, h)) {
     if (way === 'move') {
-      const guard = (to === seat || beside(to).some((n) => n.to === seat)) && close && !hostAt(o, seat) ? (to === seat ? 12 : 8) : 0, on = to === outward(o, p, h.at) && !beside(h.at).some((n) => o.owner[n.to] !== p && !n.sea) ? 5 : 0; const v = guard + on + rand(d) * 2; if (guard + on > 0 && v > best.v) best = { to, v }; continue;
+      const guard = (to === seat || beside(to).some((n) => n.to === seat)) && close && !hostAt(o, seat) ? (to === seat ? 12 : 8) : 0, on = to === outward(o, p, h.at) && !beside(h.at).some((n) => o.owner[n.to] !== p && !n.sea) ? 5 : 0, back = bare && far < 9 && homeward(o, p, to) < far ? (close ? 12 : 7) : 0; const v = Math.max(guard, back) + on + rand(d) * 2; if (guard + on + back > 0 && v > best.v) best = { to, v }; continue;
     }
     // before walls he reckons with the morning on which he storms them
     const s = way === 'sit' ? oddsOf(o, { ...h, at: to }, to) : oddsOf(o, h, to); if (s === undefined) continue; const q = o.owner[to], capital = q >= 0 && seatOf(o, q) === to;
@@ -47,7 +54,7 @@ export function choose(o: Orbis, h: Host): string | undefined {
     const chance = way === 'land' ? s * 0.6 : way === 'sit' ? s * 0.97 + 0.02 : s; if (chance < 0.58 - 0.16 * r.mood.bold - (sharp ? 0.03 : 0)) continue;
     // nobody goes for a throne in the first year: he has a country to raise men in first
     if (capital && o.turn < 5) continue;
-    const gain = 7 + land(o, to).worth * 3 + (capital ? 14 : 0) + (q >= 0 && q === r.mood.eye ? 4 : 0) + (q >= 0 && q === first ? 3 + Math.max(0, landsOf(o, q).length - 9) : 0) + (q === p ? 6 : 0) + (to === h.at ? 3 : 0), risk = 10 + (home && close ? 8 : 0), v = chance * gain - (1 - chance) * risk + rand(d) * 5;
+    const gain = 7 + land(o, to).worth * 3 + (capital ? 14 - (o.realms[q].moved ? 0 : 5) : 0) + (q >= 0 && q === r.mood.eye ? 4 : 0) + (q >= 0 && q === first ? 3 + Math.max(0, landsOf(o, q).length - 9) : 0) + (q === p ? 6 + (to === seat ? 14 : 0) : 0) + (to === h.at ? 3 : 0), risk = 10 + (home && close ? 8 : 0), v = chance * gain - (1 - chance) * risk + rand(d) * 5;
     if (v > best.v) best = { to, v };
   }
   return best.to;

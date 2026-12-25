@@ -1,6 +1,7 @@
 // The battle as it is played (R719): the general's field from a height, or the rank from the ground. The rules are the
 // engine's (acies.ts, ordo.ts); this draws them, shows what the enemy is about to do and what each order is likely to cost,
 // and takes the answers. Everything that can be done is a button: mouse, touch, keys and controller work the same ones.
+import { SignAsk } from './signAsk';
 import { trySample } from './sample';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -174,7 +175,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         <p class="fg-line" aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!open && !a.over && <ReadsLine reads={reads} />}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
-          {!a.over && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}
+          {!a.over && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} ask={<SignAsk k="field" sign={a.mind?.sign[pick]} here={/elephants/.test(meansField(a, pick)) ? meansField(a, pick) : undefined} />} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}
           {!a.over && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane); return { v: own?.verb?.(o.act, o.lane) ?? verbOf(a, o), n: said ?? c.them, you: said ? undefined : c.you }; }}
             down={down && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) ? { v: 'Down into the line', n: downs === undefined ? <>it costs an order, <i>once a day</i></> : <>fight there, <i>{downs} left</i></>, go: () => down(pick) } : undefined} />}
         </div>

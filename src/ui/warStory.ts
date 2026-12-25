@@ -36,6 +36,7 @@ export function fates(c: Conquest): Fate[] {
   for (const mine of [true, false]) {
     const s = sideOf(c, mine ? c.me : other(c.me)), names = [...new Set([s.general.name, ...c.armies.filter((a) => (a.side === c.me) === mine).map((a) => a.chief.name), ...told.map((d) => (mine ? d.me : d.him)).filter((x): x is string => !!x && !/^A /.test(x))])];
     for (const name of names) {
+      if (name === s.general.name && names.length > 1 && !c.armies.some((a) => a.chief.name === name) && !told.some((d) => d.me === name || d.him === name || d.fell === name)) continue; // he was never in it: the war was made with other men (R767)
       const army = c.armies.find((a) => (a.side === c.me) === mine && a.chief.name === name), fell = told.find((d) => d.fell === name), end = [...told].reverse().find((d) => (mine ? d.me : d.him) === name && d.gone === (mine ? 'mine' : 'his')), last = [...told].reverse().find((d) => (mine ? d.me : d.him) === name);
       const here = fell ? `fell at ${placeOf(c, fell.at).name}, turn ${fell.turn}` : army ? `at ${placeOf(c, army.at).name} with ${bands(army.units.length)}` : end ? `lost his army at ${placeOf(c, end.at).name}, turn ${end.turn}` : last ? `last seen at ${placeOf(c, last.at).name}, turn ${last.turn}` : 'has no army left';
       out.push({ name, mine, general: name === s.general.name, here, ...(truthOf(c.war, name) ? { truth: truthOf(c.war, name) } : {}) });

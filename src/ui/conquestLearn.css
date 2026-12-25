@@ -29,7 +29,7 @@ html[data-asking] :is(.cq-war, .cq-fight, .cq-levy) :is(button, .cq-count, .cq-d
 @media (max-width: 720px) { .cq-fight .fg-turns > i { display: none; } .cq-levy .cq-armies { padding-right: 30px; } }
 @media (min-width: 721px) and (max-width: 1340px) { .cq-war .cq-top { column-gap: 13px; } .cq-war .cq-bar { width: 58px; flex: none; } }
 .cq-wars em { color: var(--rubric); font: italic 400 1.05rem/1.2 var(--body); } .cq-1st { border-bottom: 1px solid var(--rule) !important; min-height: 50px !important; align-content: center; } .cq-age ~ .cq-1st { margin-top: 10px; border-bottom: 0 !important; border-top: 1px solid var(--rule) !important; min-height: 42px !important; }
-@media (max-width: 720px) { .cq-wars:not(.open) .cq-1st { display: none; } .cq-choose .cq-sides.one { grid-template-columns: 1fr; } .cq-choose .cq-sides.one .cq-side { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; } }
+@media (max-width: 720px) { .cq-wars:not(.open) .cq-1st:not(.cq-day) { display: none; } .cq-wars .cq-day { min-height: 44px !important; } .cq-choose .cq-sides.one { grid-template-columns: 1fr; } .cq-choose .cq-sides.one .cq-side { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; } }
 
 /* the staff, who are asked and do not call: a word over the map at its right, or at the head of a battle */
 .cq-staff { position: relative; display: inline-block; } .cq-mid > .cq-staff { position: absolute; top: 4px; right: 20px; z-index: 4; } .cq-mid > .cq-staff .linkish { background: color-mix(in srgb, var(--paper-hi) 82%, transparent); padding: 0 8px; }

@@ -91,6 +91,8 @@ function Lie({ g }: { g: Great }) {
 const AGES: [string, (y: number) => boolean][] = [['The Republic', (y) => y < -150], ['The great commanders', (y) => y >= -150 && y < 0], ['The emperors', (y) => y > 0]];
 const HOW: Record<Level, [string, string]> = { easy: [LEVELS.easy[0], 'they fight worse than they did'], even: [LEVELS.even[0], 'as good as they were'], hard: [LEVELS.hard[0], 'better, and you see through no trick'] };
 /** What the first page of Conquest says beside this door. */
+/** a great battle was won by him already */
+export const fought = (): boolean => records().length > 0;
 export const battlesLine = (): string => { const l = records().length; return l ? `${l} of ${BATTLES.length * 2} sides won` : `${BATTLES.length} of them, from either side`; };
 
 export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: () => void; leave: () => void }) {

@@ -422,7 +422,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   for (const a of [winner, loser]) if (a?.back) { if (a === winner && a.at === f.at && !armyAt(c, a.back)) a.at = a.back; delete a.back; }
   const h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h;
   duxAfter(c, f, r, me, foe);
-  armiesGone(c);
+  armiesGone(c, r.destroyed === 'his' ? loser?.chief.name : undefined);
   return r;
 }
 function flee(c: Conquest, a: Army, not?: string): void {
@@ -433,7 +433,7 @@ function flee(c: Conquest, a: Army, not?: string): void {
 }
 /** An army without men is off the map. */
 function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.armies.filter((x) => x !== a); }
-function armiesGone(c: Conquest): void { const own = TWISTS[c.war]?.gone?.(c); if (own !== undefined && !fightsOn(c, other(own), true)) end(c, own, 'army'); for (const w of [0, 1] as const) if (!armiesOf(c, w).length && !(c.silver[w] + income(c, w) * 2 >= 7 && musters(c, w).length) && !fightsOn(c, w, true)) end(c, other(w), 'army'); }
+function armiesGone(c: Conquest, /** he was beaten just now, and his army with him */ beaten?: string): void { const own = TWISTS[c.war]?.gone?.(c); if (own !== undefined && !fightsOn(c, other(own), true)) end(c, own, 'army'); for (const w of [0, 1] as const) if (!armiesOf(c, w).length && !(c.silver[w] + income(c, w) * 2 >= 7 && musters(c, w).length) && !fightsOn(c, w, true, beaten)) end(c, other(w), 'army'); }
 /** Nobody gives in at the beginning of a war. A side that would have lost it before this turn calls up every man it has, and fights on; what has been won must be held until then. */
 export const FIRM = 7;
 /** ...but a war in a life is as long as it is: a small people beaten in its one valley does not fight on for a year. */
@@ -443,19 +443,19 @@ function farRefuge(c: Conquest, side: Who, from: string, any = false): string | 
   const d = steps(c, from), wild = any || !!TWISTS[c.war]?.wild?.(c, side), own = (k: string): number => Number(c.towns[k].owner === side);
   return Object.keys(c.towns).filter((k) => k !== from && !armyAt(c, k) && (own(k) || (wild && placeOf(c, k).rank !== 'seat' && c.towns[k].garr <= 0))).sort((x, y) => own(y) - own(x) || (d[x] ?? 99) - (d[y] ?? 99))[0];
 }
-export function fightsOn(c: Conquest, side: Who, bare = false): boolean {
+export function fightsOn(c: Conquest, side: Who, bare = false, /** whose army is no more since today: another man leads the new one, and he himself is not back within the hour (R768) */ was?: string): boolean {
   if (c.turn >= firmOf(c)) return false;
   const n = ((c.levies ??= [0, 0])[side]);
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
   if (n && !bare) return true;
-  const s = sideOf(c, side), g = s.general, seat = seatOf(c, side), at = !armyAt(c, seat) && c.towns[seat].owner === side ? seat : farRefuge(c, side, seat) ?? (bare ? farRefuge(c, side, seat, true) : undefined), led = c.armies.some((a) => a.chief.name === g.name) || (!TWISTS[c.war]?.gone && !!c.held?.some((q) => q.name === g.name));
+  const s = sideOf(c, side), g = s.general, seat = seatOf(c, side), at = !armyAt(c, seat) && c.towns[seat].owner === side ? seat : farRefuge(c, side, seat) ?? (bare ? farRefuge(c, side, seat, true) : undefined), led = c.armies.some((a) => a.chief.name === g.name) || (!!was && was === g.name && !TWISTS[c.war]?.gone) || (!TWISTS[c.war]?.gone && !!c.held?.some((q) => q.name === g.name));
   c.levies[side]++; if (!at || armiesOf(c, side).length >= MOST_ARMIES) return (!bare && !isFirst(c)) || !!armiesOf(c, side).length; // nowhere to stand is not the end yet: armiesGone finds him a place
   const old = !led && ((g.from ?? -999) <= yearAt(c) || !!TWISTS[c.war]?.gone), x = old ? g : offered(c, side)[0];
   if (old) { c.hired = c.hired.filter((q) => q !== `+${g.name}`); if (c.held) c.held = c.held.filter((q) => q.name !== g.name); c.asks = c.asks?.filter((q) => q.who !== g.name); }
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? s.minor ?? 'A legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${old ? `${shortOf(g.name)} got away and calls` : `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'}`} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${s.name} may call up every man until turn ${FIRM}: ${units.length} new bands at ${placeOf(c, at).name}${old ? `, under ${shortOf(g.name)}` : ''}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

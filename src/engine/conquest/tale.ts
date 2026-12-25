@@ -10,8 +10,10 @@ import type { GameState } from '../types';
 import { readings, type Signed } from './drill';
 import type { Fight } from './state';
 
+/** the place, and whether its sign was well read; and, where the chance fell all the same, that no order would have done much better there (R768) */
+export type Read = [number, boolean, true?];
 /** One turn that was played: the chance before it and after it, in hundredths; and, the weightiest first, what went well in it and what went ill. */
-export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string; /** the signs that he answered with an order: the place, and whether it was well read (drill.ts) */ reads?: [number, boolean][]; /** one of his signs was false (R765) */ lied?: true }
+export interface Told { t: number; a: number; b: number; well?: string[]; ill?: string[]; /** who ran, and what stands open by it */ ran?: string; /** the line that was said of it */ said?: string; /** the signs that he answered with an order: the place, and whether it was well read (drill.ts) */ reads?: Read[]; /** what the turn cost, out of the strength that each had before it, in hundredths; and a body of theirs broke in it (R768) */ cost?: [number, number]; broke?: true; /** one of his signs was false (R765) */ lied?: true }
 /** What a battle keeps for it: a Fight of a war, or a great battle. */
 export interface Teller { told?: Told[]; /** he was caught at showing what was not so */ lied?: true; /** what came of his spell in the front rank, said until the next turn: `n`, how many turns were told by then */ back?: { n: number; line: string } }
 type Saying = [string, number];
@@ -21,11 +23,11 @@ const mineOf = (t: string): string => t.replace(/^the horse on the (left|right)$
 
 // —— the field: what this order meets in that act ——
 const ILL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
-  press: { charge: 'pressed into a charge', stand: 'pressed men who stood ready', press: 'pressed men who came on too', feign: 'ran after a false flight', beasts: 'pressed on to the elephants', shoot: 'pressed on under their volleys', flank: 'pressed on, and was ridden round', close: 'went in too deep, alone', any: 'pressed, and got the worse of it' },
-  hold: { charge: 'held, and the charge went in', press: 'held, and was pushed', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', any: 'held, and nobody came' },
-  give: { charge: 'gave ground, but was caught', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
+  press: { charge: 'pressed into a charge', stand: 'pressed men who waited, and paid dear', press: 'pressed men who came on too', feign: 'ran after a false flight', beasts: 'pressed on to the elephants', shoot: 'pressed on under their volleys', flank: 'pressed on, and was ridden round', close: 'went in too deep, alone', any: 'pressed, and got the worse of it' },
+  hold: { charge: 'held, and the charge went in', press: 'held, and was pushed', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', flank: 'held, and was ridden round', any: 'held, and nobody came' },
+  give: { flank: 'gave ground, and was ridden round', close: 'gave ground, and was shut in', rest: 'gave ground, and let them rest', charge: 'gave ground, but was caught', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
   wheel: { charge: 'turned aside before a charge', press: 'turned aside while they came on', any: 'turned aside, for little' },
-  stand: { charge: 'took a charge without an order', press: 'was pushed back, without an order', shoot: 'stood under their volleys', beasts: 'met the elephants without an order', rest: 'let them rest', close: 'was shut in on both sides', any: 'was worn down where it stood' },
+  stand: { flank: 'was ridden round, without an order', charge: 'took a charge without an order', press: 'was pushed back, without an order', shoot: 'stood under their volleys', beasts: 'met the elephants without an order', rest: 'let them rest', close: 'was shut in on both sides', any: 'was worn down where it stood' },
 };
 const WELL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
   press: { rest: 'caught them drawing breath', stand: 'pressed men who only waited', press: 'pressed harder than they did', charge: 'threw their charge back', shoot: 'ran in under their volleys', flank: 'caught their riders turning', feign: 'caught them as they drew back', beasts: 'stopped the elephants', close: 'cut its way through', any: 'pressed, and drove them' },
@@ -36,7 +38,7 @@ const WELL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
 };
 const LINE: readonly string[] = ['hold', 'press', 'give', 'wheel'];
 /** "The Gauls in the middle held, and were pushed": some bodies are called by a people (R746) */
-const agree = (who: string, did: string): string => `${who} ${has(who) === 'have' ? did.replace(/\bwas\b/, 'were').replace(/\bits\b/, 'their') : did}`;
+const agree = (who: string, did: string): string => `${who} ${has(who) === 'have' ? did.replace(/\bwas\b/, 'were').replace(/\bits\b/, 'their').replace(/\bit\b/, 'they') : did}`;
 function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood: { mine: boolean[]; foe: boolean[] }): { well: Saying[]; ill: Saying[]; ran?: string } {
   const x = a.last!, well: Saying[] = [], ill: Saying[] = [], n = a.mine.length, wheel = orders.filter((o) => o.act === 'wheel');
   for (let i = 0; i < n; i++) {
@@ -121,25 +123,29 @@ export const BIG = 8; const SMALL = 4;
 /** ...and from here on the page tells how far it moved, and why (R765) */
 export const MOVED = 5;
 const top = (l: Saying[]): string[] => l.filter(([, w]) => w > 3).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([t]) => t);
-function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string }, lied: boolean, reads: [number, boolean][]): void {
+function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string }, lied: boolean, seen: Read[], mass?: () => [number, number], up?: () => number): void {
+  const m0 = mass?.(), up0 = up?.();
   const t = x.turn, a = Math.round(chance() * 100), y = play(), b = x.over ? (x.over === 'won' ? 100 : 0) : Math.round(chance() * 100), well = top(y.well), ill = top(y.ill), last = f.told?.[f.told.length - 1];
   if (lied) f.lied = true;
-  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}) }; if (!x.over && a - b >= MOVED) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= MOVED) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
+  const m1 = mass?.(), cost = m0 && m1 && !x.over && m0[0] > 0 && m0[1] > 0 ? [0, 1].map((i) => Math.round((1 - m1[i] / m0[i]) * 100)) as [number, number] : undefined, broke = !x.over && up !== undefined && up() < up0!, reads: Read[] = seen.map(([i, g, best]) => (best && a - b >= MOVED && seen.every((r) => r[2]) ? [i, g, true] : [i, g]));
+  const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}), ...(cost && cost[0] >= 0 && cost[1] >= 0 ? { cost } : {}), ...(broke ? { broke: true as const } : {}) }; if (!x.over && a - b >= MOVED) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= MOVED) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
   f.told = [...(f.told ?? []), now];
 }
 /** Asked before the turn is played, while his plan is still there to be judged by. */
-const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): [number, boolean][] => readings(k, x, l).map((r) => [r.at, r.good]);
+const read = (k: Signed, x: Acies | Obsidio | Navalia, l: readonly (Order | Move | Signal)[]): Read[] => readings(k, x, l).map((r) => (r.best ? [r.at, r.good, true] : [r.at, r.good]));
 /** He was caught at a false sign in the turn that is just over: said then, and not on every line until the evening (R765). */
 export const lieSay = (f: Teller, x: { turn: number }, /** he is known for it from an earlier battle */ known = false): string | undefined => { const t = f.told?.[f.told.length - 1]; return t?.lied && t.t === x.turn - 1 ? 'One of his signs was false last turn.' : known && x.turn === 1 ? 'He has lied before.' : undefined; };
 /** How far the chance went in the turn that is just over: it moved on the button, and nobody saw from where (R765). */
-export const movedNow = (f: Teller, x: { turn: number; over?: unknown }): string | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 && Math.abs(t.a - t.b) >= MOVED && !(f.back && f.back.n === f.told!.length) ? `Your chance was ${t.a}%, and is ${t.b}%.` : undefined; };
+export const movedNow = (f: Teller, x: { turn: number; over?: unknown }): string | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 && (Math.abs(t.a - t.b) >= MOVED || (t.broke && t.b < t.a)) && !(f.back && f.back.n === f.told!.length) ? `Your chance was ${t.a}%, and is ${t.b}%.${costLine(t)}` : undefined; };
+/** ...and what the turn cost the two of them, when it is this that moved it: a wing that held could stand beside a line that was going (R768) */
+const costLine = (t: Told): string => (t.cost && (t.b < t.a ? t.cost[0] - t.cost[1] : t.cost[1] - t.cost[0]) >= 4 ? ` The turn cost you ${t.cost[0]}%, them ${t.cost[1]}%.` : '');
 /** How the signs of the turn that is just over were read; and all of them, for the evening. */
-export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): [number, boolean][] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
+export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): Read[] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
 export const readsAll = (f: Teller): [number, number] => { const l = (f.told ?? []).flatMap((t) => t.reads ?? []); return [l.filter(([, g]) => g).length, l.length]; };
 /** A turn is played, and written down. `chance`: what the page says his chance is. */
-export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return ofField(a, orders, plan, stood); }, fieldLied(a), read('field', a, orders)); }
+export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return ofField(a, orders, plan, stood); }, fieldLied(a), read('field', a, orders), () => [weight(a.mine), weight(a.foe)], () => a.foe.filter((b) => b.up).length); }
 export function playWall(f: Teller, s: GameState, o: Obsidio, moves: Move[], chance: () => number, turn: () => void = () => { wallTurn(s, o, moves); }): void { note(f, o, chance, () => { const was = JSON.parse(JSON.stringify({ ...o, mind: undefined, last: undefined })) as Obsidio, plan = o.plan.map((m) => ({ ...m })); turn(); return ofWall(o, moves, plan, was); }, wallLied(o), read(o.side, o, moves)); }
-export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n), read('sea', n, signals)); }
+export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n), read('sea', n, signals), () => [hulls(n.mine), hulls(n.foe)], () => n.foe.filter((b) => b.up).length); }
 /** The line of the last turn, when it cost much: the cause first. What the battle itself says of it follows, if it is something else. */
 export function causeLine(f: Teller, says: readonly string[]): string | undefined {
   if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;

@@ -19,7 +19,7 @@ const Wreath = ({ w, k }: { w: War; k: Who }) => <svg class="cq-sprig" viewBox="
 </svg>;
 const wins = (won: Won, w: War): Who[] => ([0, 1] as const).filter((k) => best(won, w.id, k));
 
-export function WarList({ id, won, pick, old, go }: { id: War['id']; won: Won; pick: (id: War['id']) => void; old?: Conquest; go: () => void }) {
+export function WarList({ id, won, pick, old, go, day }: { /** one battle and no war, for him who came to fight and has fought nothing yet (R768) */ day?: () => void; id: War['id']; won: Won; pick: (id: War['id']) => void; old?: Conquest; go: () => void }) {
   const [open, setOpen] = useState(false), w = warOf(id), choose = (x: War['id']) => { pick(x); setOpen(false); };
   // the small war that teaches (R733): over all the others until a war is won, and under them afterwards
   const first = <button class={`cq-1st ${id === FIRST.id ? 'sel' : ''}`} aria-pressed={id === FIRST.id} data-war={FIRST.id} data-first={id === FIRST.id ? true : undefined} onClick={() => choose(FIRST.id)}><b>First command</b><span>{won.length ? yearLabel(FIRST.year) : <em>begin here</em>}</span></button>;
@@ -27,6 +27,7 @@ export function WarList({ id, won, pick, old, go }: { id: War['id']; won: Won; p
     {old && <button class="cq-old" data-first onClick={go}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
     <button class="cq-now" aria-expanded={open} data-first={old ? undefined : true} onClick={() => setOpen(!open)}><b>{w === FIRST ? 'First command' : w.name}</b><span>{w === FIRST && !won.length ? <em>begin here</em> : yearLabel(w.year)}</span><u>{open ? 'Close' : `All ${WARS.length} wars`}</u></button>
     {!won.length && first}
+    {!won.length && day && <button class="cq-1st cq-day" onClick={day}><b>One battle, now</b><span>Zama, {yearLabel(-202)}</span></button>}
     {AGES.map((g, i) => <div class="cq-age" key={g.name}><h2>{g.name}</h2>{warsOf(i).map((x) => { const l = wins(won, x); return (
       <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-war={x.id} data-first={x.id === id ? true : undefined} onClick={() => choose(x.id)}
         aria-label={`${x.name}, ${yearLabel(x.year)}${l.length ? `, won as ${l.map((k) => x.sides[k].name).join(' and as ')}` : ''}`}>

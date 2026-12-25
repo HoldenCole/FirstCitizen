@@ -26,3 +26,4 @@ html[data-still] .orb-went path { animation: none; } @media (prefers-reduced-mot
   .orb-sheet { --sw: 1060px; margin: auto; } .orb-eras { gap: 14px; padding: 4px 14px 0; } .orb-eras span { display: none; } .orb-powers { justify-content: flex-start; overflow-x: auto; padding: 4px 10px 0; gap: 4px 10px; } .orb-powers button { flex: none; flex-direction: column; gap: 2px; min-width: 84px; } .orb-powers .cq-fig { height: 58px; } .orb-powers b { font-size: 1.05rem; text-align: center; } .orb-go { padding: 8px 14px 14px; } .orb-go .cq-go { flex: 1 1 100%; }
   .orb-mid { flex-direction: column; } .orb-roll { position: static; order: -1; display: flex; flex-wrap: wrap; gap: 0 12px; padding: 3px 12px 4px; background: var(--paper-hi); text-shadow: none; } .orb-roll li { gap: 5px; } .orb-roll b { font-size: .98rem; }
 }
+.orb-news { list-style: none; margin: 0; } .orb-news li + li { margin-top: 2px; }

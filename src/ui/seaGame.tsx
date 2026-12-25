@@ -1,6 +1,7 @@
 // A battle at sea as it is played (R732): the picture of ui/seaArt.ts, a button on every squadron, and the signals to it. The
 // rules are engine/navalia.ts. Nothing here knows of a life: ui/fieldGame.tsx puts it in a window of the game, and the
 // Conquest can do the same with a battle of its own.
+import { SignAsk } from './signAsk';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FRESH, giveSignal, laneName, same, signalsFor, signalsLeft, spare, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
 import { Mark, ReadsLine, type Reads } from './readMark';
@@ -86,7 +87,7 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
           {own?.note && !n.over && <Notes own={own} />}{n.over && own?.after?.note}
-          {!n.over && <Whom name={cap(laneName(n, pick))} did={open ? '' : sawSea(n, pick)} means={open ? '' : meansSea(n, pick)} lied={lied} none={can.length ? undefined : 'Nobody is left there, and there is no second line.'} />}
+          {!n.over && <Whom name={cap(laneName(n, pick))} did={open ? '' : sawSea(n, pick)} means={open ? '' : meansSea(n, pick)} lied={lied} ask={<SignAsk k="sea" sign={n.mind?.sign[pick]} />} none={can.length ? undefined : 'Nobody is left there, and there is no second line.'} />}
           {!n.over && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => ({ v: own?.verb?.(o.act, o.lane) ?? verbOf(n, o), n: own?.cost?.(o.act, o.lane) ?? costOf(n, o) })}
             down={down?.(pick) ? { v: 'Over the side yourself', n: <>fight there, <i>and be hurt</i></>, go: down(pick)! } : undefined} />}
         </div>

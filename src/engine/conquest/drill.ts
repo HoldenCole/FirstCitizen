@@ -219,12 +219,12 @@ export function fairFight(s: Dice, k: Signed, large = false): Any {
   let best = smallFight(s, k, large), off = 9; for (let i = 0; i < 8 && off > 0.14; i++) { const x = i ? smallFight(s, k, large) : best, d = Math.abs(foretold(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', x, 16) - 0.62); if (d < off) { off = d; best = x; } } return best;
 }
 /** What one turn of it had to read: each place where he gave an order against a sign, and whether it was well read. Asked before the turn is played. */
-export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** the order that was worth most there, if his was not as good */ better?: string }
+export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** ...and nothing was worth much more */ best?: true; /** the order that was worth most there, if his was not as good */ better?: string }
 export function readings(k: Signed, x: Any, given: readonly Answer[]): Reading1[] {
   const out: Reading1[] = []; for (const o of given) {
     const at = 'lane' in o ? o.lane : (o as Move).at, sign = at >= 0 ? x.mind?.sign[at] : ''; if (!sign || out.some((r) => r.at === at) || ['reserve', 'ride', 'scout', 'own'].includes(o.act)) continue;
     const rest = given.filter((q) => ('lane' in q ? q.lane : (q as Move).at) !== at), mine = given.filter((q) => !rest.includes(q)), all = (k === 'field' ? Field.ordersFor(x as Acies, at) : k === 'sea' ? Sea.signalsFor(x as Navalia, at) : Wall.movesFor(x as Obsidio, at).filter((m) => m.at === at)).filter((q) => !['reserve', 'ride', 'scout', 'own', 'volley', 'loose', 'ring', 'herald'].includes(q.act)) as Answer[];
-    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const act = doing(k, x, at), ok = passes(k, l, mine, worthOf(k, x, [...rest, ...mine]), act); out.push({ at, sign, act, good: ok, ...(ok ? {} : { better: named(k, l, act).act }) });
+    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const act = doing(k, x, at), v = worthOf(k, x, [...rest, ...mine]), ok = passes(k, l, mine, v, act); out.push({ at, sign, act, good: ok, ...(ok && good(l, v, near(k)) ? { best: true as const } : {}), ...(ok ? {} : { better: named(k, l, act).act }) });
   }
   return out;
 }

@@ -1,6 +1,7 @@
 // A siege as it is played (R732): the picture of ui/siegeArt.ts, a button on every place of the wall, and the orders for it.
 // The rules are engine/obsidio.ts. Nothing here knows of a life: ui/fieldGame.tsx puts it in a window of the game, and the
 // Conquest can do the same with a siege of its own.
+import { SignAsk } from './signAsk';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, FEW, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, rounds, same, SPARED, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
@@ -110,7 +111,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span>{(!out || o.of - o.turn < 3) && <span>{out ? 'You must go' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>}{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}
-          {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} />}
+          {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} ask={<SignAsk k={o.side} sign={o.mind?.sign[pick]} />} />}
           {!o.over && <Orders slots={slots} can={can} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}
             down={down?.(pick) ? { v: out ? 'Go in yourself' : 'Stand there yourself', n: <>fight there, <i>and be hurt</i></>, go: down(pick)! } : undefined} />}
         </div>

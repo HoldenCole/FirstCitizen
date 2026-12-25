@@ -71,7 +71,7 @@ const of = (n: number | undefined, k: string): string => (n ? `${n} ${n === 1 ? 
 /** how much better, or worse, the chance would have been without it */
 const worthOfIt = (w: Why, x: Reason): number => { const L = Math.log(w.p / (1 - w.p)), own = Math.abs(w.p - 0.5) < 1e-6 ? x.pts / 25 : (x.pts * L) / ((w.p - 0.5) * 100); return Math.max(1, Math.abs(r((w.p - 1 / (1 + Math.exp(own - L))) * 100))); };
 /** What weighed most in the armies, and what can be done about it before the next one. */
-function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean): string | undefined {
+function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean, /** nothing is left of him */ gone = false): string | undefined {
   if (!x) return undefined;
   const him = `${sideOf(c, other(c.me)).people}`, n = worthOfIt(w, x);
   if (won && x.pts > 0) switch (x.what) {
@@ -84,7 +84,7 @@ function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean): str
     case 'line': return `Your line was drawn up well against his: ${n}%`;
     case 'road': return `Those on the road behind you were worth ${n}%`;
     case 'post': return `They were tired or shaken, or you had dug in: ${n}%`;
-    case 'ranks': return `His ranks were thin already. Strike again before he fills them`;
+    case 'ranks': return `His ranks were thin already${gone ? '' : '. Strike again before he fills them'}`;
     default: return undefined;
   }
   switch (x.what) {
@@ -114,6 +114,6 @@ export function adviser(c: Conquest, f: Fight): (won: boolean) => string {
     if (!won && !fought && p >= 0.6) return `At ${r(p * 100)}% one day in ${Math.max(2, r(1 / (1 - p)))} is lost. This was it`;
     if (!won) return (slip && slip.gain >= 8 && !(heavy && slip.gain < 14) ? slip.say : undefined) ?? (idle ? 'You lost with the reserve still standing behind the line' : undefined) ?? ofArmies(c, w, against, false) ?? (slip?.say || `At ${r(p * 100)}%, this happens. Fight it yourself`);
     if (slip && slip.gain >= 16) return slip.say;
-    return (fought && deed ? deed.say : undefined) ?? (p < 0.45 ? `You won at ${r(p * 100)}%. Do not count on it` : undefined) ?? ofArmies(c, w, heaviest(w, false), true) ?? slip?.say ?? ofArmies(c, w, against, false) ?? `The staff gave you ${r(p * 100)}%, and were right`;
+    return (fought && deed ? deed.say : undefined) ?? (p < 0.45 ? `You won at ${r(p * 100)}%. Do not count on it` : undefined) ?? ofArmies(c, w, heaviest(w, false), true, !c.armies.some((x) => x.id === f.foe)) ?? slip?.say ?? ofArmies(c, w, against, false) ?? `The staff gave you ${r(p * 100)}%, and were right`;
   };
 }

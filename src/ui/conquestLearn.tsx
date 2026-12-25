@@ -61,7 +61,7 @@ export function Teach({ lessons: all, turn, many, room = many }: { lessons: Less
     if (down !== undefined && !('verb' in s.at)) return down === 'true';
     return !!el?.classList.contains('aim') || at.pressed.has(i) || (!el && !!next && !!find(next.at));
   };
-  const stepOf = (l: Lesson): number => { let i = 0; while (i < l.road.length - 1 && past(l.road, i)) i++; return i; };
+  const stepOf = (l: Lesson): number => { let i = 0; if (at.stays && document.querySelector('.fg-play .fg-next')) return l.road.length - 1; /* his orders are given, if not these: the trumpet (R768) */ while (i < l.road.length - 1 && past(l.road, i)) i++; return i; };
   // in the war that teaches there is room for the hand beside every order, whether it stands there now or not: nothing moves for it
   useEffect(() => { document.documentElement.toggleAttribute('data-taught', !!on && !!room); return () => document.documentElement.removeAttribute('data-taught'); }, [on, room]);
   const live = useRef(now); live.current = now;

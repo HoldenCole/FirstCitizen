@@ -32,17 +32,17 @@ export function Best({ k, sign }: { k: Signed; sign: string }) {
 }
 /** the one sign to work on, as it looks */
 export const WorkOn = ({ k, sign }: { k: Signed; sign: string }) => { const n = k === 'sea' ? 5 : 3, at = k === 'sea' ? 2 : 1; return <div class="pr-see"><SignsArt k={k} signs={Array.from({ length: n }, (_, i) => (i === at ? sign : ''))} only={at} near /></div>; };
-function One({ k, sign }: { k: Signed; sign: string }) {
+function One({ k, sign, now }: { k: Signed; sign: string; /** it is the one that he asked about */ now?: boolean }) {
   const at = k === 'sea' ? 2 : 1, means = useMemo(() => meansOf(k, specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : ''))), at), [k, sign]);
-  return <div class="pr-one"><h3>{SHORT[k][sign]}</h3><Ten k={k} sign={SHORT[k][sign]} means={means} /><Best k={k} sign={sign} /></div>;
+  return <div class={`pr-one ${now ? 'now' : ''}`}><h3>{SHORT[k][sign]}</h3><Ten k={k} sign={SHORT[k][sign]} means={means} /><Best k={k} sign={sign} /></div>;
 }
-export function SignTable({ first, back }: { first?: Subject; back: () => void }) {
+export function SignTable({ first, back, sign, here }: { /** what that one can be today */ here?: string; first?: Subject; /** the one that he stands before, in a battle (signAsk.tsx) */ sign?: string; back: () => void }) {
   const [k, setK] = useState<Signed>(first && first !== 'rank' ? first : 'field'), top = useRef<HTMLDivElement>(null), go = useRef(back); go.current = back;
-  useEffect(() => { top.current?.querySelector<HTMLElement>('.sel')?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { top.current?.querySelector<HTMLElement>('.sel')?.focus({ preventScroll: true }); if (sign) top.current?.querySelector('.pr-one.now')?.scrollIntoView({ block: 'nearest' }); }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (typing(e) || !top.current || covered(top.current)) return; if (e.key !== 'Tab') e.stopImmediatePropagation(); /* what lies under the page hears nothing */ if (e.repeat) return; if (e.key === 'Escape') { e.preventDefault(); go.current(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); const q = PLACES[Number(e.key) - 1]; if (q) setK(q[0]); } }; document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, []);
   return <div class="cq cq-choose pr pr-table" style={COLOURS} ref={top}>
     <div class="cq-top"><h1>The signs</h1><span class="pr-places" role="group" aria-label="Where">{PLACES.map(([q, name]) => <button key={q} class={`linkish ${q === k ? 'sel' : ''}`} aria-pressed={q === k} onClick={() => setK(q)}>{name}</button>)}</span><button class="linkish pb-out" data-back onClick={back}>Back</button></div>
-    <div class="pr-sheets" key={k}><p class="pr-say">Each sign, and what they did in ten times. <b>In red</b>, the order that is mostly good. {showsLine()}</p>
-      {rows(k).map((l) => <section class="pr-sheet" style={{ '--n': k === 'sea' ? 5 : 3 }} key={l.join()}><SignsArt k={k} signs={[...l, ...Array<string>((k === 'sea' ? 5 : 3) - l.length).fill('')]} /><div class="pr-under3">{l.map((q) => <One k={k} sign={q} key={q} />)}</div></section>)}
+    <div class="pr-sheets" key={k}><p class="pr-say">Each sign, and what they did in ten times. <b>In red</b>, the order that is mostly good. {showsLine()}{here && k === first && <span class="pr-here"> <b>{here.split(':')[0]} here:</b>{here.slice(here.indexOf(':') + 1)}</span>}</p>
+      {rows(k).map((l) => <section class="pr-sheet" style={{ '--n': k === 'sea' ? 5 : 3 }} key={l.join()}><SignsArt k={k} signs={[...l, ...Array<string>((k === 'sea' ? 5 : 3) - l.length).fill('')]} /><div class="pr-under3">{l.map((q) => <One k={k} sign={q} key={q} now={k === first && q === sign} />)}</div></section>)}
     </div></div>;
 }

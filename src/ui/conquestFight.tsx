@@ -33,6 +33,7 @@ import { Evening } from './conquestEvening';
 import { nightfall } from '../engine/conquest/after';
 import { Lineup } from './conquestLineup';
 import { Field, Rank } from './fieldGame';
+import { Safe } from './safe';
 import { sally } from '../engine/conquest/orders';
 import { honourFacts } from './conquestDeeds';
 import { moveFocus, typing } from './keys';
@@ -64,7 +65,12 @@ const titleOf = (c: Conquest, f: FightState): string => `${f.kind === 'siege' ? 
 
 /** Two at one battle (R741, ui/conquestDuo.tsx): what is done when there is a man on either side of it. */
 export interface Pair { ready: () => void; settle: () => void; /** what stands on the button of settling */ say: string; send: (orders: Order[]) => void; finish: () => void; end?: Result; head?: string; way?: string; /** on the trumpet, when the turn waits for the other */ horn?: string; X?: ComponentType<{ c: Conquest; f: FightState; done: () => void }> }
-export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; /** it belongs to a life, whose own column of the settings it goes by (R742) */ life?: boolean; /** the war's own menu, over the battle */ menu?: () => void; c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
+interface FightIn { pair?: Pair; /** it belongs to a life, whose own column of the settings it goes by (R742) */ life?: boolean; /** the war's own menu, over the battle */ menu?: () => void; c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }
+/** The battle, and a way out of it should it ever not be drawn: it is settled at the odds of the moment (R769). */
+export function Fight(x: FightIn) {
+  return <Safe on={x.pair ? undefined : { name: 'Settle this battle', run: () => { quitRank(x.c, x.f); if (x.c.fight) settleFight(x.c, x.f.a || x.f.x ? chanceNow(x.c) : undefined); x.commit(); x.close(); } }}><Day {...x} /></Safe>;
+}
+function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   heed(); const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string; /** the turn that won it, or cost most (engine/conquest/tale.ts) */ tale?: string } | undefined>(pair?.end), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f, !!f.x]), look = useMemo(() => lookOf(c, f), [f, !!f.x]), w = war(c);
   const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0).map((u) => (c.towns[f.at].owner === 2 ? { ...u, name: p.folk ? 'Tribal foot' : 'Town foot' } : u)), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men ${p.camp ? 'on' : 'of'} ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men ${p.camp ? 'on' : 'of'} ${p.name}` }; }, [f]);
   const seen = useMemo(() => (f.a && !showsNext(c) ? asSeen(f.a) : f.a), [f.a]);
@@ -120,7 +126,7 @@ export function Fight({ c, f, commit, close, menu, life, pair }: { pair?: Pair; 
           <div class="cq-verbs">
             <Verb name={quick ? 'Settle it' : 'Fight it yourself'} say={quick ? pct(f.p) : f.line ? 'draw up your men, then one to three minutes' : 'one to three minutes'} onClick={() => { if (quick) settle(); else begin(); }} />
             <Verb name={quick ? 'Fight it yourself' : pair ? pair.say : 'Settle it'} say={quick ? 'one to three minutes' : pair ? 'only if you both will' : `at these odds, ${pct(f.p)}`} onClick={() => { if (!quick) settle(); else begin(); }} />
-            {trick && trick !== 'night' && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={trick === 'gate' && f.used.includes('gate') && noLadders(c, me) ? 'it opens tonight; there are no ladders yet' : TRICKS[trick][1]} why={can ? undefined : 'Not in a fight like this'} onClick={() => { playStrat(c); play('click'); redraw(); }} />}
+            {trick && trick !== 'night' && <Verb on={f.used.length > 0} name={`${f.used.includes(trick) ? 'Do without' : 'Use'} ${TRICKS[trick][0].toLowerCase()}`} say={f.used.includes(trick) ? 'it is in use, and counted in your chance' : trick === 'gate' && f.used.includes('gate') && noLadders(c, me) ? 'it opens tonight; there are no ladders yet' : TRICKS[trick][1]} why={can ? undefined : 'Not in a fight like this'} onClick={() => { playStrat(c); play('click'); redraw(); }} />}
             <DuxEve c={c} f={f} commit={redraw} />
             {canSail(c) && me && <Verb name="Sail home" say={`back to ${placeOf(c, me.at).name}; the sea is won, the day is gone`} onClick={() => { sailHome(c); commit(); close(); }} />}
             {!pair && me && canTurn(c) && !firstDay(c) && <Verb name="Call it off" say={me.at === f.at ? 'no storm this turn; nobody is lost' : `back to ${placeOf(c, me.at).name}; nobody is lost, the turn is`} onClick={() => { turnBack(c); commit(); close(); }} />}

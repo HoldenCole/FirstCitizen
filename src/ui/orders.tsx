@@ -4,9 +4,9 @@ import type { ComponentChildren } from 'preact';
 import { inPlace, slotOf } from './orderSlots';
 
 /** "Stirring: mostly they come on, now and then they charge." The sign is said in the colour that it has over them. */
-export function Whom({ name, did, means, lied, none }: { name: string; did?: string; means?: string; /** he has been caught at it (engine/signa.ts) */ lied?: string; /** why nothing can be told to them */ none?: string }) {
+export function Whom({ name, did, means, lied, none, ask }: { /** the way to the table of signs (signAsk.tsx) */ ask?: ComponentChildren; name: string; did?: string; means?: string; /** he has been caught at it (engine/signa.ts) */ lied?: string; /** why nothing can be told to them */ none?: string }) {
   const [sign, ...rest] = (means ?? '').split(':');
-  return <div class="fg-whom"><b>{name}</b>{did && <small> {did}</small>}{means && !none && <p class="fg-means"><b>{sign}:</b>{rest.join(':')}{lied && <em> {lied}</em>}</p>}{none && <p class="fg-means">{none}</p>}</div>;
+  return <div class="fg-whom"><b>{name}</b>{did && <small> {did}</small>}{means && !none && <p class="fg-means"><b>{sign}:</b>{rest.join(':')}{lied && <em> {lied}</em>}{ask}</p>}{none && <p class="fg-means">{none}</p>}</div>;
 }
 export interface Say { v: string; /** what it is good against */ n: ComponentChildren; /** what it costs, whatever they do */ you?: string }
 export function Orders<T extends { act: string; lane?: number; to?: number }>({ slots, can, on, say, give, down }: { slots: readonly string[]; can: readonly T[]; on: (o: T) => boolean; say: (o: T) => Say; give: (o: T) => void; /** he goes there himself; undefined where he cannot, now */ down?: { v: string; n: ComponentChildren; go: () => void } }) {

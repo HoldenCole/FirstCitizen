@@ -1,7 +1,8 @@
 // Conquest: the known world (R763). Five or six powers on one map from Britain to Media, and a battle for every country. It is
-// the light game beside the ten wars: an army marches next door, fights once, and has the country or has not. Take the seat of a
-// power and it falls; lose your own and it is over. Every battle is a little war of the usual kind, lent for the day (stage), so
+// the light game beside the ten wars: an army marches next door, fights once, and has the country or has not. Take the seats of
+// the others, and keep your own. Every battle is a little war of the usual kind, lent for the day (stage), so
 // that whatever a battle, a siege or a sea fight is elsewhere it is here too, by hand or settled. One plain object, with its dice.
+// A power whose seat is taken moves it, once: only the second time does it fall (R769).
 import { lendWar, type Kind, type Place, type Side, type War, type WarId } from '../../data/conquest';
 import { BORDERS, CROSSINGS, eraOf, landIn, COUNTRIES, type Era, type Land, type Power } from '../../data/conquest/orbis';
 import { clamp, rand } from '../rng';
@@ -14,7 +15,7 @@ import { CAP, type Army, type Conquest, type FightKind, type Leader, type Level,
 export interface Host { id: number; /** whose it is */ p: number; at: string; units: Unit[]; chief: Leader; /** it has marched or fought this turn */ done?: true }
 /** What a power is like in this game: dice, and never told. How much it dares, whom it cannot leave alone, and how it likes the sea. */
 export interface Mood { bold: number; eye: number; sea: number }
-export interface Realm { silver: number; ships: number; built?: number; trick?: Strat; hired: string[]; mood: Mood; /** the turn on which its seat fell, and to whom */ fell?: { turn: number; by: number }; /** it has had its silver this turn */ woke?: true }
+export interface Realm { silver: number; ships: number; built?: number; trick?: Strat; hired: string[]; mood: Mood; /** the turn on which its seat fell, and to whom */ fell?: { turn: number; by: number }; /** it has had its silver this turn */ woke?: true; /** where its seat is now, if not where it was */ seat?: string; /** the turn on which it had to move it: the next one that is taken is the last */ moved?: number }
 export interface Told { turn: number; p: number; at: string; from?: string; kind: 'march' | 'take' | 'hold' | 'fall' | 'word'; text: string; good?: boolean }
 export interface Day { w: War; c: Conquest; a: number; d?: number; /** the men of the country, called together for the day */ levy?: true; from: string; to: string; ap: number; dp: number; kind: FightKind }
 export interface Orbis {
@@ -31,6 +32,8 @@ export const KEYS = Object.keys(COUNTRIES);
 const NEAR: Record<string, { to: string; sea: boolean }[]> = Object.fromEntries(KEYS.map((k) => [k, []]));
 for (const [l, sea] of [[BORDERS, false], [CROSSINGS, true]] as const) for (const [a, b] of l) { NEAR[a].push({ to: b, sea }); NEAR[b].push({ to: a, sea }); }
 export const beside = (k: string): readonly { to: string; sea: boolean }[] => NEAR[k];
+/** Where a power is ruled from. */
+export const seatOf = (o: Orbis, p: number): string => o.realms[p]?.seat ?? power(o, p).seat;
 export const landsOf = (o: Orbis, p: number): string[] => KEYS.filter((k) => o.owner[k] === p);
 export const hostAt = (o: Orbis, k: string): Host | undefined => o.hosts.find((h) => h.at === k);
 export const hostsOf = (o: Orbis, p: number): Host[] => o.hosts.filter((h) => h.p === p);
@@ -39,9 +42,9 @@ export const gives = (o: Orbis, p: number, b: Land['gives']): boolean => landsOf
 export const townOf = (l: Land): string => l.town ?? l.name;
 /** Men on the walls, and men of the country who come out where there are none. */
 export const FULL = { seat: 8, walls: 6, open: 5 } as const;
-export const fullAt = (o: Orbis, k: string): number => (era(o).powers.some((q, i) => q.seat === k && !o.realms[i].fell) ? FULL.seat : land(o, k).walls ? FULL.walls : FULL.open);
+export const fullAt = (o: Orbis, k: string): number => (o.realms.some((q, i) => !q.fell && seatOf(o, i) === k) ? FULL.seat : land(o, k).walls ? FULL.walls : FULL.open);
 /** The seats that still stand. */
-export const seatsNow = (o: Orbis): Set<string> => new Set(alive(o).map((p) => power(o, p).seat));
+export const seatsNow = (o: Orbis): Set<string> => new Set(alive(o).map((p) => seatOf(o, p)));
 const band = (k: Kind, men = 100): Unit => ({ k, men, vet: 0 });
 
 export function newOrbis(id: string, me: number, level: Level, seed: number): Orbis {
@@ -137,7 +140,7 @@ export function stage(o: Orbis, h: Host, to: string, id = 'o-odds'): Day | undef
   const sea = to !== h.at && NEAR[h.at].find((n) => n.to === to)?.sea, roads: [string, string][] = [...(back && !sea ? [['back', 'here'] as [string, string]] : []), ...(rear ? [['rear', 'here'] as [string, string]] : [])];
   const w: War = { id: id as WarId, name: l.name, year: yearOf(o), season: 0, of: 99, frame: [0, 0, 1, 1], age: era(o).age, sides, places, roads, lanes: back && sea ? [['back', 'here']] : [], third: '', weaker: 0, bare: [], passes: [], months: { at: monthOf(o) - (sea && o.turn % 4 === 0 ? 3 : 0) /* a crossing waits for a fair wind: no winter gale blows it home */, turn: 1, per: 3 } };
   lendWar(w);
-  const mine = foe === o.me, c = { v: 1, war: w.id, seed: hash(o.seed, o.turn, h.id, to), rng: hash(o.seed, o.turn, h.id, to, 'd'), me: mine ? 1 : 0, level: h.p === o.me || mine ? o.level : 'even', turn: 1, of: 99, towns: {}, armies: [], next: 1000, silver: [0, 0], ships: [o.realms[h.p].ships, foe >= 0 ? o.realms[foe].ships : 0], strat: [o.realms[h.p].trick, foe >= 0 ? o.realms[foe].trick : undefined], hired: [], sent: [false, false], ill: [0, 0], phase: mine ? 'his' : 'mine', queue: [], plan: [], news: [], tally: { turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, taken: 0, line: 0 } } as Conquest;
+  const mine = foe === o.me, c = { v: 1, war: w.id, seed: hash(o.seed, o.turn, h.id, to) & 0x7fffffff, rng: hash(o.seed, o.turn, h.id, to, 'd'), me: mine ? 1 : 0, level: h.p === o.me || mine ? o.level : 'even', turn: 1, of: 99, towns: {}, armies: [], next: 1000, silver: [0, 0], ships: [o.realms[h.p].ships, foe >= 0 ? o.realms[foe].ships : 0], strat: [o.realms[h.p].trick, foe >= 0 ? o.realms[foe].trick : undefined], hired: [], sent: [false, false], ill: [0, 0], phase: mine ? 'his' : 'mine', queue: [], plan: [], news: [], tally: { turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, taken: 0, line: 0 } } as Conquest;
   for (const [k, p] of Object.entries(places)) c.towns[k] = { owner: p.of, garr: k === 'here' ? o.garr[to] : 0 };
   if (levied) c.towns.here.garr = 0;
   const put = (x: Host, side: 0 | 1, at: string): Army => { const a: Army = { id: x.id, side, at, units: copy(x.units), chief: { ...x.chief }, steps: 1 }; c.armies.push(a); return a; };
@@ -160,6 +163,8 @@ export const many = (n: string): boolean => /^The .*s$| and /.test(n);
 export const midOf = (o: Orbis, p: number): string => nameOf(o, p).replace(/^The /, 'the ');
 export const nameOf = (o: Orbis, p: number): string => power(o, p).name;
 /** An army goes next door. A battle that touches the player waits for him in `fight`; any other is fought at once. */
+/** A march at home is taken back, as long as he has done nothing else. */
+export function unmarch(o: Orbis, h: Host, from: string): boolean { if (o.phase !== 'mine' || o.fight || !h.done || o.owner[from] !== h.p || hostAt(o, from) || !NEAR[from].some((n) => n.to === h.at)) return false; h.at = from; delete h.done; return true; }
 export function go(o: Orbis, h: Host, to: string): boolean {
   const way = wayTo(o, h, to); if (!way || o.fight || o.phase === 'over') return false;
   if (way === 'move') { h.at = to; h.done = true; return true; }
@@ -186,14 +191,26 @@ export function evening(o: Orbis): void {
 function seize(o: Orbis, p: number, k: string, from?: string): void {
   const was = o.owner[k]; o.owner[k] = p; o.garr[k] = 1; (o.raw ??= {})[k] = o.turn + 3; if (p === o.me) o.tally.taken++;
   tell(o, { p, at: k, ...(from ? { from } : {}), kind: 'take', text: `${nameOf(o, p)} ${verb(o, p, 'take')} ${land(o, k).name.replace(/^The /, 'the ')}`, ...(p === o.me || was === o.me ? { good: p === o.me } : {}) });
-  const s = era(o).powers.findIndex((q, i) => q.seat === k && !o.realms[i].fell); if (s >= 0 && s !== p) fall(o, s, p);
+  const s = o.realms.findIndex((q, i) => !q.fell && i !== p && seatOf(o, i) === k); if (s >= 0 && !flee(o, s, p)) fall(o, s, p);
+  // who has his old home again rules from it
+  if (o.realms[p].seat && power(o, p).seat === k) delete o.realms[p].seat;
+}
+/** Where a power would go if its seat were taken now: its own countries first, then walls, then the rich ones. */
+export function refuge(o: Orbis, p: number): string | undefined {
+  if (o.realms[p].moved) return undefined; const v = (k: string): number => (own(o, p, k) ? 8 : 0) + (land(o, k).walls ? 4 : 0) + land(o, k).worth + (hostAt(o, k)?.p === p ? 3 : 0);
+  return landsOf(o, p).filter((k) => k !== seatOf(o, p) && !besieged(o, k)).sort((a, b) => v(b) - v(a) || (a < b ? -1 : 1))[0];
+}
+/** The seat is taken, and half the silver with it: whoever has somewhere to go goes there, once. */
+function flee(o: Orbis, p: number, by: number): boolean {
+  const to = refuge(o, p), r = o.realms[p]; if (!to) return false; const loot = Math.floor(r.silver / 2); o.realms[by].silver += loot; r.silver -= loot; r.seat = to; r.moved = o.turn; o.garr[to] = Math.max(o.garr[to], land(o, to).walls ? 5 : 4); if (by === o.me) o.tally.seats++;
+  tell(o, { p, at: to, kind: 'word', text: `${nameOf(o, p)} ${verb(o, p, 'fight')} on from ${townOf(land(o, to)).replace(/^The /, 'the ')}`, ...(p === o.me ? { good: false } : {}) }); return true;
 }
 const verb = (o: Orbis, p: number, v: string): string => (many(nameOf(o, p)) ? v : `${v}s`);
 /** The seat is taken: whatever obeyed it obeys nobody. */
 export function fall(o: Orbis, p: number, by: number): void {
   const r = o.realms[p]; r.fell = { turn: o.turn, by }; const loot = Math.floor(r.silver / 2); o.realms[by].silver += loot; r.silver = 0;
   o.hosts = o.hosts.filter((h) => h.p !== p); for (const k of landsOf(o, p)) { o.owner[k] = -1; o.garr[k] = Math.max(land(o, k).walls ? 3 : 4, o.garr[k]); } o.queue = o.queue.filter((q) => q !== p); if (by === o.me) o.tally.seats++;
-  tell(o, { p, at: power(o, p).seat, kind: 'fall', text: `${nameOf(o, p)} ${verb(o, p, 'fall')}`, good: p !== o.me });
+  tell(o, { p, at: seatOf(o, p), kind: 'fall', text: `${nameOf(o, p)} ${verb(o, p, 'fall')}`, good: p !== o.me });
   if (p === o.me) over(o, false); else if (alive(o).length === 1) over(o, true);
 }
 export function over(o: Orbis, won: boolean): void { o.phase = 'over'; o.won = won; o.queue = []; delete o.fight; }
@@ -212,7 +229,7 @@ export function wake(o: Orbis, p: number): void {
   // a country that was somebody else's and has one band in it remembers that
   for (const k of landsOf(o, p)) if (!own(o, p, k) && o.garr[k] < 2 && !hostAt(o, k) && rand(dice(o)) < RISE * Math.max(0, landsOf(o, p).length - 6)) { o.owner[k] = -1; o.garr[k] = 4; tell(o, { p, at: k, kind: 'word', text: `${land(o, k).name} ${/^The /.test(land(o, k).name) ? 'rise' : 'rises'} against ${midOf(o, p)}`, ...(p === o.me ? { good: false } : {}) }); }
   // a power that has lost its last army calls up what it has
-  if (!hostsOf(o, p).length) { const s = power(o, p).seat; if (!hostAt(o, s)) { const x = nextMan(o, p); o.hosts.push({ id: o.next++, p, at: s, units: [band('foot', 85), band('foot', 85), band('foot', 85)], chief: x }); } }
+  if (!hostsOf(o, p).length) { const s = seatOf(o, p); if (!hostAt(o, s)) { const x = nextMan(o, p); o.hosts.push({ id: o.next++, p, at: s, units: [band('foot', 85), band('foot', 85), band('foot', 85)], chief: x }); } }
 }
 /** The player has done what he wanted to: the others move, in an order that the dice give. */
 export function endTurn(o: Orbis): void {
@@ -229,7 +246,14 @@ export function decided(o: Orbis): boolean {
 }
 export function goodOrbis(x: unknown): x is Orbis {
   const o = x as Orbis; if (!o || o.v !== 1 || typeof o.rng !== 'number' || !Number.isInteger(o.turn) || !Array.isArray(o.realms) || !Array.isArray(o.hosts) || !Array.isArray(o.news) || !Array.isArray(o.queue)) return false; const n = eraOf(o.era);
-  if (n.id !== o.era || o.realms.length !== n.powers.length || !n.powers[o.me] || KEYS.some((k) => !Number.isInteger(o.owner?.[k]) || o.owner[k] < -1 || o.owner[k] >= n.powers.length || typeof o.garr?.[k] !== 'number') || o.hosts.some((h) => !COUNTRIES[h.at] || !n.powers[h.p] || !Array.isArray(h.units))) return false;
+  if (n.id !== o.era || o.realms.length !== n.powers.length || !n.powers[o.me] || KEYS.some((k) => !Number.isInteger(o.owner?.[k]) || o.owner[k] < -1 || o.owner[k] >= n.powers.length || typeof o.garr?.[k] !== 'number') || o.realms.some((q) => q.seat !== undefined && !COUNTRIES[q.seat]) || o.hosts.some((h) => !COUNTRIES[h.at] || !n.powers[h.p] || !Array.isArray(h.units))) return false;
   if (o.fight) { if (!o.fight.w?.places?.here || o.fight.c?.war !== o.fight.w.id) return false; lendWar(o.fight.w); } return true;
 }
 export const share = (o: Orbis, p: number): number => clamp(landsOf(o, p).length / KEYS.length, 0, 1);
+/** What the player has to know before he moves again: what he lost since his last turn, and who stands close to his seat. Never
+ *  what anyone means to do. */
+export function tidings(o: Orbis): string[] {
+  const seat = seatOf(o, o.me), at = hostAt(o, seat), bad = o.news.filter((x) => x.good === false && x.turn >= o.turn - 1 && (x.kind === 'take' || x.kind === 'word' || (x.kind === 'march' && besieged(o, x.at) && o.owner[x.at] === o.me))).map((x) => x.text);
+  const near = beside(seat).flatMap((n) => { const h = hostAt(o, n.to); return h && h.p !== o.me && h.units.length > 2 ? [h] : []; }).sort((a, b) => b.units.length - a.units.length)[0];
+  return [...new Set([...bad.slice(-3), ...(near && !(at && at.p !== o.me) ? [`${near.chief.name} is a march from ${townOf(land(o, seat)).replace(/^The /, 'the ')}`] : [])])];
+}
