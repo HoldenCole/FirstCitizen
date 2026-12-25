@@ -102,7 +102,7 @@ On the road of "War after war" most ages have one people to fight, and every war
 - **A page that cannot be drawn** no longer takes the game with it: `ui/safe.tsx` offers to settle the battle or to open the game again.
 
 ## R770: what three buyers named
-- "One battle, now" is Cannae from Hannibal's side, with his plan told (`FIRST_DAY` in `data/conquest/battles.ts`).
+- "One battle, now" is Cannae from Hannibal's side, with his plan told, and on Easy until one battle has been fought (`FIRST_DAY` in `data/conquest/battles.ts`).
 - A battle that was settled and lost says what weighed most against you, or how often such a day goes wrong (`whyLost` in `ui/conquestAsk.tsx`).
 - Another stratagem may be bought in place of the one in hand; the first is gone, and so is its price.
 - Every officer has a name (`standIn` in `engine/conquest/proelium.ts`).
