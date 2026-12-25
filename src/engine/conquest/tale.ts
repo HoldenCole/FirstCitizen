@@ -46,7 +46,7 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
     if (!stood.foe[to]) continue; const down = stood.mine[i] && !a.mine[i].up, broke = stood.foe[to] && !a.foe[to].up;
     const gave = x.foe[to] / (wheel.some((w) => w.to === to) && to !== i ? 1 : 1 + wheel.filter((w) => w.to === i).length), took = x.mine[i], net = gave - took + (broke ? 25 : 0) - (down ? 25 : 0);
     const k = o ? 1.25 : 1; // what he ordered himself tells him more
-    if (net > 0) well.push([agree(who, (broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any)!), net * k]); else ill.push([agree(who, (ILL[my][his] ?? ILL[my].any)!), -net * k]);
+    if (net > 0) well.push([agree(who, (broke && my !== 'give' ? 'broke them' : (my === 'wheel' ? undefined : WELL[my][his]) ?? WELL[my].any)!), net * k]); else ill.push([agree(who, (ILL[my][his] ?? ILL[my].any)!).replace(/,? without an order$/, orders.some((q) => q.act === 'reserve' && q.lane === i) ? ', though the reserve came' : '$&'), -net * k]);
   }
   const loose = orders.find((o) => o.act === 'loose'), send = orders.find((o) => o.act === 'reserve'); if (loose) { const ran = x.says.some((t) => t.startsWith('The elephants turn')); (ran ? ill : well).push([ran ? 'the elephants ran through your own men' : 'your elephants went in', 20]); }
   if (send && !stood.mine[send.lane]) well.push(['the reserve filled the hole', 18]);

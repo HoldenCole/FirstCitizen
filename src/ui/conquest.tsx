@@ -27,6 +27,7 @@ import { SettingsWindow } from './settings';
 import { play } from './sound';
 import { cue, useBed } from './warSound';
 import { store } from './store';
+import { Evening } from './conquestEvening';
 import { heed, still, colours, TRICKS, LEVELS, PRAISE, Fig } from './conquestKit';
 import { UNCOVERED } from '../engine/conquest/after';
 import { PracticePage } from './practice';
@@ -157,7 +158,8 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   // the war as it can be seen: without his next move, where that is not shown (engine/conquest/read.ts)
   const veil = useMemo(() => asSeen(c), [c]), v = showsNext(c) ? c : veil;
   // a battle stays on the screen until what was left of it has been read
-  const since = useRef(new Set<News>()), field = useRef<Conquest['fight']>(undefined), nth = useRef(0); if (c.fight && !field.current) { field.current = c.fight; nth.current++; since.current = new Set(c.news); } const busy = !!field.current;
+  /** he left before he had said what to do with the evening of a battle: it is asked again (R773) */ const night = useRef(life || two ? undefined : c.eve);
+  const since = useRef(new Set<News>()), field = useRef<Conquest['fight']>(undefined), nth = useRef(0); if (c.fight && !field.current) { field.current = c.fight; nth.current++; since.current = new Set(c.news); } const busy = !!field.current || !!night.current;
   // his turn runs by itself, a step at a time, and stops where you have to answer
   const [beat, setBeat] = useState(0), blind = useRef(false);
   useEffect(() => {
@@ -211,6 +213,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   const pages = <>{page === 'menu' && life && life.menu(() => setPage(undefined), () => setPage('settings'))}{page === 'menu' && !life && <Menu c={c} shut={() => setPage(undefined)} leave={() => { keepWar(c); leave(); }} settings={() => setPage('settings')} open={(x) => { if (x.two) { setPage(undefined); another?.(x); return; } Object.keys(c).forEach((k) => delete (c as unknown as Record<string, unknown>)[k]); Object.assign(c, x); setPage(undefined); field.current = undefined; setSel(armiesOf(c, c.me)[0]?.id); setLine(undefined); setBeat(0); done(); }} />}{page === 'settings' && <SettingsWindow onClose={() => setPage(undefined)} />}</>;
   const Battle = two?.Fight ?? Fight;
   if (field.current) watch.current = undefined;
+  if (night.current && !field.current) { const r = night.current; return <div class="cq cq-fight" style={colours(w, c.me)}><div class="fg fg-over"><h2>{r.won ? 'Victory' : 'Defeat'}</h2><p class="fg-title">{placeOf(c, r.at).name}</p><div class="fg-facts"><p>The battle is over. The evening is yours to use.</p></div><Evening c={c} r={r} commit={done} next={<button class="btn primary" data-first onClick={() => { night.current = undefined; setBeat((n) => n + 1); done(); }}>Back to the map</button>} /></div></div>; }
   if (field.current) return <><Battle key={nth.current} life={!!life && !life.road} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} road={road} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;

@@ -56,7 +56,7 @@ export function shutSay(c: Conquest, a: Army, to: string): string | undefined {
 export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to: string; act: Do; drop: () => void }) {
   const p = placeOf(c, to), own = c.towns[to].owner === c.me, go = (f: () => void) => () => { act(f); drop(); }, ships = sailTo(c, c.me, to), risk = riskAt(c, to);
   return <>
-    {a && canRaid(c, a, to) && <Verb name="Raid the country" say={`${raidGain(c, to)} silver; no pay there for ${POOR} turns; tired men`} onClick={go(() => { doDeed(c, a, 'raid', to); })} />}
+    {a && canRaid(c, a, to) && <Verb name="Raid the country" say={`you take ${raidGain(c, to)} silver; no pay there for ${POOR} turns; tired men`} onClick={go(() => { doDeed(c, a, 'raid', to); })} />}
     {a && canWatch(c, a, to) && <Verb name={own ? 'Cover it' : 'Lie in wait there'} say={own ? `${surname(a.chief.name)} meets whoever comes` : hides(c, a, to) ? 'whoever comes is ambushed' : 'he meets whoever comes'} onClick={go(() => { doDeed(c, a, 'watch', to); })} />}
     {a && canSplit(c, a, to) && <Verb name="Send half there" say={`${Math.floor(a.units.length / 2)} bands, under ${a.aide ? a.aide.name : standIn(c, c.me)}`} onClick={go(() => { doDeed(c, a, 'split', to); })} />}
     {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `you take ${SEARAID + (giver(c, c.me, 'docks') ? 1 : 0)} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the loser is two ships fewer`} onClick={go(() => { sail(c, c.me, to, say); })} />}

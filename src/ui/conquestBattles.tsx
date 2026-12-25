@@ -164,7 +164,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
       {end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}
       <h2>{a.medal && <Wreath m={a.medal} big />}{a.won ? 'Victory' : 'Defeat'}</h2>
       <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
-      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? ` This time ${them.chief} did the same.` : ` This time ${them.chief} had another plan.`)}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
+      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? overOf(g) === 'lost' ? ` This time ${them.chief} did the same, and won.` : ` This time ${them.chief} did the same.` : ` This time ${them.chief} had another plan.`)}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
       {a.won && <Earned />}
       <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
     </div></div>;

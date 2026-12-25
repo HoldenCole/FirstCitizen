@@ -25,7 +25,7 @@ export function Unseen({ c, at }: { c: Conquest; at: string }) {
 }
 export function Riders({ c, at, act }: { c: Conquest; at: string; act: (f: () => void) => void }) {
   const can = canRide(c, at); if (!can) return null;
-  return <Verb name="Send riders" say={`${RIDERS} silver: they see it, and a step around`} why={can === true ? undefined : can} onClick={() => act(() => { const l = ride(c, at); c.news.push({ at, by: c.me, kind: 'word', text: l.length ? `Riders: ${l.slice(0, 2).map((a: Army) => `${nameIn(c, a)} at ${placeOf(c, a.at).name}, ${a.units.length} ${a.units.length === 1 ? 'band' : 'bands'}`).join('; ')}` : `Riders: no army near ${placeOf(c, at).name}`, good: true }); })} />;
+  return <Verb name="Send riders" say={`costs ${RIDERS} silver: they see it, and a step around`} why={can === true ? undefined : can} onClick={() => act(() => { const l = ride(c, at); c.news.push({ at, by: c.me, kind: 'word', text: l.length ? `Riders: ${l.slice(0, 2).map((a: Army) => `${nameIn(c, a)} at ${placeOf(c, a.at).name}, ${a.units.length} ${a.units.length === 1 ? 'band' : 'bands'}`).join('; ')}` : `Riders: no army near ${placeOf(c, at).name}`, good: true }); })} />;
 }
 /** Which way a people of neither side leans. */
 export const leanSay = (c: Conquest, at: string): string => { const l = c.lean?.[at]; return l === undefined || c.towns[at].owner !== 2 ? '' : l === c.me ? ' They speak well of you.' : ` They would rather have ${sideOf(c, other(c.me)).name}.`; };

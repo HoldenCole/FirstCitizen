@@ -113,3 +113,9 @@ From the third turn on, a battle that stands at 95 in a hundred or more can be e
 
 ## R772: an army that is destroyed leaves a gap
 A side that lost a whole army raises no new one for two turns, as long as it has another in the field (`MOURNS` and `armyFell` in `engine/conquest/rules.ts`, `lost` of a realm in the known world). It holds for both sides. A side with no army left may raise one at once, and calling up every man before turn 7 is as it was. Measured over 800 wars on Hard: 432 won against 443 before.
+
+## R773: small faults the strategist named
+- A war that is opened again after a battle still asks what to do with the evening (`unpack(t, true)` in `ui/conquestKeep.ts`; the page is in `ui/conquest.tsx`). The answer falls out the same however often one goes away.
+- A body that was sent the reserve is not said to have been "without an order".
+- "Send riders" says that it costs silver, "Raid the country" that you take it.
+- After a great battle that was lost: "did the same, and won".

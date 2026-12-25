@@ -9,12 +9,13 @@ import { bodyOf } from './duxWar';
 
 export const CODE = 'CONQUEST1:';
 export const pack = (c: Conquest): string => CODE + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
-export function unpack(t: string): Conquest | undefined {
+/** `eve`: the evening of a battle is still to be answered, and stays so (his own war, opened again: R773); elsewhere nobody is there to answer it. */
+export function unpack(t: string, eve = false): Conquest | undefined {
   try {
     if (t.length > LONGEST) return undefined;
     const x = t.trim(), raw = x.startsWith(CODE) ? decodeURIComponent(escape(atob(x.slice(CODE.length)))) : x, c = JSON.parse(raw) as Conquest, w = warOf(c.war);
     if (c.v !== 1 || !w || !Array.isArray(c.armies) || !Array.isArray(c.news) || typeof c.rng !== 'number' || Object.keys(w.places).some((k) => !c.towns?.[k]) || c.armies.some((a) => !w.places[a.at]) || !sane(c, w)) return undefined;
-    bodyOf(c); overnight(c); return c;
+    bodyOf(c); if (!eve) overnight(c); return c;
   } catch { return undefined; }
 }
 /** What stays on the first page of a war that was won: in how many turns, for how many bands, and how. */
