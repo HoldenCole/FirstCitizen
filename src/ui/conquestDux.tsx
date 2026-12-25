@@ -35,6 +35,8 @@ export const DuxFace = ({ m, year, cloak, mood, cls = '', flip }: { m: Pick<Man,
 const inWar = (c: Conquest): Pick<Man, 'face' | 'people' | 'born' | 'name'> => c.dux as unknown as Man;
 /** For the pictures of a battle: his own face, where it is he who leads. */
 export const duxFace = (c: Conquest, name: string | undefined, mood?: Portrayed['mood']): Portrayed | undefined => (c.dux && c.dux.name === name ? faceOf(inWar(c), war(c).year, sideOf(c, c.me).colour, mood) : undefined);
+/** War after war (R776): the man who comes again has the same face in every war. */
+export const swornFace = (c: Conquest, name: string | undefined, mood?: Portrayed['mood']): Portrayed | undefined => { const r = c.dux?.rival; return r?.face && r.name === name ? faceOf({ name: r.name, face: r.face, people: r.people as Man['people'], born: r.born! }, war(c).year, sideOf(c, c.me === 0 ? 1 : 0).colour, mood) : undefined; };
 /** ...and beside the general, where he serves under him. */
 export function DuxBeside({ c, f, won }: { c: Conquest; f: Fight; won?: boolean }) {
   const d = c.dux, a = duxArmy(c); if (!d || !a || a.id !== f.mine || a.chief.name === d.name || !facesHere()) return null;

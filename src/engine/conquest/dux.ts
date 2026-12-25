@@ -40,6 +40,7 @@ export interface House {
   /** what the last war left for the next: silver, and old bands by their names */ silver: number; old: string[];
   /** three ways to choose from, after a war; and the letters that lie on the table (duxRoad.ts) */ pick?: Way[]; /** those of them that he has truly done */ shown?: Way[]; letters?: Letter[]; /** the war (its seed) that one of them is in now */ away?: number; /** wars that were fought without them, and what a letter has said before */ passed?: WarId[]; told?: string[];
   /** what he was asked in the last war, so that it is not asked again at once */ asked?: string[];
+  /** war after war (R776): the man who comes again, as he is to be met in the next war */ sworn?: { name: string; gift: Gift; face: Face; people: People; born: number; how?: Foe['how']; at: string; hunts?: true }; /** ...and he who stays at home this time */ absent?: string;
   /** how he drew up his men: who has met him remembers it (line.ts) */ habit?: import('./line').Shape[];
 }
 

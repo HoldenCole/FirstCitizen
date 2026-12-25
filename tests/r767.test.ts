@@ -1,6 +1,7 @@
 // R767: war after war is against one man after another, and not the same one each time.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
+import { answerNote } from '../src/engine/conquest/sworn';
 import { warOf } from '../src/data/conquest';
 import { codeOf, factumOf, officersOf, readCode } from '../src/engine/conquest/factum';
 import { AGES_ON, foeIn, goodRun, newRun, set, settleRun, takeSpoil, takeWay } from '../src/engine/conquest/iter';
@@ -19,7 +20,7 @@ describe('who leads the other side', () => {
   it('the great man comes with the harder war, after the second always', () => {
     let first = 0, late = 0; for (const x of runs) { const f = factumOf(x.offers![1].war)!; if (!f.lead0 && !f.lead1) first++; }
     expect(first).toBe(0);
-    for (const x of runs.slice(0, 40)) { const r = newRun(x.seed); r.wars = 2; const c = set(r, 0)!; expect(r.met).toEqual([foeIn(r.now!)]); c.phase = 'over'; c.won = c.me; settleRun(r); while (r.spoils) takeSpoil(r, r.spoils[0]); while (r.house.pick?.length) takeWay(r, r.house.pick[0]); if (r.over) continue; late++; const [a, b] = r.offers!.map((o) => { const f = factumOf(o.war)!; return other(o.me) ? f.lead1 : f.lead0; }); expect(a).toBeGreaterThan(0); expect(b).toBeUndefined(); expect(foeIn(r.offers![0])).not.toBe(r.met![0]); }
+    for (const x of runs.slice(0, 40)) { const r = newRun(x.seed); r.wars = 2; const c = set(r, 0)!; expect(r.met).toEqual([foeIn(r.now!)]); c.phase = 'over'; c.won = c.me; settleRun(r); while (r.spoils) takeSpoil(r, r.spoils[0]); if (r.note) answerNote(r, 1); /* since R776 */ while (r.house.pick?.length) takeWay(r, r.house.pick[0]); if (r.over) continue; late++; const [a, b] = r.offers!.map((o) => { const f = factumOf(o.war)!; return other(o.me) ? f.lead1 : f.lead0; }); expect(a).toBeGreaterThan(0); expect(b).toBeUndefined(); expect(foeIn(r.offers![0])).not.toBe(r.met![0]); }
     expect(late).toBeGreaterThan(20);
   });
   it('is in the code, and a code from before says what it said', () => {

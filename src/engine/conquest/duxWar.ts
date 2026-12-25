@@ -11,7 +11,7 @@ import type { Result } from './rules';
 import { armiesOf, armyAt, CAP, dice, held, leads, near, other, placeOf, sideOf, steps, wintry, type Army, type Conquest, type Fight, type Leader, type News, type Unit, type Who } from './state';
 
 /** An officer of the other side whom he knows, or will know. */
-export interface Rival { name: string; gift: Gift; /** how they parted, where, and who it was: he himself, his father, a forefather */ was?: { how: 'fled' | 'beat' | 'freed' | 'kept' | 'served'; at: string; him: 'self' | 'son' | 'blood'; me: 'self' | 'father' | 'blood' | 'chief' }; /** he looks for him */ hunts?: true; real?: true }
+export interface Rival { name: string; gift: Gift; /** how they parted, where, and who it was: he himself, his father, a forefather */ was?: { how: 'fled' | 'beat' | 'freed' | 'kept' | 'served'; at: string; him: 'self' | 'son' | 'blood'; me: 'self' | 'father' | 'blood' | 'chief' }; /** he looks for him */ hunts?: true; real?: true; /** war after war: the same man each time, and his face (R776) */ face?: [number, number]; people?: string; born?: number }
 export interface DuxIn {
   /** the house (its seed), and the man */ house: number; name: string; gift: Gift; face: [number, number]; people: string; born: number; role: Role;
   /** the body that he has while he leads no army: a legate's */ body: Leader; ways: Way[]; scars: ScarId[];

@@ -14,3 +14,18 @@
   .rn-man > .dx-face { grid-row: 1 / span 6; height: 112px; min-height: 0; } .rn-man h2 { margin: 0; text-align: left; font-size: 1.25rem; } .rn-man > :not(.dx-face) { grid-column: 2; } .rn-map { flex: 1 0 230px; } .rn-map .mk-title { left: 12px; top: 6px; }
   .rn-foot { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 16px; } .rn-foot h3 { text-align: center; } .rn-three, .rn-two { flex-direction: column; gap: 6px; } .rn-three .fg-verb, .rn-two .mk-side { width: auto; min-height: 44px; } .rn-foot .btn { min-height: 48px; } .rn-over h2 { font-size: 1.9rem; }
 }
+/* —— the letter on the table, and the man who comes again (R776) —— */
+.rn-note { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 4vw, 56px); min-height: 0; padding: 20px clamp(16px, 4vw, 60px); }
+.rn-note > .dx-face { flex: none; height: min(52vh, 420px); }
+.rn-note blockquote, .rn-last blockquote { margin: 0; } .rn-note blockquote { max-width: 25rem; } .rn-note blockquote p { margin: 0 0 .7em; font: 400 1.75rem/1.28 var(--head); }
+.rn-note footer, .rn-last footer { font-size: 1.1rem; color: var(--ink-2); } .rn-note footer i, .rn-last footer i { display: block; font-style: normal; }
+.rn-said { flex: 1 0 100%; margin: 0; text-align: center; font-size: 1.12rem; } .rn-said[data-good='no'] { color: var(--rubric); }
+.rn-foot h3 small { display: block; font-size: 1rem; line-height: 1.3; color: var(--ink-2); }
+.rn-foe { position: absolute; right: 16px; bottom: 10px; display: flex; align-items: flex-end; gap: 10px; margin: 0; pointer-events: none; } .rn-foe .dx-face { height: 132px; } .rn-foe figcaption { max-width: 13rem; padding-bottom: 10px; text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 9px var(--paper); } .rn-foe b { display: block; font: 400 1.2rem/1.15 var(--head); } .rn-foe span { color: var(--ink-2); }
+.rn-last { display: flex; align-items: center; gap: 18px; } .rn-last .dx-face { height: 130px; } .rn-last p { margin: 0 0 4px; font: 400 1.3rem/1.25 var(--head); max-width: 24rem; }
+@media (max-width: 720px) {
+  .rn-said { flex: none; }
+  .rn-note { flex: 1 0 auto; gap: 14px; padding: 14px; } .rn-note > .dx-face { height: 190px; } .rn-note blockquote p { font-size: 1.25rem; }
+  .rn-foe { right: 8px; bottom: 4px; gap: 6px; } .rn-foe .dx-face { height: 84px; } .rn-foe figcaption { max-width: 9rem; padding-bottom: 4px; font-size: .95rem; } .rn-foe b { font-size: 1.05rem; }
+}
+@media (max-width: 720px) { .rn-answer .fg-verb { width: 100%; } }

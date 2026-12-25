@@ -126,3 +126,10 @@ A side that lost a whole army raises no new one for two turns, as long as it has
 
 ## R775: "What is this?" on the known world
 The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `ui/conquestAsk.tsx` takes a table of its own through `own`). It says what a country is worth, how long its walls last, whose seat it is and the staff's chance; never what a power means to do.
+
+## R776: the man who comes again, and letters (War after war)
+- **One enemy.** Whoever stood against the commander in the first war is there in every war after it, under whatever flag, with the same face (`engine/conquest/sworn.ts`, `Run.foe`). The game counts how often each beat the other. He is met in about six wars of ten.
+- **A letter after every war that was won**, from him or from somebody else: 16 of them, none twice on a road before all have come. Each has two or three answers with a price or odds, and what comes of it is in the next war (`Run.next`, read by `carry`). A captured enemy can be sold, let go (he pays once) or kept (his brother takes his place). Whoever dares him to come and beats him takes one thing more.
+- Nothing says what he will do next: whether he hunts the player is a throw of the dice unless he was dared.
+- Roads played by the machine are as long as before (1.27 wars won against 1.26, 110 roads each).
+- An old road opens: the enemy is found in its next war, and its first letter comes after that.

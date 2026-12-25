@@ -7,6 +7,7 @@ import { factumOf } from '../src/engine/conquest/factum';
 import { act, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { AGES_ON, goodRun, manIn, markOf, moreIn, newRun, ranked, set, settleRun, SPOILS, takeSpoil, takeWay, type Run, type Spoil } from '../src/engine/conquest/iter';
 import '../src/engine/conquest/modules';
+import { answerNote } from '../src/engine/conquest/sworn';
 import { chanceNow, settleFight } from '../src/engine/conquest/rules';
 import { unpack } from '../src/engine/conquest/save';
 import { armiesOf, CAP, other, type Conquest } from '../src/engine/conquest/state';
@@ -21,7 +22,7 @@ function play(c: Conquest): void {
   }
   expect(c.phase).toBe('over');
 }
-const choose = (r: Run): void => { if (r.house.pick) takeWay(r, r.house.pick[0]); while (r.spoils) takeSpoil(r, r.spoils[0]); };
+const choose = (r: Run): void => { if (r.house.pick) takeWay(r, r.house.pick[0]); while (r.spoils) takeSpoil(r, r.spoils[0]); /* since R776 a letter waits, too */ if (r.note) answerNote(r, 1); };
 /** the war is decided by hand */
 const end = (r: Run, won: boolean): void => { const c = r.war!; c.phase = 'over'; c.won = won ? c.me : other(c.me); c.how = 'map'; settleRun(r); };
 
