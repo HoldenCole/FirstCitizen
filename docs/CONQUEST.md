@@ -152,3 +152,4 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 
 ## R780: words and marks that were never explained
 "What is this?" in a battle now also answers for the words of a sign (come on, charge, close in, draw you on, ride round you: `DOING` in `ui/conquestAsk.tsx`), the leaf by a name, "You read that sign well", and the dust behind a body. It says what a word is, never which of them he will do. The I and II over a band say how much stronger it is.
+"Storm it" at a breach says "open, if few stand in it": men who are sent there can still throw a storm back.

@@ -41,7 +41,7 @@ export function costOf(o: Obsidio, m: Move): string {
     case 'ram': return `at the wall in ${rounds(readyIn(o, 'ram'))}`;
     case 'tower': return `men cross in ${rounds(readyIn(o, 'tower'))}`;
     case 'mine': return `wall down in ${rounds(readyIn(o, 'mine'))}`;
-    case 'storm': return o.posts[m.at].wall <= BREACH ? 'the way is open' : good!;
+    case 'storm': return o.posts[m.at].wall <= BREACH ? 'open, if few stand in it' : good!;
     case 'ring': { const less = cornFor(o) - cornFor(o, o.ring + 1); return less > 0 ? `their corn −${rounds(less)}` : 'less corn gets in to them'; }
     case 'herald': return `they open the gate ${pct(yieldOdds(o))}`;
     case 'sally': return o.posts[m.at].men < FEW ? 'too few men are there' : 'good if nobody guards';
