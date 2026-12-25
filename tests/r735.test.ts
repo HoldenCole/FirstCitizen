@@ -53,8 +53,8 @@ describe('what a place gives', () => {
   it('is felt: in silver, in prices, in bread, before walls, and in men', () => {
     lend('saguntum', 'mines'); lend('gades', 'stud'); lend('carthago', 'docks'); const c = newConquest('hannibal', 1, 'even', 3), a = armiesOf(c, 1)[0];
     const was = income(c, 1), h = priceOf(c, { what: 'band', kind: 'horse' }, a, 1), s = priceOf(c, { what: 'ships' }, undefined, 1); c.towns.saguntum.owner = c.towns.carthago_nova.owner = 0; expect(was - income(c, 1)).toBeGreaterThanOrEqual(MINED);
-    c.towns.gades.owner = 0; c.towns.carthago.owner = 0; expect(priceOf(c, { what: 'band', kind: 'horse' }, a, 1)).toBeGreaterThan(h); expect(priceOf(c, { what: 'ships' }, undefined, 1)).toBeGreaterThan(s);
-    lend('taurini', 'arms'); expect(cheaper(c, 1, 'fill', 5)).toBe(3); lend('taurini', 'archers'); expect(cheaper(c, 1, 'light', 2)).toBe(1);
+    c.towns.gades.owner = 0; expect(priceOf(c, { what: 'band', kind: 'horse' }, a, 1)).toBeGreaterThan(h); c.towns.carthago.owner = 0; expect(priceOf(c, { what: 'ships' }, undefined, 1)).toBeGreaterThan(s);
+    lend('taurini', 'arms'); expect(cheaper(c, 1, 'fill', 5)).toBe(3); lend('taurini', 'archers'); expect(cheaper(c, 1, 'light', 2)).toBe(2); /* a silver dearer while the seat is lost (R787) */ c.towns.carthago.owner = 1; expect(cheaper(c, 1, 'light', 2)).toBe(1);
     lend('taurini', 'corn'); const w = field(1, WINTER, { Hannibal: 'taurini' }); expect(wintry(w.c)).toBe(true); expect(tollOf(w.c, w.a('Hannibal'), 'placentia')).toBe(0);
     lend('taurini', 'recruits'); const r = field(1, 7, { Hannibal: 'taurini' }), q = r.a('Hannibal'); q.units.length = 4; dawn(r.c, 1, say); expect(armiesOf(r.c, 1).reduce((n, x) => n + x.units.length, 0)).toBeGreaterThan(4 + armiesOf(r.c, 1).filter((x) => x !== q).reduce((n, x) => n + x.units.length, 0) - 1);
     lend('taurini', 'engineers'); const e = field(1, SUMMER, { Hannibal: 'taurini', Publius: 'roma' }); march(e.c, e.a('Hannibal'), 'massilia'); expect(canStorm(e.c, e.a('Hannibal'))).toBe(true);
