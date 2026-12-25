@@ -139,3 +139,7 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 - **A gate that was bought** opens on the day, also for an army that had to beat another before the walls. A seat has too many gates to be opened by one.
 - **Peace** is asked of a side that has won a battle or taken a place in the last two turns and has not been beaten since (`Conquest.fresh`). A war that is opened from an older save hears of peace after its next victory.
 - Whole wars played by the machine, 400 on Hard: 206 won against 198 before, and as long.
+
+## R778: the evening says what was yours
+- "By your own hand": the men, the rival, the standard and the line that the player broke in the front rank (`Fight.hand`, `byHand` in `engine/conquest/rank.ts`). A line that ran because the whole field ran is not counted.
+- A battle that was settled and lost gives two reasons and what stood best for the player (`whyLost`, `alsoLost` in `ui/conquestAsk.tsx`).

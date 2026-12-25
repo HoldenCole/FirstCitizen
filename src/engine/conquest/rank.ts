@@ -79,11 +79,19 @@ export function amid(c: Conquest, f: Fight): boolean {
   if (!a.over) o.tide = clamp((a.mine[lane].nerve - a.foe[lane].nerve) / 60, -1, 1);
   return true;
 }
+/** What he did there is kept until the evening: it was his, and the page told only what the bodies had done (R778). */
+function keepHand(f: Fight, o: Ordo): void { const h = (f.hand ??= { kills: 0 }); h.kills += o.kills; if (o.rival?.down) h.rival = o.rival.k; if (o.took) h.took = true; if (o.standard === 'mine') h.standard = true; if (o.over === 'broke' && o.line >= 2 /* and not because the whole field ran */) h.broke = true; }
+const KINDS: Record<string, string> = { elephant: 'an elephant', bearer: 'a standard bearer', champion: 'their champion', lancer: 'a lancer', captain: 'their captain' };
+/** ...in one line of the evening; nothing, where he only stood there. */
+export function byHand(f: Fight): string | undefined {
+  const h = f.hand; if (!h) return undefined;
+  const l = [h.kills > 0 && `${h.kills} ${h.kills === 1 ? 'man' : 'men'}`, h.rival && KINDS[h.rival], h.standard && 'the standard saved', h.broke ? 'their line broken' : h.took && 'a way in'].filter((x): x is string => !!x); return l.length ? l.join(', ') : undefined;
+}
 /** Another spell of it, when the second line is called and he does not go back with the first. */
 export const canStay = (c: Conquest, f: Fight): boolean => { const o = f.o, me = chief(c, f); return !!o?.war && !!o.over && (o.over === 'held' || o.over === 'broke') && !!f.a && !f.a.over && f.lane !== undefined && f.a.mine[f.lane].up && f.a.foe[f.lane].up && !!me && me.chief.health - o.hurt >= 40; };
 export function stay(c: Conquest, f: Fight): Ordo | undefined {
   if (!canStay(c, f)) return undefined;
-  const o = f.o!, s = dice(c), me = chief(c, f)!, lane = f.lane!; tell(f, o); me.chief.health = Math.max(1, me.chief.health - o.hurt);
+  const o = f.o!, s = dice(c), me = chief(c, f)!, lane = f.lane!; tell(f, o); keepHand(f, o); me.chief.health = Math.max(1, me.chief.health - o.hurt);
   const names = [o.left.name, o.right.name, ...o.names], hurt = [o.left, o.right].filter((m) => m.hp === 1).map((m) => m.name), l = names.filter((n) => !o.gone.includes(n));
   f.o = newOrdo(s, { sword: o.sword, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp((f.a!.mine[lane].nerve - f.a!.foe[lane].nerve) / 60, -1, 1), names: l, hurt, aim: 'break', eyes: true, of: STANDS, ...(o.rival?.down ? {} : { rival: { k: rivalOf(c, f, lane), on: 2 } }), war: { paid: { foe: 0, mine: 0 }, told: 1 }, standard: 0.3 });
   return f.o;
@@ -96,7 +104,7 @@ export function leaveRank(c: Conquest, f: Fight): void {
   if (!o.war) { comeUp(c, f); return; }
   const me = chief(c, f), lane = f.lane; if (!me || lane === undefined) return;
   /** he comes back in the middle of a turn: his blows count at once, and the time they took costs him one of its orders (R746) */
-  const spent = midTurn(o) && o.over !== 'dead'; tell(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
+  const spent = midTurn(o) && o.over !== 'dead'; tell(f, o); keepHand(f, o); const all = o.war.paid; me.chief.health = Math.max(0, me.chief.health - o.hurt); duxOut(c, f, o.hurt);
   if (o.over === 'dead') me.chief.health = 0;
   if (f.a) { const a: Acies = f.a; if (spent && !a.over) a.busy = true; else delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
     const x = f.x as Obsidio, p = x.posts[lane], foe = (Math.max(0, all.foe) + (o.took ? 8 : 0)) * AT_WALL, /** he was inside, and came back alive */ inside = x.side === 'out' && o.took && o.over !== 'dead', mine = (inside ? Math.max(0, all.mine) : all.mine) * AT_WALL, /** he broke them, and his men came in behind him */ won = o.over === 'broke' ? BROKE : 0;
@@ -107,4 +115,4 @@ export function leaveRank(c: Conquest, f: Fight): void {
   if (o.over !== 'dead') f.back = { n: f.told?.length ?? 0, line: backLine(all.foe, all.mine, f.went, chanceNow(c)) }; delete f.went;
 }
 /** The rest is left to the staff while he stands there: his wounds are his own, and the day is rolled at the chance that was shown. */
-export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; delete f.went; if (f.a) { delete f.a.busy; f.a.lead = -1; } }
+export function quitRank(c: Conquest, f: Fight): void { const o = f.o, me = chief(c, f); if (!o) return; keepHand(f, o); if (me) { me.chief.health = o.over === 'dead' ? 0 : Math.max(1, me.chief.health - o.hurt); duxOut(c, f, o.hurt); } delete f.o; delete f.lane; delete f.went; if (f.a) { delete f.a.busy; f.a.lead = -1; } }
