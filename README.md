@@ -12,7 +12,7 @@ Born in 140 BC, sixteen years old and head of your house, you climb the *cursus 
 | **[Play straight from the repo (raw.githack)](https://raw.githack.com/HoldenCole/FirstCitizen/main/play/index.html)** | Serves the single-file build in [`play/index.html`](play/index.html) from `main` |
 | [Play the development branch](https://raw.githack.com/HoldenCole/FirstCitizen/claude/stoic-hopper-g92wlk/play/index.html) | Latest work in progress |
 
-You can also download [`play/index.html`](play/index.html) and open it directly — it is one self-contained file and works offline. Your game autosaves in the browser. The links are the safer way to play: Chrome sometimes gives a page that was opened as a file an old copy of its saves (seen in 19 of 48 reloads; load the page again and they are usually back).
+You can also download [`play/index.html`](play/index.html) and open it directly — it is one self-contained file and works offline. Your game autosaves in the browser. The links are the safer way to play: Chrome sometimes gives a page that was opened as a file an old copy of its saves (seen in 19 of 48 reloads; within four more, 8 of the 19 were back).
 
 > The browser version is published by the [Pages workflow](.github/workflows/pages.yml) from the default branch, the only branch that GitHub lets publish it.
 
