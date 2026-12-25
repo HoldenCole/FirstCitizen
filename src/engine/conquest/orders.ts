@@ -5,6 +5,7 @@
 import { shutRoad } from './boons';
 import { thin, tollOf } from './seasons';
 import { armiesOf, armyAt, CAP, did, fit, has, leads, near, other, placeOf, seasonAt, type Army, type Conquest, type News, type Unit, type Who } from './state';
+import { standIn } from './proelium';
 
 export type Deed = 'dig' | 'force' | 'raid' | 'watch' | 'split' | 'join';
 /** The turn from which each can be done: a war begins with marching. */
@@ -65,7 +66,7 @@ export const canSplit = (c: Conquest, a: Army, to: string): boolean => now(c, 's
 export function split(c: Conquest, a: Army, to: string, stand: (b: Army) => void): Army | undefined {
   if (!canSplit(c, a, to)) return undefined;
   const l = a.units.slice().sort((x, y) => x.k.localeCompare(y.k) || y.vet - x.vet || y.men - x.men), out: Unit[] = l.filter((_, i) => i % 2 === 1);
-  const chief = a.aide ? leads(a.aide) : { name: 'A legate', health: 100 }; delete a.aide;
+  const chief = a.aide ? leads(a.aide) : { name: standIn(c, a.side), health: 100 }; delete a.aide;
   a.units = a.units.filter((u) => !out.includes(u));
   const b: Army = { id: c.next++, side: a.side, at: a.at, units: out, chief, steps: 0, marched: true, ...(a.shaken ? { shaken: a.shaken } : {}) };
   const cold = tollOf(c, b, to); if (cold) thin(b, cold);

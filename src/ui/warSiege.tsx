@@ -118,7 +118,7 @@ export function SiegePicture({ g, o, look, given, show, beat, name, far, own, op
       {!out && <g dangerouslySetInnerHTML={{ __html: `${towers}${wallAll.join('')}${inTown()}` }} />}
       {!out && signs && <g dangerouslySetInnerHTML={{ __html: signs }} />}
       {!out && fell && <g dangerouslySetInnerHTML={{ __html: [0, 2].map((i) => burning(p.cx(i), L.top + 60, 1.9, i * 2)).join('') }} />}
-      {fell && (!show.now || show.now === 'part') && <g dangerouslySetInnerHTML={{ __html: [0, 1, 2].filter((i) => o.posts[i].wall <= BREACH).slice(0, 2).map((i) => inside(besiegers, p.cx(i), half, L.foot - L.up * 26, out)).join('') || inside(besiegers, p.cx(1), half, L.top + (out ? 2 : 8), out) }} />}
+      {fell && (!show.now || show.now === 'part') && <g dangerouslySetInnerHTML={{ __html: (o.posts.some((x) => x.men <= 0) ? [0, 1, 2].filter((i) => o.posts[i].men <= 0) : [0, 1, 2].filter((i) => o.posts[i].wall <= BREACH)).slice(0, 2).map((i) => inside(besiegers, p.cx(i), half, L.foot - L.up * 26, out)).join('') || inside(besiegers, p.cx(1), half, L.top + (out ? 2 : 8), out) }} />}
       {out && [0, 1, 2].map(works)}
       {out && shootersOut()}
       {out && [0, 1, 2].map(army)}

@@ -162,6 +162,8 @@ export function Ask(o: Of) {
   </>;
 }
 
+/** A battle that was left to the staff and lost has its reason too: what weighed most against him, or that it was the dice (R769). */
+export const whyLost = (w: Why, p: number): string => { const x = p < 0.75 ? w.l.filter((q) => q.pts <= -2).sort((a, b) => a.pts - b.pts)[0] : undefined, at = `Settled at ${pct(p)}`; return x ? `${at}. What weighed most against you: ${['foot', 'horse', 'light', 'beasts', 'proved', 'ships', 'crews', 'lands', 'fame'].includes(x.what) ? `their ${NAME[x.what].replace(/^the /, '')}` : NAME[x.what]}.` : p >= 0.5 ? `${at}: ${r((1 - p) * 100)} such days in a hundred go wrong.` : `${at}: the day was his from the start.`; };
 const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others', crews: 'the crews', line: 'the two lines', road: 'help nearby', sharp: 'a hard enemy', post: 'rest and works' };
 const ink = 'stroke="var(--ink)" stroke-linejoin="round" stroke-linecap="round"';
 /** What a share is drawn as: sixty units tall, its feet on 0,0. */

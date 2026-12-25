@@ -8,7 +8,7 @@ import { BORDERS, CROSSINGS, eraOf, landIn, COUNTRIES, type Era, type Land, type
 import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
 import { overnight } from './after';
-import { COST } from './proelium';
+import { COST, officer } from './proelium';
 import { march, settleFight, storm, STRATS } from './rules';
 import { CAP, type Army, type Conquest, type FightKind, type Leader, type Level, type Strat, type Unit } from './state';
 
@@ -101,7 +101,7 @@ export function buy(o: Orbis, p: number, b: Buy, h?: Host): boolean {
   return true;
 }
 /** The next officer who has a name, or one without. */
-function nextMan(o: Orbis, p: number): Leader { const q = power(o, p), r = o.realms[p], x = q.chiefs.find((y) => !r.hired.includes(y.name)); if (x) r.hired.push(x.name); return x ? { name: x.name, gift: x.gift, health: 100 } : { name: q.minor.replace(/^a /, 'A '), health: 100 }; }
+function nextMan(o: Orbis, p: number): Leader { const q = power(o, p), r = o.realms[p], x = q.chiefs.find((y) => !r.hired.includes(y.name)); if (x) r.hired.push(x.name); return x ? { name: x.name, gift: x.gift, health: 100 } : { name: officer(q.look, o.seed + p, o.hosts.map((h) => h.chief.name), q.minor.replace(/^a /, 'A ')), health: 100 }; }
 
 // —— the march ——
 export type Way = 'move' | 'sit' | 'storm' | 'attack' | 'land';

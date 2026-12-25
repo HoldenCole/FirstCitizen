@@ -2,14 +2,14 @@
 // needed: on the place that is looked at, or with the army that is chosen; each says what it is worth and what it costs.
 import { WARS, type Boon } from '../data/conquest';
 import { asked, answer, defOf, LESSONS } from '../engine/conquest/ask';
-import { shutRoad } from '../engine/conquest/boons';
+import { giver, shutRoad } from '../engine/conquest/boons';
 import { riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
 import { canGo, oddsGoing, say, seaChance, type Result } from '../engine/conquest/rules';
 import { stormOn, tollOf } from '../engine/conquest/seasons';
 import { TWISTS } from '../engine/conquest/twists';
-import { chanceFor } from '../engine/conquest/proelium';
+import { chanceFor, standIn } from '../engine/conquest/proelium';
 import { reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
 import { armyAt, CAP, near, other, placeOf, has, wintry, type Army, type Ask, type Conquest } from '../engine/conquest/state';
@@ -58,8 +58,8 @@ export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to:
   return <>
     {a && canRaid(c, a, to) && <Verb name="Raid the country" say={`${raidGain(c, to)} silver; no pay there for ${POOR} turns; tired men`} onClick={go(() => { doDeed(c, a, 'raid', to); })} />}
     {a && canWatch(c, a, to) && <Verb name={own ? 'Cover it' : 'Lie in wait there'} say={own ? `${surname(a.chief.name)} meets whoever comes` : hides(c, a, to) ? 'whoever comes is ambushed' : 'he meets whoever comes'} onClick={go(() => { doDeed(c, a, 'watch', to); })} />}
-    {a && canSplit(c, a, to) && <Verb name="Send half there" say={`${Math.floor(a.units.length / 2)} bands, under ${a.aide ? a.aide.name : 'a legate'}`} onClick={go(() => { doDeed(c, a, 'split', to); })} />}
-    {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `${SEARAID} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the loser is two ships fewer`} onClick={go(() => { sail(c, c.me, to, say); })} />}
+    {a && canSplit(c, a, to) && <Verb name="Send half there" say={`${Math.floor(a.units.length / 2)} bands, under ${a.aide ? a.aide.name : standIn(c, c.me)}`} onClick={go(() => { doDeed(c, a, 'split', to); })} />}
+    {ships && <Verb name={ships === 'raid' ? 'Burn its harbour' : 'Seek his fleet'} say={ships === 'raid' ? `you take ${SEARAID + (giver(c, c.me, 'docks') ? 1 : 0)} silver${risk ? `, ${pct(risk)}: a ship is lost` : ''}; your own coast is open` : `${pct(seaChance(c, c.me))}; the loser is two ships fewer`} onClick={go(() => { sail(c, c.me, to, say); })} />}
     {p.folk && c.towns[to].owner === 2 && a && canRaid(c, a, to) && <span class="cq-far">Burnt people are not won over.</span>}
   </>;
 }

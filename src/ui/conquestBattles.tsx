@@ -4,7 +4,7 @@
 import { gone, useBed } from './warSound';
 import { Earned } from './conquestPraemia';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
+import { BATTLES, battleOf, FIRST_DAY, type Battle, type BattleId, type Host } from '../data/conquest/battles';
 import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
 import type { Conquest, Fight, Level, Who } from '../engine/conquest/state';
 import { doDeed } from '../engine/ordo';
@@ -97,7 +97,7 @@ export const battlesLine = (): string => { const l = records().length; return l 
 
 export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: () => void; leave: () => void }) {
   const [g, setG] = useState<Great | undefined>(), old = keptBattle(), won = records();
-  const [shown, setShown] = useState(false), [id, setId] = useState<BattleId>(first ?? old?.id ?? 'zama'), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? battleOf('zama')!.winner), [level, setLevel] = useState<Level>('even'), [open, setOpen] = useState(!!first);
+  const [shown, setShown] = useState(!!first && !won.length) /* the plan of a first battle is told without asking (R770) */, [id, setId] = useState<BattleId>(first ?? old?.id ?? FIRST_DAY.id), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? FIRST_DAY.winner), [level, setLevel] = useState<Level>('even'), [open, setOpen] = useState(!!first);
   const x = battleOf(id)!, sample = useMemo(() => newGreat(id, me, 'even', 7), [id, me]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!g) { const el = top.current?.querySelector<HTMLElement>('.sel'); el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true }); } }, [g]);
   useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);

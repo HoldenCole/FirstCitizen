@@ -61,7 +61,7 @@ A press on a town of your own sends the army there at once. The march can be tak
 Each of the honours has a coin of its own (`ui/conquestNummi.ts`), on the page and as two pictures for Steam (`docs/steam/honours`, made by `scripts/steam-honours.mjs`).
 
 ## R763: the known world
-A light mode beside the wars: thirty-six countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. Whoever takes a power's seat ends that power: its other countries go free, and half its silver is his. Lose your own seat and it is over.
+A light mode beside the wars: thirty-six countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. A power whose seat is taken loses half its silver and moves its seat once, to a country it still holds; take the second seat, and it falls and its other countries go free. The same holds for you (R769).
 - **Where:** countries and powers in `data/conquest/orbis.ts`, rules in `engine/conquest/orbis.ts`, the other powers in `engine/conquest/orbisMind.ts`, pages in `ui/conquestOrbis.tsx` and `ui/conquestOrbisMap.tsx`. It has its own shelf in the browser, so a war and a world can be kept side by side.
 - **A day:** `stage` lends a little war of three or four places to the usual rules, so a battle, a siege or a landing is what it is everywhere, by hand or settled. `evening` writes the day back. Call it after every fight that has closed.
 - **What keeps it open:** walls want a turn before they are stormed (unless a gate is bought, or you hold Massilia's engineers); bands over the first eight cost silver; a country that was taken pays from the third turn on; whoever holds many countries with one band in each will see some rise; everybody is wary of the largest; no power goes for a throne in the first year.
@@ -90,3 +90,20 @@ Three buyers lost by hand what the staff said they would win: the odds had been 
 
 ## R767: another man each time
 On the road of "War after war" most ages have one people to fight, and every war was against Pompey, or Decebalus. Now the officers of that people lead first, each once before one comes again; the two wars that are offered are never against the same man; and the great man himself comes with the harder war, by a throw of the dice after the first and always after the second. Who leads is in the code of the war (`lead0`, `lead1` in `factum.ts`), in six bits that were empty: every code from before is still the war that it was.
+
+## R768: a sign can be asked about
+"What answers it?" beside a sign opens the table of what that sign can mean and which order answers each (`ui/signAsk.tsx`). It tells what may come, never what will. When the orders are spent, the teaching hand points at the trumpet (`stepOf` in `ui/conquestLearn.tsx`).
+
+## R769: what they did, and seats that move
+- **What they did:** after a turn a table shows, place by place, what they did, what you did and what would have been better (`ui/howWent.tsx`, rows from `rowsOf` in `engine/conquest/drill.ts`). The usual answer to a sign that turned out wrong is called that, and no longer a misreading.
+- **Seats:** see R763. Other powers bring an army home when their seat is bare (`homeward` in `orbisMind.ts`). The map tells each turn what you lost and who stands a march from your seat (`tidings`). A march can be taken back until the turn ends (`unmarch`).
+- **Before the first blow** "Settle it" offers what the staff said of a common line (`Fight.plain`): what your own line is worth shows with the first turn.
+- **A squadron costs a silver more for each that you are ahead**, on the maps of the wars and in the known world.
+- **A page that cannot be drawn** no longer takes the game with it: `ui/safe.tsx` offers to settle the battle or to open the game again.
+
+## R770: what three buyers named
+- "One battle, now" is Cannae from Hannibal's side, with his plan told (`FIRST_DAY` in `data/conquest/battles.ts`).
+- A battle that was settled and lost says what weighed most against you, or how often such a day goes wrong (`whyLost` in `ui/conquestAsk.tsx`).
+- Another stratagem may be bought in place of the one in hand; the first is gone, and so is its price.
+- Every officer has a name (`standIn` in `engine/conquest/proelium.ts`).
+- The page of a siege shows the men where they went in, and says so when a breach gives them one round more.

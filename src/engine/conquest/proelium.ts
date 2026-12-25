@@ -98,6 +98,10 @@ export const RANK: Record<string, string[]> = {
   slaves: ['Syrus', 'Geta', 'Davus', 'Thrax', 'Dama', 'Phrygius'], dacians: ['Scorilo', 'Natopor', 'Dada', 'Mucapor', 'Bricco'],
   pikes: ['Nikias', 'Dromon', 'Pharnakes', 'Kleon', 'Asander', 'Tibios'], mailed: ['Malku', 'Yarhai', 'Hairan', 'Taimu', 'Bonne', 'Moqimu'],
 };
+/** Who leads when no man of note is left to lead: an officer has a name all the same (R769: "a legate" beat Hannibal twice, and nobody knew who that was). */
+const LEGATES = ['Vibius Rullus', 'Titus Labeo', 'Sextus Bassus', 'Gaius Varenus', 'Quintus Matho', 'Manius Tappo', 'Decimus Sura', 'Spurius Naso'];
+export function officer(look: string, seed: number, taken: readonly string[], or: string): string { const l = look === 'romans' ? LEGATES : RANK[look]; if (!l) return or; const i = (seed >>> 0) % l.length; return [...l.slice(i), ...l.slice(0, i)].find((n) => !taken.includes(n)) ?? or; }
+export const standIn = (c: Conquest, side: Who): string => { const s = sideOf(c, side); return officer(s.look, c.seed + side, c.armies.map((a) => a.chief.name), s.minor ?? 'A legate'); };
 /** Once in a battle he may go down into the line himself: the same fight that a soldier has, and the part of the line where he stands takes its end from him. */
 export const canGoDown = (c: Conquest, f: Fight): boolean => { const me = c.armies.find((a) => a.id === f.mine); return !!f.a && !f.a.over && !!me && f.lane === undefined && !f.o && me.chief.health >= 40 && !f.a.busy; };
 export function goDown(c: Conquest, f: Fight, lane: number): Ordo | undefined {

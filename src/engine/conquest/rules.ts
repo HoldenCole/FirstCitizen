@@ -5,7 +5,7 @@ import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
 import type { Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
-import { manyGates, bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
+import { standIn, manyGates, bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
 import { aidEdge, arrange, drawUp, lineEdge, menOf as menInLine, remember } from './line';
 import { told, wake as wakeFoe } from './wits';
 import type { Obsidio } from '../obsidio';
@@ -89,7 +89,7 @@ export function whyNot(c: Conquest, side: Who, b: Buy, a?: Army): string | undef
   if (b.what === 'ships' && c.ships[side] >= MOST_SHIPS) return 'The docks are full';
   if (b.what === 'ships' && built(c, side) >= (mending(c, side) ? 1 : YARDS)) return mending(c, side) ? 'The yards mend what came back: one in a turn' : 'The yards build two in a turn';
   if (b.what === 'ships' && !held(c, side).some((k) => placeOf(c, k).port)) return 'You have no port';
-  if (b.what === 'strat' && c.strat[side]) return 'One at a time: use the one you have';
+  if (b.what === 'strat' && c.strat[side] && (side !== c.me || c.strat[side] === b.strat)) return 'You hold it'; // another may be bought in its place: the first is gone, and so is its price (R769)
   if (b.what === 'walls' && (c.towns[b.at].owner !== side || placeOf(c, b.at).rank === 'open' || c.towns[b.at].garr >= FULL[placeOf(c, b.at).rank] || armyAt(c, b.at, other(side)))) return 'The walls are full';
   return priceOf(c, b, a, side) > c.silver[side] ? 'Not enough silver' : undefined;
 }
@@ -107,7 +107,7 @@ export function buy(c: Conquest, side: Who, b: Buy, a?: Army): boolean {
   else if (b.what === 'fill') for (const u of a!.units) { if (u.men < 45 && u.vet) u.vet--; u.men = 100; }
   else if (b.what === 'pick') best(a!)!.k = 'guard';
   else if (b.what === 'aide') { const x = offered(c, side).find((q) => q.name === b.name); if (!x) { c.silver[side] += 4; return false; } const slow = !has(a!, 'march'); a!.aide = x; c.hired.push(x.name); if (slow && x.gift === 'march' && a!.steps === 1) a!.steps = 2; }
-  else if (b.what === 'army') { const g = sideOf(c, side).general, old = !duxFree(c, side) && (g.from ?? -999) <= yearAt(c) && !c.armies.some((x) => x.chief.name === g.name) && !c.hired.includes(`+${g.name}`), x = old ? g : offered(c, side)[0]; c.armies.push({ id: c.next++, side, at: b.at, units: [band('foot'), band('foot')], chief: { name: x?.name ?? sideOf(c, side).minor ?? 'a legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x) c.hired.push(x.name); }
+  else if (b.what === 'army') { const g = sideOf(c, side).general, old = !duxFree(c, side) && (g.from ?? -999) <= yearAt(c) && !c.armies.some((x) => x.chief.name === g.name) && !c.hired.includes(`+${g.name}`), x = old ? g : offered(c, side)[0]; c.armies.push({ id: c.next++, side, at: b.at, units: [band('foot'), band('foot')], chief: { name: x?.name ?? standIn(c, side), ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x) c.hired.push(x.name); }
   else if (b.what === 'ships') { c.ships[side]++; const n: [number, number] = [built(c, 0), built(c, 1)]; n[side]++; c.yards = { turn: c.turn, n }; }
   else if (b.what === 'strat') c.strat[side] = b.strat;
   else c.towns[b.at].garr++;
@@ -456,7 +456,7 @@ export function fightsOn(c: Conquest, side: Who, bare = false, /** whose army is
   const old = !led && ((g.from ?? -999) <= yearAt(c) || !!TWISTS[c.war]?.gone), x = old ? g : offered(c, side)[0];
   if (old) { c.hired = c.hired.filter((q) => q !== `+${g.name}`); if (c.held) c.held = c.held.filter((q) => q.name !== g.name); c.asks = c.asks?.filter((q) => q.who !== g.name); }
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
-  c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? s.minor ?? 'A legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
+  c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? standIn(c, side), ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
   say(c, { at, by: side, kind: 'join', text: `${s.name} may call up every man until turn ${FIRM}: ${units.length} new bands at ${placeOf(c, at).name}${old ? `, under ${shortOf(g.name)}` : ''}`, good: side === c.me });
   return true;

@@ -23,7 +23,7 @@ describe('the great battles as they are set out', () => {
     expect(BATTLES.length).toBe(16); expect(new Set(BATTLES.map((b) => b.id)).size).toBe(16);
     expect(BATTLES.map((b) => b.year)).toEqual(BATTLES.map((b) => b.year).slice().sort((a, b) => a - b));
     for (const k of ['field', 'siege', 'sea']) expect(BATTLES.filter((b) => b.kind === k).length, k).toBeGreaterThan(1);
-    expect(BATTLES.filter((b) => b.first).map((b) => b.id)).toEqual(['zama']);
+    expect(BATTLES.filter((b) => b.first).map((b) => b.id)).toEqual(['cannae']); // Cannae since R770: the battle that newcomers know
   });
   it('whoever won then is the one that is said to have won', () => {
     const LOST_BY_ROME = ['lilybaeum', 'cannae', 'carrhae', 'teutoburg'];

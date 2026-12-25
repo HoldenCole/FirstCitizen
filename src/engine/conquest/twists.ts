@@ -5,6 +5,7 @@ import { rand, clamp } from '../rng';
 import type { Kind, WarId } from '../../data/conquest';
 import { end, fightsOn, masters, say } from './rules';
 import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, sideOf, steps, war, wintry, type Army, type Conquest, type Unit, type Who } from './state';
+import { standIn } from './proelium';
 
 /** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
 export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string }
@@ -78,9 +79,9 @@ function legions(c: Conquest): void {
   const room = [l.at, 'roma', ...held(c, 0)].find((k) => holds(c, 0, k) && !armyAt(c, k)), w = sideOf(c, 0), g = w.general.name === l.chief, x = [w.general, ...w.chiefs].find((q) => q.name === l.chief);
   if (!room || armiesOf(c, 0).length >= 4) { c.silver[0] += 8; say(c, { at: l.at, by: 0, kind: 'join', text: 'The Senate votes eight silver for the war', good: c.me === 0 }); return; }
   const free = !!x && !c.hired.includes(x.name);
-  c.armies.push({ id: c.next++, side: 0, at: room, units: l.units.flatMap(([k, n]) => Array.from({ length: n }, () => band(k))), chief: free ? { name: x.name, gift: x.gift, health: 100, ...(g ? { general: true as const } : {}) } : { name: 'A legate', health: 100 }, steps: 1 });
+  c.armies.push({ id: c.next++, side: 0, at: room, units: l.units.flatMap(([k, n]) => Array.from({ length: n }, () => band(k))), chief: free ? { name: x.name, gift: x.gift, health: 100, ...(g ? { general: true as const } : {}) } : { name: standIn(c, 0), health: 100 }, steps: 1 });
   if (free) c.hired.push(x.name);
-  say(c, { at: room, by: 0, kind: 'join', text: `${free ? x.name : 'A legate'} comes to ${placeOf(c, room).name} with new legions`, good: c.me === 0 });
+  say(c, { at: room, by: 0, kind: 'join', text: `${c.armies[c.armies.length - 1].chief.name} comes to ${placeOf(c, room).name} with new legions`, good: c.me === 0 });
 }
 const spartacus = (c: Conquest): Army | undefined => c.armies.find((a) => a.side === 1 && a.chief.general);
 

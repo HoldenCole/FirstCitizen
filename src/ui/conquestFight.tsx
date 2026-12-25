@@ -19,7 +19,8 @@ import { firstDay } from '../engine/conquest/firstDay';
 import { aboutOf, atDusk, causeLine, lieSay, playField, readsAll, movedNow, readsNow, rowsNow, taleOf } from '../engine/conquest/tale';
 import { liar } from '../engine/conquest/wits';
 import { fightOpinion } from '../engine/conquest/staff';
-import { Ask, AskKey } from './conquestAsk';
+import { Ask, AskKey, whyLost } from './conquestAsk';
+import { whyFight } from '../engine/conquest/why';
 import { Teach } from './conquestLearn';
 import { Staff } from './conquestStaff';
 import { dice, other, placeOf, sideOf, war, wintry, type Conquest, type Fight as FightState, type Unit } from '../engine/conquest/state';
@@ -91,7 +92,7 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   /** the line of the page after it, and what it was about: the next one is about something else */
   const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale, f.kind === 'siege'), it = aboutOf(t); if (it) c.tale = it; return t; };
-  const settle = () => { if (pair) { pair.settle(); return; } const p = f.a || f.x ? chanceNow(c) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
+  const settle = () => { if (pair) { pair.settle(); return; } const p = f.a || f.x ? chanceNow(c) : undefined, lost = p === undefined ? whyLost(whyFight(c, f), f.p) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) ?? (r.won ? undefined : lost) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
   const leaveWall = () => { quitRank(c, f); const told = adviser(c, f), r = lift(c); if (r) { tell(r); setEnd({ ...r, say: told(false), tale: 'You broke off, and led your men down again.' }); play('defeat'); } commit(); };
   const finish = () => { if (pair) { pair.finish(); return; } const told = adviser(c, f), r = closeFight(c); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won) }); } commit(); };
   const begin = () => { if (f.line && !f.a && !isFirst(c)) { setLining(true); play('click'); } else if (pair) pair.ready(); else { openFight(c); redraw(); } };

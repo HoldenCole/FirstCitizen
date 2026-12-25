@@ -53,7 +53,7 @@ export const BATTLES: Battle[] = [
     ],
     then: 'A gale burnt every engine. The town held for nine years, until the peace.', edge: [1.06, 1.20], odds: [0.34, 0.62], wear: [0.41, 0.57] },
   {
-    id: 'cannae', name: 'Cannae', year: -216, place: 'by the Aufidus, in Apulia', kind: 'field', ground: 'plain', age: 'manipular', winner: 1, unit: 'men', war: 'hannibal', dry: true,
+    id: 'cannae', name: 'Cannae', year: -216, place: 'by the Aufidus, in Apulia', kind: 'field', ground: 'plain', age: 'manipular', winner: 1, unit: 'men', war: 'hannibal', first: true, dry: true,
     hosts: [
       { ...romans, chief: 'Terentius Varro', men: 'about 86,000 men', line: [h('Allied horse', 'the allied horse', 0.95, 'Varro'), b('Left', 'the left', 1.08), b('Middle', 'the middle', 1.3, 'Servilius'), b('Right', 'the right', 1.08), h('Roman horse', 'the Roman horse', 0.78, 'Paullus')], say: 'You have far more foot, weaker horse, and a narrow plain.', did: 'Varro pressed the middle until he was closed in.', lost: 48_000, cost: 'Rome lost about 48,000 men.' },
       { ...punic, chief: 'Hannibal', men: 'about 50,000 men', line: [h('Spanish horse', 'the Spanish horse', 1.3, 'Hasdrubal'), b('Libyans', 'the Libyans on the left', 1.12), b('Gauls', 'the Gauls in the middle', 0.82, 'Hannibal'), b('Libyans', 'the Libyans on the right', 1.12), h('Numidians', 'the Numidian horse', 1.1, 'Hanno')], say: 'Your foot is fewer, your horse better, the Gauls in the middle.', did: 'Hannibal let the Gauls give way, and wheeled the Libyans in.', lost: 6000, army: 50_000, cost: 'Hannibal lost about 6,000 men.', voice: 15 },
@@ -74,7 +74,7 @@ export const BATTLES: Battle[] = [
     ],
     then: 'Hasdrubal rode into the enemy and was killed. Hannibal waited for him in vain.', edge: [1.0804, 1.3233], odds: [0.62, 0.34], wear: [0.36, 0.52] },
   {
-    id: 'zama', name: 'Zama', year: -202, place: 'five days inland from Carthage', kind: 'field', ground: 'plain', age: 'manipular', winner: 0, unit: 'men', war: 'hannibal', first: true, dry: true,
+    id: 'zama', name: 'Zama', year: -202, place: 'five days inland from Carthage', kind: 'field', ground: 'plain', age: 'manipular', winner: 0, unit: 'men', war: 'hannibal', dry: true,
     hosts: [
       { ...romans, chief: 'Scipio', men: 'about 35,000 men', line: [h('Italian horse', 'the Italian horse', 1.15, 'Laelius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Scipio'), b('Right', 'the right'), h('Numidians', 'the Numidian horse', 1.2, 'Masinissa')], say: 'Eighty elephants face you, and your horse is the better.', did: 'Scipio left lanes in his line, and the elephants ran through.', lost: 1500, army: 35_000, cost: 'Scipio lost about 1,500 men.', voice: 14 },
       { ...punic, chief: 'Hannibal', men: 'about 40,000 men and 80 elephants', style: 'romans', line: [h('Numidians', 'the Numidian horse', 0.86, 'Tychaeus'), b('Left', 'the left', 1), b('Middle', 'the middle', 1.05, 'Hannibal'), b('Right', 'the right', 1), h('Punic horse', 'the Punic horse', 0.84)], say: 'Your eighty elephants are half trained, your horse poor at both ends.', did: 'Hannibal sent the elephants first, and kept his veterans back.', lost: 20_000, cost: 'Carthage lost about 20,000 men.', voice: 15 },
@@ -152,3 +152,5 @@ export const BATTLES: Battle[] = [
     then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 0.964], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
 export const battleOf = (id: string): Battle | undefined => BATTLES.find((x) => x.id === id);
+/** The day that a newcomer is sent to: Cannae, from Hannibal's side, with his plan told. It was Zama until two buyers of three asked for the battle that they knew (R770). */
+export const FIRST_DAY: Battle = BATTLES.find((x) => x.first)!;

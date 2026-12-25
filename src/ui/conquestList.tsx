@@ -9,6 +9,7 @@ import { TWISTS } from '../engine/conquest/twists';
 import { yearLabel } from '../engine/util';
 import type { laurels } from './conquestKeep';
 import './conquestList.css';
+import { FIRST_DAY } from '../data/conquest/battles';
 
 type Won = ReturnType<typeof laurels>;
 /** a wreath of laurel, open at the top: where each leaf grows, and which way it points */
@@ -27,7 +28,7 @@ export function WarList({ id, won, pick, old, go, day }: { /** one battle and no
     {old && <button class="cq-old" data-first onClick={go}><b>Go on with your war</b><span>{sideOf(old, old.me).name}, turn {old.turn}</span></button>}
     <button class="cq-now" aria-expanded={open} data-first={old ? undefined : true} onClick={() => setOpen(!open)}><b>{w === FIRST ? 'First command' : w.name}</b><span>{w === FIRST && !won.length ? <em>begin here</em> : yearLabel(w.year)}</span><u>{open ? 'Close' : `All ${WARS.length} wars`}</u></button>
     {!won.length && first}
-    {!won.length && day && <button class="cq-1st cq-day" onClick={day}><b>One battle, now</b><span>Zama, {yearLabel(-202)}</span></button>}
+    {!won.length && day && <button class="cq-1st cq-day" onClick={day}><b>One battle, now</b><span>{FIRST_DAY.name}, {yearLabel(FIRST_DAY.year)}</span></button>}
     {AGES.map((g, i) => <div class="cq-age" key={g.name}><h2>{g.name}</h2>{warsOf(i).map((x) => { const l = wins(won, x); return (
       <button key={x.id} class={x.id === id ? 'sel' : ''} aria-pressed={x.id === id} data-war={x.id} data-first={x.id === id ? true : undefined} onClick={() => choose(x.id)}
         aria-label={`${x.name}, ${yearLabel(x.year)}${l.length ? `, won as ${l.map((k) => x.sides[k].name).join(' and as ')}` : ''}`}>

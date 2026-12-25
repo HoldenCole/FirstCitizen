@@ -343,7 +343,7 @@ function settle(o: Obsidio): void {
   if (o.posts.some((p) => p.men <= 0)) return end('out', 'stormed');
   if (o.in.heart <= 0) return end('out', 'yielded');
   if (breaks) return end('in', 'broke');
-  if (o.turn >= o.of && o.grace && o.last?.says.some((t) => /breach at|comes down/.test(t))) { o.of++; delete o.grace; return; }
+  if (o.turn >= o.of && o.grace && o.last?.says.some((t) => /breach at|comes down/.test(t))) { o.of++; delete o.grace; o.last!.says.unshift('One round more, for the breach'); return; }
   if (o.turn >= o.of) end('in', 'time');
 }
 /** Which way it is going: 0 all theirs, 1 all yours. */
