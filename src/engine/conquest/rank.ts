@@ -90,7 +90,7 @@ export function stay(c: Conquest, f: Fight): Ordo | undefined {
 }
 /** He is out of it: what is left to tell goes into the day, and his wounds are his own. */
 /** Whoever got in at a gate and out again has left a hole in the men who hold it: "you are through the gate, and inside", and the chance fell (R774). */
-const INSIDE = 0.86;
+const INSIDE = 0.96;
 export function leaveRank(c: Conquest, f: Fight): void {
   const o = f.o; if (!o?.over) return;
   if (!o.war) { comeUp(c, f); return; }
@@ -100,7 +100,7 @@ export function leaveRank(c: Conquest, f: Fight): void {
   if (o.over === 'dead') me.chief.health = 0;
   if (f.a) { const a: Acies = f.a; if (spent && !a.over) a.busy = true; else delete a.busy; a.lead = -1; if (o.over === 'dead') for (const x of a.mine) if (x.up) x.nerve = clamp(x.nerve - 18, 1, 100); } else if (f.kind === 'siege') {
     const x = f.x as Obsidio, p = x.posts[lane], foe = (Math.max(0, all.foe) + (o.took ? 8 : 0)) * AT_WALL, /** he was inside, and came back alive */ inside = x.side === 'out' && o.took && o.over !== 'dead', mine = (inside ? Math.max(0, all.mine) : all.mine) * AT_WALL, /** he broke them, and his men came in behind him */ won = o.over === 'broke' ? BROKE : 0;
-    if (x.side === 'out') { p.men = Math.max(4, (p.men - foe * 0.6) * (inside ? INSIDE : 1)); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? RIVAL : 0) - won - (inside ? 2 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? RIVAL : 0) - won, 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
+    if (x.side === 'out') { p.men = Math.max(4, (p.men - foe * 0.6) * (inside ? INSIDE : 1)); x.in.heart = clamp(x.in.heart - foe * 0.35 - (o.rival?.down ? RIVAL : 0) - won - (inside ? 3 : 0), 1, 100); x.out.heart = clamp(x.out.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); } else { x.out.men = Math.max(36, x.out.men - foe * 0.35); x.out.heart = clamp(x.out.heart - foe * 0.4 - (o.rival?.down ? RIVAL : 0) - won, 1, 100); x.in.heart = clamp(x.in.heart + mine * 0.5 - (o.over === 'dead' ? 25 : 0), 1, 100); }
   } else { const x = f.x as Navalia, t = x.foe[lane], b = x.mine[lane]; t.men = Math.max(5, t.men - Math.max(0, all.foe) * 0.45 * AT_WALL - (o.rival?.down ? RIVAL : 0) - (o.over === 'broke' ? BROKE : 0)); b.men = clamp(b.men + all.mine * 0.4 * AT_WALL - (o.over === 'dead' ? 25 : 0), 5, 100); }
   if (o.over === 'broke' || o.line >= 2) c.tally.line++;
   delete f.o; delete f.lane;

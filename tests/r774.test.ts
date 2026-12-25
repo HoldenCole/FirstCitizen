@@ -16,5 +16,5 @@ it('a gate that was taken in person helps, and seldom looks as if it had not; an
     const f = c.fight = { kind: 'siege', at, from: me.at, mine: me.id, garr: 5, attack: true, p: 0.5, used: [], hisUsed: [] } as Fight; openFight(c); const x = f.x as Obsidio; x.posts[1].wall = 0; x.posts[1].men = 20 + (k * 7) % 70; x.turn = 1 + (k % x.of);
     if (!canJoin(c, f, 1)) continue; const was = chanceNow(c); join(c, f, 1); const o = f.o as Ordo; while (!o.over) doDeed(dice(c), o, wiseDeed(o)); const took = o.took && o.over !== 'dead'; leaveRank(c, f); if (!took) continue; const d = chanceNow(c) - was; n++; sum += d; if (d < -0.02) worse++;
   }
-  expect(n).toBeGreaterThan(50); expect(sum / n).toBeGreaterThan(0.05); expect(sum / n).toBeLessThan(0.17); expect(worse / n).toBeLessThan(0.1);
+  expect(n).toBeGreaterThan(50); expect(sum / n).toBeGreaterThan(0.03); expect(sum / n).toBeLessThan(0.17); expect(worse / n).toBeLessThan(0.06); // it was one in four
 });

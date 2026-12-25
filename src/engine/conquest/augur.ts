@@ -141,10 +141,13 @@ const logit = (p: number): number => { const q = Math.min(1 - 1e-6, Math.max(1e-
 const LAST = 0.35;
 /** the last answer: the window asks more than once a turn */
 let said: { key: string; p: number } | undefined;
+/** All that is asked within one turn of one battle is tried with the same dice: tried with new ones, seventy ends of a day differ by five in a hundred from seventy others, and whoever had
+ *  won a gate with his own hand saw his chance fall (R774). In a life the dice stay as they were. */
+const sameDay = (kind: Kind, x: Any): string => { const q = x as { foe?: readonly { q: number }[]; in?: { q: number }; out?: { q: number } }; return JSON.stringify([kind, x.turn, x.of, q.foe?.map((b) => b.q), q.in?.q, q.out?.q]); };
 /** Of so many ends that this battle can come to, how many are his. */
-export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 48 : 72, /** by whom it is fought: by a man, or by the fair general (a life, whose battles are weighed by him) */ man = true): number {
+export function foretold(kind: Kind, x: Any, n = kind === 'sea' ? 60 : kind === 'field' ? 144 : 120, /** by whom it is fought: by a man, or by the fair general (a life, whose battles are weighed by him) */ man = true): number {
   if (x.over) return x.over === 'won' ? 1 : 0;
-  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + man + text, h = hash(text), easy = easyOne(x); let won = 0;
+  const text = JSON.stringify({ ...x, last: undefined }), key = kind + n + man + text, h = hash(man ? sameDay(kind, x) : text), easy = easyOne(x); let won = 0;
   if (said?.key === key) return said.p;
   for (let k = 0; k < n; k++) if (playPlain(kind, JSON.parse(text) as Any, diceOf(h, k), true, easy ? ROUGH[kind] : 0)) won++;
   // what a fair general is better by is spread over the turns that are left
