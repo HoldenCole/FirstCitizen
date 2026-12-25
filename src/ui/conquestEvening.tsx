@@ -2,7 +2,7 @@
 // buttons are the numbers that the map gets (engine/conquest/after.ts). It shows in the window of the end (conquestFight.tsx).
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { aftermath, choicesAfter, outcome, type After, type Outcome } from '../engine/conquest/after';
+import { aftermath, bandsLeft, choicesAfter, outcome, type After, type Outcome } from '../engine/conquest/after';
 import { sweep, type Result } from '../engine/conquest/rules';
 import type { Conquest } from '../engine/conquest/state';
 import { pct, Verb } from './conquestKit';
@@ -33,9 +33,11 @@ const told = (x: After, o: Outcome & { bad?: true }): string => {
     default: return `The wounded are under a roof. ${o.mine} in every hundred stand up again.`;
   }
 };
+/** thin bands join each other, and that is said before it is chosen (R787) */
+const fewer = (c: Conquest, r: Result, x: After): string => { const [n, of] = bandsLeft(c, r, x); return n < of ? `; ${n ? `${of} bands become ${n}` : 'nobody is left'}` : ''; };
 /** What is left to do tonight; then `next`, which is the way back to the map. */
 export function Evening({ c, r, commit, next, done }: { c: Conquest; r: Result; commit: () => void; next: ComponentChildren; /** what was chosen, for the picture */ done?: (x: After, bad: boolean) => void }) {
   const [said, setSaid] = useState<string>(), list = said ? [] : choicesAfter(c, r);
   if (!list.length) return <>{said && <p class="cq-night" role="status">{said}</p>}{next}</>;
-  return <div class="cq-verbs cq-evening" role="group" aria-label="This evening">{list.map((x) => <Verb key={x} name={NAME[x]} say={cost(x, outcome(c, r, x))} onClick={() => { const o = aftermath(c, r, x); sweep(c); setSaid(told(x, o)); done?.(x, !!o.bad); play(o.bad ? 'bad' : 'click'); commit(); }} />)}</div>;
+  return <div class="cq-verbs cq-evening" role="group" aria-label="This evening">{list.map((x) => <Verb key={x} name={NAME[x]} say={`${cost(x, outcome(c, r, x))}${fewer(c, r, x)}`} onClick={() => { const o = aftermath(c, r, x); sweep(c); setSaid(told(x, o)); done?.(x, !!o.bad); play(o.bad ? 'bad' : 'click'); commit(); }} />)}</div>;
 }

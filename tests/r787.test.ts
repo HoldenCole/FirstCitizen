@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
+import { aftermath, bandsLeft, chased, closeUp } from '../src/engine/conquest/after';
 import { cheaper } from '../src/engine/conquest/boons';
 import { plainOrders, plainMoves, plainSignals } from '../src/engine/conquest/augur';
 import { takeTurn } from '../src/engine/acies';
 import { battleOf } from '../src/data/conquest/battles';
 import { chanceOf, fieldTurn, newGreat, overOf, partOf, seaTurn, wallTurn } from '../src/engine/conquest/pugnae';
-import { armyFell, canLevy, chanceNow, musters, newConquest, march, noLevy, openFight, seaToll, seatOf, settleFight, take, whyNot } from '../src/engine/conquest/rules';
-import { armiesOf, exiled, fed, homeOf, placeOf, type Conquest } from '../src/engine/conquest/state';
+import { armyFell, canLevy, chanceNow, musters, newConquest, march, noLevy, openFight, seaToll, seatOf, settleFight, take, whyNot, type Result } from '../src/engine/conquest/rules';
+import { armiesOf, exiled, fed, homeOf, placeOf, type Conquest, type Unit } from '../src/engine/conquest/state';
 import { playField, playSea, playWall, rowsNow, worthOfTurn } from '../src/engine/conquest/tale';
 import type { GameState } from '../src/engine/types';
 import { truthOf } from '../src/ui/warStory';
@@ -40,6 +41,15 @@ describe('a side that has lost its seat', () => {
   });
   it('and whoever cannot buy is told why in words', () => {
     const c = newConquest('sicily', 0, 'even', 9), a = armiesOf(c, 0)[0]; const his = Object.keys(c.towns).find((k) => c.towns[k].owner === 1)!; a.at = his; expect(noLevy(c, a)).toBe('Only in a town of your own'); armyFell(c, 1);
+  });
+});
+describe('the road home after a defeat', () => {
+  const u = (men: number, k: 'foot' | 'horse' = 'foot', vet = 0): Unit => ({ k, men, vet });
+  it('thin bands join each other, and no more men are lost than was said', () => {
+    expect(closeUp([u(27), u(27), u(27), u(27), u(80)]).map((x) => x.men)).toEqual([54, 54, 80]); expect(closeUp([u(28), u(60)]).map((x) => x.men)).toEqual([88]); expect(closeUp([u(20), u(90)]).map((x) => x.men)).toEqual([90]); expect(closeUp([u(29, 'horse')])).toEqual([]); expect(closeUp([u(70), u(30)]).map((x) => x.men)).toEqual([70, 30]);
+    const c = newConquest('sicily', 0, 'even', 4), a = armiesOf(c, 0)[0], h = armiesOf(c, 1)[0]; a.units = [...Array.from({ length: 7 }, () => u(32, 'foot', 1)), u(44, 'horse', 1)]; h.units = [u(80), u(80, 'horse'), u(80, 'horse')]; const r = { won: false, at: a.at, kind: 'field', bands: 0, hisBands: 0, men: 0.57, his: 0.8, silver: 0, mine: a.id, foe: h.id } as never as Result;
+    const [n, of] = bandsLeft(c, r, 'walk'), was = a.units.reduce((s, x) => s + x.men, 0), lost = chased(c, r), tally = c.tally.bands; expect(lost).toBe(16); expect(of).toBe(8); expect(n).toBeGreaterThan(1); aftermath(c, r, 'walk');
+    expect(a.units.length).toBe(n); expect(a.units.reduce((s, x) => s + x.men, 0)).toBeGreaterThan(was - 8 * lost - 32); expect(c.tally.bands - tally).toBe(of - n); expect(r.destroyed).toBeUndefined();
   });
 });
 describe('two men of one name', () => {

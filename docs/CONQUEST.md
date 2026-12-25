@@ -196,3 +196,4 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - **Two men of one name** (Domitius Ahenobarbus, Publius Scipio) are told apart by the year of the war, not by its name.
 - A bribed gate says that a capital takes a turn longer; "no new army before turn 26" is not said in a war of 24.
 - **Armies stand by their towns**: the leader alone beside the town is worth more than the whole troop out at sea (`layMap` in `warMap.ts`). Measured over 2,554 armies: 15 in 100 stand off with a line to their town, not 26, and no word lies on another.
+- **The road home**: "16 in a hundred on the road" struck off every band that fell under thirty by it, and with thin ranks that was the whole army. Thin bands of one kind now join each other in the evening (`closeUp` in `after.ts`), on both sides, and the button says how many are left.

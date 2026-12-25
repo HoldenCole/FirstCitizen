@@ -3,7 +3,7 @@
 // that the buttons show are the numbers here.
 import { clamp, rand } from '../rng';
 import { armyFell, say, sweep, type Result } from './rules';
-import { dice, type Army, type Conquest } from './state';
+import { dice, type Army, type Conquest, type Unit } from './state';
 
 export type After = 'chase' | 'hold' | 'camp' | 'cover' | 'baggage' | 'walk' | 'watch' | 'rest';
 /** What a choice does: shares of a hundred men, silver, men on the walls, and the chance that it goes wrong. */
@@ -36,17 +36,30 @@ export function outcome(c: Conquest, r: Result, x: After): Outcome {
 /** What his horse do to a beaten army that nobody covers. */
 export const chased = (c: Conquest, r: Result): number => 6 + 5 * Math.min(3, horses(armies(c, r).him)) - (r.night ? 5 : 0);
 
+/** Bands too thin to stand in the line join each other: 'sixteen in a hundred on the road' was once all of an army of thin ones, for each of them fell under thirty by it and was struck off (R787). The men are as many as before; the bands are fewer. */
+export function closeUp(units: readonly Unit[]): Unit[] {
+  const out = units.map((u) => ({ ...u }));
+  for (const k of new Set(out.filter((u) => u.men < 30).map((u) => u.k))) {
+    const few = out.filter((u) => u.k === k && u.men < 30), sum = few.reduce((n, u) => n + u.men, 0), n = Math.floor(sum / 45) || (sum >= 30 ? 1 : 0), keep = [...few].sort((a, b) => Number(!!(b.title ?? b.name)) - Number(!!(a.title ?? a.name)) || b.vet - a.vet).slice(0, n);
+    if (n) for (const u of few) u.men = keep.includes(u) ? Math.min(100, Math.floor(sum / n)) : 0;
+    else { const host = out.filter((u) => u.k === k && u.men >= 30 && u.men + sum <= 100).sort((a, b) => a.men - b.men)[0]; if (host) host.men += sum; for (const u of few) u.men = 0; }
+  }
+  return out.filter((u) => u.men >= 30);
+}
+/** what the choice leaves of an army, band by band */
+const left = (a: Army, o: Outcome, mine: boolean): Unit[] => closeUp(a.units.map((u) => ({ ...u, men: Math.round(clamp(u.men + (mine ? o.mine + (u.k === 'horse' ? o.horse : 0) : o.his), 5, 100)) })));
+/** So many of his bands are left of so many, if he chooses it: the button says it where some would be struck off. */
+export const bandsLeft = (c: Conquest, r: Result, x: After): [left: number, of: number] => { const { me } = armies(c, r); return me ? [left(me, outcome(c, r, x), true).length, me.units.length] : [0, 0]; };
+
 /** One evening, done. Returns what it was, with `bad` when it went wrong. */
 export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: true } {
   const { me, him } = armies(c, r), o: Outcome & { bad?: true } = outcome(c, r, x); delete c.eve;
   if (!choicesAfter(c, r).includes(x)) return { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
   // they turn at the first stream, and the riders are too far out
   if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = -26; }
-  const change = (a: Army | undefined, f: (k: string) => number) => { if (a) for (const u of a.units) u.men = Math.round(clamp(u.men + f(u.k), 5, 100)); };
-  change(me, (k) => o.mine + (k === 'horse' ? o.horse : 0)); change(him, () => o.his);
   c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.min(5, c.towns[r.at].garr + o.garr);
   if (x === 'camp' && him) c.silver[him.side] = Math.max(0, c.silver[him.side] - 2);
-  for (const a of [me, him]) if (a) { const n = a.units.length; a.units = a.units.filter((u) => u.men >= 30); if (!a.units.length) a.units = []; const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
+  for (const a of [me, him]) if (a) { const n = a.units.length; a.units = left(a, o, a === me); const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
   if (him && !him.units.length) { r.destroyed = 'his'; armyFell(c, him.side); } else if (me && !me.units.length) { r.destroyed = 'mine'; armyFell(c, me.side); }
   return o;
 }
