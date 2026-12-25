@@ -119,3 +119,6 @@ A side that lost a whole army raises no new one for two turns, as long as it has
 - A body that was sent the reserve is not said to have been "without an order".
 - "Send riders" says that it costs silver, "Raid the country" that you take it.
 - After a great battle that was lost: "did the same, and won".
+
+## R774: a gate taken in person counts
+Whoever got in at the gate and came back alive has thinned the men who hold it (`INSIDE` in `engine/conquest/rank.ts`): about 8 points for it, where it was 2 and one time in four the chance fell.
