@@ -73,7 +73,7 @@ describe('the rules', () => {
   it('silver buys what it says, and never what one has not got', () => {
     const c = newConquest('pharsalus', 1, 'even', 9), a = armiesOf(c, 1)[0], n = a.units.length, was = c.silver[1] = 30;
     expect(buy(c, 1, { what: 'band', kind: 'foot' }, a)).toBe(true); expect(a.units).toHaveLength(n + 1); expect(c.silver[1]).toBeLessThan(was);
-    expect(buy(c, 1, { what: 'strat', strat: 'omen' })).toBe(true); expect(whyNot(c, 1, { what: 'strat', strat: 'ambush' })).toBeTruthy(); c.silver[1] = 0; expect(buy(c, 1, { what: 'ships' })).toBe(false); expect(c.silver[1]).toBe(0);
+    expect(buy(c, 1, { what: 'strat', strat: 'omen' })).toBe(true); expect(whyNot(c, 1, { what: 'strat', strat: 'omen' })).toBeTruthy(); /* another may take its place since R770 (tests/r770.test.ts); the same is not sold twice */ c.silver[1] = 0; expect(buy(c, 1, { what: 'ships' })).toBe(false); expect(c.silver[1]).toBe(0);
   });
   it('a people of neither side can be won over, once a turn at most', () => {
     let yes = 0; for (let k = 1; k <= 30; k++) { const c = newConquest('mithridates', 0, 'even', k); c.silver[0] = 9; if (woo(c, 0, 'chaeronea')) { yes++; expect(c.towns.chaeronea.owner).toBe(0); } expect(woo(c, 0, 'rhodus')).toBeUndefined(); } expect(yes).toBeGreaterThan(5); expect(yes).toBeLessThan(30);
