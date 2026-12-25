@@ -35,7 +35,7 @@ const CLUES: Record<Shape, ((at: string) => string)[]> = {
 };
 const EARTH = ['Fresh earth and stakes before his line, none at the ends.', 'He has dug a ditch before his line, but not at the ends.', 'A ditch in front of him, and open ground beside it.'], DUST = ['Dust over all his line. Nobody can count him.', 'Too much dust to see how he stands.', 'Too few riders of yours to look behind the dust.'];
 export function clueOf(c: Conquest, f: Fight, h: FoeLine): string {
-  const i = (c.seed + c.turn * 5 + f.mine) % 3; if (h.dust || h.or) return DUST[c.two ? i % 2 : i]; if (h.d === 'ditch') return EARTH[i];
+  const i = ((c.seed + c.turn * 5 + f.mine) >>> 0) % 3; if (h.dust || h.or) return DUST[c.two ? i % 2 : i]; if (h.d === 'ditch') return EARTH[i];
   const as = h.as ?? 'even', n = [0, 1, 2, 3, 4].map((x) => h.at.filter((y) => y === x).length), l = as === 'deep' ? [1, 2, 3].sort((x, y) => n[y] - n[x] || Math.abs(x - 2) - Math.abs(y - 2))[0] : 2; return CLUES[as][i](LANES[l]);
 }
 
