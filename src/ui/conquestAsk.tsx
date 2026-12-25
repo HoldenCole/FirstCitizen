@@ -45,7 +45,7 @@ const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.qu
 /** What each part of a screen answers, the finer parts first. */
 /** the figures beside a siege, a fight at sea and the front rank, in the words that stand before them (R756: each its own, and none by default) */
 export const FIGURES: readonly [RegExp, Answer][] = [
-  [/army/, { head: 'Over 100 is more than a full army. At 35 it is broken', more: 'At no heart it goes home, however many are left.' }], [/heart/i, { head: 'At no heart the siege is over' }],
+  [/army/, { head: '100 is a full army. Some are larger. At 35 they break', more: 'At no heart it goes home, however many are left.' }], [/heart/i, { head: 'At no heart the siege is over' }],
   [/corn/i, { head: 'When the corn is gone, hearts fall each turn' }], [/^You must go/, { head: 'After this you must march away, and the town holds' }], [/^Help comes/, { head: 'Hold until then, and the town is saved' }],
   [/^Wind/, { head: 'Fire flies with the wind, and burns you against it' }], [/hulls/, { head: 'Hulls, men and oars, each of 100', more: 'Few oars make them slow, and easy to ram.' }],
   [/Breath/, { head: 'Without breath you miss. Shield up brings it back' }], [/Shield/, { head: 'A split shield stops fewer blows' }], [/Health/, { head: 'Below 35 a wound may kill you' }],
