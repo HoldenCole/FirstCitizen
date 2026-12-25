@@ -13,7 +13,7 @@ import type { FoeLine, Line, Shape } from './line';
 import type { DuxIn } from './duxWar';
 import type { Two } from './duo';
 import type { Fame } from '../consuetudo';
-import type { Told } from './tale';
+import type { Teller, Told } from './tale';
 import type { Result } from './rules';
 import { TWISTS, type Kept } from './twists';
 
@@ -36,7 +36,7 @@ export type FightKind = 'field' | 'siege' | 'sea';
 export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line, and how often today (rank.ts) */ lane?: number; downs?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[]; /** the turns that could have gone better, for the advice at its end (advice.ts) */ slips?: Slip[]; /** what each of his did in the last turn (read.ts) */ did?: string[];
   /** how the two armies are drawn up, and whether it is fought by night (R736, line.ts) */ line?: Line; his?: FoeLine; night?: true;
   /** one of the two lay in wait here: that ambush was not bought */ lair?: true; /** ships against ships, and no army with them */ fleet?: true;
-  /** the turns as they were played, and whether he was caught at a false sign (R744, tale.ts) */ told?: Told[]; lied?: true; /** he broke off the siege before it had cost them much (R765) */ lifted?: true; /** he stands on the shore after a battle at sea, and his ships wait: he may sail home (R752) */ ashore?: true; back?: { n: number; line: string }; /** how the day stood when he went down into the line (R752) */ went?: number }
+  /** the turns as they were played, and whether he was caught at a false sign (R744, tale.ts) */ told?: Told[]; lied?: true; rows?: Teller['rows']; /** what the staff said of a common line: until the first blow it is all that he can settle at (R769) */ plain?: number; /** he broke off the siege before it had cost them much (R765) */ lifted?: true; /** he stands on the shore after a battle at sea, and his ships wait: he may sail home (R752) */ ashore?: true; back?: { n: number; line: string }; /** how the day stood when he went down into the line (R752) */ went?: number }
 /** Something that asks for an answer: news, a lesson, a prisoner, an offer of peace (ask.ts has the words and what comes of them). */
 export interface Ask { id: string; at?: string; army?: number; who?: string; n?: number; pick?: [Lesson, Lesson] }
 /** Something that happened on the map, for the picture and its one line. */

@@ -64,7 +64,7 @@ export const bribed = (c: Conquest, side: Who): number => c.did?.[side].bribe ??
 export const laid = (c: Conquest, side: Who): number => c.did?.[side].laid ?? 0;
 export const missing = (a: Army): number => a.units.reduce((n, u) => n + 100 - u.men, 0);
 export function priceOf(c: Conquest, b: Buy, a?: Army, side: Who = a?.side ?? c.me): number {
-  switch (b.what) { case 'band': return cheaper(c, side, b.kind, COST[b.kind]); case 'fill': return a ? cheaper(c, side, 'fill', Math.ceil(missing(a) / 45)) : 0; case 'aide': return 4; case 'army': return armiesOf(c, side).length >= 3 ? 11 : 7; case 'pick': return 3; case 'ships': return cheaper(c, side, 'ships', 3); case 'strat': return STRATS[b.strat] + (b.strat === 'gate' ? 2 * Math.min(3, bribed(c, side)) : b.strat === 'ambush' ? Math.min(3, laid(c, side)) : 0); default: return 3; }
+  switch (b.what) { case 'band': return cheaper(c, side, b.kind, COST[b.kind]); case 'fill': return a ? cheaper(c, side, 'fill', Math.ceil(missing(a) / 45)) : 0; case 'aide': return 4; case 'army': return armiesOf(c, side).length >= 3 ? 11 : 7; case 'pick': return 3; case 'ships': return cheaper(c, side, 'ships', 3) + Math.max(0, c.ships[side] - c.ships[other(side)]); /* the further ahead at sea, the dearer the next: two at a silver each gave Rome the war for Sicily on its first day (R769) */ case 'strat': return STRATS[b.strat] + (b.strat === 'gate' ? 2 * Math.min(3, bribed(c, side)) : b.strat === 'ambush' ? Math.min(3, laid(c, side)) : 0); default: return 3; }
 }
 export const MOST_ARMIES = 4, MOST_SHIPS = 8;
 /** The band of foot that has earned better arms. */
@@ -332,6 +332,7 @@ export function turnBack(c: Conquest): void {
 /** The game that this battle is played as: the field, or the module for it. */
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
+  if (f.kind === 'field' && f.line && f.line.shape !== 'even') f.plain = evenly(c, f).p;
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
@@ -362,6 +363,8 @@ const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(
 const WORN = 2;
 export function chanceNow(c: Conquest): number {
   const f = c.fight; if (!f) return 0.5;
+  // what his own line is worth shows with the first blow and not before it: whoever saw 79 where the staff had said 64 settled there and then, and whoever saw 50 fought on (R769)
+  if (f.a && f.a.turn === 1 && !f.a.over && f.plain !== undefined) return f.plain;
   const m = f.x && f.kind !== 'field' ? MODULES[f.kind]?.at(f.x) : undefined, at = f.a ? { tide: foretold('field', f.a), turn: f.a.turn, of: f.a.of } : m; if (!at) return f.p;
   // one good or bad turn early in the day is not the day: it counts for more the later it is (tests/r743.test.ts: the odds stay true, and seldom move by more than 25 in a turn)
   // ...and the more so the more men it has cost him: an army half gone by the third round was still promised what it had at dawn, and could be left to the staff at ten in a hundred too much (R752)

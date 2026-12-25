@@ -219,12 +219,32 @@ export function fairFight(s: Dice, k: Signed, large = false): Any {
   let best = smallFight(s, k, large), off = 9; for (let i = 0; i < 8 && off > 0.14; i++) { const x = i ? smallFight(s, k, large) : best, d = Math.abs(foretold(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', x, 16) - 0.62); if (d < off) { off = d; best = x; } } return best;
 }
 /** What one turn of it had to read: each place where he gave an order against a sign, and whether it was well read. Asked before the turn is played. */
-export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** ...and nothing was worth much more */ best?: true; /** the order that was worth most there, if his was not as good */ better?: string }
+export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** ...and nothing was worth much more */ best?: true; /** it is what the table of signs names, and this time it was not that: nobody misread anything (R769) */ usual?: true; /** the order that was worth most there, if his was not as good */ better?: string }
 export function readings(k: Signed, x: Any, given: readonly Answer[]): Reading1[] {
   const out: Reading1[] = []; for (const o of given) {
-    const at = 'lane' in o ? o.lane : (o as Move).at, sign = at >= 0 ? x.mind?.sign[at] : ''; if (!sign || out.some((r) => r.at === at) || ['reserve', 'ride', 'scout', 'own'].includes(o.act)) continue;
+    const at = 'lane' in o ? o.lane : (o as Move).at, sign = at >= 0 ? x.mind?.sign[at] : ''; if (!sign || out.some((r) => r.at === at) || ['reserve', 'ride', 'scout', 'own', 'treat', 'ration', 'herald', 'ring', 'volley', 'loose'].includes(o.act)) continue;
     const rest = given.filter((q) => ('lane' in q ? q.lane : (q as Move).at) !== at), mine = given.filter((q) => !rest.includes(q)), all = (k === 'field' ? Field.ordersFor(x as Acies, at) : k === 'sea' ? Sea.signalsFor(x as Navalia, at) : Wall.movesFor(x as Obsidio, at).filter((m) => m.at === at)).filter((q) => !['reserve', 'ride', 'scout', 'own', 'volley', 'loose', 'ring', 'herald'].includes(q.act)) as Answer[];
-    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const act = doing(k, x, at), v = worthOf(k, x, [...rest, ...mine]), ok = passes(k, l, mine, v, act); out.push({ at, sign, act, good: ok, ...(ok && good(l, v, near(k)) ? { best: true as const } : {}), ...(ok ? {} : { better: named(k, l, act).act }) });
+    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); if (l.length < 2) continue; const act = doing(k, x, at), v = worthOf(k, x, [...rest, ...mine]), ok = passes(k, l, mine, v, act); out.push({ at, sign, act, good: ok, ...(ok && good(l, v, near(k)) ? { best: true as const } : {}), ...(ok ? {} : { better: named(k, l, act).act, ...(mine.length === 1 && mine[0].act === usualFor(k, sign) ? { usual: true as const } : {}) }) });
+  }
+  return out;
+}
+const usuals = new Map<string, string>();
+/** what the table of signs names, which is asked for every turn and never changes */
+export function usualFor(k: Signed, sign: string): string { const key = `${k}.${sign}`; let a = usuals.get(key); if (a === undefined) { a = (SIGNS[k] as readonly string[]).includes(sign) ? bestFor(k, sign).act : ''; usuals.set(key, a); } return a; }
+
+/** One place in the turn that is over (R769): what they did there, what he had ordered, and the order that would have been worth much
+ *  more. Of the places without an order as well, for it is mostly these that lose a day. Nothing of it is about the next turn. */
+export type Row = [at: number, act: string, mine: string, better: string];
+const ASIDE = ['reserve', 'ride', 'scout', 'own', 'volley', 'loose', 'ring', 'herald', 'treat', 'ration'];
+export function rowsOf(k: Signed, x: Any, given: readonly Answer[]): Row[] {
+  const out: Row[] = [], n = k === 'field' ? (x as Acies).foe.length : k === 'sea' ? (x as Navalia).foe.length : (x as Obsidio).posts.length, placeOf = (q: Answer): number => ('lane' in q ? q.lane : (q as Move).at);
+  for (let at = 0; at < n; at++) {
+    if ((k === 'field' || k === 'sea') && !((x as Acies).foe[at].up && (x as Acies).mine[at].up)) continue; if (k === 'sea' && (x as Navalia).locked[at]) continue;
+    const rest = given.filter((q) => placeOf(q) !== at), mine = given.filter((q) => placeOf(q) === at), act = doing(k, x, at); if (act === 'none' && !mine.length) continue;
+    const all = ((k === 'field' ? Field.ordersFor(x as Acies, at) : k === 'sea' ? Sea.signalsFor(x as Navalia, at) : Wall.movesFor(x as Obsidio, at).filter((m) => m.at === at)) as Answer[]).filter((q) => !ASIDE.includes(q.act));
+    const l = all.map((q): [Answer, number] => [q, worthOf(k, x, [...rest, q])]).sort((a, b) => b[1] - a[1]); let better = '';
+    if (l.length > 1 && !mine.some((q) => ASIDE.includes(q.act))) { const v = worthOf(k, x, given), o = named(k, l, act), w = l.find(([q]) => q === o)![1]; if (!(mine.length ? passes(k, l, mine, v, act) : false) && w - v > Math.max(2, (l[0][1] - l[l.length - 1][1]) * near(k)) && !mine.some((q) => q.act === o.act)) better = o.act; }
+    out.push([at, act, mine.map((q) => q.act).join('+'), better]);
   }
   return out;
 }

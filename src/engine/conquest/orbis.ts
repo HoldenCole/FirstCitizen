@@ -76,7 +76,7 @@ export function priceOf(o: Orbis, p: number, b: Buy, h?: Host): number {
   switch (b.what) {
     case 'band': return COST[b.kind] - ((b.kind === 'horse' && gives(o, p, 'stud')) || (b.kind === 'light' && gives(o, p, 'archers')) || (b.kind === 'foot' && gives(o, p, 'recruits')) ? 1 : 0);
     case 'fill': return h ? Math.ceil(missing(h) / (gives(o, p, 'arms') ? 90 : 45)) : 0;
-    case 'ship': return gives(o, p, 'docks') ? 2 : 3; case 'host': return 8; case 'trick': return STRATS[b.trick]; default: return 2;
+    case 'ship': return (gives(o, p, 'docks') ? 2 : 3) + Math.max(0, o.realms[p].ships - Math.max(0, ...alive(o).filter((x) => x !== p).map((x) => o.realms[x].ships))); /* the further ahead, the dearer */ case 'host': return 8; case 'trick': return STRATS[b.trick]; default: return 2;
   }
 }
 /** An army for the first four countries, and one more for every four after them. */

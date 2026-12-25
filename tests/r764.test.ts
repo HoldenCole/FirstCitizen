@@ -60,7 +60,7 @@ describe('how the signs were read', () => {
         if (a.a) { const l = plainOrders(a.a), m = JSON.parse(JSON.stringify(l)) as typeof l; playField(a, a as unknown as GameState, a.a, l, () => 0.5, () => G.fieldTurn(a, l)); G.fieldTurn(z, m); }
         else if (a.b) { const l = plainMoves(a.b), m = JSON.parse(JSON.stringify(l)) as typeof l; playWall(a, a as unknown as GameState, a.b, l, () => 0.5, () => G.wallTurn(a, l)); G.wallTurn(z, m); }
         else { const l = plainSignals(a.n!), m = JSON.parse(JSON.stringify(l)) as typeof l; playSea(a, a as unknown as GameState, a.n!, l, () => 0.5, () => G.seaTurn(a, l)); G.seaTurn(z, m); }
-        const y = JSON.parse(JSON.stringify(a)) as typeof a; delete y.told; delete y.lied; const w = JSON.parse(JSON.stringify(z)) as typeof z; delete w.told; delete w.lied; expect(y, `${b.id} ${me} ${i}`).toEqual(w);
+        const y = JSON.parse(JSON.stringify(a)) as typeof a; delete y.told; delete y.lied; delete y.rows; const w = JSON.parse(JSON.stringify(z)) as typeof z; delete w.told; delete w.lied; delete w.rows; expect(y, `${b.id} ${me} ${i}`).toEqual(w);
         const now = readsNow(a, a.a ?? a.b ?? a.n!); if (now) { said++; expect(now.length).toBeLessThanOrEqual(5); expect(readsLine(now)!.split(' ').length).toBeLessThanOrEqual(12); }
       }
       const [g, n] = readsAll(a); good += g; all += n;

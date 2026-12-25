@@ -30,7 +30,7 @@ describe('the account of a turn', () => {
   });
   it('a good reading that lost ground says that nothing was much better, and only then', () => {
     expect(readsLine([[1, true, true], [2, true, true]])).toBe('You read both signs well. No order did much better.'); expect(readsLine([[1, true, true], [2, true]])).toBe('You read both signs well.');
-    let said = 0; for (let k = 0; k < 160; k++) { const s = dice(k * 31 + 7), a = newAcies(s, { p: 0.4, style: 'romans', ground: 'plain', voice: 14 }), t: Teller = {}; let q = 0.6; playField(t, s, a, [{ lane: 2, act: 'hold' }], () => { q -= 0.1; return q; }); const r = readsNow(t, a); if (r?.length && r.every((x) => x[2])) { said++; expect(r.every((x) => x[1])).toBe(true); } }
+    let said = 0; for (let k = 0; k < 160; k++) { const s = dice(k * 31 + 7), a = newAcies(s, { p: 0.4, style: 'romans', ground: 'plain', voice: 14 }), t: Teller = {}; let q = 0.6; playField(t, s, a, [{ lane: 2, act: 'hold' }], () => { q -= 0.1; return q; }); const r = readsNow(t, a); if (r?.length && r.every((x) => x[2] === true)) { said++; expect(r.every((x) => x[1])).toBe(true); } }
     expect(said).toBeGreaterThan(10); expect(said).toBeLessThan(150);
   });
 });

@@ -46,7 +46,7 @@ const placeOf = (k: Signed, x: Any, at: number): string => (k === 'field' ? A.la
 const short = (t: string): string => up(t.replace(/^your /, ''));
 
 /** one thing that was asked, and how it went; for the front rank it is a moment and not a sign */
-interface Read { name: string; good: boolean; sign?: string; /** the front rank as it stood */ o?: Ordo; means?: Meaning[] }
+interface Read { name: string; good: boolean; sign?: string; /** the usual answer, and it went wrong this time: nothing to work on */ usual?: boolean; /** the front rank as it stood */ o?: Ordo; means?: Meaning[] }
 
 // —— the frame that all of it stands in ——
 function Page({ k, part, tally, of, children, leave, more, ask, cls = '', k2 }: { k: Subject; part: string; tally?: Read[]; of?: number; children: ComponentChildren; leave: () => void; more?: ComponentChildren; ask?: Partial<WarFight>; cls?: string; k2?: string }) {
@@ -82,7 +82,7 @@ function Signs({ k, done, leave, table }: { k: Signed; done: (l: Read[]) => void
   const dice = useRef<Dice>({ rng: luck() }).current, [row] = useState(() => rowOf(dice, k)), [i, go] = useState(0), [p, setP] = useState(() => nextProblem(dice, k, row[0], [])), [r, setR] = useState<Outcome>(), tally = useRef<Read[]>([]).current, ahead = useRef<Problem | undefined>(undefined), past = useRef<string[]>([]);
   // the next one is looked for while he thinks about this one
   useEffect(() => { if (i + 1 >= row.length) return; const t = setTimeout(() => { past.current.push(advice(p).act); ahead.current = nextProblem(dice, k, row[i + 1], past.current); }, 500); return () => clearTimeout(t); }, [i]);
-  const send = (l: readonly Answer[]) => { const x = answer({ rng: luck() }, p, l); tally.push({ name: SHORT[k][p.sign], sign: p.sign, good: x.good && !x.luck, means: p.means }); setR(x); };
+  const send = (l: readonly Answer[]) => { const x = answer({ rng: luck() }, p, l); tally.push({ name: SHORT[k][p.sign], sign: p.sign, good: x.good && !x.luck, usual: x.fair, means: p.means }); setR(x); };
   const next = () => { if (i + 1 >= row.length) { done(tally); return; } const n = ahead.current ?? nextProblem(dice, k, row[i + 1], past.current); ahead.current = undefined; setP(n); setR(undefined); go(i + 1); };
   const given = useGiven(i), word = useWord(WORDS[k], i, i > 0 && !r), x = p.x, own: OwnWords = { one: true, at: p.at, line: QUESTION[k], none: () => 'They only look on today.', end: r ? `${r.truth} ${r.came}` : '', ...(k === 'field' ? { names: [0, 1, 2].map((j) => short(A.laneName(x as Acies, j)).replace('horse', '') + (/horse/.test(A.laneName(x as Acies, j)) ? 'horse' : '')) } : {}), after: { next: i + 1 < row.length ? 'The next sign' : 'How you read them', note: r ? <After p={p} r={r} /> : null } }, asked = `${x.mind ? `Their general is called ${x.mind.t}. ` : ''}${QUESTION[k]}`, look = useMemo(() => lookOf(k, x), [p]);
   return <Page k={k} part="The signs, one at a time" tally={tally} of={row.length} leave={leave} cls="pr-signs" k2={`${i}${!!r}`} more={<button class="linkish fg-quick" onClick={table}>All signs</button>} ask={k === 'field' ? { a: x as Acies } : { x: x as Obsidio }}>
@@ -101,8 +101,8 @@ function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; do
   const send = (l: readonly Answer[]) => {
     const was = readings(k, b, l).map((q: Reading1) => ({ ...q, name: signOf(k, b, q.at), place: placeOf(k, b, q.at), means: meansOf(k, b, q.at) })), s = dice as GameState, before = chance(); let had = true; const c = (): number => (had ? ((had = false), before) : chance());
     if (k === 'field') playField(tell, s, b as Acies, [...l] as Order[], c); else if (k === 'sea') playSea(tell, s, b as Navalia, [...l] as Signal[], c); else playWall(tell, s, b as Obsidio, [...l] as Move[], c);
-    for (const q of was) reads.push({ name: q.name, sign: q.sign, good: q.good, means: q.means });
-    const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `Better: ${verbFor(k, q.better!)}.`}` : undefined;
+    for (const q of was) reads.push({ name: q.name, sign: q.sign, good: q.good, ...(q.usual ? { usual: true } : {}), means: q.means });
+    const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `${q.usual ? 'Better this time' : 'Better'}: ${verbFor(k, q.better!)}.`}` : undefined;
     // the reading was good and the day still turned: then it says what turned it (R752)
     if (t.said && !b.over && !(what && t.said.toLowerCase().includes(what.toLowerCase()))) said.current = said.current ? `${said.current} But ${t.said.charAt(0).toLowerCase()}${t.said.slice(1)}` : t.said; tick(0);
   };
@@ -142,7 +142,7 @@ function RankWhole({ done, leave }: { done: (l: Read[], won: boolean) => void; l
 
 // —— how it went ——
 function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: Subject; reads: Read[]; won?: boolean; tale?: string; fight: boolean; again: () => void; on: () => void; onSay: string; leave: () => void; war?: () => void }) {
-  const good = reads.filter((r) => r.good).length, miss = new Map<string, number>(); for (const r of reads) if (!r.good) miss.set(r.name, (miss.get(r.name) ?? 0) + 1); const work = [...miss].sort((a, b) => b[1] - a[1])[0]?.[0], miss1 = reads.find((r) => r.name === work && !r.good), means = miss1?.means;
+  const good = reads.filter((r) => r.good).length, miss = new Map<string, number>(); for (const r of reads) if (!r.good && !r.usual) miss.set(r.name, (miss.get(r.name) ?? 0) + 1); const work = [...miss].sort((a, b) => b[1] - a[1])[0]?.[0], miss1 = reads.find((r) => r.name === work && !r.good && !r.usual), means = miss1?.means;
   return <Page k={k} part={fight ? 'A whole fight' : k === 'rank' ? 'What do you do now?' : 'The signs, one at a time'} leave={leave} cls="pr-end" k2="end"><div class="fg fg-over pr-over2" data-end={won === false ? 'lost' : 'won'}>
     <div class="pr-row" aria-hidden="true">{reads.map((r, i) => <Leaf key={i} is={r.good ? 'good' : 'bad'} />)}</div>
     <h2>{fight ? (won ? 'Victory' : 'Defeat') : `${up(count(good))} of ${count(reads.length)}`}</h2>

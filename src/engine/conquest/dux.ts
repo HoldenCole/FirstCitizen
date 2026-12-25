@@ -82,7 +82,7 @@ export function newHouse(seed: number, w: War, me: Who, names = 0, faces = 0): H
 // —— who goes ——
 const roman = (p: People): boolean => p === 'romans';
 /** Can this house be in that war, on that side: none of them fights against his own people, and nobody goes back in time. */
-export const canServe = (h: House, w: War, me: Who): boolean => { const last = h.wars[h.wars.length - 1]; return roman(w.sides[me].look) === roman(h.men[0].people) && (!last || between(last.year, w.year) > 0) && (!last || w.id !== last.war); };
+export const canServe = (h: House, w: War, me: Who): boolean => { const last = h.wars[h.wars.length - 1]; return roman(w.sides[me].look) === roman(h.men[0].people) && (!last || between(last.year, w.year) > 0) && (!last || w.id !== last.war) && (h.wars.length > 0 || (ageIn(manOf(h), w.year) >= GROWN && ageIn(manOf(h), w.year) <= OLD)); }; // whose first war was given up has left nobody behind him: he goes himself, or not at all (R769)
 /** The man of this house who is there in the year of that war: himself, his son, the officer who served him, or somebody of his blood. */
 export function whoGoes(h: House, w: War, me: Who): Man {
   const last = manOf(h), y = w.year, r = { rng: mix(h.seed, `${w.id}${h.now}`) }, people = w.sides[me].look; if (!h.wars.length) return last;

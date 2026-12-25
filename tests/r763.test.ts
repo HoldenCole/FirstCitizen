@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { BORDERS, COUNTRIES, CROSSINGS, ERAS } from '../src/data/conquest/orbis';
 import { settleFight } from '../src/engine/conquest/rules';
-import { alive, buy, decided, endTurn, evening, goodOrbis, hostAt, hostsOf, income, KEYS, landsOf, mostHosts, newOrbis, oddsOf, power, waysOf, whyNot, type Orbis } from '../src/engine/conquest/orbis';
+import { alive, buy, decided, endTurn, evening, goodOrbis, hostAt, hostsOf, income, KEYS, landsOf, mostHosts, newOrbis, oddsOf, power, seatOf, waysOf, whyNot, type Orbis } from '../src/engine/conquest/orbis';
 import { autoTurn, step } from '../src/engine/conquest/orbisMind';
 
 const fight = (o: Orbis): void => { for (let i = 0; i < 6 && o.fight; i++) { if (o.fight.c.fight) settleFight(o.fight.c); evening(o); } expect(o.fight).toBeUndefined(); };
 const whole = (o: Orbis): void => {
   for (const k of KEYS) { expect(o.garr[k], k).toBeGreaterThanOrEqual(0); expect(o.hosts.filter((x) => x.at === k).length, `${k} turn ${o.turn}`).toBeLessThanOrEqual(1); }
   for (const x of o.hosts) { expect(o.realms[x.p].fell).toBeUndefined(); expect(x.units.length).toBeGreaterThan(0); expect(x.units.length).toBeLessThanOrEqual(8); expect(x.units.every((u) => u.men > 0 && u.men <= 100)).toBe(true); }
-  for (const p of alive(o)) { expect(o.owner[power(o, p).seat], power(o, p).name).toBe(p); expect(o.realms[p].silver).toBeGreaterThanOrEqual(0); expect(Number.isInteger(o.realms[p].silver)).toBe(true); expect(hostsOf(o, p).length).toBeLessThanOrEqual(3); }
+  for (const p of alive(o)) { expect(o.owner[seatOf(o, p)], power(o, p).name).toBe(p); expect(o.realms[p].silver).toBeGreaterThanOrEqual(0); expect(Number.isInteger(o.realms[p].silver)).toBe(true); expect(hostsOf(o, p).length).toBeLessThanOrEqual(3); }
 };
 
 describe('the map', () => {
