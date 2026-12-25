@@ -18,10 +18,13 @@ export const spot = (o: Ordo, what: 'left' | 'me' | 'right' | number): { x: numb
 };
 export const STANDARD_AT = { x: 610, y: 470 };
 
+/** his own side's colour: a purple army stood under red standards (R788) */
+export const dye = (l: StageView['look']): string => (l.dyed ? 'cq-mine' : 'red');
+const ours = (l: StageView['look']): string => (l.us && l.us !== 'romans' ? F.banner : F.standard)(dye(l));
 /** The country and the two armies far off: drawn once, and the armies move when the day does. */
 export function rankBack(v: StageView, key: string, at?: 'gate' | 'breach' | 'deck'): string {
   const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = at === 'deck' ? decks() : at ? opening(l, at) : country(l, r, c), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk);
-  const file = (foe: boolean): string => { let o = ''; for (const [y, k, gap] of [[318, 0.36, 17], [338, 0.44, 21]] as const) for (let i = 25; i >= 0; i--) { const m = foe ? them : us, p = i % Math.min(3, m.length), x = (foe ? 1 : -1) * (12 + i * gap); if (!foe && i % 9 === 4) o += c.put('std', l.us && l.us !== 'romans' ? F.banner : F.standard, x, y - 10, k); o += c.put(`${foe ? 'f' : 'u'}${p}`, () => F.warrior(i > 6 ? posed(m[p], 'wait') : m[p]), x, y + (r() - 0.5) * 5, k, foe); } return o; };
+  const file = (foe: boolean): string => { let o = ''; for (const [y, k, gap] of [[318, 0.36, 17], [338, 0.44, 21]] as const) for (let i = 25; i >= 0; i--) { const m = foe ? them : us, p = i % Math.min(3, m.length), x = (foe ? 1 : -1) * (12 + i * gap); if (!foe && i % 9 === 4) o += c.put('std', () => ours(l), x, y - 10, k); o += c.put(`${foe ? 'f' : 'u'}${p}`, () => F.warrior(i > 6 ? posed(m[p], 'wait') : m[p]), x, y + (r() - 0.5) * 5, k, foe); } return o; };
   const walls = !!at || l.ground === 'walls' || l.ground === 'rampart' || l.ground === 'sea';
   const armies = walls ? '' : `<g class="fg-far">${file(false)}${file(true)}</g>`;
   return `<svg class="st-plate" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${land}${armies}</svg>`;
@@ -43,9 +46,9 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
   /** the one who is worth it (R736): a head taller, or on something that is */
   const rival = (k: RivalKind, f: Ordo['foes'][number], p: { x: number; y: number; k: number }, look: F.Look): string => {
     const up = f.look === 'raise', arm = up ? 'sword' as const : 'none' as const, big = { ...look, arm, stride: up ? 1.3 : 0.6, ...(f.look === 'open' ? { shield: 'none' as const } : {}) };
-    if (k === 'elephant') return c.put('ele', F.elephant, p.x + 62 * p.k, p.y, p.k * 1.12, true);
+    if (k === 'elephant') return c.put('ele', () => F.elephant(l.dyed ? 'cq-his' : 'red'), p.x + 62 * p.k, p.y, p.k * 1.12, true);
     if (k === 'lancer') return c.put(`lance${f.look}`, () => F.rider({ ...look, arm: up ? 'pike' : 'spear', stride: 1 }, 'edge', true), p.x + 34 * p.k, p.y, p.k * 1.04, true);
-    if (k === 'bearer') return c.put('std', l.foe === 'romans' ? F.standard : F.banner, p.x + 20 * p.k, p.y - 8, p.k * 0.9) + c.put(`bear${f.look}`, () => F.warrior(big), p.x, p.y, p.k * 1.08, true);
+    if (k === 'bearer') return c.put('hisstd', () => (l.foe === 'romans' ? F.standard : F.banner)(l.dyed ? 'cq-his' : 'red'), p.x + 20 * p.k, p.y - 8, p.k * 0.9) + c.put(`bear${f.look}`, () => F.warrior(big), p.x, p.y, p.k * 1.08, true);
     return c.put(`rival${f.look}`, () => F.warrior({ ...big, plume: 'gold', cloak: 'gold', ...(k === 'captain' ? { helm: 'crested' as const } : {}) }), p.x + 4, p.y, p.k * (k === 'champion' ? 1.24 : 1.1), true);
   };
   const foe = (i: number): string => {
@@ -58,12 +61,12 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
     return lean(p.x, p.y, f.look === 'raise' ? -7 : f.look === 'open' ? 10 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`f${i}${f.look}`, () => F.warrior(pose), p.x, p.y, p.k, true)}${f.hp === 1 ? line(`M ${n(p.x - 6 * p.k)} ${n(p.y - 62 * p.k)} l ${n(5 * p.k)} ${n(16 * p.k)}`, 3.4 * p.k, 1, 'red') : ''}</g>`);
   };
   const me = (): string => {
-    const p = spot(o, 'me'), look: F.Look = { ...us[0], ...(chief && l.us && l.us !== 'romans' ? { cloak: 'red' } : chief ? { cloak: 'red', helm: us[0].helm === 'ridge' ? 'ridge' : 'crested', plume: 'red' } : {}), ...(o.shield <= 0 ? { shield: 'none' as const } : {}) };
-    const body = `${o.standard === 'mine' ? c.put('std', l.us && l.us !== 'romans' ? F.banner : F.standard, p.x - 16 * p.k, p.y - 10, p.k * 0.86) : ''}${c.mine(`rank${o.shield > 0 ? 1 : 0}`, (own) => F.warrior({ ...look, ...own }), p.x, p.y, p.k)}`;
+    const p = spot(o, 'me'), look: F.Look = { ...us[0], ...(chief && l.us && l.us !== 'romans' ? { cloak: dye(l) } : chief ? { cloak: dye(l), helm: us[0].helm === 'ridge' ? 'ridge' : 'crested', plume: dye(l) } : {}), ...(o.shield <= 0 ? { shield: 'none' as const } : {}) };
+    const body = `${o.standard === 'mine' ? c.put('std', () => ours(l), p.x - 16 * p.k, p.y - 10, p.k * 0.86) : ''}${c.mine(`rank${o.shield > 0 ? 1 : 0}`, (own) => F.warrior({ ...look, ...own }), p.x, p.y, p.k)}`;
     return lean(p.x, p.y, o.over === 'dead' ? -70 : 0, `<g${o.blows.some((b) => b.on === 'me' && b.hit) ? ' class="fg-hit"' : ''}>${body}</g>`);
   };
-  if (o.standard === 'up') out += c.put('std', l.us && l.us !== 'romans' ? F.banner : F.standard, STANDARD_AT.x, STANDARD_AT.y, 1.1) + c.put('bearer', () => F.warrior({ ...us[0], arm: 'none', stride: 0.4 }), STANDARD_AT.x + 6, STANDARD_AT.y, 1.1);
-  if (o.standard === 'down') out += `<g transform="rotate(74 ${STANDARD_AT.x} ${STANDARD_AT.y})">${c.put('std', l.us && l.us !== 'romans' ? F.banner : F.standard, STANDARD_AT.x, STANDARD_AT.y, 1.1)}</g>` + c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), STANDARD_AT.x - 26, STANDARD_AT.y + 6, 1.05);
+  if (o.standard === 'up') out += c.put('std', () => ours(l), STANDARD_AT.x, STANDARD_AT.y, 1.1) + c.put('bearer', () => F.warrior({ ...us[0], arm: 'none', stride: 0.4 }), STANDARD_AT.x + 6, STANDARD_AT.y, 1.1);
+  if (o.standard === 'down') out += `<g transform="rotate(74 ${STANDARD_AT.x} ${STANDARD_AT.y})">${c.put('std', () => ours(l), STANDARD_AT.x, STANDARD_AT.y, 1.1)}</g>` + c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), STANDARD_AT.x - 26, STANDARD_AT.y + 6, 1.05);
   // the second rank, close behind, and paler: nothing is asked of them
   out += '<g opacity=".5">';
   for (const [x, y, k, i] of [[560, 420, 1, 1], [530, 512, 1.24, 2], [492, 612, 1.5, 0]] as const) out += c.put(`w${i}`, () => F.warrior(posed(us[i % us.length], 'wait')), x + o.line * 14, y, k);

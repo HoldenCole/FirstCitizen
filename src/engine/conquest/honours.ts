@@ -57,7 +57,7 @@ export function aftermath(c: Conquest, f: Fight, win: Army | undefined, lose: Ar
       if (r < 0.5 && x.gift) {
         (c.held ??= []).push({ name: x.name, of: lose.side, ...(x.general ? { general: true as const } : {}) }); if (x.general) c.hired.push(`+${x.name}`); out.caught = [x.name, lose.side]; did(c, lose.side, 'caught');
         say(c, { at, by: other(lose.side), kind: 'taken', text: `${x.name} is ${mine ? 'a prisoner' : 'your prisoner'}`, good: !mine });
-        const n = x.general ? GENERAL : OFFICER; if (mine) (c.asks ??= []).push({ id: 'ransom', who: x.name, n }); else if (c.silver[lose.side] >= n) (c.asks ??= []).push({ id: 'captive', who: x.name, n });
+        const n = x.general ? GENERAL : OFFICER; if (mine) (c.asks ??= []).push({ id: 'ransom', who: x.name, n }); else caught(c, x.name, n, lose.side);
       } else free(c, x.name);
       if (lose.aide) free(c, lose.aide.name);
     } else if (r < 0.24 && x.health > 0) { x.health = clamp(Math.min(x.health, 100) - 40 - Math.floor(rand(s) * 25), 10, 100); if (mine) out.hurt = x.name; did(c, lose.side, 'wound'); say(c, { at: lose.at, by: other(lose.side), kind: 'name', text: `${x.name} is carried off wounded`, good: !mine }); }
@@ -65,5 +65,7 @@ export function aftermath(c: Conquest, f: Fight, win: Army | undefined, lose: Ar
   return out;
 }
 /** He is among his own again, and can be given an army. */
+/** A man of his in your hands: his own side buys him back, if it can. But the man who comes again in every war (sworn.ts) is brought before you, and what you do with him he remembers (R788): it was one line, "is taken". */
+export function caught(c: Conquest, who: string, n: number, side: Who): void { const r = c.dux?.rival; if (r?.face && r.name === who) (c.asks ??= []).unshift({ id: 'chains', who }); else if (c.silver[side] >= n) (c.asks ??= []).push({ id: 'captive', who, n }); }
 export function release(c: Conquest, name: string): void { if (c.dux && c.held?.some((x) => x.name === name && x.of !== c.me)) (c.dux.freed ??= []).push(name); c.held = (c.held ?? []).filter((x) => x.name !== name); c.hired = c.hired.filter((x) => x !== name && x !== `+${name}`); }
 export const peopleOf = (c: Conquest, side: Who): string => sideOf(c, side).name;

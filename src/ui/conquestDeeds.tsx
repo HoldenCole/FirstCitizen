@@ -17,6 +17,8 @@ import * as F from './stageFigures';
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { Fig, pct, surname, Verb } from './conquestKit';
 import { BOON_ART } from './conquestSigns';
+import { swornFace } from './conquestDux';
+import { ChiefFace, facesHere } from './warScene';
 import type { Fact } from './facts';
 import './conquestDeeds.css';
 
@@ -96,7 +98,7 @@ function pictureOf(c: Conquest, k: Ask): string {
     case 'youth': case 'tribute': return town(0) + man(-66);
     case 'exchange': return man(-40) + at(40, 0, 0.92, `<g transform="scale(-1 1)">${manArt(c, he, 'foot')}</g>`);
     case 'lesson': return at(0, 0, 0.95, chiefArt(c, me));
-    case 'captive': case 'peace': case 'yield': case 'rival': case 'freed': return at(14, 0, 0.95, chiefArt(c, he));
+    case 'captive': case 'chains': case 'peace': case 'yield': case 'rival': case 'freed': return at(14, 0, 0.95, chiefArt(c, he));
     default: return at(0, 0, 0.95, chiefArt(c, me));
   }
 }
@@ -106,8 +108,8 @@ const BRIDGE = P('M-40 0V-14C-30 -22 -20 -22 -13 -14L-17 0ZM40 0V-14C30 -22 20 -
 const HULL = P('M-108 -30C-126 -52 -112 -72 -96 -74C-104 -58 -96 -46 -80 -38H72C82 -42 88 -54 84 -70C98 -62 98 -42 92 -28L104 -8H-92C-102 -12 -106 -20 -108 -30Z', 'var(--cq-roof)', 3) + P('M-6 -40V-146M-6 -146', 'none', 4) + P('M-56 -134H46L40 -66C10 -56 -26 -56 -50 -66Z', 'var(--cq-wall)', 3);
 /** One line and two answers, where the army's orders are. */
 export function Asked({ c, act }: { c: Conquest; act: Do }) {
-  const k = asked(c); if (!k) return null; const d = defOf(k.id), a = d.a(c, k), b = d.b(c, k);
-  return <div class="cq-asked"><Fig art={pictureOf(c, k)} w={190} h={150} x={-95} y={-140} /><div key={k.id + (k.who ?? '')}>
+  const k = asked(c); if (!k) return null; const d = defOf(k.id), a = d.a(c, k), b = d.b(c, k), face = k.id === 'chains' && facesHere() ? swornFace(c, k.who, -1) : undefined;
+  return <div class="cq-asked">{face ? <ChiefFace q={face} cls="cq-chained" /> : <Fig art={pictureOf(c, k)} w={190} h={150} x={-95} y={-140} />}<div key={k.id + (k.who ?? '')}>
     <h2>{d.line(c, k)}</h2>
     <div class="cq-verbs" role="group" aria-label={d.line(c, k)}><Verb name={a.name} say={a.say} why={a.why} onClick={() => act(() => { answer(c, true); })} /><Verb name={b.name} say={b.say} why={b.why} onClick={() => act(() => { answer(c, false); })} /></div>
   </div></div>;

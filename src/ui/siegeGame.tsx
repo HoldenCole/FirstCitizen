@@ -77,8 +77,10 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   useBed('siege', look.us ?? 'romans', gone(o));
   useHeard(show, { close: () => (did('storm', 'sally') ? ['march', 'call'] : ['march']), fight: () => [...(did('storm', 'sally') ? ['clash'] : did('shoot') ? ['shoot'] : []), ...(did('ram') ? ['ram'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[], bleed: () => (fell() ? ['wall'] : []) }, look.us ?? 'romans', o.over);
   const can = movesFor(o, pick), slots = wallSlots(o, !!own?.verb, !!down), left = movesLeft(given) - (own?.one ? 1 : 0);
-  const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : own?.one ? [m] : giveMove(given, m)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(whole(o), given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  /** an order that another one put out, or that he took back himself with a second press: it used to go without a word (R788) */
+  const [undone, setUndone] = useState<string>();
+  const give = (m: Move) => { if (o.over) return; const l = given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : own?.one ? [m] : giveMove(given, m), out = given.find((x) => !l.some((y) => same(x, y))); setUndone(out && orderName(out)); setGiven(l); play('click'); };
+  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(whole(o), given); turn(given); setGiven([]); setUndone(undefined); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const [waited, setWaited] = useState<{ on: number; t: string }>(), waitOn = () => { if (show.skip()) return; let was = siegeBefore(whole(o), []); const x = abide(o, (m) => { was = siegeBefore(whole(o), m); turn(m); }); setWaited({ on: o.turn, t: abideSays(x) }); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can: inPlace(slots, can), pick }); act.current = { give, sound, can: inPlace(slots, can), pick };
   useEffect(() => {
@@ -122,7 +124,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Give the word'}</button>
-          {!o.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left${left === 1 && !o.fate ? '. Or the officers give it' : ''}` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
+          {!o.over && <span class="fg-left">{undone && <b class="fg-undone">Taken back: {undone}. </b>}{left > 0 ? `${left} order${left > 1 ? 's' : ''} left${left === 1 && !o.fate ? '. Or the officers give it' : ''}` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
         </div>
       </div>
     </div>

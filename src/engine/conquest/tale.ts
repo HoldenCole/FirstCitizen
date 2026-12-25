@@ -2,6 +2,7 @@
 // it, and what was done in it, on either side, where it told most. After the battle one line says which turn cost most, or which won
 // it, and what was done there. In the battle, when a turn has cost much, its line begins with the cause. Nothing is guessed: the
 // words come from the orders of both sides and from the blows of that turn (tests/r744b.test.ts).
+import { GREATS, greatOf, isGreat, type Great } from './greats';
 import { has, laneName, takeTurn as fieldTurn, weight, type Acies, type Act, type FoeAct, type Order } from '../acies';
 import { laneName as seaName, takeTurn as seaTurn, weight as hulls, type Navalia, type ShipAct, type Signal } from '../navalia';
 import { BREACH, isReady, nameOf, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
@@ -128,12 +129,13 @@ export const BIG = 8; const SMALL = 4;
 /** ...and from here on the page tells how far it moved, and why (R765) */
 export const MOVED = 5;
 const top = (l: Saying[]): string[] => l.filter(([, w]) => w > 3).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([t]) => t);
-function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string }, lied: boolean, seen: Read[], mass?: () => [number, number], up?: () => number): void {
+function note(f: Teller, x: { turn: number; over?: 'won' | 'lost' }, chance: () => number, play: () => { well: Saying[]; ill: Saying[]; ran?: string; great?: Great }, lied: boolean, seen: Read[], mass?: () => [number, number], up?: () => number): void {
   const m0 = mass?.(), up0 = up?.();
   const t = x.turn, a = Math.round(chance() * 100), y = play(), b = x.over ? (x.over === 'won' ? 100 : 0) : Math.round(chance() * 100), well = top(y.well), ill = top(y.ill), last = f.told?.[f.told.length - 1];
   if (lied) f.lied = true;
   const m1 = mass?.(), cost = m0 && m1 && !x.over && m0[0] > 0 && m0[1] > 0 ? [0, 1].map((i) => Math.round((1 - m1[i] / m0[i]) * 100)) as [number, number] : undefined, broke = !x.over && up !== undefined && up() < up0!, reads: Read[] = seen.map(([i, g, best]) => (best === 'usual' ? [i, g, 'usual'] : best && a - b >= MOVED && seen.every((r) => r[2] === true) ? [i, g, true] : [i, g]));
   const now: Told = { t, a, b, ...(well.length ? { well } : {}), ...(ill.length ? { ill } : {}), ...(y.ran ? { ran: y.ran } : {}), ...(reads.length ? { reads } : {}), ...(lied ? { lied: true as const } : {}), ...(cost && cost[0] >= 0 && cost[1] >= 0 ? { cost } : {}), ...(broke ? { broke: true as const } : {}) }; if (!x.over && a - b >= MOVED) { const said = [y.ran, ...ill.map((q) => `${cap(q)}.`)].find((q) => q && q !== last?.said); if (said) now.said = said; } else if (!x.over && b - a >= MOVED) { const said = well.map((q) => `${cap(q)}.`).find((q) => q !== last?.said); if (said) now.said = said; } // a good turn has its cause told as well (R765)
+  if (y.great && !x.over && b >= a && !f.told?.some((q) => q.said === GREATS[y.great!])) now.said = GREATS[y.great]; // ...and a great moment is called out, once in a day (R788)
   f.told = [...(f.told ?? []), now];
 }
 /** The turn that is just over, place by place. */
@@ -168,14 +170,14 @@ const costLine = (t: Told): string => (t.cost && (t.b < t.a ? t.cost[0] - t.cost
 export const readsNow = (f: Teller, x: { turn: number; over?: unknown }): Read[] | undefined => { const t = f.told?.[f.told.length - 1]; return t && !x.over && t.t === x.turn - 1 ? t.reads : undefined; };
 export const readsAll = (f: Teller): [number, number] => { const l = (f.told ?? []).flatMap((t) => t.reads ?? []); return [l.filter(([, g]) => g).length, l.length]; };
 /** A turn is played, and written down. `chance`: what the page says his chance is. */
-export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { const all = [...whole(a, orders)].filter((o) => o.lane >= 0) /* what every body does in a move of the whole line (R783) */, own = orders.filter((o) => o.lane >= 0); row(f, 'field', a, all); hold(f, a, chance); note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return ofField(a, all, plan, stood); }, fieldLied(a), read('field', a, own), () => [weight(a.mine), weight(a.foe)], () => a.foe.filter((b) => b.up).length); }
+export function playField(f: Teller, s: GameState, a: Acies, orders: Order[], chance: () => number, turn: () => void = () => { fieldTurn(s, a, orders); }): void { const all = [...whole(a, orders)].filter((o) => o.lane >= 0) /* what every body does in a move of the whole line (R783) */, own = orders.filter((o) => o.lane >= 0); row(f, 'field', a, all); hold(f, a, chance); note(f, a, chance, () => { const plan = a.plan.map((p) => ({ ...p })), stood = { mine: a.mine.map((b) => b.up), foe: a.foe.map((b) => b.up) }; turn(); return { ...ofField(a, all, plan, stood), great: greatOf(a, all, stood) }; }, fieldLied(a), read('field', a, own), () => [weight(a.mine), weight(a.foe)], () => a.foe.filter((b) => b.up).length); }
 export function playWall(f: Teller, s: GameState, o: Obsidio, moves: Move[], chance: () => number, turn: () => void = () => { wallTurn(s, o, moves); }): void { row(f, o.side, o, moves); hold(f, o, chance); note(f, o, chance, () => { const was = JSON.parse(JSON.stringify({ ...o, mind: undefined, last: undefined })) as Obsidio, plan = o.plan.map((m) => ({ ...m })); turn(); return ofWall(o, moves, plan, was); }, wallLied(o), read(o.side, o, moves)); }
 export function playSea(f: Teller, s: GameState, n: Navalia, signals: Signal[], chance: () => number, turn: () => void = () => { seaTurn(s, n, signals); }): void { row(f, 'sea', n, signals); hold(f, n, chance); note(f, n, chance, () => { const plan = n.plan.map((m) => ({ ...m })), was = { mine: n.mine.map((b) => b.up), foe: n.foe.map((b) => b.up), locked: [...n.locked] }; turn(); return ofSea(n, signals, plan, was); }, seaLied(n), read('sea', n, signals), () => [hulls(n.mine), hulls(n.foe)], () => n.foe.filter((b) => b.up).length); }
 /** The line of the last turn, when it cost much: the cause first. What the battle itself says of it follows, if it is something else. */
 export function causeLine(f: Teller, says: readonly string[]): string | undefined {
   if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;
   const x = f.told?.[f.told.length - 1]; if (!x?.said) return undefined;
-  const help = says.find((t) => / (?:is here|has come up against you)$/.test(t)); if (help) return `${help}. ${x.said}`;
+  if (isGreat(x.said)) return x.said; const help = says.find((t) => / (?:is here|has come up against you)$/.test(t)); if (help) return `${help}. ${x.said}`;
   const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
 }
 /** An hour in the front rank is kept if it was the best of the day: it may be what won it (R784). */

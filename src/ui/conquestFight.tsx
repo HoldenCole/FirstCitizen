@@ -61,7 +61,7 @@ export const lookOf = (c: Conquest, f: FightState): Pugna['look'] => { const p =
 /** The scene behind the front rank. */
 function viewOf(c: Conquest, f: FightState): StageView {
   const l = lookOf(c, f), s = sideOf(c, c.me);
-  return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: s.look, ...(s.folk ? { usFolk: s.folk } : {}), age: war(c).age, set: 'forum', rite: 'plain', winter: !!l.winter, elephants: false, horse: true, woman: false, burns: false, year: l.year, ...(l.dry ? { dry: true } : {}), ...(l.winter ? { sky: 'snow' as const } : {}) } } as StageView;
+  return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: s.look, ...(s.folk ? { usFolk: s.folk } : {}), age: war(c).age, set: 'forum', dyed: true, rite: 'plain', winter: !!l.winter, elephants: false, horse: true, woman: false, burns: false, year: l.year, ...(l.dry ? { dry: true } : {}), ...(l.winter ? { sky: 'snow' as const } : {}) } } as StageView;
 }
 const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const titleOf = (c: Conquest, f: FightState): string => `${f.kind === 'siege' ? placeOf(c, f.at).camp ? 'The camp on' : 'The walls of' : f.kind === 'sea' ? 'The sea off' : ''} ${placeOf(c, f.at).name}`.trim();

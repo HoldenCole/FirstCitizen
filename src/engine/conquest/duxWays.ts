@@ -7,7 +7,7 @@ import { shutRoad } from './boons';
 import { newDuel } from './duel';
 import { FULL, march, say, take, watched, wayTo, weigh } from './rules';
 import { thin } from './seasons';
-import { GENERAL, OFFICER } from './honours';
+import { caught, GENERAL, OFFICER } from './honours';
 import { armiesOf, armyAt, dice, did, leads, near, other, placeOf, sideOf, shortOf, type Army, type Conquest, type Fight } from './state';
 import { bodyOf, duxArmy, hurtHim, inFight, type DuxIn } from './duxWar';
 
@@ -89,7 +89,7 @@ export function endDuel(c: Conquest, f: Fight, take = false): string {
     d.duels = (d.duels ?? 0) + 1; if (cuts) hurtHim(c, cuts * FLESH, f.at); foe.shaken = c.turn + 2;
     if (take && rand(s) < SEIZE) {
       (c.held ??= []).push({ name: he.name, of: foe.side, ...(he.general ? { general: true as const } : {}) }); if (he.general) c.hired.push(`+${he.name}`); did(c, foe.side, 'caught');
-      const n = he.general ? GENERAL : OFFICER; if (c.silver[foe.side] >= n) (c.asks ??= []).push({ id: 'captive', who: he.name, n });
+      const n = he.general ? GENERAL : OFFICER; caught(c, he.name, n, foe.side);
       const a = foe.aide; foe.chief = a ? leads(a) : { name: 'A legate', health: 100 }; delete foe.aide; word = `${last(he.name)} is your prisoner, before both armies`; say(c, { at: f.at, by: c.me, kind: 'taken', text: `${name} takes ${last(he.name)} alive, man against man`, good: true });
     } else { he.health = Math.min(he.health, 25); if (take) hurtHim(c, GUARD, f.at); word = take ? `His guard is quicker, and ${name} bleeds for it` : `${last(he.name)} is carried back behind his line`; }
   } else if (x.over === 'lost') { hurtHim(c, 45, f.at); me.shaken = c.turn + 2; word = `${name} is dragged back by his heels, bleeding`; } else { if (cuts) hurtHim(c, cuts * FLESH, f.at); if (x.over === 'fled') { me.shaken = c.turn + 1; word = `${name} is back in the line, and every man saw it`; } else word = 'The horns call both of them back'; }

@@ -28,14 +28,16 @@ export function WarMap({ c, sel, aim, onPlace, quiet, flash, marks }: MapProps) 
   const w = war(c), s = useMemo(() => sheetOf(w), [w]), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0, vw: 0 });
   const chosen = c.armies.find((a) => a.id === sel), look = aim ?? chosen?.at ?? armiesOf(c, c.me)[0]?.at;
   // how near he looks: 1 is the scale at which every name can be read; two fingers, or the wheel, change it between the whole war and near by
-  const zoom = useRef(1), scales = (el: HTMLElement) => { const fit = Math.min(el.clientWidth / s.core[2], el.clientHeight / s.core[3]), base = Math.max(fit, quiet ? 0 : 8.6 / s.u); return { fit, base, most: base * 1.8 }; };
+  /** The height that the map is drawn for. What lies under the map grows and shrinks with every town that is looked at, and the map used to slide away and change its size under the hand each time (R788): it is drawn for the most room that this window has given it. */
+  const tall = useRef({ win: '', vh: 0 }), room = (el: HTMLElement): number => { if (quiet) return el.clientHeight; const win = `${window.innerWidth}x${window.innerHeight}`; tall.current = { win, vh: Math.max(tall.current.win === win ? tall.current.vh : 0, el.clientHeight) }; return tall.current.vh; };
+  const zoom = useRef(1), scales = (el: HTMLElement) => { const fit = Math.min(el.clientWidth / s.core[2], room(el) / s.core[3]), base = Math.max(fit, quiet ? 0 : 8.6 / s.u); return { fit, base, most: base * 1.8 }; };
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
     const lay = () => { const vw = el.clientWidth, vh = el.clientHeight, z = scales(el), k = Math.min(z.most, Math.max(z.fit, z.base * zoom.current)); setAt((o) => { const cw = s.core[2] * k, ch = s.core[3] * k, p = look ? s.at[look] : undefined;
       const px = p ? (p[0] - s.box[0]) * k : 0, py = p ? (p[1] - s.box[1]) * k : 0, x0 = s.core[0] * k, y0 = s.core[1] * k;
       const x = cw <= vw + 1 ? (vw - cw) / 2 - x0 : Math.min(-x0 + 8, Math.max(vw - cw - x0 - 8, vw / 2 - px)), y = ch <= vh + 1 ? (vh - ch) / 2 - y0 : Math.min(-y0, Math.max(vh - ch - y0, vh / 2 - py));
       // the sheet stays where the finger has put it, as long as what is looked at can be seen
-      if (o.k === k && o.vw === vw && p && px + o.x > 60 && px + o.x < vw - 60) return o; return { k, x, y, vw }; }); };
+      if (o.k === k && o.vw === vw && p && px + o.x > 60 && px + o.x < vw - 60) { if (quiet) return o; const low = vh - ch - y0, held = Math.min(Math.max(-y0, low), Math.max(Math.min(-y0, low), o.y)), up = py + held > vh - 34 ? vh - 34 - py : py + held < 60 ? 60 - py : held; return Math.abs(up - o.y) < 1 ? o : { ...o, y: up }; } return { k, x, y, vw }; }); };
     lay(); if (typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(lay); ro.observe(el); return () => ro.disconnect();
   }, [s, look, quiet]);
   // a narrow screen shows a part of the war, and the rest is a push of the finger away

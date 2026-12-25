@@ -1,6 +1,7 @@
 // The battle as it is played (R719): the general's field from a height, or the rank from the ground. The rules are the
 // engine's (acies.ts, ordo.ts); this draws them, shows what the enemy is about to do and what each order is likely to cost,
 // and takes the answers. Everything that can be done is a button: mouse, touch, keys and controller work the same ones.
+import { isGreat } from '../engine/conquest/greats';
 import { SignAsk } from './signAsk';
 import { trySample } from './sample';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -143,11 +144,13 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   /** the orders of this turn; of a drawn line whose order is taken back, or given otherwise, nothing is left */
   const may = !!army && canMove(a), parts = wholeLine(a, given).filter((o) => o.lane >= 0), begun = given.find((o) => o.act === 'move'), back: Order = { lane: -1, act: 'recall' };
   const order = (l: Order[], drawn?: Intent) => { setGiven(l); setPlans([...plans.filter((q) => (q.now ? l.some((x) => same(x, q.now!)) : !l.some((x) => x.lane === q.lane && LINES.includes(x.act))) && q.lane !== drawn?.lane), ...(drawn ? [drawn] : [])]); play('click'); };
-  const give = (o: Order) => { if (a.over) return; const l = given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o); while (l.length && ordersLeft(a, l) < 0) l.shift(); order(l); if (o.act === 'move') { setPlans([]); setList(false); } };
+  /** an order that another one put out, or that he took back himself with a second press: it used to go without a word (R788) */
+  const [undone, setUndone] = useState<string>();
+  const give = (o: Order) => { if (a.over) return; const l = given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o); while (l.length && ordersLeft(a, l) < 0) l.shift(); const out = given.find((x) => !l.some((y) => same(x, y)) && (same(x, o) || x.lane !== o.lane || x.act === 'loose')); setUndone(out && `${own?.verb?.(out.act, out.lane) ?? verbOf(a, out)}${out.lane >= 0 ? `, ${laneName(a, out.lane)}` : ''}`); order(l); if (o.act === 'move') { setPlans([]); setList(false); } };
   const draw = ({ now, then }: Read, line: Pt[]) => { if (a.over || !now) return; if (now.act === 'move') { if (!given.some((x) => same(x, now))) give(now); return; } setPick(now.lane); const l = giveOrder(a, given, now), on = l.some((x) => same(x, now)); order(l, on && then.length ? { lane: now.lane, line, done: legs(p, a, now.lane, line)[0].end, now, steps: then } : undefined); };
   // a new turn: the next thing that each line says is ordered, and can be changed before the trumpet
   useEffect(() => { if (a.over) { setPlans([]); return; } if (!plans.length) return; const r = comeUp(a, plans, ways, ordersLeft(a, [])); setGiven(r.orders); setPlans(r.left); }, [a.turn, a.over]);
-  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(whole(a), parts); send(given); setGiven([]); setList(false); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(whole(a), parts); send(given); setGiven([]); setUndone(undefined); setList(false); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can: inPlace(slots, can), pick, may, list }); act.current = { give, sound, can: inPlace(slots, can), pick, may, list };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -180,7 +183,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
           words={(o: Order) => { const c = costOf(a, given, o).you; return <>{verb(o)}{c && <small> {c}</small>}</>; }} then={(o, r) => r.then.map((s, i) => <span key={i}>, then {low(verb({ lane: o.lane, act: s.act, ...(s.to === undefined ? {} : { to: s.to }) }))}</span>)} />
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!open && !a.over && <ReadsLine reads={reads} went={went} names={a.mine.map((_b, i) => laneName(a, i))} />}</p>
+        <p class={`fg-line ${!a.over && isGreat(said) ? 'fg-great' : ''}`} aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!open && !a.over && <ReadsLine reads={reads} went={went} names={a.mine.map((_b, i) => laneName(a, i))} />}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
           {list && may && <><div class="fg-whom"><b>The whole line</b><small> one order, every turn that it lasts</small></div>{FIGURES.map((k, i) => { const o: Order = { lane: -1, act: 'move', fig: k }, on = given.some((x) => same(x, o)); return <button class={`fg-verb fg-fig ${on ? 'on' : ''}`} key={k} data-fig={k} aria-pressed={on} onClick={() => give(o)}><Shape k={k} /><span class="v"><kbd class="key">{i + 1}</kbd>{NAMES[k]}</span><span class="n">{LOOKS[k]}</span></button>; })}<button class="fg-line-all" onClick={() => setList(false)}><kbd class="key">M</kbd>Back to single orders</button></>}
@@ -192,7 +195,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Sound the trumpet'}</button>
-          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(a, given[0])}{given[0].lane >= 0 && `, ${laneName(a, given[0].lane)}`}</span>}</>}{plans.length > 0 && !show.now && <span class="fg-then"> Next turn: {verbOf(a, { lane: plans[0].lane, ...plans[0].steps[0] } as Order).toLowerCase()}, {laneName(a, plans[0].lane)}</span>}</span>}
+          {!a.over && <span class="fg-left">{undone && <b class="fg-undone">Taken back: {undone}. </b>}{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(a, given[0])}{given[0].lane >= 0 && `, ${laneName(a, given[0].lane)}`}</span>}</>}{plans.length > 0 && !show.now && <span class="fg-then"> Next turn: {verbOf(a, { lane: plans[0].lane, ...plans[0].steps[0] } as Order).toLowerCase()}, {laneName(a, plans[0].lane)}</span>}</span>}
         </div>
       </div>
     </div>

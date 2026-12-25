@@ -52,8 +52,10 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
   const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, ways = (lane: number) => signalsFor(n, lane).filter((o) => o.act !== 'fire' || given.some((x) => same(x, o)) || spare(n, given.filter((x) => x.lane !== o.lane))), can = ways(pick), slots = seaSlots(n, !!own?.verb, !!down), left = signalsLeft(given) - (own?.one ? 1 : 0), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useBed('sea', coast?.us ?? 'romans', gone(n));
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
-  const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  /** an order that another one put out, or that he took back himself with a second press: it used to go without a word (R788) */
+  const [undone, setUndone] = useState<string>();
+  const give = (o: Signal) => { if (n.over) return; const l = given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : own?.one ? [o] : giveSignal(given, o), out = given.find((x) => !l.some((y) => same(x, y)) && (same(x, o) || x.lane !== o.lane)); setUndone(out && `${own?.verb?.(out.act, out.lane) ?? verbOf(n, out)}, ${laneName(n, out.lane)}`); setGiven(l); play('click'); };
+  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(whole(n), given); turn(given); show.begin(was); setGiven([]); setUndone(undefined); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   useLayoutEffect(() => { const el = box.current?.querySelector('.fg-board'); if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(() => { if (el.clientHeight > 40) { const k = el.clientWidth / el.clientHeight; setLow(k > 1 ? Math.round(k * 10) / 10 : 0); } }); ro.observe(el); return () => ro.disconnect(); }, []);
   const act = useRef({ give, sound, can: inPlace(slots, can), pick }); act.current = { give, sound, can: inPlace(slots, can), pick };
   useEffect(() => {
@@ -94,7 +96,7 @@ export function Sea({ n, turn, done, down, coast, own, him, lied, said, odds, op
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{n.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Make the signals'}</button>
-          {!n.over && <span class="fg-left">{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
+          {!n.over && <span class="fg-left">{undone && <b class="fg-undone">Taken back: {undone}. </b>}{left > 0 ? `${left} signal${left > 1 ? 's' : ''} left` : <>No signals left<span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(n, given[0])}, {laneName(n, given[0].lane)}</span></>}</span>}
         </div>
       </div>
     </div>

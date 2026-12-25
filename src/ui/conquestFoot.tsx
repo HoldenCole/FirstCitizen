@@ -1,6 +1,6 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
 import { opens, ashore, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
-import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
+import { armiesOf, eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { giver } from '../engine/conquest/boons';
 import { meets } from '../engine/conquest/read';
 import { besideSay } from '../engine/conquest/line';
@@ -48,7 +48,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
       {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.struck ? 'They have fought today' : a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
       <ArmyDeeds c={c} a={a} act={act} /><DuxDeeds c={c} a={a} act={act} />
       <Verb name="Levy and buy" say={canLevy(c, a) ? `${missing(a) >= 20 ? 'fill the ranks, ' : ''}new bands, officers, stratagems` : 'stratagems, ships, another army'} onClick={levy} />
-      <span class="cq-hint">{a.steps > 0 ? before && t.garr > 0 ? 'Storm, wait, or march on.' : `Choose a place to march to${a.steps > 1 ? ': two steps' : ''}.` : 'He has marched.'}{c.strat[c.me] && ` You hold ${TRICKS[c.strat[c.me]!][0].toLowerCase()}.`}{c.strat[he] && trickSeen(c) && ` He holds ${TRICKS[c.strat[he]!][0].toLowerCase()}.`}</span>
+      <span class="cq-hint">{a.steps > 0 ? before && t.garr > 0 ? 'Storm, wait, or march on.' : `Choose a place to march to${a.steps > 1 ? ': two steps' : ''}.` : armiesOf(c, c.me).some((x) => x.steps > 0 || canStorm(c, x)) ? 'He has marched.' : ''}{c.strat[c.me] && ` You hold ${TRICKS[c.strat[c.me]!][0].toLowerCase()}.`}{c.strat[he] && trickSeen(c) && ` He holds ${TRICKS[c.strat[he]!][0].toLowerCase()}.`}</span>
     </div>
   </>;
 }

@@ -2,6 +2,7 @@
 // two men, drawn large, as they stand: what he shows, and, for a moment after each turn, what the two of them did.
 import type { Certamen, His, Mine, Sign } from '../engine/conquest/duel';
 import type { StageView } from '../engine/stage';
+import { dye } from './rankArt';
 import * as F from './stageFigures';
 import { Cast } from './stageKit';
 import { DEFS, drawn, line, n } from './titleScene';
@@ -16,7 +17,7 @@ const blade = drawn('M -9 -55 L 31 -48.4 L 39 -45.4 L 31 -44 L -10 -50 Z', 'marb
 
 export function duelArt(v: StageView, d: Certamen, key: string, beat?: Mine): string {
   const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), all = F.foesOf(l.foe, l.age, l.year, l.folk), foot = all.filter((x) => x.arm !== 'pike' && x.arm !== 'bow'), them = foot.length ? foot : all;
-  const roman = !l.us || l.us === 'romans', mine: F.Look = { ...us[0], cloak: 'red', plume: 'red', ...(roman ? { helm: us[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) }, his: F.Look = { ...them[0], cloak: 'gold', plume: 'gold', ...(l.foe === 'romans' ? { helm: them[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) };
+  const roman = !l.us || l.us === 'romans', mine: F.Look = { ...us[0], cloak: dye(l), plume: dye(l), ...(roman ? { helm: us[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) }, his: F.Look = { ...them[0], cloak: 'gold', plume: 'gold', ...(l.foe === 'romans' ? { helm: them[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) };
   /** `way`: which way he looks. He is drawn standing where his feet are, and leans over them. */
   const man = (who: 'me' | 'he', st: Stand): string => {
     const me = who === 'me', x = (me ? HOME : HIS_AT) + (me ? st.x : -st.x) - (me && !d.over ? (3 - d.room) * 16 : 0), look = me ? mine : his, f = d[who], hit = beat && d.hit[who], q = f.off && !beat ? { ...st, squat: 0.72, lean: -16, arm: 'none' as const } : st;

@@ -96,7 +96,7 @@ export interface StageView {
   me?: MeLook;
   /** a race: who runs where, and which is yours (engine/raceState.ts) */
   race?: RaceLook;
-  look: { ground: BattleGround; foe: FoeLook; /** Conquest: men on this side who are not Romans */ us?: FoeLook; usFolk?: Folk; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
+  look: { ground: BattleGround; foe: FoeLook; /** Conquest: men on this side who are not Romans */ us?: FoeLook; usFolk?: Folk; /** Conquest: each side has a colour on the map, and its standards have it too (R788) */ dyed?: true; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
     /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string;
     /** what the words say of the sky, and a court that has gone under a roof (engine/sceneAir.ts) */ air?: Weather; room?: 'basilica';
     /** after dark, in a room */ night?: boolean;

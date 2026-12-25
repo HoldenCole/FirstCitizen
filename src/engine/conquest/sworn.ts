@@ -83,7 +83,7 @@ function brother(r: Run): Sworn {
 export function meetSworn(r: Run, d: DuxIn | undefined): 'ran' | 'beat' | undefined {
   const x = d?.rival; if (!x) return undefined; const seen = r.house.foes.find((f) => f.name === x.name), met = d.met?.find((q) => q.name === x.name);
   if (!r.foe) { if (x.real) return undefined; r.foe = { name: x.name, people: seen?.people ?? 'tribes', gift: x.gift, born: seen?.born ?? 0, face: faceFor(r, own(r)), us: 0, him: 0, how: 'none', at: '' }; } if (r.foe.name !== x.name) return undefined;
-  const f = r.foe; if (seen?.how === 'kept') { f.how = 'kept'; f.at = seen.at; f.us++; return 'ran'; } if (!met) return undefined;
+  const f = r.foe; if (seen?.how === 'kept' || (seen?.how === 'freed' && d.freed?.includes(x.name))) { f.how = seen.how; f.at = seen.at; f.us++; return 'ran'; } if (!met) return undefined;
   f.how = met.how; f.at = met.at; if (met.how === 'fled') { f.us++; return 'ran'; } f.him++; return 'beat';
 }
 /** The letter that lies there after a war that was won. */
