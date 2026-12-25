@@ -99,7 +99,7 @@ function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; do
   const [, tick] = useReducer((n: number) => n + 1, 0), dice = useRef<Dice>({ rng: luck() }).current, x = useRef<Any | undefined>(undefined), tell = useRef<Teller>({}).current, reads = useRef<Read[]>([]).current, said = useRef<string | undefined>(undefined), odds = useRef({ turn: 0, p: 0 }).current, first = useRef(0); x.current ??= fairFight(dice, k, large); const b = x.current;
   const chance = (): number => { if (b.over) return b.over === 'won' ? 1 : 0; if (odds.turn !== b.turn) { odds.turn = b.turn; odds.p = foretold(KIND[k], b, 40); if (!first.current) first.current = odds.p; } return odds.p; };
   const send = (l: readonly Answer[]) => {
-    const was = readings(k, b, l).map((q: Reading1) => ({ ...q, name: signOf(k, b, q.at), place: placeOf(k, b, q.at), means: meansOf(k, b, q.at) })), s = dice as GameState, before = chance(); let had = true; const c = (): number => (had ? ((had = false), before) : chance());
+    const was = readings(k, b, l.filter((o) => !('lane' in o) || (o.lane as number) >= 0)).map((q: Reading1) => ({ ...q, name: signOf(k, b, q.at), place: placeOf(k, b, q.at), means: meansOf(k, b, q.at) })), s = dice as GameState, before = chance(); let had = true; const c = (): number => (had ? ((had = false), before) : chance());
     if (k === 'field') playField(tell, s, b as Acies, [...l] as Order[], c); else if (k === 'sea') playSea(tell, s, b as Navalia, [...l] as Signal[], c); else playWall(tell, s, b as Obsidio, [...l] as Move[], c);
     for (const q of was) reads.push({ name: q.name, sign: q.sign, good: q.good, ...(q.usual ? { usual: true } : {}), means: q.means });
     const t = tell.told![tell.told!.length - 1], q = was[0], what = q && sayingOf(t, q.place); said.current = q ? `${up(q.name)}: ${what ?? didWords(k, q.act)}. ${q.good ? 'Well read.' : `${q.usual ? 'Better this time' : 'Better'}: ${verbFor(k, q.better!)}.`}` : undefined;
@@ -110,7 +110,7 @@ function Whole({ k, large, done, leave, table }: { k: Signed; large: boolean; do
   const span = KIND[k] === 'siege' ? 'round' : 'turn', p = chance(), given = useGiven(b.turn), word = useWord(IN_FIGHT[k], b.turn, !b.over), look = useMemo(() => lookOf(k, b), []);
   return <Page k={k} part="A whole fight" leave={leave} k2="whole" ask={k === 'field' ? { a: b as Acies, p } : { x: b as Obsidio, p }} more={<><span class="fg-turns"><span>{b.over ? '' : b.turn === b.of ? `last ${span}` : `${span} ${b.turn} of ${b.of}`}</span></span>{!b.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(p)}</button>}<button class="linkish fg-quick" onClick={table}>All signs</button></>}>
     <div class={`fg fg-on-${look.ground}`}>
-      {k === 'field' ? <Field a={b as Acies} look={look} open={false} odds={p} said={said.current} send={send} done={end} /> : k === 'sea' ? <Sea n={b as Navalia} open={false} odds={p} said={said.current} turn={send} done={end} /> : <Siege o={b as Obsidio} look={look} open={false} odds={p} said={said.current} turn={send} done={end} />}
+      {k === 'field' ? <Field a={b as Acies} army look={look} open={false} odds={p} said={said.current} send={send} done={end} /> : k === 'sea' ? <Sea n={b as Navalia} open={false} odds={p} said={said.current} turn={send} done={end} /> : <Siege o={b as Obsidio} look={look} open={false} odds={p} said={said.current} turn={send} done={end} />}
     </div>
     {word && !given && <Hand at={word.at} line={word.line} />}
   </Page>;
@@ -167,7 +167,7 @@ export function PracticePage({ back, first, table: atTable, war, over }: { back:
     return <End k={k} reads={at.reads!} won={at.won} tale={at.tale} fight again={() => { had.current = []; go(k, 'fight', { large: k === 'field' }); }} on={() => (over ? back() : go(next, 'signs'))} onSay={over ? 'Back to your battle' : `The next lesson: ${LESSON[next][0].toLowerCase()}`} leave={menu} war={war} />;
   })();
   // the page of signs lies over the lesson, which stays as it is
-  return <div class={over ? 'modal pr-over' : 'pr-root'}>{over && <i class="modal-close" style={{ display: 'none' }} />}{/* a controller's B goes back out of it */}{table && <SignTable first={at?.k} back={shut} />}<div class="pr-under" hidden={table}>{page}</div></div>;
+  return <div class={over ? 'modal pr-over' : 'pr-root'}>{over && <i class="modal-close" style={{ display: 'none' }} />}{/* a controller's B goes back out of it */}{table && <SignTable moves first={at?.k} back={shut} />}<div class="pr-under" hidden={table}>{page}</div></div>;
 }
 
 function Menu({ back, go, table, war, over }: { back: () => void; go: (k: Subject) => void; table: () => void; war?: () => void; over?: boolean }) {

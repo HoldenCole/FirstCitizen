@@ -1,6 +1,7 @@
 // Conquest: a war that comes from outside, as a text or a file, is looked through at the door (R741). It is only data and is
 // never run; but its words are printed and its numbers index lists, so whatever is not such a war is sent back whole: a name
 // with a mark of the page's own language in it, a place that is not on the map, an army of a thousand bands, a turn that is not one.
+import { FIGURES, type Figure } from '../ductus';
 import type { Kind, War } from '../../data/conquest';
 import type { Conquest } from './state';
 
@@ -35,7 +36,7 @@ export function battle(x: unknown): boolean {
   if (!bag(x) || !whole(x.turn, 0, 40) || !whole(x.of, 1, 40) || !list(x.plan, 9, bag)) return false;
   if ('posts' in x) return five(x.posts, post, 3) && bag(x.out) && bag(x.in) && num(x.out.men, -50, 400) && num(x.in.heart, -50, 200) && ['out', 'in'].includes(x.side as string) && num(x.food, 0, 60) && num(x.ring, 0, 9) && brought(x.from) && maybe(x.went, (l) => list(l, 3, (y) => y === null || whole(y, 0, 40)));
   if ('locked' in x) return five(x.mine, squad) && five(x.foe, squad) && five(x.locked, (y) => typeof y === 'boolean') && brought(x.from);
-  const n = Array.isArray(x.mine) ? x.mine.length : 0; return (n === 3 || n === 5) && five(x.mine, body, n) && five(x.foe, body, n) && five(x.land, (y) => LAND.includes(y as string), n);
+  const n = Array.isArray(x.mine) ? x.mine.length : 0; return (n === 3 || n === 5) && maybe(x.man, (m) => n === 5 && bag(m) && FIGURES.includes(m.k as Figure) && whole(m.on, 1, 40) && maybe(m.seen, (y) => whole(y, 1, 40))) && maybe(x.moves, (y) => whole(y, 0, 40)) && five(x.mine, body, n) && five(x.foe, body, n) && five(x.land, (y) => LAND.includes(y as string), n);
 }
 /** Is this a war as the game writes it, on that map? */
 export function sane(c: Conquest, w: War): boolean {

@@ -16,3 +16,11 @@
 .fg-canink { position: absolute; margin: 0; transform: translate(-50%, -50%); color: var(--ink); font: italic 1.08rem/1.2 var(--body); white-space: nowrap; text-shadow: 0 0 4px var(--fg-ground), 0 0 4px var(--fg-ground), 0 0 8px var(--fg-ground); }
 .fg-then { display: block; color: var(--rubric); }
 html[data-taught] .fg-canink { display: none; }
+/* moves of the whole line (ui/lineMoves.tsx, R783) */
+.fg-shape { width: 52px; height: 24px; flex: none; overflow: visible; } .fg-shape path { fill: none; stroke: var(--fg-us, var(--rubric)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .fg-shape circle { fill: var(--fg-us, var(--rubric)); }
+.fg-line-all { flex: 1 0 100%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: var(--ink); font: 400 1rem var(--body); text-align: left; cursor: pointer; } .fg-line-all:hover, .fg-line-all u { color: var(--rubric); text-underline-offset: 3px; } .fg-line-all em { color: var(--rubric); }
+.fg-shape path.own { stroke: var(--ink-2); stroke-width: 1.4; opacity: .5; }
+.fg-verb.fg-fig { position: relative; padding-right: 54px; } .fg-verb.fg-fig .fg-shape { position: absolute; right: 0; top: 4px; width: 48px; }
+.fg-open { cursor: crosshair; touch-action: none; }
+@media (max-width: 720px) { .fg-line-all { grid-column: 1 / -1; min-height: 44px; } .fg-line-all kbd.key { display: none; } }
+.pr-moves { padding: 14px 24px 22px; border-top: 1px solid var(--rule); } .pr-moves h2 { margin: 0; font: 400 1.4rem var(--head); } .pr-moves > p { margin: 2px 0 8px; color: var(--ink-2); } .pr-moves ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 12px 32px; } .pr-moves li { display: grid; grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 10px; } .pr-moves li .fg-shape { grid-row: 1 / 3; } .pr-moves b { font-weight: 600; }

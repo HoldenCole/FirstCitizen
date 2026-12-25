@@ -41,7 +41,7 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   };
   if (x) { const say = words(x.o); if (say) keep(f, { turn: a.turn, gain: x.gain, say }); }
   // ...and the order that did most of what was done
-  const paid = given.map((o) => ({ o, gain: Field.worth(a, given) - Field.worth(a, given.filter((q) => q !== o)) })).sort((p, q) => q.gain - p.gain)[0];
+  const paid = given.filter((o) => o.lane >= 0).map((o) => ({ o, gain: Field.worth(a, given) - Field.worth(a, given.filter((q) => q !== o)) })).sort((p, q) => q.gain - p.gain)[0];
   if (paid && paid.gain > 6) { const o = paid.o, L = brief(Field.laneName(a, o.lane)), n = at(o, given), W = `Well done, turn ${a.turn}:`, say = o.act === 'press' || o.act === 'wheel' ? `${W} ${L} took ${n.he}` : o.act === 'give' ? `${W} ${L} lost only ${n.me}` : o.act === 'reserve' ? `${W} the reserve came in time` : o.act === 'volley' ? `${W} the volley took ${n.he}` : undefined; if (say) keep(f, { turn: a.turn, gain: paid.gain, say, good: true }); }
 }
 /** ...of a siege. */

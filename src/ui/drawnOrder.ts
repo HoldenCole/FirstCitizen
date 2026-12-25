@@ -9,10 +9,10 @@ import type { Move, Obsidio } from '../engine/obsidio';
 import type { Plan } from './fieldArt';
 
 export interface Pt { x: number; y: number }
-export type From = { k: 'body'; lane: number } | { k: 'reserve' | 'ride' | 'volley' | 'loose' };
+export type From = { k: 'body'; lane: number } | { k: 'reserve' | 'ride' | 'volley' | 'loose' | /** open ground (ui/lineMoves.tsx) */ 'line' };
 /** one thing that the line says, and how far along the line it has been said */
 export interface Step { act: 'hold' | 'press' | 'give' | 'wheel'; to?: number; end: number }
-export interface Said<O> { /** what is done this turn */ now?: O; /** what is done in the turns after it */ then: Step[] }
+export interface Said<O> { /** what is done this turn */ now?: O; /** what is done in the turns after it */ then: Step[]; /** why it cannot be done now */ no?: string }
 export type Read = Said<Order>;
 
 /** as many turns as a line may speak of */
@@ -61,6 +61,7 @@ export function legs(p: Plan, a: Acies, lane: number, line: readonly Pt[]): Step
 /** What a line says, of what may be ordered now (`can`, the orders for a body). */
 export function readLine(p: Plan, a: Acies, from: From, line: readonly Pt[], can: (lane: number) => readonly Order[], more: boolean): Read {
   const e = line[line.length - 1]; if (!e) return { then: [] };
+  if (from.k === 'line') return { then: [] };
   if (from.k !== 'body') {
     const lane = near(p, a.mine.length, e.x, from.k === 'volley' || from.k === 'loose'), far = e.y < line[0].y - p.bh * 0.5 || Math.abs(e.x - line[0].x) > p.bw * 0.6;
     return { ...(lane >= 0 && far ? { now: can(lane).find((o) => o.act === from.k) } : {}), then: [] };

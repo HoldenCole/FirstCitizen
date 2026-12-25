@@ -1,6 +1,8 @@
 // The table of signs (R749): what can be seen of the other side in a battle, drawn as it is drawn there, with its name, what it turned
 // out to be in ten times, and what is good against it on the whole. The numbers are the engine's (signa.ts by way of drill.ts), and
 // so is the answer: it is weighed over all that the sign can mean.
+import { FIGURES } from '../engine/ductus';
+import { DOES, NAMES, Shape } from './lineMoves';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bestFor, meansOf, showsLine, SIGNS, specimen, tenths, type Signed, type Subject } from '../engine/conquest/drill';
 import { goodFor, type Meaning } from '../engine/signa';
@@ -36,7 +38,7 @@ function One({ k, sign, now }: { k: Signed; sign: string; /** it is the one that
   const at = k === 'sea' ? 2 : 1, means = useMemo(() => meansOf(k, specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === at ? sign : ''))), at), [k, sign]);
   return <div class={`pr-one ${now ? 'now' : ''}`}><h3>{SHORT[k][sign]}</h3><Ten k={k} sign={SHORT[k][sign]} means={means} /><Best k={k} sign={sign} /></div>;
 }
-export function SignTable({ first, back, sign, here }: { /** what that one can be today */ here?: string; first?: Subject; /** the one that he stands before, in a battle (signAsk.tsx) */ sign?: string; back: () => void }) {
+export function SignTable({ first, back, sign, here, moves }: { /** the moves of the whole line stand under the signs of a battle (R783): a life has none */ moves?: boolean; /** what that one can be today */ here?: string; first?: Subject; /** the one that he stands before, in a battle (signAsk.tsx) */ sign?: string; back: () => void }) {
   const [k, setK] = useState<Signed>(first && first !== 'rank' ? first : 'field'), top = useRef<HTMLDivElement>(null), go = useRef(back); go.current = back;
   useEffect(() => { top.current?.querySelector<HTMLElement>('.sel')?.focus({ preventScroll: true }); if (sign) top.current?.querySelector('.pr-one.now')?.scrollIntoView({ block: 'nearest' }); }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (typing(e) || !top.current || covered(top.current)) return; if (e.key !== 'Tab') e.stopImmediatePropagation(); /* what lies under the page hears nothing */ if (e.repeat) return; if (e.key === 'Escape') { e.preventDefault(); go.current(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); const q = PLACES[Number(e.key) - 1]; if (q) setK(q[0]); } }; document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, []);
@@ -44,5 +46,6 @@ export function SignTable({ first, back, sign, here }: { /** what that one can b
     <div class="cq-top"><h1>The signs</h1><span class="pr-places" role="group" aria-label="Where">{PLACES.map(([q, name]) => <button key={q} class={`linkish ${q === k ? 'sel' : ''}`} aria-pressed={q === k} onClick={() => setK(q)}>{name}</button>)}</span><button class="linkish pb-out" data-back onClick={back}>Back</button></div>
     <div class="pr-sheets" key={k}><p class="pr-say">Each sign, and what they did in ten times. <b>In red</b>, the order that is mostly good. {showsLine()}{here && k === first && <span class="pr-here"> <b>{here.split(':')[0]} here:</b>{here.slice(here.indexOf(':') + 1)}</span>}</p>
       {rows(k).map((l) => <section class="pr-sheet" style={{ '--n': k === 'sea' ? 5 : 3 }} key={l.join()}><SignsArt k={k} signs={[...l, ...Array<string>((k === 'sea' ? 5 : 3) - l.length).fill('')]} /><div class="pr-under3">{l.map((q) => <One k={k} sign={q} key={q} now={k === first && q === sign} />)}</div></section>)}
+      {moves && k === 'field' && <section class="pr-moves"><h2>Moves of the whole line</h2><p>In a battle of five bodies. Draw one across your men, or press M.</p><ul>{FIGURES.map((f) => <li key={f}><Shape k={f} /><b>{NAMES[f]}</b><span>{DOES[f][0]}. {DOES[f][1]}</span></li>)}</ul></section>}
     </div></div>;
 }

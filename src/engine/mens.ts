@@ -251,12 +251,13 @@ export function report(a: Acies, m: Mind, name: (i: number) => string): string {
 export function noted(a: Acies, m: Mind, orders: readonly Order[]): void {
   const keys = orders.filter((o) => ACTS.includes(o.act as Act)).map((o) => `${o.act[0]}${o.lane}`); for (const k of keys) m.saw[k] = (m.saw[k] ?? 0) + 1;
   if (orders.some((o) => o.act === 'reserve') && a.turn <= 3) m.saw.r = 1;
+  if (a.man?.on === a.turn) m.saw[`m${a.man.k.replace(/\d/, '')}`] = 1; // a move of the whole line is remembered whole (R783)
   if (orders.some((o) => o.act === 'press' && a.plan[o.lane]?.act === 'feign')) m.saw.f = (m.saw.f ?? 0) + 1;
   const key = [...keys].sort().map((k) => `${k} `).join(''); m.same = key && m.same?.key === key ? { key, n: m.same.n + 1 } : { key, n: 1 }; if (m.same.n === 2 && m.w >= 0.5) says(m, a.turn, 'You gave the same orders twice, and he saw it.', true);
   m.hist = [...m.hist, a.plan.map((p) => p.act)].slice(-9);
 }
 /** What this day has shown of you, for those who come after him. */
-export const shown = (m: Mind, turns: number): Record<string, number> => Object.fromEntries(Object.entries(m.saw).map(([k, v]) => [k, k === 'r' ? v : Math.round((v / Math.max(1, turns)) * 100) / 100]));
+export const shown = (m: Mind, turns: number): Record<string, number> => Object.fromEntries(Object.entries(m.saw).map(([k, v]) => [k, k === 'r' || /^m[a-z]/.test(k) ? v : Math.round((v / Math.max(1, turns)) * 100) / 100]));
 
 // —— what a man of sense makes of it, who does not know ——
 interface Reading { plans: Bag<Scheme>; lanes: Bag<FoeAct>[] }
