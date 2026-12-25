@@ -128,7 +128,7 @@ describe('the long war', () => {
   });
   it('what is asked in his tent is short, and every answer can be given', () => {
     for (const id of Object.keys(DUX)) expect(defOf(id)).toBe(DUX[id]); let n = 0; const ids = new Set<string>();
-    for (let s = 1; s <= 48; s++) { const { c } = go((['hannibal', 'mithridates', 'gaul', 'four'] as WarId[])[s % 4], 0, s, (h) => { manOf(h).role = (s % 3) as Role; manOf(h).son!.born = manOf(h).born + 8; }); c.dux!.past = ['Lilybaeum']; foretell(c); const r = { rng: s };
+    for (let s = 1; s <= 80 /* 48 wars showed nine kinds of question by one; since R766 they go another way */; s++) { const { c } = go((['hannibal', 'mithridates', 'gaul', 'four'] as WarId[])[s % 4], 0, s, (h) => { manOf(h).role = (s % 3) as Role; manOf(h).son!.born = manOf(h).born + 8; }); c.dux!.past = ['Lilybaeum']; foretell(c); const r = { rng: s };
       for (let t = 0; t < 30 && c.phase !== 'over'; t++) { for (let g = 0; asked(c) && g < 6; g++) { const k = asked(c)!, d = defOf(k.id); if (DUX[k.id]) { ids.add(k.id); n++; for (const x of [d.line(c, k), d.a(c, k).name, d.a(c, k).say, d.b(c, k).name, d.b(c, k).say]) { expect(words(x), x).toBeLessThanOrEqual(12); expect(x).not.toMatch(/undefined|NaN/); } } answer(c, s % 2 === 0); } for (const a of [...armiesOf(c, 0)]) { if (c.phase === 'mine' && c.armies.includes(a)) act(c, a, 'even'); fight(c, r, 0.2); } if (c.phase === 'mine') handOver(c); for (let k = 0; c.phase === 'his' && k < 60; k++) { hisStep(c); fight(c, r, 0); } } }
     expect(n).toBeGreaterThan(25); expect(ids.size, [...ids].join()).toBeGreaterThan(8);
   });

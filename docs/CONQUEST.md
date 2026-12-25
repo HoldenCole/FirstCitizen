@@ -61,7 +61,7 @@ A press on a town of your own sends the army there at once. The march can be tak
 Each of the honours has a coin of its own (`ui/conquestNummi.ts`), on the page and as two pictures for Steam (`docs/steam/honours`, made by `scripts/steam-honours.mjs`).
 
 ## R763: the known world
-A light mode beside the wars: thirty-four countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. Whoever takes a power's seat ends that power: its other countries go free, and half its silver is his. Lose your own seat and it is over.
+A light mode beside the wars: thirty-six countries from Britain to Media, three years (220 BC, 42 BC, AD 271), five or six powers, and one battle for a country. Whoever takes a power's seat ends that power: its other countries go free, and half its silver is his. Lose your own seat and it is over.
 - **Where:** countries and powers in `data/conquest/orbis.ts`, rules in `engine/conquest/orbis.ts`, the other powers in `engine/conquest/orbisMind.ts`, pages in `ui/conquestOrbis.tsx` and `ui/conquestOrbisMap.tsx`. It has its own shelf in the browser, so a war and a world can be kept side by side.
 - **A day:** `stage` lends a little war of three or four places to the usual rules, so a battle, a siege or a landing is what it is everywhere, by hand or settled. `evening` writes the day back. Call it after every fight that has closed.
 - **What keeps it open:** walls want a turn before they are stormed (unless a gate is bought, or you hold Massilia's engineers); bands over the first eight cost silver; a country that was taken pays from the third turn on; whoever holds many countries with one band in each will see some rise; everybody is wary of the largest; no power goes for a throne in the first year.
@@ -87,3 +87,6 @@ Three buyers lost by hand what the staff said they would win: the odds had been 
 ## R766: after a defeat
 - **Men who ran come back.** A beaten army that stands in a fed town of its own at the start of its side's next turn gets 14 in a hundred back in every band (`STRAYS` in `rules.ts`), once for a defeat, on either side. Before, it was hit again the next turn with nothing between. Whole wars played by the machine come out as they did (148 against 144 of 280 won).
 - **At sea** "Shear their oars" says that it is good against ships that wait or board. Measured on one pair of ships, it and fire are the two orders that beat a boarder.
+
+## R767: another man each time
+On the road of "War after war" most ages have one people to fight, and every war was against Pompey, or Decebalus. Now the officers of that people lead first, each once before one comes again; the two wars that are offered are never against the same man; and the great man himself comes with the harder war, by a throw of the dice after the first and always after the second. Who leads is in the code of the war (`lead0`, `lead1` in `factum.ts`), in six bits that were empty: every code from before is still the war that it was.

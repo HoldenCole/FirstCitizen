@@ -9,7 +9,7 @@ import { ageIn, die, manOf, newHouse, plus, type House, type Man } from './dux';
 import { choose as learn, comeHome, enlist } from './duxRoad';
 import { duxArmy } from './duxWar';
 import type { Way } from './duxWays';
-import { dealOne, factumOf, idOf, pairsOf, PAIRS, type Factum } from './factum';
+import { dealOne, factumOf, idOf, officersOf, pairsOf, PAIRS, type Factum } from './factum';
 import { landsOf, LANDS, MADE_AGES } from './factumMaps';
 import { foretell, handOver } from './foe';
 import { offered } from './rules';
@@ -37,7 +37,7 @@ export interface Run {
   v: 1; seed: number; rng: number; /** of MADE_AGES, and which of its peoples is his */ age: number; people: number; house: House;
   /** wars won, and battles, places and bands of the other side in all of them */ wars: number; battles: number; lost: number; taken: number; bands: number;
   /** the bands that go with him */ units: Unit[]; /** what he has for the next war */ with: Spoil[];
-  /** to be chosen: what he takes (as many times as `picks`), and where he goes */ spoils?: Spoil[]; picks?: number; offers?: Offer[]; now?: Offer; war?: Conquest; over?: true;
+  /** to be chosen: what he takes (as many times as `picks`), and where he goes */ spoils?: Spoil[]; picks?: number; offers?: Offer[]; now?: Offer; war?: Conquest; over?: true; /** the men he has fought (R767) */ met?: string[];
 }
 
 const ri = (r: { rng: number }, n: number): number => Math.floor(rand(die(r)) * n);
@@ -57,10 +57,18 @@ const of = (r: Run, last?: number): Factum => {
   return { ...f, age: r.age, land: l[ri(r, l.length)], pair, long: 0, silver: 1, towns: 1, win: ri(r, 3) ? 1 : 0, clear: 0, dealt: 1 };
 };
 const sideIn = (f: Factum, people: number): Who => { const [a] = PAIRS[f.pair]; return ((a === people) === !f.flip ? 0 : 1) as Who; };
+/** Who leads the other side (R767). In most ages there is one people to fight, and every war was against the same man: now his officers come first, each once before one comes again, and he himself is met in the harder war, by a throw of the dice after the first and always after the second. */
+function lead(r: Run, f: Factum, hard: boolean, not?: string): Factum {
+  const he = other(sideIn(f, r.people)), l = officersOf(f, he), key = he ? 'lead1' : 'lead0', great = hard && (r.wars >= 2 || (r.wars === 1 && ri(r, 2) === 0)); if (great || !l.length) return f;
+  const all = l.map((x, i) => [x.name, i + 1] as const), free = all.filter(([n]) => n !== not), fresh = free.filter(([n]) => !(r.met ?? []).includes(n)), from = fresh.length ? fresh : free.length ? free : all;
+  return { ...f, [key]: from[ri(r, from.length)][1] };
+}
+const foeOf = (f: Factum, he: Who): string => warOf(idOf(f)).sides[he].general.name;
 /** Two wars to choose from, in two countries, neither of them the one that he comes from. */
 function deal(r: Run): Offer[] {
   const last = r.now ? factumOf(r.now.war)?.land : undefined, a = of(r, last); let b = of(r, last); for (let i = 0; i < 12 && b.land === a.land; i++) b = of(r, i < 6 ? last : undefined); // where there are but two countries, the other choice is to stay
-  return [a, b].map((f, i) => ({ war: idOf(f), me: sideIn(f, r.people), seed: ri(r, 2 ** 31), ...(i ? { hard: true as const } : {}) }));
+  const one = lead(r, a, false), two = lead(r, b, true, foeOf(one, other(sideIn(one, r.people))));
+  return [one, two].map((f, i) => ({ war: idOf(f), me: sideIn(f, r.people), seed: ri(r, 2 ** 31), ...(i ? { hard: true as const } : {}) }));
 }
 export function newRun(seed: number, names = 0, faces = 0): Run {
   const s = { rng: seed | 0 }, age = AGES_ON[ri(s, AGES_ON.length)], who = [...new Set(pairsOn(age).flatMap((i) => PAIRS[i]))], people = who[ri(s, who.length)], r = { v: 1, seed, rng: s.rng, age, people, wars: 0, battles: 0, lost: 0, taken: 0, bands: 0, units: [], with: [] } as unknown as Run;
@@ -80,7 +88,7 @@ const band = (k: Kind, vet = 0): Unit => ({ k, men: 100, vet });
 /** Into the next war: he leads the army of his side, with his own bands in it. */
 export function set(r: Run, i: number): Conquest | undefined {
   const o = r.offers?.[i]; if (!o || r.war || r.over || r.spoils || r.house.pick?.length) return undefined;
-  const f = factumOf(o.war)!, c = openWar(o.war, o.me, levelIn(r, o), o.seed), h = r.house, he = other(o.me); r.now = o; delete r.offers;
+  const f = factumOf(o.war)!, c = openWar(o.war, o.me, levelIn(r, o), o.seed), h = r.house, he = other(o.me); r.now = o; delete r.offers; r.met = [...(r.met ?? []), foeIn(o)].slice(-12);
   const count = (): number => armiesOf(c, he).reduce((n, x) => n + x.units.length, 0), bands = count();
   c.run = r.wars + 1; manOf(h).role = 2; enlist(c, h); const a = duxArmy(c)!;
   // the man who is looking for him brings nobody whom the others would not have had: how many there are is counted below
