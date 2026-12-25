@@ -1,4 +1,5 @@
 // R765: the odds are those of a man who fights by hand, and what three buyers stumbled over.
+import { answerNote } from '../src/engine/conquest/sworn';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import { WARS, warOf } from '../src/data/conquest';
@@ -67,7 +68,10 @@ describe('war after war', () => {
     for (let i = 0; i < 300; i++) for (const o of newRun(i * 77 + 1).offers!) { const w = warOf(o.war), land = LANDS[factumOf(o.war)!.land].name; for (const s of w.sides) { expect(s.general.name).not.toBe('Vercingetorix'); const ok = at[s.general.name]; if (ok) { seen++; expect(land, s.general.name).toMatch(ok); } } }
     expect(seen).toBeGreaterThan(60);
   });
-  it('is not stuck when the man has nothing left to learn', () => { const r = newRun(4); for (let n = 0; n < 14; n++) { while (r.spoils) takeSpoil(r, r.spoils[0]); if (r.house.pick) { expect(r.house.pick.length).toBeGreaterThan(0); r.house.pick = undefined; } const c = set(r, 0); expect(c, `war ${n}`).toBeDefined(); c!.phase = 'over'; c!.won = c!.me; c!.how = 'map'; settleRun(r); } expect(r.wars).toBe(14); });
+  it('takes any answer to any letter, and goes on', () => {
+    const seen = new Set<string>(); for (let k = 1; k < 60; k++) { const r = newRun(k * 31); for (let n = 0; n < 8 && !r.over; n++) { while (r.spoils) takeSpoil(r, r.spoils[0]); r.house.pick = undefined; if (r.note) { seen.add(r.note.id); expect(answerNote(r, (k + n) % 2)).toBe(true); expect(r.note).toBeUndefined(); } const c = set(r, 0)!; c.phase = 'over'; c.won = c.me; c.how = 'map'; settleRun(r); } } expect(seen.size).toBeGreaterThan(8);
+  });
+  it('is not stuck when the man has nothing left to learn', () => { const r = newRun(4); for (let n = 0; n < 14; n++) { while (r.spoils) takeSpoil(r, r.spoils[0]); if (r.house.pick) { expect(r.house.pick.length).toBeGreaterThan(0); r.house.pick = undefined; } if (r.note) { /* since R776 a letter waits for an answer: one of them can always be given */ for (let i = 0; i < 3 && r.note; i++) answerNote(r, i); expect(r.note).toBeUndefined(); } const c = set(r, 0); expect(c, `war ${n}`).toBeDefined(); c!.phase = 'over'; c!.won = c!.me; c!.how = 'map'; settleRun(r); } expect(r.wars).toBe(14); });
 });
 
 describe('the great battles', () => {
