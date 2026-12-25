@@ -83,3 +83,7 @@ Three buyers lost by hand what the staff said they would win: the odds had been 
 - **After each turn** that moved the chance by five or more, the page says from where to where, and why.
 - **War after war** sends a man who was no Roman only where he could have been.
 - **How a war ends:** who has no army and no silver for another has lost. The menu says so.
+
+## R766: after a defeat
+- **Men who ran come back.** A beaten army that stands in a fed town of its own at the start of its side's next turn gets 14 in a hundred back in every band (`STRAYS` in `rules.ts`), once for a defeat, on either side. Before, it was hit again the next turn with nothing between. Whole wars played by the machine come out as they did (148 against 144 of 280 won).
+- **At sea** "Shear their oars" says that it is good against ships that wait or board. Measured on one pair of ships, it and fire are the two orders that beat a boarder.

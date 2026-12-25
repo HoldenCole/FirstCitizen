@@ -135,7 +135,7 @@ const CLOSE = 0.1, near = (k: Signed): number => (k === 'out' ? CLOSE : NEAR);
 const good = (l: readonly [Answer, number][], v: number, near = NEAR): boolean => { const top = l[0][1], low = l[l.length - 1][1]; return top - v <= Math.max(1.5, (top - low) * near); };
 /** What the buttons say of the orders (signa.ts, GOOD: "good if they come on"), as deeds. Whoever goes by the game's own words is not told
  *  that he misread, as long as the thing was half as good as the best: whether to stand or to go to meet men who come on is a near thing. */
-export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally', 'counter'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand'], back: ['ram'] } };
+export const SAID: Record<Signed, Record<string, readonly string[]>> = { field: { hold: ['press'], press: ['stand', 'rest'], give: ['charge'] }, out: { guard: ['sally', 'counter'], shoot: ['fire', 'mend'] }, in: { man: ['storm'], counter: ['mine'] }, sea: { ram: ['round'], shear: ['stand', 'board'], back: ['ram'] } };
 /** ...and the other half of it: "good if nobody shoots" is no good reading where they shoot, unless nothing better was to be had (R751) */
 export const NOT: Partial<Record<Signed, Record<string, string>>> = { in: { sally: 'guard', fire: 'shoot', mend: 'shoot' } };
 const unsaid = (k: Signed, o: Answer, act: string): boolean => NOT[k]?.[o.act] === act;

@@ -407,7 +407,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (third) { const p = placeOf(c, f.at), folk = p.folk ?? p.name; say(c, { at: f.at, by: won ? 2 : he, kind: 'battle', text: won ? `${folk} ${plural(folk) ? 'throw' : 'throws'} ${foe!.chief.name} back` : `${foe!.chief.name} beats ${folk.replace(/^The /, 'the ')}`, good: won }); }
   else say(c, { at: f.at, by: side, kind: 'battle', text: `${won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
   if (loser) {
-    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser);
+    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (real) loser.ran = true;
     // what the evening shows is what is left when the running is over: he who slipped away with half his bands has lost the other half
     const off = c.armies.includes(loser) ? left - loser.units.length : 0; if (off > 0) { if (won) { r.hisBands += off; if (!third) c.tally.hisBands += off; } else { r.bands += off; c.tally.bands += off; } }
     if (won) r.his = h0 ? menOf(loser) / h0 : 0; else r.men = m0 ? menOf(loser) / m0 : 0;
@@ -472,11 +472,15 @@ export function wake(c: Conquest, side: Who): void {
   for (const a of armiesOf(c, side)) {
     a.steps = has(a, 'march') ? 2 : 1; delete a.struck; delete a.camped; if (a.chief.health > 0) a.chief.health = Math.min(100, a.chief.health + 12); if (a.aide?.health) { a.aide.health += 12; if (a.aide.health >= 100) delete a.aide.health; }
     if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); say(c, { at: a.at, by: side, kind: 'hunger', text: `${a.chief.name}'s men are hungry`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
+    if (a.ran) { delete a.ran; if (!a.hungry && c.towns[a.at].owner === side) back(c, a); }
     const t = c.towns[a.at];
     if (t.owner !== side && t.garr > 0) { t.garr--; if (t.garr <= 0) { say(c, { at: a.at, by: side, kind: 'starve', text: `Hunger opens the gates of ${placeOf(c, a.at).name}`, good: side === c.me }); take(c, side, a.at); if ((c.phase as string) === 'over') return; } }
   }
   armiesGone(c);
 }
+/** Men who ran find their way back to the standards, where these stand in a town of their own that is fed (R766): a beaten army used to be hit again and again with nothing between. It is so for both sides. */
+export const STRAYS = 14;
+function back(c: Conquest, a: Army): void { const was = menOf(a); for (const u of a.units) u.men = Math.min(100, u.men + STRAYS); if (menOf(a) - was >= STRAYS) say(c, { at: a.at, by: a.side, kind: 'word', text: `Men who ran come back to ${a.chief.name}`, good: a.side === c.me }); }
 /** After his last step: the next turn is yours, or the war is over with its last season. */
 export function nextTurn(c: Conquest): void {
   if (c.phase === 'over') return;

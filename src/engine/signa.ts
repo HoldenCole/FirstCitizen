@@ -74,7 +74,7 @@ type Kind = 'field' | 'siege' | 'sea';
 export const GOOD: Record<Kind, Record<string, string>> = {
   field: { hold: 'good if they come on', press: 'good if they wait or tire', give: 'good against a charge', wheel: 'good if those come on', volley: 'good if they come on', scout: 'plain signs, three turns' },
   siege: { storm: 'good against few men', shoot: 'stops fire, and masons', guard: 'good if they come out or dig', counter: 'good against their mine', mend: 'good if nobody shoots', man: 'good against ladders', scout: 'plain signs, one round' },
-  sea: { ram: 'good if they turn', shear: 'good if they lie still', board: 'good if they are few', back: 'good against a ram', round: 'good if they are busy', scout: 'plain signs, two turns' },
+  sea: { ram: 'good if they turn', shear: 'good if they wait or board', board: 'good if they are few', back: 'good against a ram', round: 'good if they are busy', scout: 'plain signs, two turns' },
 };
 export const goodFor = (kind: Kind, act: string): string | undefined => GOOD[kind][act];
 /** ...and why: one short reason, for "What is this?". The button's own words stand before it. */
