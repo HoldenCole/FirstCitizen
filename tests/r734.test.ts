@@ -138,8 +138,8 @@ describe('neither side is without hope', () => {
     return c;
   };
   it.each(NEW.flatMap((id) => ([0, 1] as const).map((me) => [id, me, warOf(id).sides[me].name] as const)))('%s, side %i (%s), by one who settles all', (id, me) => {
-    const l = Array.from({ length: 24 }, (_, k) => war(id, me, k * 7919 + 5)); for (const c of l) expect(c.phase).toBe('over');
-    const won = l.filter((c) => c.won === me).length; expect(won).toBeGreaterThanOrEqual(5); expect(won).toBeLessThanOrEqual(19);
+    /* 72 and not 24 since R766: at three in ten, the true share of Spartacus, 24 fell short by the dice alone; the shares asked for are the same */ const l = Array.from({ length: 72 }, (_, k) => war(id, me, k * 7919 + 5)); for (const c of l) expect(c.phase).toBe('over');
+    const won = l.filter((c) => c.won === me).length; expect(won).toBeGreaterThanOrEqual(15); expect(won).toBeLessThanOrEqual(57);
     // and the war lasts: half of those that are won take more than a third of its turns
     const turns = l.filter((c) => c.won === me).map((c) => c.turn).sort((a, b) => a - b); expect(turns[Math.floor(turns.length / 2)]).toBeGreaterThan(warOf(id).of / 3);
   }, 30_000);
