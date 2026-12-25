@@ -3401,3 +3401,6 @@ game's own (Pompey Princeps, then murdered at Pelusium; invented consuls beside 
 happen off screen (a tentmate's death as a log line, a death from stress with no warning, Mancinus in the skirmish menu,
 a lost war seen only in the log; R528, R529); text claims a birth the player lacks (R530); filler events repeat
 (Market Day 12 times, At Table 26 times); a prosecution can be repeated monthly; a focus plays the game for you.
+
+### After R788 (Conquest only; the lives were played again to see that nothing moved by accident)
+Quaestor/praetor/consul: careerist 100/96/67, demagogue 100/88/71, merchant 100/71/46, warlord 96/75/42, random 92/33/8; consul at 49.8 on average for the careerist. Nobody became Princeps. No crashes in 120 games plus 36 background runs. Praetors stand above the band and wait for the tuning, which is on hold.
