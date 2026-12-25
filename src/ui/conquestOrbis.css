@@ -27,3 +27,4 @@ html[data-still] .orb-went path { animation: none; } @media (prefers-reduced-mot
   .orb-mid { flex-direction: column; } .orb-roll { position: static; order: -1; display: flex; flex-wrap: wrap; gap: 0 12px; padding: 3px 12px 4px; background: var(--paper-hi); text-shadow: none; } .orb-roll li { gap: 5px; } .orb-roll b { font-size: .98rem; }
 }
 .orb-news { list-style: none; margin: 0; } .orb-news li + li { margin-top: 2px; }
+:root[data-asking] .orb-roll li { pointer-events: auto; cursor: help; }

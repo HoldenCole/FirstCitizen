@@ -122,3 +122,6 @@ A side that lost a whole army raises no new one for two turns, as long as it has
 
 ## R774: a gate taken in person counts
 Whoever got in at the gate and came back alive has thinned the men who hold it (`INSIDE` in `engine/conquest/rank.ts`): about 8 points for it, where it was 2 and one time in four the chance fell.
+
+## R775: "What is this?" on the known world
+The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `ui/conquestAsk.tsx` takes a table of its own through `own`). It says what a country is worth, how long its walls last, whose seat it is and the staff's chance; never what a power means to do.

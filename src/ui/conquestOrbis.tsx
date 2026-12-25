@@ -11,12 +11,14 @@ import type { Army, Fight as FightState, Level } from '../engine/conquest/state'
 import { yearLabel } from '../engine/util';
 import { Modal } from './common';
 import { chiefArt } from './conquestArt';
+import { Ask, AskKey } from './conquestAsk';
 import { Fight } from './conquestFight';
 import { Fig, GIFTS, GROUND, heed, KINDS, LEVELS, Man, pct, Roster, still, surname, TRICKS, Verb, VET } from './conquestKit';
 import { crown, keep, keptWorld, worlds } from './conquestOrbisKeep';
 import { flagOf, WorldMap } from './conquestOrbisMap';
 import { Earned } from './conquestPraemia';
 import { moveFocus, typing } from './keys';
+import { orbisTable } from './orbisAsk';
 import { SettingsWindow } from './settings';
 import { play } from './sound';
 import { store } from './store';
@@ -93,7 +95,7 @@ function Table({ o, leave }: { o: Orbis; leave: () => void }) {
   return <div class={`cq cq-war orb orb-p${o.me}`} style={us(o)} ref={top}>
     <div class="cq-top"><h1>{nameOf(o, o.me)}</h1><span class="cq-date">{seasonOf(o)} {yearLabel(yearOf(o))}<small> turn {o.turn}</small></span>
       <span class="cq-count"><b>{r.silver}</b> silver, +{income(o, o.me)} a turn</span><span class="cq-count">ships <b>{r.ships}</b></span>{r.trick && <span class="cq-count">{TRICKS[r.trick][0]}</span>}
-      <button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button></div>
+      <AskKey /><button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button></div>
     <div class="orb-mid"><WorldMap o={o} sel={mine ? h : undefined} aim={aim} onPlace={onPlace} went={line} />
       <ul class="orb-roll" aria-label="The powers">{o.realms.map((x, i) => <li key={i} class={`orb-p${i} ${x.fell ? 'fell' : ''}`}><i /><b>{nameOf(o, i)}</b><span>{x.fell ? '' : landsOf(o, i).length}</span></li>)}</ul>
       {mine && news.length > 0 ? <ul key={o.turn} class="cq-line orb-said orb-news bad" role="status">{news.map((x) => <li key={x}>{x}.</li>)}</ul> : said && <p key={`${said}${o.news.length}`} class={`cq-line orb-said ${line.good === false ? 'bad' : ''}`} role="status">{said}.</p>}</div>
@@ -103,6 +105,7 @@ function Table({ o, leave }: { o: Orbis; leave: () => void }) {
     </div>
     {page === 'levy' && <Levy o={o} h={h} pick={setSel} act={(b, a) => { buy(o, o.me, b, a); play('coin'); done(); }} close={() => setPage(undefined)} />}
     {pages}
+    <Ask c={flagOf(o, o.me)} own={orbisTable(o, h)} />
   </div>;
 }
 /** An army of the known world, for those who draw armies. */

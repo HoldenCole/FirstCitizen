@@ -27,7 +27,8 @@ import type { Subject } from '../engine/conquest/drill';
 import './conquestLearn.css';
 
 export interface Answer { head: string; /** a second line, if there is something to add */ more?: string; why?: Why }
-interface Of { /** in a lesson: there is no door to the lessons */ plain?: true; c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number }
+interface Of { /** in a lesson: there is no door to the lessons */ plain?: true; c: Conquest; a?: Army; aim?: string; f?: Fight; /** a great battle has no war round it: the chance, as its page has it */ now?: number; /** another page than a war's has answers of its own (ui/orbisAsk.ts) */ own?: Table }
+export type Table = [string, (el: HTMLElement, o: Of) => Answer | undefined][];
 const up = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const bands = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`, r = Math.round;
 const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x || Math.abs(x.pts) < 1 ? `${at}: nothing tips it either way` : `${at}: ${NAME[x.what]} ${['ranks', 'lands', 'ships', 'crews', 'light', 'beasts', 'proved', 'fame', 'line'].includes(x.what) ? 'weigh' : 'weighs'} most, ${x.pts > 0 ? 'for you' : 'for them'}`; };
@@ -50,7 +51,7 @@ export const FIGURES: readonly [RegExp, Answer][] = [
   [/Breath/, { head: 'Without breath you miss. Shield up brings it back' }], [/Shield/, { head: 'A split shield stops fewer blows' }], [/Health/, { head: 'Below 35 a wound may kill you' }],
   [/^The line/, { head: 'Two steps forward, and their line breaks' }], [/theirs/, { head: 'The heart of your men there, and of theirs' }],
 ];
-const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
+const TABLE: Table = [
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f.a || showsNext(c) ? f : evenly(c, f)); return { head: oddsLine(w, 'Your chance'), why: w }; }],
   ['.fg-quick:not([data-back])', (_e, { c, f, now }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(now ?? chanceNow(c))} now`, more: (now ?? chanceNow(c)) >= 0.95 ? 'From the third turn on, such a day can be ended as won.' : 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', (_e, { f }) => ({ head: f?.kind === 'siege' ? (f.attack ? 'When the rounds are gone, you must march away' : 'Hold until the rounds are gone, and help is there') : 'It ends when half the bodies of a side have run. After the last turn the stronger line holds' })],
@@ -96,10 +97,10 @@ const TABLE: [string, (el: HTMLElement, o: Of) => Answer | undefined][] = [
   ['.cq-about .cq-fig, .cq-band', () => ({ head: 'A band: about a legion\'s tenth part, or a tribe' })],
   ['.cq-at', (e, o) => (e.dataset.place && !e.closest('.cq-quiet') ? place(o, e.dataset.place) : undefined)],
 ];
-const ALL = TABLE.map(([q]) => q).join(', ');
+const ALL = TABLE.map(([q]) => q).join(', '), allOf = (o: Of): string => (o.own ? o.own.map(([q]) => q).join(', ') : ALL);
 /** the finest part under the pointer that has an answer */
 function ask(from: Element | null, o: Of): { el: HTMLElement; say: Answer } | undefined {
-  for (let el = from?.closest<HTMLElement>(ALL); el; el = el.parentElement?.closest<HTMLElement>(ALL)) { if (el.closest('[data-tip]')) return undefined; for (const [q, f] of TABLE) if (el.matches(q)) { const say = f(el, o); if (say) return { el, say }; } }
+  const all = allOf(o); for (let el = from?.closest<HTMLElement>(all); el; el = el.parentElement?.closest<HTMLElement>(all)) { if (el.closest('[data-tip]')) return undefined; for (const [q, f] of o.own ?? TABLE) if (el.matches(q)) { const say = f(el, o); if (say) return { el, say }; } }
   return undefined;
 }
 
@@ -137,20 +138,20 @@ export function Ask(o: Of) {
   // while asking, the figures at the head of the page can be reached by the arrows too
   useEffect(() => {
     document.documentElement.toggleAttribute('data-asking', mode); if (!mode) return;
-    const l = [...document.querySelectorAll<HTMLElement>(ALL)].filter((x) => !x.matches('button') && !x.closest('button')); for (const x of l) x.tabIndex = 0;
+    const l = [...document.querySelectorAll<HTMLElement>(allOf(live.current.o))].filter((x) => !x.matches('button') && !x.closest('button')); for (const x of l) x.tabIndex = 0;
     return () => { document.documentElement.removeAttribute('data-asking'); for (const x of l) x.removeAttribute('tabindex'); };
   }, [mode]);
   useEffect(() => {
     if (!open) return; const el = box.current; if (!el) return;
     if (!open.el.isConnected) { setOpen(undefined); return; }
-    const q = open.el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, town = open.el.matches('.cq-at, .fg-at'), g = town ? 30 : 10, above = q.top - h - g, below = q.bottom + g;
+    const q = open.el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, town = open.el.matches('.cq-at, .fg-at, .orb-at'), g = town ? 30 : 10, above = q.top - h - g, below = q.bottom + g;
     const y = above >= 6 ? above : below + h <= innerHeight - 6 ? below : Math.max(6, innerHeight - h - 6), side = above < 6 && below + h > innerHeight - 6;
     el.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, side ? (q.left > innerWidth / 2 ? q.left - w - 14 : q.right + 14) : q.left + q.width / 2 - w / 2))}px`; el.style.top = `${y}px`; el.style.visibility = 'visible';
   }, [open]);
   // the first word of it covers nothing that one could want to point at: it stands where there is room, as near to the foot of the map as it can (R744)
   const first = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    const el = first.current; if (!mode || open || !el) return; const page = [...document.querySelectorAll('.modal')].pop() ?? document, field = (page.querySelector('.cq-map, .fg-board, .cq-shop') ?? document.body).getBoundingClientRect();
+    const el = first.current; if (!mode || open || !el) return; const page = [...document.querySelectorAll('.modal')].pop() ?? document, field = (page.querySelector('.cq-map, .orb-map, .fg-board, .cq-shop') ?? document.body).getBoundingClientRect();
     const sizes = [Math.min(480, innerWidth - 16), 300, 230, 170].filter((w, i, l) => w <= l[0] && l.indexOf(w) === i).map((w) => { el.style.width = `${w}px`; return { w, h: el.offsetHeight }; }), at = lay({ x: field.left + field.width / 2 - 20, y: field.bottom - 30, w: 40, h: 20 }, sizes, standing(page, el), { w: innerWidth, h: innerHeight });
     el.style.width = `${at.say.w}px`; el.style.left = `${at.say.x}px`; el.style.top = `${at.say.y}px`; el.style.visibility = 'visible';
   });
