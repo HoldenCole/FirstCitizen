@@ -9,13 +9,13 @@ import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
 import { overnight } from './after';
 import { COST, officer } from './proelium';
-import { march, settleFight, storm, STRATS } from './rules';
+import { march, MOURNS, settleFight, storm, STRATS } from './rules';
 import { CAP, type Army, type Conquest, type FightKind, type Leader, type Level, type Strat, type Unit } from './state';
 
 export interface Host { id: number; /** whose it is */ p: number; at: string; units: Unit[]; chief: Leader; /** it has marched or fought this turn */ done?: true }
 /** What a power is like in this game: dice, and never told. How much it dares, whom it cannot leave alone, and how it likes the sea. */
 export interface Mood { bold: number; eye: number; sea: number }
-export interface Realm { silver: number; ships: number; built?: number; trick?: Strat; hired: string[]; mood: Mood; /** the turn on which its seat fell, and to whom */ fell?: { turn: number; by: number }; /** it has had its silver this turn */ woke?: true; /** where its seat is now, if not where it was */ seat?: string; /** the turn on which it had to move it: the next one that is taken is the last */ moved?: number }
+export interface Realm { silver: number; ships: number; built?: number; trick?: Strat; hired: string[]; mood: Mood; /** the turn on which its seat fell, and to whom */ fell?: { turn: number; by: number }; /** it has had its silver this turn */ woke?: true; /** the last turn on which it lost a whole army: no new one for two turns, while it has another (rules.ts MOURNS) */ lost?: number; /** where its seat is now, if not where it was */ seat?: string; /** the turn on which it had to move it: the next one that is taken is the last */ moved?: number }
 export interface Told { turn: number; p: number; at: string; from?: string; kind: 'march' | 'take' | 'hold' | 'fall' | 'word'; text: string; good?: boolean }
 export interface Day { w: War; c: Conquest; a: number; d?: number; /** the men of the country, called together for the day */ levy?: true; from: string; to: string; ap: number; dp: number; kind: FightKind }
 export interface Orbis {
@@ -88,7 +88,7 @@ export function whyNot(o: Orbis, p: number, b: Buy, h?: Host): string | undefine
   if (b.what === 'band') { if (!q.units[b.kind]) return 'You have none'; if (h!.units.length >= CAP) return 'The army is full'; if (b.kind === 'light' && h!.units.filter((u) => u.k === 'light').length >= 3) return 'Three are enough'; if (b.kind === 'beasts' && h!.units.filter((u) => u.k === 'beasts').length >= 2) return 'Two are enough'; }
   if (b.what === 'fill' && !missing(h!)) return 'No man is missing';
   if (b.what === 'ship') { if (!landsOf(o, p).some((k) => land(o, k).port)) return 'You have no port'; if (r.ships >= MOST_SHIPS) return 'The docks are full'; if ((r.built ?? 0) >= 2) return 'Two in a turn'; }
-  if (b.what === 'host') { if (hostsOf(o, p).length >= mostHosts(o, p)) return mostHosts(o, p) > 2 ? 'Three armies are the most' : `It wants ${landsOf(o, p).length < 5 ? 5 : 10} countries`; if (o.owner[b.at] !== p || hostAt(o, b.at)) return 'Not there'; }
+  if (b.what === 'host') { if (r.lost !== undefined && o.turn - r.lost <= MOURNS && hostsOf(o, p).length) return `An army was lost: no new one before turn ${r.lost + MOURNS + 1}`; if (hostsOf(o, p).length >= mostHosts(o, p)) return mostHosts(o, p) > 2 ? 'Three armies are the most' : `It wants ${landsOf(o, p).length < 5 ? 5 : 10} countries`; if (o.owner[b.at] !== p || hostAt(o, b.at)) return 'Not there'; }
   if (b.what === 'trick' && r.trick) return 'One at a time';
   if (b.what === 'walls' && (o.owner[b.at] !== p || o.garr[b.at] >= fullAt(o, b.at))) return 'They are full';
   return priceOf(o, p, b, h) > r.silver ? 'Not enough silver' : undefined;
@@ -181,8 +181,8 @@ export function evening(o: Orbis): void {
   const back = (x: Host, from: Army): void => { x.units = copy(from.units); const { name, gift, health, general, knows, wins } = from.chief; x.chief = { name, health, ...(gift ? { gift } : {}), ...(general ? { general } : {}), ...(knows ? { knows } : {}), ...(wins ? { wins } : {}) }; };
   const taken = c.towns.here.owner === 0 && o.owner[d.to] !== d.ap, l = land(o, d.to), mineIn = d.ap === o.me || d.dp === o.me, won = taken || a?.at === 'here', relief = o.owner[d.to] === d.ap;
   delete o.fight; o.tally.bands += mineIn ? c.tally.bands : 0;
-  if (a) { back(h, a); h.at = a.at === 'here' ? d.to : a.at === 'back' ? (d.from === d.to ? REAR(o, d.ap, d.to) ?? d.from : d.from) : d.from; } else o.hosts = o.hosts.filter((x) => x !== h);
-  if (y) { if (b) { back(y, b); if (b.at === 'rear') y.at = REAR(o, d.dp, d.to, d.from) ?? y.at; } else o.hosts = o.hosts.filter((x) => x !== y); }
+  if (a) { back(h, a); h.at = a.at === 'here' ? d.to : a.at === 'back' ? (d.from === d.to ? REAR(o, d.ap, d.to) ?? d.from : d.from) : d.from; } else { o.hosts = o.hosts.filter((x) => x !== h); ra.lost = o.turn; }
+  if (y) { if (b) { back(y, b); if (b.at === 'rear') y.at = REAR(o, d.dp, d.to, d.from) ?? y.at; } else { o.hosts = o.hosts.filter((x) => x !== y); if (rd) rd.lost = o.turn; } }
   if (mineIn) o.tally[won === (d.ap === o.me) ? 'won' : 'lost']++;
   if (taken) seize(o, d.ap, d.to, d.from);
   else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }

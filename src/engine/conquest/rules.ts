@@ -85,6 +85,7 @@ export function whyNot(c: Conquest, side: Who, b: Buy, a?: Army): string | undef
   if (b.what === 'fill' && !missing(a!)) return 'No man is missing';
   if (b.what === 'aide' && a!.aide) return `${a!.aide.name} serves here already`;
   if (b.what === 'army' && armiesOf(c, side).length >= MOST_ARMIES) return 'Four armies are the most';
+  if (b.what === 'army' && mourns(c, side)) return `An army was lost: no new one before turn ${c.fallen![side] + MOURNS + 1}`;
   if (b.what === 'army' && !musters(c, side).includes(b.at)) return 'Not there';
   if (b.what === 'ships' && c.ships[side] >= MOST_SHIPS) return 'The docks are full';
   if (b.what === 'ships' && built(c, side) >= (mending(c, side) ? 1 : YARDS)) return mending(c, side) ? 'The yards mend what came back: one in a turn' : 'The yards build two in a turn';
@@ -98,6 +99,10 @@ export const YARDS = 2;
 /** ...and for two turns after a battle that was lost at sea it builds one: whoever had won the sea found the whole of the other fleet before him again on the next morning, and nothing came of it (R752) */
 export const MENDS = 2;
 const mending = (c: Conquest, side: Who): boolean => { const n = c.sunk?.[side] ?? 0; return n > 0 && c.turn - n <= MENDS; };
+/** For two turns after an army of his was destroyed a side that still has another in the field raises no new one: whoever had cut the last man of it down met the next, under another name, on the morrow (R772). */
+export const MOURNS = 2;
+export const mourns = (c: Conquest, side: Who): boolean => { const n = c.fallen?.[side] ?? 0; return n > 0 && c.turn - n <= MOURNS && armiesOf(c, side).length > 0; };
+export function armyFell(c: Conquest, side: Who): void { const n: [number, number] = [...(c.fallen ?? [0, 0])]; n[side] = c.turn; c.fallen = n; }
 export function beatenAtSea(c: Conquest, side: Who): void { const n: [number, number] = c.sunk ?? [0, 0]; n[side] = c.turn; c.sunk = n; }
 const built = (c: Conquest, side: Who): number => (c.yards?.turn === c.turn ? c.yards.n[side] : 0);
 export function buy(c: Conquest, side: Who, b: Buy, a?: Army): boolean {
@@ -418,7 +423,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
     const off = c.armies.includes(loser) ? left - loser.units.length : 0; if (off > 0) { if (won) { r.hisBands += off; if (!third) c.tally.hisBands += off; } else { r.bands += off; c.tally.bands += off; } }
     if (won) r.his = h0 ? menOf(loser) / h0 : 0; else r.men = m0 ? menOf(loser) / m0 : 0;
     // an army that is shut in is lost to the last band, and is counted so
-    if (!c.armies.includes(loser)) { r.destroyed = won ? 'his' : 'mine'; if (won) { r.hisBands += left; if (!third) c.tally.hisBands += left; } else { r.bands += left; c.tally.bands += left; } }
+    if (!c.armies.includes(loser)) { r.destroyed = won ? 'his' : 'mine'; armyFell(c, loser.side); if (won) { r.hisBands += left; if (!third) c.tally.hisBands += left; } else { r.bands += left; c.tally.bands += left; } }
   }
   if (winner) drop(c, winner);
   if (me && foe) TWISTS[c.war]?.beat?.(c, won ? c.me : he, winner, loser);

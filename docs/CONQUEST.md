@@ -110,3 +110,6 @@ On the road of "War after war" most ages have one people to fight, and every war
 
 ## R771: a day that is won can be ended
 From the third turn on, a battle that stands at 95 in a hundred or more can be ended as won ("End it: the day is yours", `dayDone` in `engine/conquest/rules.ts` and `pugnae.ts`). Below that "Settle it" is a throw of the dice, as it was.
+
+## R772: an army that is destroyed leaves a gap
+A side that lost a whole army raises no new one for two turns, as long as it has another in the field (`MOURNS` and `armyFell` in `engine/conquest/rules.ts`, `lost` of a realm in the known world). It holds for both sides. A side with no army left may raise one at once, and calling up every man before turn 7 is as it was. Measured over 800 wars on Hard: 432 won against 443 before.

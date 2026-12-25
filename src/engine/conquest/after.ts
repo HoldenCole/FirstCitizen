@@ -2,7 +2,7 @@
 // ride them down, keep your own men together, or go for the camp; and when it is lost, who pays for getting away. The numbers
 // that the buttons show are the numbers here.
 import { clamp, rand } from '../rng';
-import { say, sweep, type Result } from './rules';
+import { armyFell, say, sweep, type Result } from './rules';
 import { dice, type Army, type Conquest } from './state';
 
 export type After = 'chase' | 'hold' | 'camp' | 'cover' | 'baggage' | 'walk' | 'watch' | 'rest';
@@ -47,7 +47,7 @@ export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: t
   c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.min(5, c.towns[r.at].garr + o.garr);
   if (x === 'camp' && him) c.silver[him.side] = Math.max(0, c.silver[him.side] - 2);
   for (const a of [me, him]) if (a) { const n = a.units.length; a.units = a.units.filter((u) => u.men >= 30); if (!a.units.length) a.units = []; const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
-  if (him && !him.units.length) r.destroyed = 'his'; else if (me && !me.units.length) r.destroyed = 'mine';
+  if (him && !him.units.length) { r.destroyed = 'his'; armyFell(c, him.side); } else if (me && !me.units.length) { r.destroyed = 'mine'; armyFell(c, me.side); }
   return o;
 }
 export const UNCOVERED = 'Nobody covered the road';
