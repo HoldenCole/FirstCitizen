@@ -45,13 +45,26 @@ const nth = (el: Element, q: string): number => [...(el.closest('.fg-board')?.qu
 /** What each part of a screen answers, the finer parts first. */
 /** the figures beside a siege, a fight at sea and the front rank, in the words that stand before them (R756: each its own, and none by default) */
 export const FIGURES: readonly [RegExp, Answer][] = [
-  [/army/, { head: '100 is a full army. At 35 it is broken', more: 'At no heart it goes home, however many are left.' }], [/heart/i, { head: 'At no heart the siege is over' }],
+  [/army/, { head: 'Over 100 is more than a full army. At 35 it is broken', more: 'At no heart it goes home, however many are left.' }], [/heart/i, { head: 'At no heart the siege is over' }],
   [/corn/i, { head: 'When the corn is gone, hearts fall each turn' }], [/^You must go/, { head: 'After this you must march away, and the town holds' }], [/^Help comes/, { head: 'Hold until then, and the town is saved' }],
   [/^Wind/, { head: 'Fire flies with the wind, and burns you against it' }], [/hulls/, { head: 'Hulls, men and oars, each of 100', more: 'Few oars make them slow, and easy to ram.' }],
   [/Breath/, { head: 'Without breath you miss. Shield up brings it back' }], [/Shield/, { head: 'A split shield stops fewer blows' }], [/Health/, { head: 'Below 35 a wound may kill you' }],
   [/^The line/, { head: 'Two steps forward, and their line breaks' }], [/theirs/, { head: 'The heart of your men there, and of theirs' }],
 ];
+/** what the words of a sign say that they would do: they were never told apart (R780). Two at the most, as they stand in the line. */
+export const DOING: readonly [string, string][] = [
+  ['come on', 'Come on: a steady push, and they tire a little'], ['charge', 'Charge: much harder, once, and it leaves them spent'],
+  ['close in', 'Close in: from the sides, on whoever went too far forward'], ['draw you on', 'Draw you on: they fall back, and strike whoever follows'],
+  ['ride round you', 'Ride round you: they leave your front, and come at your side'], ['send the elephants', 'The elephants shake whoever stands close; open ranks let them through'],
+];
+export const doing = (line: string): Answer | undefined => { const l = DOING.filter(([w]) => line.includes(w)).sort((a, b) => line.indexOf(a[0]) - line.indexOf(b[0])); return l.length ? { head: l[0][1], ...(l[1] ? { more: `${l[1][1]}.` } : {}) } : undefined; };
+/** the leaf by a name, after a turn (ui/readMark.tsx) */
+const leafSays = (e: Element): Answer => (e.classList.contains('good') ? { head: 'A green leaf: last turn your order suited what they did' } : e.classList.contains('yet') ? { head: 'An empty leaf: the usual answer, and this time it failed' } : { head: 'A red leaf: last turn your order did not suit them' });
 const TABLE: Table = [
+  ['.fg-mark', (e) => leafSays(e)],
+  ['.fg-reads', () => ({ head: 'Whether your orders suited what they did, not who won the turn' })],
+  ['.fg-means', (e, { f }) => (f?.a ? doing(e.textContent ?? '') : undefined)],
+  ['.fg-whom > small', (e) => (/dust/.test(e.textContent ?? '') ? { head: 'Dust: fresh men behind them, or only boys with branches' } : undefined)],
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f.a || showsNext(c) ? f : evenly(c, f)); return { head: oddsLine(w, 'Your chance'), why: w }; }],
   ['.fg-quick:not([data-back])', (_e, { c, f, now }) => (c.two?.duel ? { head: 'One throw of the dice, if you both will', more: 'The number on it is your chance.' } : f ? { head: `The staff said ${pct(f.p)} before it began, and ${pct(now ?? chanceNow(c))} now`, more: (now ?? chanceNow(c)) >= 0.95 ? 'From the third turn on, such a day can be ended as won.' : 'Settle it, and that is the chance you take.' } : undefined)],
   ['.fg-turns', (_e, { f }) => ({ head: f?.kind === 'siege' ? (f.attack ? 'When the rounds are gone, you must march away' : 'Hold until the rounds are gone, and help is there') : 'It ends when half the bodies of a side have run. After the last turn the stronger line holds' })],

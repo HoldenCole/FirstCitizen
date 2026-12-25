@@ -149,3 +149,6 @@ The map of the known world answers like the others (`ui/orbisAsk.ts`; `Ask` in `
 - The staff go in where the wall is down, not up a whole one beside it; where the hole is full of men they send the engines first. "Press them there" is said in three ways.
 - The head of a siege stays on one line when "Break off" appears.
 - Whole wars on Hard: 209 of 400 won, against 206 before.
+
+## R780: words and marks that were never explained
+"What is this?" in a battle now also answers for the words of a sign (come on, charge, close in, draw you on, ride round you: `DOING` in `ui/conquestAsk.tsx`), the leaf by a name, "You read that sign well", and the dust behind a body. It says what a word is, never which of them he will do. The I and II over a band say how much stronger it is.

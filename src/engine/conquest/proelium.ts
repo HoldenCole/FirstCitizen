@@ -16,7 +16,9 @@ import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conq
 /** what a band is worth in the line, and what it costs */
 export const WORTH: Record<Kind, number> = { foot: 1, guard: 1.35, horse: 1, light: 0.45, beasts: 0.5 };
 export const COST: Record<Kind, number> = { foot: 3, guard: 5, horse: 4, light: 2, beasts: 5 };
-export const power = (u: Unit): number => WORTH[u.k] * (u.men / 100) * (1 + 0.13 * Math.min(2, u.vet));
+/** what each battle won, up to two, adds to a band */
+export const OLD = 0.13;
+export const power = (u: Unit): number => WORTH[u.k] * (u.men / 100) * (1 + OLD * Math.min(2, u.vet));
 const SLOPE = 0.105;
 export interface Force { mid: number; wing: number; volleys: number; tusks: number; reserve: boolean }
 /** What stands in the line on one side: the foot in the middle, the horse on the ends, and the rest. */

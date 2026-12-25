@@ -9,6 +9,7 @@ import { grown, oddsGoing } from '../engine/conquest/rules';
 import { armyAt, sideOf, CAP, shortOf, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
 import { manArt } from './conquestArt';
 import { store } from './store';
+import { OLD } from '../engine/conquest/proelium';
 
 export const pct = (p: number): string => `${Math.round(p * 100)}%`;
 export const still = (): boolean => document.documentElement.dataset.still !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +36,7 @@ export function Verb({ name, say, onClick, why, on }: { name: ComponentChildren;
   return <button class={`fg-verb ${on ? 'on' : ''}`} disabled={!!why} onClick={onClick}><span class="v">{name}</span><span class="n">{why ?? say}</span></button>;
 }
 export function Roster({ c, a, foe }: { c: Conquest; a: Army; foe?: boolean }) {
-  return <div class={`cq-roster ${foe ? 'foe' : ''}`} aria-label={`${a.chief.name}: ${a.units.length} of ${CAP} bands`}>{a.units.map((u, i) => <span key={i} data-tip={`${bandName(c, a.side, u)}: ${u.men} men in a hundred${u.vet ? `, ${VET[Math.min(2, u.vet)]}` : ''}`}><Man c={c} side={a.side} u={u} /><i class="cq-men"><i style={{ width: `${u.men}%` }} /></i>{u.vet > 0 && <b>{'I'.repeat(Math.min(2, u.vet))}</b>}</span>)}</div>;
+  return <div class={`cq-roster ${foe ? 'foe' : ''}`} aria-label={`${a.chief.name}: ${a.units.length} of ${CAP} bands`}>{a.units.map((u, i) => <span key={i} data-tip={`${bandName(c, a.side, u)}: ${u.men} men in a hundred${u.vet ? `. ${'I'.repeat(Math.min(2, u.vet))}: ${VET[Math.min(2, u.vet)]}, ${Math.round(OLD * 100 * Math.min(2, u.vet))}% stronger` : ''}`}><Man c={c} side={a.side} u={u} /><i class="cq-men"><i style={{ width: `${u.men}%` }} /></i>{u.vet > 0 && <b>{'I'.repeat(Math.min(2, u.vet))}</b>}</span>)}</div>;
 }
 export const VET = ['', 'have won a battle', 'veterans'];
 export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string; title?: string }): string => u.title ?? u.name ?? sideOf(c, side).units[u.k] ?? '';
