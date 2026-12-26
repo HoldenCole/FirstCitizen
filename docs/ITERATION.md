@@ -76,3 +76,11 @@ Sixth round, on the third hunter's report (38 faults; 36 mended), and one that t
 - In a life: feasts came in the wrong month, Cannae was fought in September "in Rome", Hannibal stood at the gates before he had marched, and a recruit had scenes about a house of his own.
 - On a phone: Menu jumped when an offer to settle stood, and a name at the top of a war map lay under "Ask the staff" and could not be drawn out.
 Left as it is: after a reload with two players, the page between them no longer says why it stands there.
+
+Seventh round, on the fourth hunter's report (39 faults in the life, all mended). CHECKED. The worst of it:
+- A loan could be put off for ever, and it was forgotten when the lender died. Now a man who has lost patience goes to law, and his heir collects.
+- The emperor could be chosen as a boy's guardian, and his daughter could be had for the asking.
+- A patron who died or grew old was never taken leave of: the farewell was kept back until it was lost.
+- A child heir took over his father's patron, his father's schooling and his daughters' weddings, and could speak from the Rostra at six.
+- A man condemned to exile was given a procession through the Forum. Another man's office gave a house its wax masks.
+- Words: the Annals made a verb of the surname Dives; an answer that could fail was labelled "It does not"; the short telling of a scene forgot who was in it; a debt was handed back as "0 properties".

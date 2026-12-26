@@ -474,3 +474,11 @@ export const inHand = (s: GameState, have: 'have' | 'has' = 'have'): string => (
 
 /** The dictator of these months, for the lists of magistrates and for who leads in Italy (engine/dictator.ts names him). */
 export const dictatorNow = (s: GameState): Person | undefined => { const d = s.sflags.dictator ? s.people[s.sflags.dictator] : undefined; return d?.alive && s.year * 12 + s.month < (s.flags.dictatorUntil ?? 0) ? d : undefined; };
+
+/** Whether `year` fell in your late father's time at the head of the house, so that what "you" did then, he did: the
+ *  house chronicle records the death of each head (family.ts playerDies). A first head, or an heir whose father never
+ *  held the house, did it himself. */
+export function fathersTime(s: GameState, year: number): boolean {
+  const f = s.people[player(s).fatherId ?? ''];
+  return !!f && !f.alive && f.deathYear !== undefined && year <= f.deathYear && s.player.houseHistory.some((h) => h.includes(`: death of ${fullName(f)},`));
+}

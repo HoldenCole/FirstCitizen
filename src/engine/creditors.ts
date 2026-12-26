@@ -101,14 +101,16 @@ const EV: Record<string, EventDef> = {
             : s.flags.debtVotes !== undefined && s.year - s.flags.debtVotes < VOTES_AGAIN ? 'You paid a debt this way not long ago, and men still talk of it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); s.flags[`rivalConsul_${d.personId}`] = s.year; s.flags.debtVotes = s.year; return fx.join('Your clients will vote as he tells them. The debt is gone, and so is a little of your independence', fx.influence(s, -8)); } },
       { label: 'Ask for three more years.', labelFn: (s, c) => (patient(s, String(c.pid)) ? 'Ask for three more years.' : 'Send word that you cannot pay.'),
-        hint: (s, c) => (patient(s, String(c.pid)) ? 'A third more is added; his opinion −15' : `He has no more patience with you. ${canBeTried(s) ? 'He goes to law: a civil suit' : 'You are before a judge already'}; dignitas −3, and he asks again in a year`),
+        hint: (s, c) => (patient(s, String(c.pid)) ? 'A third more is added; his opinion −15' : debtOf(s, String(c.pid))!.sued ? `He has been to law once, and the praetor lets him take it: −${debtOf(s, String(c.pid))!.amount.toLocaleString()} denarii, and what is not in the house you owe to the moneylenders; dignitas −3` : `He has no more patience with you. ${canBeTried(s) ? 'He goes to law: a civil suit' : 'You are before a judge already'}; dignitas −3, and he asks again in a year`),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!;
           if (!patient(s, d.personId)) {
-            d.due = absMonth(s) + 12;
+            // he has been to law already: the debt is taken out of the house, and is not asked for every year for ever (R834)
+            if (d.sued) { clear(s, d.personId); return fx.join('The praetor\'s men come with a list, and write down what they see. He is paid; what was not there you owe to the moneylenders', fx.money(s, -d.amount), fx.dignitas(s, -3)); }
+            d.due = absMonth(s) + 12; d.sued = 1;
             const suit = canBeTried(s) ? scheduleTrial(s, { charge: 'civil', prosecutorId: d.personId, defendantId: s.playerId, playerRole: 'defendant', strength: 55 }) : '';
             return fx.join('The freedman puts the tablets back in their case. He had been told to expect it', fx.dignitas(s, -3), suit);
           }
-          d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
+          d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; delete d.sued; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
     ],
   },
   debt_gate: {
@@ -118,7 +120,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Find a great friend to stand surety.', labelFn: (s, c) => { const f = surety(s, String(c.pid)); return f ? `Ask ${shortName(f)} to stand surety.` : 'Find a great friend to stand surety.'; },
         hint: () => 'The debt passes to him; you owe him instead, and he will remember he saved you (his opinion +5)', blocked: (s, c) => (!surety(s, String(c.pid)) ? 'No friend of yours (opinion 40+) is great enough.' : null),
-        effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const f = surety(s, d.personId)!; d.personId = f.id; d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(f, 5, 'He stood surety for you'); return `${shortName(f)} puts his name to your debt${s.year >= -60 ? ', as Crassus did for Caesar' : ''}. You may go.`; } },
+        effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const f = surety(s, d.personId)!; d.personId = f.id; d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; delete d.sued; addOpinion(f, 5, 'He stood surety for you'); return `${shortName(f)} puts his name to your debt${s.year >= -60 ? ', as Crassus did for Caesar' : ''}. You may go.`; } },
       { label: 'Pay what you can and go.', hint: (s, c) => (s.player.money > 0 ? `−${Math.min(s.player.money, debtOf(s, String(c.pid))!.amount).toLocaleString()} denarii toward the debt` : 'You have nothing to pay: they let you go, and the whole debt stands'),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const pay = Math.max(0, Math.min(s.player.money, d.amount)); d.amount -= pay; if (d.amount <= 0) clear(s, d.personId); return pay ? fx.join('You empty your strongboxes, and the agents step aside', fx.money(s, -pay)) : 'You open your strongboxes for them, one after another. The agents look into each, and step aside. The debt stands.'; } },
       { label: 'Leave anyway, by night.', hint: () => 'He will sue you on your return (a civil suit) and is your enemy (opinion −30); dignitas −3',

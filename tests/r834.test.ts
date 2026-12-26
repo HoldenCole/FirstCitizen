@@ -73,6 +73,9 @@ describe('a loan', () => {
     s.people[id].opinion = -30; expect(say.labelFn!(s, { pid: id })).toMatch(/cannot pay/);
     const owed = s.player.debts![0].amount; say.effect(s, { pid: id });
     expect(s.player.trial?.charge).toBe('civil'); expect(s.player.debts![0].amount).toBe(owed); expect(s.player.debts![0].due).toBe(absMonth(s) + 12);
+    // and the second time it is taken out of the house, and not asked for every year for ever
+    s.player.money = 1_000; expect(say.hint!(s, { pid: id })).toMatch(/moneylenders/); say.effect(s, { pid: id });
+    expect(s.player.debts).toEqual([]); expect(s.player.money).toBe(1_000 - owed);
   });
 });
 

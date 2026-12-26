@@ -160,7 +160,7 @@ describe('the standing actions in the words of the age', () => {
     expect(rung(late, 'office', OFFICES.consul).desc).toMatch(/emperor's to give/);
     expect(rung(late, 'rank', RANKS[0]).desc).not.toMatch(/People elect you/);
     expect(rung(old, 'office', OFFICES.consul).duties).toMatch(/Raise the legions/);
-    expect(rung(late, 'calling', CALLINGS.advocate).desc).toMatch(/250 to open/);
+    expect(rung(late, 'calling', CALLINGS.advocate).desc).toMatch(/price that is thought fair/); // the figures are the edict of AD 301, and this is said from AD 236 (R834)
     const bad: string[] = [];
     for (const [table, known] of [[OFFICE_WORDS, Object.keys(OFFICES)], [RANK_WORDS, RANKS.map((r) => r.id)], [CALLING_WORDS, Object.keys(CALLINGS)]] as const) for (const [id, by] of Object.entries(table)) {
       if (!known.includes(id)) bad.push(id);

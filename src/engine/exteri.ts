@@ -16,8 +16,7 @@
 import type { Exterus, GameState } from './types';
 import { POWER_DEFS } from '../data/powers';
 import { clamp } from './rng';
-import { addYears, yearLabel } from './util';
-import { fathersTime } from './childState';
+import { addYears, fathersTime, yearLabel } from './util';
 
 /** The notes kept on each person, newest last. */
 export const EXTERI_NOTES = 8;
