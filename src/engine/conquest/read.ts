@@ -8,7 +8,7 @@ import * as Sea from '../navalia';
 import { usable } from './proelium';
 import { ashore, canGo, grown, oddsAt, oddsGoing } from './rules';
 import { seenAt, sees, trickSeen } from './sight';
-import { armyAt, other, placeOf, shortOf, type Army, type Conquest, type Fight, type Strat } from './state';
+import { armyAt, green, HIS_OWN, other, placeOf, shortOf, type Army, type Conquest, type Fight, type Strat } from './state';
 
 const WHOLE = Symbol('whole');
 /** The thing without the cover: for the picture of a turn that is being played, when the orders of both sides have been given. */
@@ -38,7 +38,7 @@ export const LOOKS: Record<Field.Style, string> = {
 /** a man by the name he goes by */
 export const short = (n: string): string => shortOf(n); // not the thing itself: the files load in a ring, and it could be empty here
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */
-export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
+export function reachOf(c: Conquest, at: string): Army | undefined { if (green(c) && c.turn <= HIS_OWN && armyAt(c, at)?.id === c.column!.id) return undefined; /* nobody comes for him before his first fight (R806) */ const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
 /** What he has up his sleeve for a battle in the open, where it is known: on the easy level, and to riders. It is counted then, and said; where it is not known, the offer says what it could cost (R789b). */
 export const trickOf = (c: Conquest, comes = false): Strat[] => { const s = trickSeen(c) ? c.strat[other(c.me)] : undefined; return s && s !== 'night' && usable(s, 'field', comes) ? [s] : []; };
 /** The offer of a march to a battle, and what is not in it. The number on the map was right but for one thing, his stratagem, and nobody said so: 60 became 44 on the field. `sea`: he has to win on the water first, and the number is that of the land. */

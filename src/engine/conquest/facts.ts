@@ -57,8 +57,9 @@ export function eveFacts(c: Conquest): Lesson[] {
   return out;
 }
 /** On the field. */
-export function fieldFacts(a: Field.Acies, down = false): Lesson[] {
+export function fieldFacts(a: Field.Acies, down = false, green = false): Lesson[] {
   const [out, tell] = teller(); if (a.over || a.fate === 'lost') return out;
+  if (green && a.turn === 1) tell('alone', { foe: Math.floor(a.foe.length / 2) }, 'This word says how they stand. Below is what it can mean');
   const at = (id: LessonId, i: number, line: string) => { if (i >= 0) tell(id, { lane: i }, line); };
   if (a.turn <= 2) tell('orders', { at: TRUMPET }, 'You have two orders a turn. The trumpet sends them out');
   at('reserve', a.mine.findIndex((b) => b.up && b.nerve < 40), 'These are wavering: at no heart they run');
@@ -102,7 +103,7 @@ export const mapHelp = (c: Conquest, a: Army | undefined, page?: 'levy'): Lesson
 export function fightHelp(c: Conquest, f: Fight, down = false): Lesson[] {
   const first = isFirst(c), shown = showsNext(c), x = f.x as (Siege.Obsidio & Sea.Navalia) | undefined;
   if (f.o) return first && shown ? rankLessons(f.o) : rankFacts(f.o);
-  if (f.a) return !first ? fieldFacts(f.a, down) : shown ? fieldLessons(f.a, down, firstDay(c)) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
+  if (f.a) return !first ? fieldFacts(f.a, down, firstDay(c)) : shown ? fieldLessons(f.a, down, firstDay(c)) : readLessons(f.a, f.did, down, c.tally.won + c.tally.lost > 2);
   if (!x) return first ? eveLessons(c) : eveFacts(c);
   return f.kind === 'sea' ? (first ? seaLessons(x, shown) : seaFacts(x)) : first ? siegeLessons(x, shown) : siegeFacts(x);
 }

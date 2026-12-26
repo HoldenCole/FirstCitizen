@@ -5,13 +5,14 @@ import { rand } from '../rng';
 import { rethink } from './strategy';
 import { act, spendWell } from './foe';
 import { say, settleFight } from './rules';
-import { armiesOf, armyAt, dice, held, near, other, placeOf, shortOf, sideOf, type Army, type Conquest } from './state';
+import { armiesOf, armyAt, dice, green, held, HIS_OWN, near, other, placeOf, shortOf, sideOf, type Army, type Conquest } from './state';
 
 export interface Column {
   /** the army that he leads, and the battles that it has fought */ id: number; won: number; lost: number;
   /** what the general wants of him, and until which turn; what was asked before, and how it went */ want?: { at: string; until: number }; asked?: number; kept: number; failed: number;
   /** the column was destroyed once, and he was given another; there is no third */ again?: true; home?: true;
   /** he was killed at the head of it */ fell?: true;
+  /** the first column of his life (R806): a few raiders are left for him, near by, and he learns on them; the place where they are */ first?: string;
 }
 /** Turns that the general gives him, turns between two wishes, and how often he asks in a war. */
 export const TERM = 3, REST = 2, WISHES = 5;
@@ -21,6 +22,12 @@ export const orders = (c: Conquest, a: Army | undefined): boolean => !!a && a.si
 export const mayOrder = (c: Conquest): Army[] => armiesOf(c, c.me).filter((a) => orders(c, a));
 export const general = (c: Conquest): string => shortOf(sideOf(c, c.me).general.name);
 
+/** ...and until it is fought the raiders wait for him, the general's men leave them to him, and no greater army goes for his column: added to what a step is worth (first.ts urge). */
+export function leaveHim(c: Conquest, a: Army, to: string | undefined): number {
+  const at = c.column?.first; if (!at || !green(c) || c.turn > HIS_OWN) return 0;
+  if (a.at === at && a.side !== c.me) return to ? -30 : 0;
+  const his = ownColumn(c); return to && (to === at || (a.side !== c.me && to === his?.at)) ? -30 : 0;
+}
 /** A battle that is not his is fought without him. */
 export function theirs(c: Conquest): void { if (c.column && c.fight && c.fight.mine !== c.column.id) settleFight(c); }
 /** The general's turn, when the player has done with his own: he pays, he sends for men, and the others march. */

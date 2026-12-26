@@ -68,7 +68,7 @@ export function TitleScreen() {
             {saved && life && <button onClick={() => store.setGame(loadFromStorage() ?? saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, tribune: a vote to win in three months`}</span></button>}
-            {!saved && <button onClick={() => begin({ ...plainLife(name), startAge: IN_COMMAND })}><b>Begin with an army</b><span>the same man at forty, with four legions in Spain</span></button>}
+            {!saved && <button onClick={() => begin({ ...plainLife(name), startAge: IN_STAFF })}><b>Begin with an army</b><span>the same man in Spain, with a column of his own in another man’s war</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
             <button onClick={() => setMode('war')}><b>Conquest</b><span>{warLine()}</span></button>
             <button onClick={() => setMode('drill')}><b>Practice</b><span>learn to read a battle, a siege, a fight at sea</span></button>

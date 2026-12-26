@@ -28,7 +28,7 @@ import { overnight } from './after';
 import { foretell, handOver, hisStep } from './foe';
 import { quitRank } from './rank';
 import { newConquest, seatOf, settleFight, toWin } from './rules';
-import { ownColumn } from './legatus';
+import { ownColumn, TERM } from './legatus';
 import { armiesOf, armyAt, CAP, held, near, placeOf, type Conquest, type Unit } from './state';
 
 export interface Vita {
@@ -174,6 +174,14 @@ const generalOdds = (s: GameState, w: War): number => clamp(0.5 + (s.world.milit
 /** The general's legions: nobody of the house counts them, so they are not written down in the life. */
 const hisLegions = (w: War, big: boolean): Legion[] => Array.from({ length: big ? 5 : 2 + Math.min(1, w.severity - 1) }, (_, i) => ({ id: `g${i}`, name: `Legion ${i}`, strength: 100, veterans: i === 0 ? 70 : 40, eagle: true }) as Legion);
 
+/** The first column of a life has a small fight before it, a day's march away (R806): two bands of raiders, out of the
+ *  enemy's own host, in an open place where no army is; of ours, if there is no other: they have slipped in. Nothing, where there is no such place. */
+const RAID: Kind[] = ['foot', 'light'];
+function leaveRaiders(c: Conquest, host: Unit[]): string | undefined {
+  const a = ownColumn(c); if (!a) return undefined;
+  const l = near(c, a.at).filter((n) => !n.sea && placeOf(c, n.to).rank === 'open' && !armyAt(c, n.to)).map((n) => n.to).sort((x, y) => (c.towns[y].owner || 0.5) - (c.towns[x].owner || 0.5) || (x < y ? -1 : 1));
+  if (l[0] && host.length >= 6) host.splice(-2); return l[0];
+}
 /** The map of this war with his army on it and his enemy, ready to be fought. */
 export function openWar(s: GameState): Vita | undefined {
   if (whyNoMap(s)) return undefined;
@@ -202,10 +210,13 @@ export function openWar(s: GameState): Vita | undefined {
   // his own column stands where the general's men do not
   if (st) { const l = columnOf(s), at = spots[n] ?? Object.keys(c.towns).find((q) => c.towns[q].owner === 2 && !armyAt(c, q) && near(c, mySeat).some((x) => x.to === q)); if (!at) return undefined; if (c.towns[at].owner !== 0) c.towns[at] = { owner: 0, garr: 0 }; c.column = { id: c.next, won: 0, lost: 0, kept: 0, failed: 0 }; const him = { name: shortName(me), gift: giftOf(me) }; c.captain = { ...him, health: Math.round(me.health) }; put(0, at, him, l); ownColumn(c)!.chief.health = c.captain.health; }
   const p = st ? generalOdds(s, w) : battleOdds(s, 'steady'), his = hostSize(p, armiesOf(c, 0).reduce((q, a) => q + a.units.length, 0), k), kinds = Object.keys(them.units) as Kind[], host: Unit[] = Array.from({ length: his }, (_, i) => ({ k: i % 4 === 2 && kinds.includes('horse') ? 'horse' : i % 6 === 5 && kinds.includes('light') ? 'light' : i % 7 === 3 && kinds.includes('guard') ? 'guard' : look === 'riders' && i % 3 === 0 ? 'horse' : 'foot', men: 100, vet: w.severity >= 3 && i % 3 === 0 ? 1 : 0 }));
-  const m = Math.min(3, Math.max(his > 5 ? 2 : 1, Math.ceil(his / CAP))), front = (big ? big.sides[1].armies.map((a) => a.at) : []).concat(held(c, 1).filter((x) => near(c, x).some((y) => c.towns[y.to].owner !== 1)).sort((x, y) => Number(near(c, x).some((q) => q.to === mySeat)) - Number(near(c, y).some((q) => q.to === mySeat))), hisSeat, held(c, 1)).filter((x, i, l) => l.indexOf(x) === i && !armyAt(c, x));
+  const raid = st && !Object.keys(s.sflags).some((q) => q.startsWith('vita_') && s.sflags[q] === 'out') ? leaveRaiders(c, host) : undefined;
+  if (raid) { const k = c.column!; k.first = raid; k.want = { at: raid, until: c.turn + TERM - 1 }; c.armies.push({ id: c.next++, side: 1, at: raid, units: RAID.map((q) => ({ k: q, men: 90, vet: 0 })), chief: { name: 'The raider chief', health: 100 }, steps: 1 }); }
+  const m = Math.min(3, Math.max(host.length > 5 ? 2 : 1, Math.ceil(host.length / CAP))), front = (big ? big.sides[1].armies.map((a) => a.at) : []).concat(held(c, 1).filter((x) => near(c, x).some((y) => c.towns[y.to].owner !== 1)).sort((x, y) => Number(near(c, x).some((q) => q.to === mySeat)) - Number(near(c, y).some((q) => q.to === mySeat))), hisSeat, held(c, 1)).filter((x, i, l) => l.indexOf(x) === i && !armyAt(c, x));
   share(host, m).forEach((l, i) => put(1, front[i], i ? them.chiefs[i - 1] : them.general, l.slice(0, CAP), i ? undefined : true));
   if (!base) for (const q of Object.keys(c.towns)) { const r = placeOf(c, q); c.towns[q].garr = r.rank === 'open' ? (r.of === 2 ? 2 : 0) : r.rank === 'walls' ? 2 : 2 + w.severity; }
   tilt(c, w.progress);
+  if (raid) c.towns[raid] = { owner: 1, garr: 0 };
   const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), share: shareOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0, ...(st ? { staff: { gov: chief.id, free: !w.hist && !recordOf(s, w) && !provinceWarHeld(s, w), paid: 0, kept: 0, failed: 0 } } : {}) };
   lead(v); s.vita = v; s.sflags[`vita_${w.id}`] = 'out';
   if (st || !cmd) { /* the general's campaign is his own */ } else if (cmd.campaign) cmd.campaign.winterYear = undefined; else cmd.campaign = { supply: 70, advance: 0 };

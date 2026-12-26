@@ -11,7 +11,7 @@ import { clamp, rand } from '../rng';
 import type { GameState } from '../types';
 import { stands, stood } from './wits';
 import { force, foeOf, garrisonMen, power } from './proelium';
-import { armiesOf, near, other, placeOf, shortOf, sideOf, war, type Army, type Conquest, type Fight, type Unit, type Who } from './state';
+import { armiesOf, green, near, other, placeOf, shortOf, sideOf, war, type Army, type Conquest, type Fight, type Unit, type Who } from './state';
 
 export type Shape = 'even' | 'left' | 'right' | 'wings' | 'deep' | 'back';
 export const SHAPES: readonly Shape[] = ['even', 'left', 'right', 'wings', 'deep', 'back'];
@@ -179,6 +179,7 @@ export function remember(c: Conquest, f: Fight): void { if (f.kind === 'field' &
 export const COMES_ON = 4;
 /** An army of the same side in the next place, by road, that has not fought: it is there on the fourth turn. */
 export function helper(c: Conquest, side: Who, at: string, not?: number): Army | undefined {
+  if (green(c) && at === c.column!.first) return undefined; // a legate's first fight is his, and theirs (R806)
   const l = near(c, at).filter((n) => !n.sea).map((n) => n.to);
   return armiesOf(c, side).filter((a) => a.id !== not && l.includes(a.at) && !a.struck && a.units.length > 1).sort((x, y) => force(y, 0, 'field').mid - force(x, 0, 'field').mid)[0];
 }

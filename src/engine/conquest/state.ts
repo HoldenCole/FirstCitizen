@@ -131,3 +131,8 @@ export const often = (c: Conquest, side: Who, what: string): number => c.did?.[s
 export const CAP = 8;
 /** What a man is called where there is no room for all of his name: Scipio, Hannibal the son of Gisco is Hannibal, Antiochus the Great is Antiochus; a people keeps all of its name. */
 export const shortOf = (n: string): string => (/^(The|A) /.test(n) ? n : /,| the | of /.test(n) ? n.split(/,| the | of /)[0].split(' ').pop()! : n.split(' ').pop()!);
+
+/** Turns in which the raiders of a legate's first fight are nobody's but his, and nothing greater comes for him (R806, legatus.ts). */
+export const HIS_OWN = 4;
+/** His first fight is still before him. */
+export const green = (c: Conquest): boolean => !!c.column?.first && c.column.won + c.column.lost === 0;

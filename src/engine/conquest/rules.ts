@@ -23,7 +23,7 @@ import { dashes } from './habits';
 import { isFirst } from './first';
 import { look, sees } from './sight';
 import { shortOf } from './strategy';
-import { homeOf, armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, leads, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
+import { green, homeOf, armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, leads, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
 
 export const FULL = { open: 0, walls: 3, seat: 5 } as const;
 export const START_GARR = { open: 0, walls: 2, seat: 5 } as const;
@@ -350,13 +350,15 @@ export function turnBack(c: Conquest): void {
 }
 
 /** The game that this battle is played as: the field, or the module for it. */
+/** A legate's first fight is against men who came for cattle (R806): with no order at all four in five are won, and with some attention nearly every one. */
+const RAW = 0.88;
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
   if (f.kind === 'field' && f.line && f.line.shape !== 'even') f.plain = evenly(c, f).p;
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
-  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level); wakeFoe(c, f, f.a, 'field'); if (!c.two && (c.level === 'easy' || isFirst(c))) f.a.own = OWN_SENSE; /* 97 in a hundred was said to him, and whoever ordered the middle alone won 39 (R789) */ f.t0 = foretold('field', f.a); }
+  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level); wakeFoe(c, f, f.a, 'field'); if (green(c)) for (const b of f.a.foe) b.q *= RAW; if (!c.two && (c.level === 'easy' || isFirst(c) || green(c))) f.a.own = OWN_SENSE; /* 97 in a hundred was said to him, and whoever ordered the middle alone won 39 (R789) */ f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { if (f.used.includes('gate')) did(c, c.me, 'bribe'); if (f.hisUsed.includes('gate')) did(c, other(c.me), 'bribe'); const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); for (const [w, l, own] of [[c.me, f.used, n(true)], [other(c.me), f.hisUsed, n(false)]] as const) if (l.length > own) { if (c.strat[w] === 'ambush') did(c, w, 'laid'); c.strat[w] = undefined; } }

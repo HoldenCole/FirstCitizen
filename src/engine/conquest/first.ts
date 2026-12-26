@@ -3,6 +3,7 @@
 // comes to you, so that there is a battle to be fought before the walls. Every other war is played without this file.
 import { FIRST, type Kind } from '../../data/conquest';
 import { grudge } from './duxWar';
+import { leaveHim } from './legatus';
 import { missing, musters, seatOf, whyNot, buy, type Buy } from './rules';
 import { armiesOf, armyAt, near, other, type Army, type Conquest, type Who } from './state';
 
@@ -11,7 +12,7 @@ export const isFirst = (c: Conquest): boolean => c.war === FIRST.id;
 export const WAKES = 3;
 /** What he would rather do in this war than his head tells him: a sum added to what a step is worth to him. */
 export function urge(c: Conquest, a: Army, to: string | undefined): number {
-  if (!isFirst(c) || a.side === c.me) return grudge(c, a, to);
+  if (!isFirst(c) || a.side === c.me) return grudge(c, a, to) + leaveHim(c, a, to);
   if (c.turn < WAKES) return to ? -30 : 0;
   // while you stand on the road to New Carthage he throws himself into it: there is an army to be beaten before the walls, and
   // the walls are still there when it is beaten (lesson.ts 'hold')

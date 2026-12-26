@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 import { FIRST, warOf, type War } from '../data/conquest';
 import { isFirst, showsNext } from '../engine/conquest/first';
 import { mapHelp } from '../engine/conquest/facts';
-import { mayOrder, orders, ownColumn } from '../engine/conquest/legatus';
+import { general, mayOrder, orders, ownColumn, the } from '../engine/conquest/legatus';
 import { asSeen, reachOf } from '../engine/conquest/read';
 import { mapOpinion } from '../engine/conquest/staff';
 import { Ask, AskKey } from './conquestAsk';
@@ -15,7 +15,7 @@ import { Staff } from './conquestStaff';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
 import { canGo, canStorm, FIRM, firmOf, march, masters, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
-import { armiesOf, armyAt, eats, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
+import { armiesOf, armyAt, eats, green, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
 import { chiefArt } from './conquestArt';
 import { FieldAfter, Fight } from './conquestFight';
@@ -138,7 +138,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   useBed('map', sideOf(c, c.me).look);
   const keep = () => (life ? life.keep() : keepWar(c)); heed();
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => ([ownColumn(c), duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => ([ownColumn(c), duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (green(c) ? `Raiders are in ${the(placeOf(c, c.column!.first!).name)}. ${general(c)} leaves them to you.` : undefined) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { look(c); keep(); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });

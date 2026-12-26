@@ -44,13 +44,13 @@ function ring(t?: Element): void { document.querySelectorAll('[data-shown]').for
  *  each, unless `many`. */
 export function Teach({ lessons: all, turn, many, room = many }: { lessons: Lesson[]; turn: string; many?: boolean; /** the war that teaches: a margin is kept free for the hand */ room?: boolean }) {
   const lessons = all.filter((x) => !x.ifThere || find(x.road[0].at));
-  const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean; /** it was on the screen */ seen?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
+  const [, tick] = useReducer((n: number) => n + 1, 0), box = useRef<HTMLDivElement>(null), drawn = useRef(false), at = useRef<{ id?: LessonId; step: number; pressed: Set<number>; since: number; turn: string; done: number; missed: Map<string, number>; stays?: boolean; /** it was on the screen */ seen?: boolean }>({ step: 0, pressed: new Set(), since: 0, turn, done: 0, missed: new Map() }).current;
   const on = store.prefs.showHow, over = (id: LessonId) => { if (!at.stays) learn(id); at.done++; at.id = undefined; };
   // a turn has gone by: what was looked at is known, and what was passed over twice is not wanted
   if (at.turn !== turn) { if (at.id && !at.stays && at.seen) { const l = at.missed.get(at.id) ?? 0, last = at.pressed.size > 0 || l >= (many ? 2 : 0); if (last) learn(at.id); else at.missed.set(at.id, l + 1); } at.id = undefined; at.turn = turn; at.done = 0; }
   let now: Lesson | undefined = on ? lessons.find((x) => x.id === at.id && !learnt().has(x.id)) : undefined;
   // what is pointed at is not on this page (a question is asked, a town is chosen): it waits, and what is there comes first (R744)
-  const there = (l: Lesson): boolean => l.road.some((s) => !!find(s.at)), here = lessons.filter(there); if (now && !at.stays && !at.pressed.size && !there(now) && lessonNow(here, learnt())) { at.id = undefined; now = undefined; }
+  const there = (l: Lesson): boolean => l.road.some((s) => !!find(s.at)), here = drawn.current ? lessons.filter(there) : [] /* the page before it still stands there, and its trumpet was taken for this one's (R806) */; if (now && !at.stays && !at.pressed.size && !there(now) && lessonNow(here, learnt())) { at.id = undefined; now = undefined; }
   if (on && !now) { if (at.id && !lessons.some((x) => x.id === at.id)) over(at.id); at.id = undefined; if (many || !at.done) now = lessonNow(here, learnt()) ?? lessonNow(lessons, learnt()); if (now) { at.id = now.id; at.seen = false; at.stays = !!now.stays; at.step = 0; at.pressed = new Set(); at.since = Date.now(); } }
   /** A step is behind him when its button is down, or was pressed where it does not stay down. A body is behind him as soon as its
    *  order is given: the next body is chosen after it, and that lets the first one go. */
@@ -65,6 +65,7 @@ export function Teach({ lessons: all, turn, many, room = many }: { lessons: Less
   // in the war that teaches there is room for the hand beside every order, whether it stands there now or not: nothing moves for it
   useEffect(() => { document.documentElement.toggleAttribute('data-taught', !!on && !!room); return () => document.documentElement.removeAttribute('data-taught'); }, [on, room]);
   const live = useRef(now); live.current = now;
+  useEffect(() => { drawn.current = true; }, []);
   useEffect(() => {
     const press = (e: Event) => {
       const l = live.current; if (!l || box.current?.contains(e.target as Node)) return;
