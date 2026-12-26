@@ -3,6 +3,12 @@
 // place; a scene whose words are not found here is shortened by the rule (engine/brevis.ts). 
 type Way = [RegExp, string];
 export const BREVIS: Record<string, Way[]> = {
+  // —— a life that begins on a general's staff (R802) ——
+  column_offer: [
+    [/^You have come out to Spain[\s\S]*\n\n(.+?) looks at you[\s\S]*?You can have (\S+) bands/, 'You have been shown Numantia, which is on the top of a hill, and has beaten four generals.\n\n$1 looks at you across the map. "You can have $2 bands," he says, "and nobody to tell you what to do with them, except me, and I shall be somewhere else."'],
+    [/^In Africa a man called Tacfarinas[\s\S]*\n\n(.+?) looks at you[\s\S]*?You can have (\S+) bands/, 'In Africa a man called Tacfarinas has burned forty farms. He used to be a soldier of ours.\n\n$1 looks at you across the map. "You can have $2 bands," he says, "and nobody to tell you what to do with them, except me, and I shall be somewhere else."'],
+    [/^The Goths came over[\s\S]*\n\n(.+?) looks at you[\s\S]*?You can have (\S+) bands/, 'The Goths came over the ice in January, and the bridge at Novae is still there.\n\n$1 looks at you across the map. "You can have $2 bands," he says, "and nobody to tell you what to do with them, except me, and I shall be somewhere else."'],
+  ],
   // —— a man comes out before their line (R791) ——
   prov_call: [
     [/Then a man comes out of theirs, (.+?)\. He walks[\s\S]*?He is called (.+?), says[\s\S]*?He wears (.+?)\. ([\s\S]+?) He laughs/, 'A man comes out of their line, $1, and shouts something. He is called $2, and he would like to know whether Rome has anybody. He wears $3.\n\n$4 He laughs, and puts his tongue out.'],
