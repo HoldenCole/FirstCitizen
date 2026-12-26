@@ -204,3 +204,11 @@ Three buyers played the version of R782. The action buyer would pay 8 dollars fo
 - **The map holds still** when the panel under it grows (`room` in `conquestMap.tsx`); on a phone it moves only as far as it must to show the town that is looked at.
 - **Standards and elephants** carry the colour of their side. An order that is put out by another says so ("Taken back: Press"). A stratagem says which one it would replace.
 - Words: horse "closing up" like everybody, "Board them" for "Over the side", "Their general" for a "He" whom nobody knew.
+
+## R789: what the seventh round of buyers named
+- **An honest account of a turn** (`worth.ts`, `ui/readMark.tsx`, `ui/howWent.tsx`). "You read both signs well" stood beside a chance that had fallen by thirty. Now the turn that is over is fought again sixteen times with your orders, with none, and without each of them, and the line says what came of it: "Your orders +16, the enemy −22, luck +6". The three add up to what the chance moved by, and the worths of the single orders add up to "your orders". "What they did" shows the same place by place, with what another order would have been worth. Nothing of it touches the dice of the war. It is reckoned in slices of a few thousandths of a second while the page stands. The three figures are kept (`told[].sum`), the rest is not. This takes the place of `worthOfTurn` (R787).
+- **Before a wall** the middle figure is called time: the enemy inside does little, and the rounds run out.
+- **The evening** names the turn that decided the day ("Turn 2 cost you most: 54% before, 23% after, mostly luck."), what your orders were worth in all, and the luck.
+- **A side that is losing comes for you** (`pressed` in `foe.ts`): whoever took a lead and sat on it won 8 wars of 9. Now a losing general dares more, leaves less at home and stays less behind his walls, the more so the later it is. Over 14 such wars the lead was enough in 7. Never on Easy, nor in the first war. He also asks for peace at eleven places to three.
+- **The first door**: whoever has fought nothing, won nothing and keeps no war opens Conquest on Cannae, as Hannibal, on Easy, with the way it was won then told on the first turn. The wars are one press away, and "Now a whole war" stands under the end of it.
+- A war out of a file is refused when its account of a battle is broken (`factumWard.ts`).
