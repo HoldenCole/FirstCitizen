@@ -539,5 +539,45 @@
    "dear": 25,
    "too_dear": 33
   }
+ },
+ {
+  "build": "26 Dec, 4th",
+  "title": "the fourth version of 26 December",
+  "what": "A gentler first command, enemies with their own names, Vespasian’s war in Judaea",
+  "before": "26 Dec, 3rd",
+  "casual": {
+   "pay": 14,
+   "buy_at_10": 79,
+   "buy_at_15": 50,
+   "buy_at_20": 18,
+   "refund": 13,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 16,
+   "too_dear": 23
+  },
+  "rpg": {
+   "pay": 28,
+   "buy_at_10": 93,
+   "buy_at_15": 85,
+   "buy_at_20": 74,
+   "refund": 9,
+   "too_cheap": 8,
+   "bargain": 18,
+   "dear": 32,
+   "too_dear": 45
+  },
+  "history": {
+   "pay": 17,
+   "buy_at_10": 87,
+   "buy_at_15": 65,
+   "buy_at_20": 31,
+   "refund": 11,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 27
+  },
+  "same_buyers_gave_it": 19.3333
  }
 ]
