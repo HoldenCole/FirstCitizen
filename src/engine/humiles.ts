@@ -31,6 +31,7 @@ import { PROVINCES } from '../data/world';
 import { addOpinion, aOrAn, age, player, sgn, shortName } from './util';
 import * as fx from './effects';
 import { waits } from './primordiaState';
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -157,7 +158,7 @@ const EV: Record<string, EventDef> = {
   hum_incendium: {
     id: 'hum_incendium', image: '🔥', title: () => 'Fire Under the Bakery',
     valid: (s) => free(s) && !!s.flags.humMan,
-    text: (s) => `It begins in the bakery and goes up the stairs. By the time you are in the street the second floor is alight, and people are throwing down mattresses and then themselves. ${patron(s)} is standing in his tunic with no shoes on. He has hold of your arm. His strongbox is in the back room on the ground floor, he says, and he says it several times.\n\nThe woman from the third floor is at her window with two children.`,
+    text: (s) => `It begins in the bakery and goes up the stairs. By the time you are in the street the second floor is alight, and people are throwing down mattresses and then themselves. ${cap(patron(s))} is standing in his tunic with no shoes on. He has hold of your arm. His strongbox is in the back room on the ground floor, he says, and he says it several times.\n\nThe woman from the third floor is at her window with two children.`,
     options: [
       { label: 'Go up for the children.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: popularity ${sgn(HUM.firePop)} and dignitas +2; otherwise others get them down, and health ${sgn(HUM.fireHealth)}`,
         effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 6))
@@ -174,7 +175,7 @@ const EV: Record<string, EventDef> = {
   hum_debitum: {
     id: 'hum_debitum', image: '🤝', title: (s) => `${short(libertus(s))} Remembers You`,
     valid: (s) => free(s) && !!s.flags.humDebt,
-    text: (s) => `The same litter, and this time it has stopped on purpose. ${libertus(s)} asks after your health, and then he comes to what he wants. There is a wine-shop on your street where men talk. He would like to know what they say about Caesar, and which of them say it, once a month, nothing written down.\n\n"I did not ask for the money back," he says. "I said that at the time."`,
+    text: (s) => `The same litter, and this time it has stopped on purpose. ${cap(libertus(s))} asks after your health, and then he comes to what he wants. There is a wine-shop on your street where men talk. He would like to know what they say about Caesar, and which of them say it, once a month, nothing written down.\n\n"I did not ask for the money back," he says. "I said that at the time."`,
     options: [
       { label: 'Tell him what they say.', hint: () => `Caesar's opinion ${sgn(HUM.tellCaesar)}; popularity ${sgn(HUM.tellPop)}`,
         effect: (s) => { delete s.flags.humDebt; return fx.join('You give him two names. In the spring one of the men has gone to live with his sister, people say. Nobody sits at your table now unless the others are full', caesar(s, HUM.tellCaesar, 'His freedman spoke well of you'), fx.popularity(s, HUM.tellPop)); } },

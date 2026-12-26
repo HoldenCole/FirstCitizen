@@ -27,6 +27,7 @@ import { humbleRung } from '../engine/humiles';
 import { praeturaLine } from '../engine/praetura';
 import { followers } from '../engine/followingState';
 import { plays } from './playing';
+import { PageLink } from './pageLink';
 
 function stanceWord(v: number): string {
   return v > 0.6 ? 'strongly for' : v > 0.2 ? 'for' : v > -0.2 ? 'divided' : v > -0.6 ? 'against' : 'strongly against';
@@ -249,7 +250,7 @@ export function Senate({ s }: { s: GameState }) {
           ) : null}
         </div>
       ) : (
-        pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? <p class="muted">As a magistrate you may propose one (Actions: Propose a Law).</p> : null
+        pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? <p class="muted"><PageLink t="As a magistrate you may propose one (Actions: Propose a Law)." /></p> : null
       )}
 
       </div>

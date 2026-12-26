@@ -66,7 +66,7 @@ const turnBack = (v: Acies, his: readonly Order[], lane: number): number => (his
 /** What one side tells of the turn, from where it stands. */
 function tell(v: Acies, mine: readonly Order[], his: readonly Order[], went: { fell: boolean[]; ran: boolean[]; own?: boolean; hit: boolean; came: string[]; wasUp: boolean }): string[] {
   const says: string[] = [], one = (act: string) => mine.find((o) => o.act === act), has = (i: number): string => (/\b\w+s\b/.test(laneName(v, i)) ? 'have' : 'has');
-  went.fell.forEach((f, i) => { if (f) says.push(`${cap(laneName(v, i))} ${has(i)} broken`); }); went.ran.forEach((f, i) => { if (f) says.push(`They are running, over against ${laneName(v, i)}`); });
+  went.fell.forEach((f, i) => { if (f) says.push(`${cap(laneName(v, i))} ${has(i)} broken`); }); went.ran.forEach((f, i) => { if (f) says.push(`They are running before ${laneName(v, i)}`); });
   says.push(...went.came); if (went.hit) says.push('You are hit, and carried back');
   v.mine.forEach((b, i) => { const x = actAt(mine, i), y = actAt(his, i); if (!b.up || !v.foe[i].up || says.length > 1) return; if (x === 'press' && y === 'hold') says.push(`They stood like a wall against ${laneName(v, i)}`); else if (x === 'hold' && y === 'press') says.push(`Their rush broke on ${laneName(v, i)}`); else if (x === 'press' && y === 'give') says.push(`They gave way before ${laneName(v, i)}, and yours are out of breath`); });
   const send = one('reserve'), shot = one('volley'), loose = one('loose'), theirs = his.find((o) => o.act === 'reserve');

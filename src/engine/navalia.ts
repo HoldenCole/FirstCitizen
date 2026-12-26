@@ -249,7 +249,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
   n.pots = Math.max(0, n.pots - given.filter((o) => o.act === 'fire').length); n.foePots = Math.max(0, n.foePots - n.plan.filter((o) => o.act === 'fire').length);
   const lost = apply(n, x), many = (i: number): boolean => n.shallows && (i === 0 || i === 4);
   for (let i = 0; i < LANES; i++) {
-    if (lost[1][i]) says.push(n.foe[i].taken ? `You have taken ships over against ${laneName(n, i)}` : `Their ships are sinking, over against ${laneName(n, i)}`);
+    if (lost[1][i]) says.push(n.foe[i].taken ? `You have taken the ships before ${laneName(n, i)}` : `Their ships are sinking before ${laneName(n, i)}`);
     if (lost[0][i]) says.push(`${cap(laneName(n, i))} ${many(i) ? 'are' : 'is'} ${n.mine[i].taken ? 'taken' : 'lost'}`);
   }
   for (let i = 0; i < LANES; i++) {

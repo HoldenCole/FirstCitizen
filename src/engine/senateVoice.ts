@@ -125,7 +125,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => live(s, c) && player(s).currentOffice !== 'consul',
     options: [
       {
-        labelFn: (s, c) => `Cross to ${shortName(s.people[String(c.forId)])}`,
+        labelFn: (s, c) => { const p = s.people[String(c.forId)]; return `Cross to ${p ? shortName(p) : 'nobody'}`; },
         label: 'Cross to the man who spoke for it',
         hint: () => 'His opinion +10; his bloc’s standing +2; the silent men near you follow (his bloc +2 points for)',
         blocked: (s, c) => (s.people[String(c.forId)]?.alive ? null : 'No one spoke for it'),
@@ -133,7 +133,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => walk(s, s.people[String(c.forId)], 'for'),
       },
       {
-        labelFn: (s, c) => `Cross to ${shortName(s.people[String(c.againstId)])}`,
+        labelFn: (s, c) => { const p = s.people[String(c.againstId)]; return `Cross to ${p ? shortName(p) : 'nobody'}`; },
         label: 'Cross to the man who spoke against it',
         hint: () => 'His opinion +10; his bloc’s standing +2; the silent men near you follow (his bloc +2 points against)',
         blocked: (s, c) => (s.people[String(c.againstId)]?.alive ? null : 'No one spoke against it'),

@@ -411,7 +411,7 @@ export const VIATOR: Fors[] = [
     id: 'fo_navis_sail', set: 'navis', p: 1.2, image: '🌅', title: 'A Black Hull, and Faster', place: 'ship', when: (s) => sea(s) && (s.year < -67 || years(s, 250, 285)),
     text: () => 'A long black hull has been behind you since dawn, and she is gaining. The captain has gone below to hide his rings. The passengers are looking at you.',
     opts: [
-      { say: 'Line them all up in helmets: cooking pots.', p: check('intrigue', 8), good: (s) => J('She looks at your sixty soldiers, and turns away', dig(s, 3), nerves(s, -6)), bad: (s) => J('A pot falls off. They laugh as they board', coin(s, -200), wound(s, 6)) },
+      { say: 'Stand them all up in helmets: cooking pots.', p: check('intrigue', 8), good: (s) => J('She looks at your sixty soldiers, and turns away', dig(s, 3), nerves(s, -6)), bad: (s) => J('A pot falls off. They laugh as they board', coin(s, -200), wound(s, 6)) },
       { say: 'Throw the oil jars overboard, lit.', p: check('martial', 9), good: (s) => J('She burns to the water', dig(s, 4), folk(s, 2)), bad: (s) => J('So does your own sail', wound(s, 12), coin(s, -100)) },
       { say: 'Pay the toll. They are businessmen.', good: (s, c) => J('They give you a pass for the return journey', pay(s, c, -250), keep(s, 'a pirates\' safe conduct')) },
     ],

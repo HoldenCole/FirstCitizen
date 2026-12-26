@@ -24,6 +24,7 @@ import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
 import type { Faction, Family as House, GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
+import { PageLink } from './pageLink';
 import { About, Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
@@ -96,7 +97,7 @@ function KinElsewhere({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>Kin in other houses <span class="small muted">Adfines</span></h3>
-      <About>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions: Call on Your Kin asks them for help.</About>
+      <About>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. <PageLink t="Ask them for help (Decisions: Call on Your Kin)." /></About>
       <table class="small" style={{ width: '100%' }}>
         <tbody>
           {kin.slice(0, 12).map((p) => (
@@ -573,7 +574,7 @@ function Household({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
-      <About>Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions: Self). A freedman takes your name and stays in your service.</About>
+      <About>Skilled slaves and freedmen run a great house. <PageLink t="Buy them, or free the loyal ones (Actions: Self)." /> A freedman takes your name and stays in your service.</About>
       {staff.length === 0 ? onThrone(s) ? <p class="small">The palace has several hundred servants, who were here before you, and none of them is yours. A man of your own choosing can still be bought.</p> : <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (

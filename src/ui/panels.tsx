@@ -44,6 +44,7 @@ import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { type Tab, deedMonth, store } from './store';
+import { PageLink } from './pageLink';
 import { Sign, propertySign } from './signs';
 import { About, Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
@@ -874,7 +875,7 @@ export function Estates({ s }: { s: GameState }) {
         <div class="card">
           <h3>Your Calling</h3>
           {!cl || !cdef ? (
-            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. Choose one under Actions: Trade &amp; Business.</p>
+            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. <PageLink t="Choose one (Actions: Trade & Business)." /></p>
           ) : (
             <div>
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
@@ -886,7 +887,7 @@ export function Estates({ s }: { s: GameState }) {
         </div>
         <div class="card estate-ships">
           <h3>Ventures ({p.ventures?.length ?? 0}/{MAX_VENTURES})</h3>
-          {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions: Trade &amp; Business (ships sail April to October).</p>}
+          {!p.ventures?.length && <p class="small muted">No cargoes at sea. <PageLink t="Finance one (Actions: Trade & Business); ships sail April to October." /></p>}
           <table><tbody>
             {(p.ventures ?? []).map((v, i) => (
               <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {coins(v.stake)} · {Math.round(v.odds * 100)}% to return ~{coins(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>

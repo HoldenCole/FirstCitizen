@@ -434,7 +434,7 @@ function fightOwn(s: GameState, c: Record<string, string | number>, way: DayWay,
   const sol = s.player.soldier!, own = way.own!, renown0 = sol.renown, wounds0 = sol.wounds;
   const ok = fx.roll(s, ownOdds(s, own)), g = ok ? own.ok : own.bad;
   seen.ok = ok;
-  const parts = [`${named(s, ok ? way.doing : way.bad!)} ${noticed(s, sol, g.renown ?? 0, g.regard ?? 0).replace(/^Renown \+0(?:, )?/, '')}`.trim()];
+  const parts = [`${named(s, ok ? way.doing : way.bad!)} ${noticed(s, sol, g.renown ?? 0, g.regard ?? 0).replace(/^Renown \+0(?:, )?/, '').replace(/^o/, 'O')}`.trim()];
   if (g.bond) { const was = sol.bond; sol.bond = clamp(sol.bond + g.bond, 0, 100); parts.push(`bond with your tentmates +${Math.round(sol.bond - was)}`); }
   if (g.health) { if (!ok) sol.wounds++; parts.push(fx.health(s, g.health)); }
   if (g.stress) parts.push(fx.stress(s, g.stress));

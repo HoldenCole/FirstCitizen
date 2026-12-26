@@ -373,7 +373,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/(You are given|"You will have) (two cohorts of the left|the whole left wing)[\s\S]*?(?:The enemy is already forming up|Across the valley the enemy is drawn up): ([^.]+)\.[\s\S]*\n\n([^\n]+)$/, 'The general gives you $2. The enemy is drawn up across the valley: $3.\n\n$4'],
   ],
   hg_pun_gates: [
-    [/Hannibal is at the gates\./, 'Hannibal is at the gates. The consuls have ordered our own Numidians against him, and they have to come down through the middle of the town. Your whole street has seen black horsemen without bridles, and has drawn the only conclusion. "They\'re in!" A woman on the third floor has a roof tile in both hands.'],
+    [/Hannibal is at the gates\./, 'Hannibal is at the Colline Gate, looking at the wall. The consuls send our own Numidians against him, right through the town. Your street sees black horses without bridles: "They\'re in!" A woman upstairs has a roof tile in both hands.'],
   ],
   prim_signum: [
     [/^Your workshop makes jars\.[\s\S]*?the anchor belongs to (\w+), across the river[\s\S]*?There are (.+?) with the anchor/, 'Your workshop makes jars. Today, behind it, you find that most of them have a small anchor on them, and the anchor belongs to $1, across the river, whose jars do not leak. "It was your father\'s idea," says the foreman. Is he to go on? There are $2 with the anchor on them, and a ship is waiting.'],

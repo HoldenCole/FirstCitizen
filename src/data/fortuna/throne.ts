@@ -45,7 +45,7 @@ export const THRONE: Fors[] = [
     opts: [
       { say: 'Let him.', p: luck(0.7), good: (s) => J('He is better at it. They love you', pop(s, 7), nerves(s, -9)), bad: (s) => J('He makes a speech', pop(s, -8), state(s, 'stability', -3)) },
       { say: 'Put him in your litter instead.', p: luck(0.5), good: (s) => J('Nothing happens, for a whole year', nerves(s, -5)), bad: (s) => J('A knife goes through the curtain, and into him', nerves(s, 8), skill(s, 'intrigue')) },
-      { say: 'Ship him to an island.', good: (s) => J('He governs it well', nerves(s, 2), state(s, 'stability', 1)) },
+      { say: 'Send him to an island.', good: (s) => J('He governs it well', nerves(s, 2), state(s, 'stability', 1)) },
     ],
   },
   {
