@@ -46,7 +46,7 @@ export function swear(s: GameState, k: VowKey): boolean {
 const ask: EventDef = {
   id: 'propos_ask', image: '🕯', title: (s, c) => askTitle(s, Number(c.again ?? 0) > 0),
   valid: (s) => !vowOf(s) && offered(s).length > 0,
-  text: (s, c) => { const w = wish(s), his = hisWish(s); return Number(c.again ?? 0) && !s.player.soldier ? againAsked(w) : asked(w, voiceOf(s), !!s.player.soldier, his && !s.player.soldier ? VOWS[his].want : ''); },
+  text: (s, c) => { const w = wish(s), his = hisWish(s); return Number(c.again ?? 0) && !s.player.soldier ? againAsked(w) : asked(w, voiceOf(s), !!s.player.soldier, his && !s.player.soldier ? VOWS[his].want : '', s.month >= 4 && s.month <= 8); },
   options: Array.from({ length: 4 }, (_x, i) => ({
     label: `Choice ${i + 1}`,
     labelFn: (s: GameState) => { const k = row(s)[i]; return !k ? '' : k === 'none' ? '"I shall tell you when I know."' : k === hisWish(s) ? `${VOWS[k].say(wish(s)).slice(0, -1)} As he did."` : VOWS[k].say(wish(s)); },

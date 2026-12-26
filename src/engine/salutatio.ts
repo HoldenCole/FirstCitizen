@@ -63,7 +63,8 @@ export function salutatioMonthly(s: GameState): void {
   const seen = s.flags.salutatioSeen ?? 0;
   const later = sceneNums(s, 'salutatio');
   const fresh = seen < SALUT_SHOWN || sceneLevel(s, 'salutatio') === 'more';
-  if (!fresh && s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999) < later.gap) return;
+  // the first ones come half a year apart at least, whether he opened the doors himself or not (R800)
+  if (s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999) < (fresh ? sceneLevel(s, 'salutatio') === 'more' ? 2 : 6 : later.gap)) return;
   if (!chance(s, fresh ? SALUT_CHANCE : later.chance)) return;
   queueSalutatio(s);
 }
@@ -72,7 +73,8 @@ export function salutatioMonthly(s: GameState): void {
 export function queueSalutatio(s: GameState): void {
   s.flags.salutatioSeen = (s.flags.salutatioSeen ?? 0) + 1;
   s.flags.salutatioAt = s.stats.monthsPlayed;
-  const ask = pick(s, Object.keys(ASKS) as Ask[]);
+  const ask = pick(s, (Object.keys(ASKS) as Ask[]).filter((k) => k !== s.sflags.salutAsk)); // never what the last man came for
+  s.sflags.salutAsk = ask;
   const day = dayInstead(s, 'callers'); // the morning as this age had it (data/dailyLife.ts)
   if (day) { s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: '', day } }); return; }
   // a face you have helped before comes back about a third of the time
