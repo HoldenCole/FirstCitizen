@@ -173,6 +173,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
     const text = hush(pe.eventId, title, resolveEvent(s, i));
     // a talk goes on in this window: what was said stands in its next turn, so nothing comes between
     if (text && !talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event', false, from && { ...from, chose }); }
+    else store.read(`${title}: ${chose}`); // nothing came of it that he has not just chosen himself
     store.commit();
   };
   const now = useRef({ choose, shown }); now.current = { choose, shown };

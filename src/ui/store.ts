@@ -278,7 +278,7 @@ class Store {
     this.mapView = undefined;
     this.ring = undefined; this.marks = {};
     this.personId = undefined;
-    this.lastResult = undefined; this.waiting = [];
+    this.lastResult = undefined; this.waiting = []; this.answered = [];
     this.stageSaid = undefined;
     this.oratioEnd = undefined; this.comitiaEnd = undefined; this.fieldEnd = undefined;
     this.toasts = [];
@@ -343,6 +343,7 @@ class Store {
     if (chronicle && this.game) log(this.game, `${title}: ${text}`, 'politics');
     const mode = kind === 'event' ? this.prefs.events : this.prefs.results;
     if (mode === 'quiet') return;
+    this.read(text);
     if (mode === 'window' || (this.prefs.longAsWindow && (isLongResult(text) || (kind === 'event' && isTold(text))))) {
       // one that is still being read is never written over: the next waits its turn, and the same one is not told twice
       const last = this.waiting[this.waiting.length - 1] ?? this.lastResult, next: Shown = { title, text, ...(scene ? { scene } : {}) };
@@ -364,15 +365,24 @@ class Store {
     const was = this.stood?.of === s ? this.stood.was : undefined, now = figuresOf(s), moved: Figures = {};
     if (was) for (const k of Object.keys(now) as (keyof Figures)[]) if (was[k] !== undefined && now[k] !== was[k]) moved[k] = now[k]! - was[k]!;
     this.deed = { ...d, mk: deedMonth(s), moved };
-    this.answered = [...this.answered.filter((a) => a.mk === this.deed!.mk), this.deed];
+    this.read(d.text);
   }
-  /** the answers of this month that were read where the thing was done: "Of late" does not say them again till the month is out */
-  answered: Deed[] = [];
-  readAlready(s: GameState, l: { year: number; month: number; text: string }): boolean {
-    return l.year === s.year && l.month === s.month && this.answered.some((a) => a.mk === deedMonth(s) && (l.text.endsWith(a.text) || a.text.includes(l.text)));
+  /** The answers that were read where the thing was done, in a window, a note or its own row: "Of late" never says them
+   *  again (R800). The day-book on the Chronicle page has them all. Not saved: a game opened again begins with the day-book. */
+  answered: string[] = [];
+  read(text: string) { const t = text.replace(/\s+/g, ' ').trim(); if (t) this.answered = [...this.answered.filter((x) => x !== t), t].slice(-60); }
+  readAlready(l: { text: string }): boolean {
+    const t = l.text.replace(/\s+/g, ' ').trim();
+    return this.answered.some((a) => t.endsWith(a) || (a.length > 20 && t.includes(a)) || a.includes(t));
+  }
+  /** Everything that `run` writes into the day-book is told by the scene it ends: a fight, a trial, a count, a day in the Forum. */
+  toldHere<T>(s: GameState, run: () => T): T {
+    const was = s.log[s.log.length - 1], got = run();
+    if (this.prefs.events !== 'quiet') s.log.slice(s.log.lastIndexOf(was) + 1).forEach((l) => this.read(l.text));
+    return got;
   }
   /** What an action was worth, kept for the corner until the scene it opened is over. */
-  after(title: string, text: string) { if (text && this.prefs.results !== 'quiet') this.note(text, title); }
+  after(title: string, text: string) { if (text && this.prefs.results !== 'quiet') { this.read(text); this.note(text, title); } }
   /** What an action just did, where that action has also brought a matter to the door: it is read at the head of the matter,
    *  and not in a corner after it. */
   takeNotes(): Toast[] {

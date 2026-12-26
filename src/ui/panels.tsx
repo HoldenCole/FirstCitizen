@@ -483,6 +483,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { lis
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
   const late = s.pending.some((e) => EVENTS[e.eventId]?.goesOn), title = actionName(s, a);
+  if (a.id === 'near_talk' && s.pending[0]?.eventId === 'sessio') { store.commit(); return; } // the scene tells it, and what it was worth, at its end
   if (from) store.answerIn({ id: a.id, title, text, ...(arg && s.people[arg] ? { who: arg } : {}), ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
   store.commit();
 }

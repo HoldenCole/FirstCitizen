@@ -105,11 +105,13 @@ describe('the boards', () => {
 });
 
 describe('what he wants', () => {
-  it('is asked on his own page in the first month, and else at the end of it; and fills up', () => {
+  it('is asked on his own page and by no scene as well, once more in some years if he does not know; and fills up', () => {
     const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'novus', seed: 4, scenario: 'gracchi' });
     expect(askable(s)).toBe(true); s.quies = { man: s.playerId, at: [], read: {} };
-    expect(vowScene(s)).toBeUndefined(); s.stats.monthsPlayed = 1; expect(vowScene(s)?.eventId).toBe('propos_ask');
+    expect(vowScene(s)).toBeUndefined(); for (const m of [1, 9, 30]) { s.stats.monthsPlayed = m; expect(vowScene(s), `month ${m}`).toBeUndefined(); expect(askable(s)).toBe(true); }
+    s.stats.monthsPlayed = 1;
     const t = structuredClone(s); notYet(t); expect(askable(t)).toBe(false); expect(offers(t).length).toBeGreaterThan(1); expect(vowScene(t)).toBeUndefined();
+    t.stats.monthsPlayed += 120; expect(vowScene(t)).toEqual({ eventId: 'propos_ask', ctx: { again: 1 } });
     swear(s, offered(s)[0]); expect(askable(s)).toBe(false);
     const was = vowMarks(s); s.flags.vowSteps = 2; expect(vowMarks(s)).toBe(Math.min(9, was + 2)); s.flags.vowSteps = 99; expect(vowMarks(s)).toBe(9);
     s.sflags.vow = 'mask'; player(s).offices.push({ office: 'consul', year: s.year }); expect(stands(s, 'mask')).toBe(2); expect(vowMarks(s)).toBe(10);

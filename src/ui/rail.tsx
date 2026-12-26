@@ -42,7 +42,7 @@ export function circle(s: GameState, max = 5): Near[] {
 export function MonthLog({ s, title }: { s: GameState; title?: string }) {
   const seen = new Set<string>(), now = s.year * 12 + s.month;
   // this month and the one before it, or the last few things that happened in a quiet time
-  const all = sideItems(s.log, 24).filter(({ l }) => !store.readAlready(s, l)).slice(0, 14), fresh = all.filter(({ l }) => now - (l.year * 12 + l.month) <= 1);
+  const all = sideItems(s.log, 24).filter(({ l }) => !store.readAlready(l)).slice(0, 14), fresh = all.filter(({ l }) => now - (l.year * 12 + l.month) <= 1);
   const list = (fresh.length ? fresh : all.slice(0, 4)).slice(0, 9);
   if (!list.length) return null;
   return (

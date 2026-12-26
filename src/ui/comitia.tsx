@@ -97,11 +97,11 @@ function finish(s: GameState, quick: boolean): void {
   // settled quickly, it is told as it always was
   if (quick) { if (settleDay(s)) { cleanPending(s); store.commit(); } return; }
   const g = structuredClone(petitio(s)!), office = s.player.candidacy!.office, year = s.year, seats = seatsOn(s);
-  if (!closeDay(s)) return;
+  if (!store.toldHere(s, () => closeDay(s))) return;
   cleanPending(s);
   const l = s.player.lastElection, inn = l?.rows.slice(0, seats).map((r) => r.id) ?? [], won = (s.electedNext?.[office] ?? []).includes(s.playerId), top = s.pending[0];
   // a victory has one answer: it is given, and told here
-  const text = won && top?.eventId === 'election_won' ? resolveEvent(s, 0) : '';
+  const text = won && top?.eventId === 'election_won' ? store.toldHere(s, () => resolveEvent(s, 0)) : '';
   store.comitiaEnd = { game: s, won, office, year, g, text, seats, place: (l?.rows.findIndex((r) => r.id === s.playerId) ?? -1) + 1, names: (g.day?.over ? g.day.in : inn).filter((id) => id !== s.playerId && s.people[id]).map((id) => shortName(s.people[id])) };
   play(won ? 'good' : 'bad');
   store.commit();

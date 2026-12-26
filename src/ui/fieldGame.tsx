@@ -307,7 +307,7 @@ export function inOneLine(e: PugnaEnd): string {
 }
 export function FieldWindow({ s }: { s: GameState }) {
   const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' ? 'field' : kind === 'single' ? 'ranks' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
-  const settle = (line: boolean) => { const e = settlePugna(s); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
+  const settle = (line: boolean) => { const e = store.toldHere(s, () => settlePugna(s)); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
   useEffect(() => { if (quick) settle(foregone(s)); }, [pe]);
   const ask = pe && !quick && groundsNow(s).length > 1, g = pe && !quick && !ask ? beginPugna(s) : undefined;
   useEffect(() => { if (pe && !quick) play('battle'); }, [pe]);
@@ -320,7 +320,7 @@ export function FieldWindow({ s }: { s: GameState }) {
     return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{end.head ?? WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p><div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Continue'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</div></Modal>;
   }
   /** the field as it was left stays over what it cost */
-  const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = endPugna(s); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
+  const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = store.toldHere(s, () => endPugna(s)); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
   const a = g?.a, o = g?.o, turn = a ?? o ?? g?.b ?? g?.n ?? g?.d, look = stageView(s, pe!), rest = g && !pugnaOver(g) ? restOdds(s) : undefined;
   return (
     <Modal size="stage">

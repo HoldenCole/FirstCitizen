@@ -58,6 +58,7 @@ export function OratioWindow({ s }: { s: GameState }) {
 
 function finish(s: GameState, e: Ended | undefined, o?: Oratio, foe?: Person): void {
   cleanPending(s);
+  if (e) { store.read(e.text); e.after.forEach((x) => store.read(x)); }
   if (e) store.oratioEnd = { game: s, e, year: s.year, ...(o ? { o } : {}), ...(foe ? { foe } : {}) };
   if (e) play(e.won ? 'good' : 'bad');
   store.commit();

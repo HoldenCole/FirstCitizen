@@ -101,6 +101,7 @@ export function vowScene(s: GameState): { eventId: string; ctx: Record<string, s
   if (!free(s)) return undefined;
   const k = vowOf(s);
   if (!k) {
+    if (s.quies && askable(s)) return undefined; // his own page asks him, and goes on asking: no scene asks the same again (R800)
     if (s.flags.vowFrom === undefined) s.flags.vowFrom = now(s) + (s.quies ? Math.max(0, 1 - now(s)) : s.player.generation > 1 ? 7 : now(s) < ASK_AT ? ASK_AT - now(s) : 0); // a man who is played says it on his own page, or is asked when his first month is over (R724)
     if (now(s) < s.flags.vowFrom || !(s.player.inRome || camp(s)) || age(s, player(s)) > 60 || offered(s).length < 2) return undefined;
     s.flags.vowFrom = now(s) + AGAIN;

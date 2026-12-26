@@ -87,16 +87,16 @@ describe('what came of it', () => {
     store.answerIn({ id: 'go_baths', title: 'The Baths', text: 'Steam and gossip.', list: 'best', at: 0 });
     expect(store.deed!.moved).toEqual({ money: -25, stress: 4 });
   });
-  it('is not told again beside it in the same month, and nothing else is left out', () => {
+  it('is not told again beside it, that month or the next, and nothing else is left out', () => {
     const s = store.game!, text = 'The crowd applauds until the pigeons leave.';
     log(s, `Speak from the Rostra: ${text}`, 'info'); log(s, 'Your aunt has bought a parrot.', 'info');
     const [told, aunt] = s.log.slice(-2);
-    expect(store.readAlready(s, told)).toBe(false);
+    expect(store.readAlready(told)).toBe(false);
     store.answerIn({ id: 'speech_rostra', title: 'Speak from the Rostra', text, list: 'best', at: 0 });
-    expect([store.readAlready(s, told), store.readAlready(s, aunt)]).toEqual([true, false]);
+    expect([store.readAlready(told), store.readAlready(aunt)]).toEqual([true, false]);
     s.month = (s.month + 1) % 12; if (!s.month) s.year++;
-    expect(store.readAlready(s, told)).toBe(false);
-    expect(css('rail.tsx')).toContain('!store.readAlready(s, l)');
+    expect([store.readAlready(told), store.readAlready(aunt)]).toEqual([true, false]);
+    expect(css('rail.tsx')).toContain('!store.readAlready(l)');
   });
   it('writes what was done in the House into the day-book once', () => {
     const s = store.game!, n = s.log.length;

@@ -210,7 +210,7 @@ export function StageWindow({ s }: { s: GameState }) {
   const choose = (i: number) => {
     if (!pe || !ev || !now) return;
     const title = words(ev.title(s, pe.ctx)), was = digest(s), o = ev.options[i], label = o ? words(o.labelFn?.(s, pe.ctx) ?? o.label) : '';
-    const text = hush(pe.eventId, title, resolveEvent(s, i));
+    const text = hush(pe.eventId, title, store.toldHere(s, () => resolveEvent(s, i)));
     holdCount(s, pe.eventId);
     cleanPending(s);
     if (stageAsk(s, s.pending[0]) && !battleKind(s) && !foregone(s)) openStages(s);
