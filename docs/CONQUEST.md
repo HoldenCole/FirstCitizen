@@ -244,3 +244,7 @@ The buyer who knows history said that the great battles were more alike than the
 ## R795: after the training war, the known world
 
 The end of the won training war has the door "Fight for the known world" where "Fight it again" stood: a buyer found that war only by chance, and thought it the best part. A body that still stands is never said to have heart 0.
+
+## R796: three ways into a town
+
+A siege had eight equal orders in a row, and the strategy buyer never saw that they were three plans. They stand now under what they are for (`waysIn` in `ui/siegeGame.tsx`, `Route` in `ui/orders.tsx`): break the wall ("67, open at 25"), climb it ("95 men on it"), starve them, and what covers your own men meanwhile. No rule and no chance has changed. The number keys follow the new order.

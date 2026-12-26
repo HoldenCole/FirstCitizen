@@ -20,7 +20,7 @@ import { whole } from '../engine/conquest/read';
 import { byOdds, meansWall, sawWall, seenWall, temperLine, told, whyLine } from './foeSigns';
 import { useNews } from './steady';
 import { goodFor } from '../engine/signa';
-import { Orders, Whom } from './orders';
+import { Orders, Whom, type Route } from './orders';
 import { abide, abideSays, canAbide } from '../engine/conquest/abide';
 import { inPlace, wallSlots } from './orderSlots';
 import { typing } from './keys';
@@ -53,6 +53,10 @@ export function costOf(o: Obsidio, m: Move): string {
     default: return good ?? '';
   }
 }
+/** The three ways into a town, and what keeps your men alive on each (R796). The numbers are of the place that is chosen. */
+const waysIn = (o: Obsidio, at: number): Route[] => { const p = o.posts[at], h = Math.round(p.wall); return [
+  { head: at === 1 ? 'Break the gate' : 'Break the wall', now: h <= BREACH ? 'open' : `${h}, open at ${BREACH}`, acts: ['ram', 'mine'] }, { head: 'Climb it', now: `${Math.min(100, Math.round(p.men))} men on it`, acts: ['tower', 'storm'] },
+  { head: 'Starve them', now: o.food <= 0 ? 'their corn is gone' : undefined, acts: ['ring', 'herald'] }, { head: 'Cover your men', acts: ['shoot', 'guard'] }]; };
 /** how it stands, when nothing has happened that is worth a line */
 const standing = (o: Obsidio, odds?: number): string => { if (odds !== undefined) return byOdds(odds); const t = tide(o); return t > 0.66 ? 'You have the better of it.' : t > 0.55 ? 'It goes your way, slowly.' : t >= 0.45 ? 'It could go either way.' : t >= 0.34 ? 'They are a little ahead.' : 'They have the better of it.'; };
 /** By which way they came: in Conquest a gate is a gate, and a breach a breach (R744). */
@@ -120,7 +124,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span>{(!out || o.of - o.turn < 3) && <span>{out ? 'You must go' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>}{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}
           {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} ask={<SignAsk k={o.side} sign={o.mind?.sign[pick]} />} />}
-          {!o.over && <Orders slots={slots} can={can} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}
+          {!o.over && <Orders slots={slots} can={can} ways={out ? waysIn(o, pick) : undefined} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}
             down={down?.(pick) ? { v: out ? 'Go in yourself' : 'Stand there yourself', n: <>fight there, <i>and be hurt</i></>, go: down(pick)! } : undefined} />}
         </div>
         <div class="fg-go">
