@@ -15,7 +15,7 @@ export { fx, age, player, shortName };
 export type Ctx = Record<string, string | number>;
 /** Where it happens: one of the drawn places (ui/placeArt.ts). Away from Rome it becomes what stands for it there.
  *  Not the general atrium, porch and forum: those head enough scenes (tests/r552.test.ts) */
-export type Where = 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'court' | 'curia' | 'campus' | 'temple' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
+export type Where = 'forum' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'court' | 'curia' | 'campus' | 'temple' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
   | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb' | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'rostra' | 'basilica'
   | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river' | 'mess' | 'barrack' | 'bank' | 'roofs' | 'mars';
 

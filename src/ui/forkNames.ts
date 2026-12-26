@@ -170,6 +170,7 @@ export const WAYS: Record<string, [string, string]> = {
   'Throw a bone at his father.': ['It hits', 'It misses'],
   'Go in after him.': ['You get him out', 'The river takes you both'],
   'Jump.': ['You are across', 'A tile goes'],
+  'Shout for nets.': ['The nets come', 'You are in the nets'],
   'Hold the ladder.': ['Nobody comes', 'The baker wakes'],
   'Write under it how he really lives, and do not tell him.': ['She comes', 'She has troubles of her own'],
   'Run for the doctor. Now, through the streets.': ['You bring him', 'They stop you at the corner'],

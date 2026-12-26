@@ -102,7 +102,9 @@ describe('what came of it', () => {
       let t = ''; try { if (o.hidden?.(s, c) || o.blocked?.(s, c)) continue; t = resolveEvent(s, i); } catch { continue; }
       if (!t) continue; told++;
       const r = readResult(t), have = figures(`${r.prose} ${r.facts.map(line).join(' ')}`);
-      for (const n of figures(t)) { const k = have.indexOf(n); if (k < 0) lost.push(`${id}: ${n} of "${t}"`); else have.splice(k, 1); }
+      const gone: string[] = []; for (const n of figures(t)) { const k = have.indexOf(n); if (k < 0) gone.push(n); else have.splice(k, 1); }
+      // the same thing changed twice is told as one sum (R813): the figures that are gone must be in it, to the last one
+      const sum = (l: string[]): number => l.reduce((a, n) => a + Number(n.replace(/[^\d.]/g, '')), 0); if (gone.length === 1 || sum(gone) !== sum(have.slice(0, gone.length ? undefined : 0))) lost.push(`${id}: ${gone.join(', ')} of "${t}"`);
     }
     expect(told).toBeGreaterThan(500); expect(lost).toEqual([]);
   }, 120000);

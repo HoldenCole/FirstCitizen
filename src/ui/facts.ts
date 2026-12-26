@@ -152,7 +152,8 @@ function namesOf(a: Fact[], b: Fact[], x: { by?: string; good?: 'a' | 'b'; alt?:
   const A = way ? undefined : lift(a), O = way ? undefined : lift(B), well = x.good !== 'b';
   const name = way?.[0] ?? A?.name ?? gift?.[0] ?? (well ? 'It goes well' : 'It goes badly');
   const otherName = way?.[1] ?? x.alt?.replace(/^If (.)/, (_m, c: string) => c.toUpperCase()) ?? O?.name ?? (A ? denied(A.name) : gift?.[1]) ?? (well ? 'It goes badly' : 'It goes well');
-  const told = (fs: Fact[]): Fact[] => (fs.length > 1 ? fs.filter((f) => f.value || !NOTHING.test(f.label)) : fs);
+  // "It does not" is an answer to "It goes well": under any other name it says that there is nothing to lose
+  const told = (fs: Fact[]): Fact[] => (fs.length > 1 ? fs.filter((f) => f.value || !NOTHING.test(f.label)) : fs.map((f) => (!f.value && /^it does not$/i.test(f.label) && otherName !== 'It does not' ? { ...f, label: 'Nothing changes' } : f)));
   return { name, otherName, a: told(A?.rest ?? a), b: told(O && otherName === O.name ? O.rest : B) };
 }
 
