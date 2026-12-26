@@ -102,7 +102,7 @@ function planWords(b: Contest['b'], f: string): string {
     case 'scales': return `${f} will lay in ${STONES[b.plan.k]}, ${b.plan.w}.`;
     case 'market': return b.plan.sell ? `${f} will sell his ${WARES[b.plan.i].toLowerCase()}: the price falls.` : `${f} will buy ${WARES[b.plan.i].toLowerCase()}: the price rises.`;
     case 'crowd': return b.stand ? `${f} will find you in his street, and draw nobody away.` : b.safe < 1 ? `${f} will go round his street, and find four more.` : `${f} will draw ${Math.min(b.safe, b.plan)} of your sure ones away, and find four more.`;
-    case 'doors': return `${f} will go to ${CREDITORS[b.mark].toLowerCase()}: one seal broken.`;
+    case 'doors': return b.need[b.mark] > 0 ? `${f} will go to ${CREDITORS[b.mark].toLowerCase()}: one seal broken.` : `${f} will go to ${CREDITORS[b.mark].toLowerCase()}, who has signed.`;
   }
 }
 function Ways({ list, run }: { list: Stroke[]; run: (x: Stroke) => void }) {

@@ -176,7 +176,7 @@ function startHistWars(s: GameState, january: boolean): void {
     war.chapter = 0;
     war.startedYear = s.year;
     s.sflags[key] = String(s.year);
-    log(s, `WAR: ${def.title} begins in ${provinceNameIn(def.province, s.year)}.`, 'war');
+    log(s, `WAR: ${def.title} begins${/ in /.test(def.title) ? '' : ` in ${provinceNameIn(def.province, s.year)}`}.`, 'war');
     s.pending.push({ eventId: 'hw_begins', ctx: { hw: def.id } });
   }
 }

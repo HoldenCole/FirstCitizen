@@ -162,7 +162,7 @@ export function provincesMonthly(s: GameState): void {
     const own = war && staffDay(s)?.month; // a battle with a date is fought on it, or not at all
     const roll = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
     const due = own === undefined ? roll : s.flags.staffBattleYear !== s.year && s.month === own;
-    if (war && sp.role !== 'quaestor' && due && enemyHere(s, war) && !warRests(s, sp.province) && !dayToCome(s, war)) { s.flags.staffBattleYear = s.year; staffBattle(s, war, { walls: atWalls(s, war) ? 1 : 0 }, own === undefined ? undefined : [s.year, s.month]); }
+    if (war && !s.vita && sp.role !== 'quaestor' && due && enemyHere(s, war) && !warRests(s, sp.province) && !dayToCome(s, war)) { s.flags.staffBattleYear = s.year; staffBattle(s, war, { walls: atWalls(s, war) ? 1 : 0 }, own === undefined ? undefined : [s.year, s.month]); }
     else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one

@@ -174,7 +174,7 @@ export function Tutorial({ s }: { s: GameState }) {
   return (
     <div class="tutorial" role="dialog" aria-label="Tour" ref={card}>
       <div class="tut-head">
-        <b>{step === STEPS[0] && s.stats.monthsPlayed > 1 ? 'Where you stand' : step.title}</b>
+        <b>{step === STEPS[0] && (s.stats.monthsPlayed > 1 || !s.player.inRome) ? 'Where you stand' : step.title}</b>
         <span class="small muted">{STEPS.slice(0, t.step + 1).filter((x) => speaks(s, x)).length} / {STEPS.filter((x) => speaks(s, x)).length}</span>
         <button class="tut-shut" onClick={closeTutorial} aria-label="Leave the tour" title="Leave the tour"><Sign name="cross" size={16} /></button>
       </div>

@@ -157,7 +157,7 @@ export function runErrand(s: GameState, way: Way, i = -1): boolean {
     if (way === 'purse') { s.player.money -= priceOf(s, h, w); h.paid = (h.paid ?? 0) + 1; if (rand(s) < 0.5) h.con++; }
     if (way === 'favour') s.player.influence -= w * 2;
     if (ok) h.side[i] = h.side[i] === -1 ? 0 : 1;
-    h.last = ok ? (h.side[i] === 1 ? `${name} ${are} yours: ${w} more.` : `${name} ${are} no longer his.`) : `${name}: not this month.`;
+    h.last = ok ? (h.side[i] === 1 ? `${name} ${are} yours: ${w} more.` : `${name} ${are} no longer his, nor yours yet.`) : `${name}: not this month.`;
   }
   if (h.phase === 'count' && ok) fewer(h);
   keepHonos(s, h);
@@ -435,7 +435,7 @@ const vote: EventDef = {
     { label: 'Stand still, and let them vote.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'still') * 100)}%: the last tribe is yours, and the law; dignitas +2 either way`, effect: (s, c) => fx.join(lastTribe(s, c, 'still', 'They look at you, and you look at nobody'), fx.dignitas(s, 2)) },
     { label: 'Let them carry you home.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; stress −3', effect: (s, c) => fx.join('It is a long way round, by every tavern', settleVote(s, true, ...heard(c)), fx.stress(s, -3)) },
     { label: 'Look at him until he looks away.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; influence +3', effect: (s, c) => fx.join('It takes him some time', settleVote(s, true, ...heard(c)), fx.influence(s, 3)) },
-    { label: 'Go across, and give him your hand.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; dignitas +2', effect: (s, c) => fx.join('He had not thought that you would', settleVote(s, false, ...heard(c)), fx.dignitas(s, 2)) },
+    { label: 'Go across, and give him your hand.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −2, popularity −4', effect: (s, c) => fx.join('He had not thought that you would', settleVote(s, false, ...heard(c)), fx.dignitas(s, 2)) },
     { label: 'Go home by the back streets.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; stress −4', effect: (s, c) => fx.join('Nobody asks you how it went', settleVote(s, false, ...heard(c)), fx.stress(s, -4)) },
   ],
 };

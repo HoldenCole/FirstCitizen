@@ -111,7 +111,7 @@ export function allOffers(s: GameState): Offer[] {
   if (rome && big && war && commandRank(s) && actionOpen(s, 'seek_command_senate') && !fieldBar(s) && !designateBar(s)) add('command', 5, { aim: war.id, about: war.name });
   if (rome && !throne && pc.senator && !collegeOf(s) && actionOpen(s, 'seek_priesthood')) { const c = s.year >= -196 && pc.dignitas < 120 ? 'epulo' : hash(s.playerId) % 2 ? 'pontifex' : 'augur'; add('college', 4, { aim: c, about: { epulo: 'Keepers of the Feasts', pontifex: 'pontiffs', augur: 'augurs' }[c] }); }
   if (rome && !throne) {
-    const c = caesar(s), p = !big ? undefined : patron(s), to = c && !c.exiled && imperialNames(s) && (big || s.player.post) ? c : p ?? Object.values(s.people).filter((x) => x.alive && !x.exiled && x.senator && x.gender === 'm' && x.familyId !== s.playerFamilyId && x.id !== sworn?.id && x.id !== his?.id && x.opinion > -30 && x.opinion < 60 && inRomeNow(s, x)).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0];
+    const c = caesar(s), p = !big ? undefined : patron(s), to = c && !c.exiled && imperialNames(s) && (big || s.player.post) ? c : p ?? Object.values(s.people).filter((x) => x.alive && !x.exiled && x.senator && x.gender === 'm' && x.familyId !== s.playerFamilyId && !wearsPurple(s, x) && x.id !== sworn?.id && x.id !== his?.id && x.opinion > -30 && x.opinion < 60 && inRomeNow(s, x)).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0];
     if (to && to.opinion < 70) add('ear', isCitizen(s) ? 2.5 : 3, { aim: to.id, about: shortName(to) });
   }
   if (!isCitizen(s) && !away) add('citizen', 5);

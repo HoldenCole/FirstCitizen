@@ -8,7 +8,7 @@ import { FOCI } from './focus';
 import { inWords } from './house';
 import { patron } from './tiroPatronus';
 import { onThrone } from './whoNow';
-import { hasWife, player, shortName } from './util';
+import { fmtMoney, hasWife, player, shortName } from './util';
 
 export interface Before { at?: LogEntry; money: number; patron?: { id: string; op: number }; wifeOp?: number; health: number; stress: number }
 export function before(s: GameState): Before {
@@ -72,12 +72,13 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
   }
 
   // the house, and what went wrong
-  const near = lines.filter((l) => l.kind === 'family' && !work.includes(l)).slice(-3);
+  // a death that has just come about is told by its own scene, which is waiting, and not first by a line here
+  const told = (l: LogEntry): boolean => s.pending.length > 0 && l.year === lines[lines.length - 1].year && l.month === lines[lines.length - 1].month && /\b(?:dies|died|dead)\b/.test(l.text);
+  const near = lines.filter((l) => l.kind === 'family' && !work.includes(l) && !told(l)).slice(-3);
   const bad = lines.filter((l) => l.kind === 'bad' && !work.includes(l)).slice(-2);
   for (const l of lines.filter((x) => near.includes(x) || bad.includes(x))) say(`${inMonth(l)}${plainly(l.text)}`); // in the order in which they came
   if (s.player.money < 0 && was.money >= 0) say('Some time in all this the money ran out, and now it is other people\'s money.');
-  else if (n >= 3 && s.player.money < was.money && !bad.length) say('More went out than came in. Your accounts say so, very politely.');
-  else if (!bad.length && !near.length && n >= 3) say('Nobody of yours died, and nothing burned down.');
+  else if (n >= 3 && s.player.money < was.money && !bad.length) say(`You have ${fmtMoney(was.money - s.player.money)} denarii less than when it began.`);
   if (player(s).health < was.health - 8) say('You are thinner than you were, and the stairs are steeper.');
 
   // Rome, last

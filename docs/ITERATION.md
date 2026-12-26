@@ -44,3 +44,9 @@ From here the game grows no further; what is there is checked and mended. Three 
 - Pictures: people of the city who stood in a camp, a man of the tent with a shield for a head, names cut off under the hall. Words: news out of its order, a siege lost to hunger that had not said so, chronicle lines without a full stop.
 
 `r736` and `r741` compare whole battles with recorded ones. They translate the new wording back before they compare, so they still prove that no blow has changed.
+
+Third round, after the last of three price buyers (fifth version of the day):
+- A season won on another man's staff is called a season, not the war; his general learns by himself; no second battle is offered in a war that is on the map; a town taken and taken back in one turn is not told as lost.
+- A lost case says so at once. A death is told by its own scene, not first by a line. What was spent in a passed time is told in money. The line that nothing had burned down is gone.
+- A creditor who has signed is not threatened with a broken seal. Nobody is sent to win an emperor's ear by way of a pedlar's contest.
+- The picture after a battle gives way, so that the button under it stays on the page.

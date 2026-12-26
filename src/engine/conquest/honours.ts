@@ -47,7 +47,7 @@ export function aftermath(c: Conquest, f: Fight, win: Army | undefined, lose: Ar
     if (win.chief.knows?.includes('purse')) c.silver[win.side] += 2;
     if (LEARNS.includes(wins)) {
       const b = was.find((x) => x.a === win), kept = b ? win.units.reduce((n, u) => n + u.men, 0) / Math.max(1, b.men.reduce((n, m) => n + m, 0)) : 1, l = lessonsOf(c, f, win, kept).slice(0, 2) as [Lesson, Lesson];
-      if (win.side !== c.me) learn(win, likes(l)); else if (l.length === 2) (c.asks ??= []).unshift({ id: 'lesson', army: win.id, at: win.at, pick: l });
+      if (win.side !== c.me || (c.column && win.id !== c.column.id)) learn(win, likes(l)); else if (l.length === 2) (c.asks ??= []).unshift({ id: 'lesson', army: win.id, at: win.at, pick: l });
       did(c, win.side, 'lesson');
     }
   }

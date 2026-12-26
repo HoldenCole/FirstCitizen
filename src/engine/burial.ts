@@ -70,13 +70,13 @@ const enemy = (c: Ctx) => String(c.enemy || 'the enemy');
 const activeCamp = (s: GameState) => (s.player.command?.war ? s.player.command.campaign : undefined);
 function camp(s: GameState, supply: number, advance: number): string {
   const c = activeCamp(s);
-  if (!c) return '';
+  if (!c || s.vita) return ''; // the war is on the map, which has its own bread and its own roads
   c.supply = clamp(c.supply + supply, 0, 100);
   c.advance = clamp(c.advance + advance, 0, 100);
   return [supply ? `supply ${sg(supply)}` : '', advance ? `advance ${sg(advance)}` : ''].filter(Boolean).join(', ');
 }
 const campHint = (s: GameState, supply: number, advance: number) =>
-  activeCamp(s) ? [supply ? `supply ${sg(supply)}` : '', advance ? `advance ${sg(advance)}` : ''].filter(Boolean).map((x) => `, ${x}`).join('') : '';
+  activeCamp(s) && !s.vita ? [supply ? `supply ${sg(supply)}` : '', advance ? `advance ${sg(advance)}` : ''].filter(Boolean).map((x) => `, ${x}`).join('') : '';
 function loyalty(s: GameState, d: number): string {
   const cmd = s.player.command;
   if (!cmd) return '';

@@ -56,7 +56,7 @@ const causa = (s: GameState): string[] => {
   return [SUITORS[k % SUITORS.length], MATTERS[k % MATTERS.length]];
 };
 export const wonCase = (s: GameState): string => { const [who, what] = causa(s); return `You win the case for ${who}, ${what}.`; };
-export const lostCase = (s: GameState): string => { const [who, what] = causa(s); return `You speak for ${who}, ${what}. You lose the case.`; };
+export const lostCase = (s: GameState): string => { const [who, what] = causa(s); return `You lose the case for ${who}, ${what}.`; };
 
 const CLIENTES = [
   'You find a place on a barge for a boy from the next street, and his whole family comes to thank you.',

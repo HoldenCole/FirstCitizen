@@ -29,7 +29,7 @@ describe('R617: the second scene of a life, and lines that do not come back', ()
     expect(met).toBeGreaterThan(12);
   }, 120_000);
   it('hears two hundred cases without a pair of suitor and matter coming back', () => {
-    const s = game(3), all = Array.from({ length: 200 }, (_, i) => (i % 2 ? wonCase(s) : lostCase(s)).replace(/^You win the case for |^You speak for | You lose the case\.$/g, ''));
+    const s = game(3), all = Array.from({ length: 200 }, (_, i) => (i % 2 ? wonCase(s) : lostCase(s)).replace(/^You (?:win|lose) the case for /, ''));
     expect(new Set(all).size).toBe(200);
   });
   it('gives the reason of the influence limit once a year', () => {

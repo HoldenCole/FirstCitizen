@@ -131,7 +131,7 @@ const wish = (c: Conquest): string => { const w = c.column?.want; if (!w) return
 function Served({ s, v }: { s: GameState; v: Vita }) {
   const c = v.c, k = c.column!, won = c.won === 0, top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   const facts: [string, string, boolean?][] = [['Your battles won', `${k.won} of ${k.won + k.lost}`], ['The whole army\'s', `${c.tally.won} of ${c.tally.won + c.tally.lost}`], [`What ${general(c)} asked for`, `${k.kept} of ${k.kept + k.failed}`], ['Dignitas so far', `${v.glory >= 0 ? '+' : ''}${String(v.glory).replace('-', '−')}`, v.glory < 0]];
-  const go = () => { const t = finishWar(s); last.said = ''; if (t) store.lastResult = { title: won ? 'The war is won' : 'The war is lost', text: t }; play(won ? 'victory' : 'defeat'); store.commit(); };
+  const go = () => { const t = finishWar(s); last.said = ''; if (t) store.lastResult = { title: `The ${v.staff!.free ? 'war' : 'season'} is ${won ? 'won' : 'lost'}`, text: t }; play(won ? 'victory' : 'defeat'); store.commit(); };
   return <div class="cq cq-over" style={colours(v.map, 0)} data-won={won ? 'yes' : 'no'} ref={top}><WarMap c={c} quiet />
     <div class="cq-last"><h1>{won ? 'The field is Rome\'s' : 'The field is theirs'}</h1><dl class="cq-sum">{facts.map(([a, x, bad]) => <div key={a}><dt>{a}</dt><dd class={bad ? 'down' : ''}>{x}</dd></div>)}</dl>
       <div class="row"><button class="btn primary" data-first data-back onClick={go}>Back to your life</button></div></div></div>;
