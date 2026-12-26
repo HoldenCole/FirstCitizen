@@ -3,7 +3,7 @@ import type { GameState } from '../engine/game';
 import { Meter, Section } from './common';
 import { store } from './store';
 import { monthsFor } from '../data/world';
-import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
+import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, type College, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
 import { homeRitesBanned, ritesBanned } from '../engine/riteLaw';
 import { endedNow, layPlaces } from '../engine/deorumFinis';
@@ -50,7 +50,7 @@ export function Gods({ s }: { s: GameState }) {
       <div class="card">
         <h3>The priestly colleges</h3>
         {endedNow(s, 'robe') && <p class="small muted">{endingOf('robe').why} {endingOf('games').why}</p>}
-        <table class="small"><tbody>{Object.entries(COLLEGES).map(([id, c]) => { const gone = endedNow(s, id); return <tr key={id} class={gone ? 'muted' : ''}><td><b>{c.name}</b>{college === id ? ' (you)' : ''}</td><td>{gone ? gone.why : c.power}</td></tr>; })}</tbody></table>
+        <table class="small"><tbody>{Object.entries(COLLEGES).filter(([id]) => id !== 'epulo' || s.year >= -196).map(([id, c]) => { const gone = endedNow(s, id); return <tr key={id} class={gone ? 'muted' : ''}><td><b>{collegeTitle(s.year, id as College).name}</b>{college === id ? ' (you)' : ''}</td><td>{gone ? gone.why : c.power}</td></tr>; })}</tbody></table>
         <button class="btn small" onClick={() => store.setTab('actions')}>Religious actions</button>
       </div>
       {ritesBanned(s) && <LayPlaces s={s} />}

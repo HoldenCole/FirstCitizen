@@ -120,6 +120,10 @@ export const ACTION_WORDS: Record<string, Words> = {
 };
 
 export const DECISION_WORDS: Record<string, Words> = {
+  // nobody has crossed it yet, and it is not yet the edge of anything: Sulla (88 BC) marched from Nola
+  cross_rubicon: {
+    hannibalic: { name: 'March on Rome', desc: 'Lead your legions against the city itself. No Roman has ever done it. Civil war: win it and you are master of the state; lose it and you die a public enemy.' },
+  },
   sportula: {
     hannibalic: { name: 'Set What the House Gives', desc: 'Your people eat at your table when they have business with you, and in a bad month they do not go home without oil. How open is your house?' },
     tetrarchy: { desc: 'Coin will not do: they ask for bread, oil and an old cloak. How generous is your house in the mornings?' },

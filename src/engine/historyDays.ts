@@ -4,6 +4,7 @@
 import type { GameState, Person } from './types';
 import { applyWorldDeltas, log, shortName } from './util';
 import { LAWS } from '../data/laws';
+import { honosMine, honosOf } from './honosState';
 import { CENSORS, CENSOR_ENDS, DATED_LAWS, DATED_NEWS, DEATHS, DICTATORS, SUFFECTS } from '../data/historyLock';
 import { COME_FORWARD, figureByKey, figureOf, sameMan } from '../data/contemporaries';
 import { aside, fastiOnRails } from './fasti';
@@ -71,6 +72,10 @@ function deaths(s: GameState): void {
 function laws(s: GameState): void {
   DATED_LAWS.forEach((d, i) => {
     if (d.year !== s.year || s.month < d.month || s.flags[`hl_law_${i}`]) return;
+    // the player has it before the tribes himself: history waits for their answer, and takes it (R810)
+    const h = d.act === 'law' ? honosOf(s) : undefined, his = h?.bill === `l:${d.id}` && honosMine(s, h);
+    if (his && h.phase === 'count') return;
+    if (his && h.won === 0) { s.flags[`hl_law_${i}`] = 1; return; }
     s.flags[`hl_law_${i}`] = 1;
     const by = d.by ? Object.values(s.people).find((p) => p.hist === d.by) : undefined;
     if (d.by && !(by?.alive && !by.exiled)) return;

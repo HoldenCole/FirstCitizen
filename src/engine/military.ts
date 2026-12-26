@@ -829,5 +829,7 @@ export function drillLegions(s: GameState): string {
 export function commanderOf(s: GameState, warId: string): string {
   const cmd = s.player.command;
   if (cmd?.war === warId) return 'You';
-  return 'a Roman governor';
+  const w = s.world.wars.find((x) => x.id === warId), r = !imperialNames(s);
+  if (r && w && (w.province === 'italia' || w.severity >= 3)) return 'the consuls';
+  return w && PROVINCES[w.province] ? `the governor of ${PROVINCES[w.province].name}` : 'the governor there';
 }

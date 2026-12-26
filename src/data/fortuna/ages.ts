@@ -17,7 +17,7 @@ const war = span(-218, -202), gold = span(-133, -44), gang = span(-80, -47), spy
 const REPUBLIC: Fors[] = [
   // ————— Hannibal in Italy —————
   {
-    id: 'fo_punica_farmers', set: 'punica', p: 1.6, image: '🔥', title: 'Everybody Who Lived Outside', place: 'street', when: war,
+    id: 'fo_punica_farmers', set: 'punica', p: 1.6, image: '🔥', title: 'Everybody Who Lived Outside', place: 'street', when: (s) => span(-217, -207)(s) && (s.year > -217 || s.month >= 5), // Trasimene is in June 217
     text: () => 'The country has come into Rome, with its hens. A family of eleven is in your doorway. The grandmother asks very politely if the ox may come in first.',
     opts: [
       { say: 'All of them, and the ox.', good: (s) => J('She runs your kitchen by the evening', folk(s, 4), body(s, 3), later(s, 'fo_punica_ox', 8)) },
@@ -53,7 +53,7 @@ const REPUBLIC: Fors[] = [
     ],
   },
   {
-    id: 'fo_punica_deserter', set: 'punica', p: 1.1, image: '🚪', title: 'He Walked Home From Cannae', place: 'doorstep', when: span(-216, -202),
+    id: 'fo_punica_deserter', set: 'punica', p: 1.1, image: '🚪', title: 'He Walked Home From Cannae', place: 'doorstep', when: (s) => span(-216, -210)(s) && (s.year > -216 || s.month >= 8) && s.sflags.hwc_hannibal_cannae !== 'won', // the battle is in August 216
     text: (s) => `${vir(s, 'cannae')}, whom you knew as a boy, is behind your woodpile. He got out from under the dead. The law sends such men to Sicily for the war.`,
     opts: [
       { say: 'Hide him.', p: check('intrigue', 7), good: (s) => J('He sleeps for nine days', folk(s, 1), nerves(s, 4), meet(s, 'client', 'the man of Cannae whom you hid behind the woodpile', 2, vir(s, 'cannae'))), bad: (s) => J('He shouts in his sleep, and the street hears him', dig(s, -4), nerves(s, 8)) },
@@ -62,7 +62,7 @@ const REPUBLIC: Fors[] = [
     ],
   },
   {
-    id: 'fo_punica_gold', set: 'punica', p: 1.2, image: '💍', title: 'Everybody Keeps One Ring', place: 'bank', when: war,
+    id: 'fo_punica_gold', set: 'punica', p: 2, image: '💍', title: 'Everybody Keeps One Ring', place: 'bank', when: span(-210, -210), // Livy 26.36
     text: () => 'The treasury is empty. A senator has just put all his gold on the table, and kept one ring for each child. You are next in the line.',
     opts: [
       { say: 'Put down all you can.', good: (s, c) => J('The clerk writes your name large', pay(s, c, -300), dig(s, 5), pop(s, 4)) },

@@ -86,7 +86,7 @@ const lives = (...who: string[]) => (s: GameState): boolean => who.every((k) => 
 const beaten = (day: string) => (s: GameState): boolean => s.sflags[`hwc_hannibal_${day}`] === 'lost';
 const theThree = (s: GameState): boolean => s.sflags.triumviri !== undefined;
 const HOLDS: Record<string, (s: GameState) => boolean> = {
-  y_spring: beaten('trasimene'), y_captives: beaten('cannae'), y_empty: beaten('cannae'), y_sicily: lives('africanus'),
+  y_spring: beaten('trasimene'), y_captives: (s) => beaten('cannae')(s) && !s.player.inRome, /* a man in the city hears it in a scene of its own: arcCannae.ts han_varro */ y_empty: beaten('cannae'), y_sicily: lives('africanus'),
   y_bona_dea: lives('clodius'), y_acta: lives('pompey_m'), y_corn_care: lives('pompey_m'), y_cicero_house: lives('cicero', 'clodius'),
   y_two_gauls: lives('caesar'), y_march: lives('caesar', 'pompey_m'), y_both: lives('caesar', 'pompey_m'),
   y_marcellus: (s) => lives('caesar')(s) && !lives('pompey_m')(s), y_amnesty: theThree, y_young_caesar: theThree, y_mutina: theThree, y_divus: theThree,

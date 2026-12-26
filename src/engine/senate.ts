@@ -2,6 +2,7 @@ import { ritesUnpaid } from './riteLaw';
 import { noteTriumph } from './versuraeState';
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { figureOf } from '../data/contemporaries';
+import { honosOf } from './honosState';
 import { coloniesNow, diceMayMove, freeMen, neededByHistory } from './historyLock';
 import { followers } from './followingState';
 import { exileNpc } from './courts';
@@ -619,7 +620,8 @@ function scheduleMotionInner(s: GameState): void {
   if (isTribune && lawEnacted(s, 'lex_tribunicia_limit')) return;
   // candidate laws: ones the proposer's faction likes
   // (the powers of the Princeps are voted on his accession, never moved as a senator's bill: imperiumConferred)
-  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id));
+  const his = honosOf(s);
+  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id) && !(his?.phase === 'count' && his.bill === `l:${l.id}`)); // nor the one the player has before the tribes (R810)
   const repeals = s.laws.filter((x) => repealable(x.id, s.year, imperialNames(s)) && LAWS[x.id].stance[prop.faction] < -0.6 && diceMayMove(s, x.id));
   if (repeals.length && chance(s, 0.2)) {
     const r = pick(s, repeals);
