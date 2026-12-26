@@ -57,7 +57,7 @@ export const COURSES: Record<string, CourseDef> = {
   },
   philosophy_stoa: {
     id: 'philosophy_stoa', name: 'The Stoa', latin: 'Stoici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
-    desc: 'Virtue is the only good; the wise man is free even in chains. The philosophy of Cato and of emperors.',
+    desc: 'Virtue is the only good; the wise man is free even in chains. Men quote it when they are about to be brave.',
     gains: { learning: 2 }, trait: 'stoic', perk: 'Stress rises a quarter more slowly.',
   },
   philosophy_garden: {
@@ -67,7 +67,7 @@ export const COURSES: Record<string, CourseDef> = {
   },
   philosophy_academy: {
     id: 'philosophy_academy', name: 'The Academy', latin: 'Academici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
-    desc: 'Plato\'s school, now sceptical: nothing is certain, so argue every side. Cicero\'s philosophy.',
+    desc: 'Plato\'s school, now sceptical: nothing is certain, so argue every side. Advocates like it.',
     gains: { learning: 1, oratory: 1 }, perk: 'Speeches in the Senate are 4% likelier still, and invective draws on oratory alone.',
   },
   philosophy_lyceum: {
@@ -84,7 +84,7 @@ export const COURSES: Record<string, CourseDef> = {
   // drew students were at Athens (Philostratus, Lives of the Sophists; Eunapius), and nobody is heard of going to Rhodes.
   rhodes: {
     id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes', from: -120, to: 200,
-    desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. In time Cicero and Caesar would both study here.',
+    desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. Young Romans who mean to be heard come home from here.',
     gains: { oratory: 1 }, perk: 'Your trials go 5% better, and speeches 3% likelier to persuade.',
   },
   war: {

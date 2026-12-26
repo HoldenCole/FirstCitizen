@@ -93,8 +93,9 @@ export function lettersMonthly(s: GameState): void {
   s.pending.push({ eventId: 'letter', ctx });
 }
 
-const echo = (s: GameState) => (s.sflags.letterLast ? ECHO[s.sflags.letterLast]?.(s) ?? '' : '');
-const remember = (s: GameState, k: string) => { s.sflags.letterLast = k; };
+// what he wrote to your father is not asked of you (R834)
+const echo = (s: GameState) => (s.sflags.letterLast && (s.sflags.letterOf ?? s.playerId) === s.playerId ? ECHO[s.sflags.letterLast]?.(s) ?? '' : '');
+const remember = (s: GameState, k: string) => { s.sflags.letterLast = k; s.sflags.letterOf = s.playerId; };
 const opens = (s: GameState) => { const c = correspondent(s); return `A letter from ${c.name} in ${c.city}, sealed with his ring. ${echo(s)}`; };
 
 const EV: Record<string, EventDef> = {

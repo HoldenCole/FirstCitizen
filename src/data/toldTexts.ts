@@ -175,7 +175,7 @@ export const MARKET_MORE: Record<string, Line[]> = {
     [-200, -140, 'A soldier just back from the East has spread out a blanket: two drinking cups, a silver foot off a couch, and a small bronze dancer, green with age. He does not know what she is. He carried her from Greece in a sock.'],
     [-60, 60, 'A Campanian painter has come with a cartload of small pictures: lemons, a dead hare, a door half open. The hare, he says, is the one that everybody wants.'],
     [131, 230, 'A dealer has a case of engraved gems, and shows them to you on black cloth, one at a time. The last is a very small Antinous, or a very small Bacchus. He leaves it to you.'],
-    [250, 340, 'A widow is selling her husband\'s silver plate by the steps of the basilica, and she will take cloth, or oil, or wheat. She will not take coin. It is good plate, with hunting on it.'],
+    [250, 340, 'A widow is selling her husband\'s silver plate by the steps of the basilica, and she wants each coin weighed before she will take it. It is good plate, with hunting on it.'],
   ],
   farms: [
     [-216, -211, 'Your bailiff walks in, since the mule has been taken for the army. The vines have not been pruned: there is nobody left to do it but his wife and two old men. He saw smoke on the hills towards Capua, and he thinks that you ought to know which hills.'],

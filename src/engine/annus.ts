@@ -84,6 +84,6 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
 
   // Rome, last
   const world = lines.filter((l) => l.kind === 'war' && !work.includes(l)).pop() ?? lines.filter((l) => l.kind === 'event' && !/: .* — /.test(l.text) && !work.includes(l)).pop();
-  if (world) say(`${inMonth(world)}${plainly(world.text.replace(/^[A-Z]{3,}: /, ''))}`);
+  if (world) say(`${inMonth(world)}${plainly(world.text.replace(/^[A-Z]{3,}: /, '').replace(/ The Senate orders sacrifices to expiate them\.$/, ''))}`);
   return out.join(' ');
 }

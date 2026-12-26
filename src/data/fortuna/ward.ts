@@ -191,7 +191,7 @@ export const PUER: Fors[] = [
   },
   {
     id: 'fo_magister_prize', set: 'magister', p: 1.3, who: BOY, image: '🏆', title: 'The Other Boy Has No Shoes', place: 'school', when: big,
-    text: (s) => `It is between you and ${servus(s, 'discipulus')}, the freedman's boy. The prize is a book. He has walked here barefoot to win it. You have forty books at home.`,
+    text: (s) => `It is between you and ${servus(s, 'discipulus')}, the freedman's boy. The prize is a book. He has walked here barefoot to win it. He keeps looking at it.`,
     opts: [
       { say: 'Beat him, if you can.', p: check('learning', 6), good: (s) => J('He shakes your hand, looking at the book', skill(s, 'learning'), dig(s, 1), guardian(s, 4)), bad: (s) => J('He is much better than you are', nerves(s, 4), skill(s, 'learning')) },
       { say: 'Forget the last line.', p: check('intrigue', 5), good: (s) => J('Only he knows it. Some day he will tell you so', nerves(s, -5), meet(s, 'client', 'the boy to whom you lost on purpose', 2, servus(s, 'discipulus'))), bad: (s) => J('They all see it. He throws the book at you', wound(s, 2), nerves(s, 5)) },

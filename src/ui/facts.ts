@@ -45,7 +45,7 @@ const SAID = /\b(you|he|she|they|it|we|is|are|was|were|be|and|or|if|will|to|by|c
 const NAMEY = /\b(attitude to Rome|(?:regard|opinion|memory|bond|respect|goodwill|trust)(?: for| of| with| towards?)? (?:you and your house|your house|your name|you))\b/gi;
 const named = (l: string): boolean => l.length <= 60 && l.split(' ').length <= 9 && /^[A-Za-zÀ-ž'’“"]/.test(l) && !/[:;.!?](?!\w)/.test(l.replace(/\b(?:[A-Z]['’]?|Cn|Ti|Sp|Ap|Sex|Ser|Mam)\./g, '')) && !/^now$/i.test(l) && !/[()]/.test(l.replace(/\([^()]*\)/g, '')) && !SAID.test(l.replace(NAMEY, 'regard').replace(/^(the regard .+) for (you|your house)$/i, '$1'));
 
-const LABEL_FIRST = new RegExp(`^(.+?) (${NUM})(?:( denarii| quadrigati| nummi| solidi| solidus| points?| more| years?| months?| men| in the elections?| at the polls| at elections))?(?: (\\(.+\\)|now .+|a (?:month|year|season)\\b.*|for .+|in .+|from .+|at .+|each\\b.*|every .*|and [a-z]+))?$`);
+const LABEL_FIRST = new RegExp(`^(.+?) (${NUM})(?:( denarii| denarius| quadrigati| nummi| solidi| solidus| points?| more| years?| months?| men| in the elections?| at the polls| at elections))?(?: (\\(.+\\)|now .+|a (?:month|year|season)\\b.*|for .+|in .+|from .+|at .+|each\\b.*|every .*|and [a-z]+))?$`);
 const FIGURE_FIRST = new RegExp(`^(${NUM})(?: (.+))?$`);
 /** a sum, or a count of things, which stay figures in either language */
 const COUNTED = /\b(denarii|money|savings|treasury|share|dowry|loan|price|costs?|chance|odds|votes?|elections?|polls|actions?|(?<!['’]s )men|cohorts?|legions?|ships?|months?|years?|slaves|gladiators|properties|followers|condition|income|rent|debts?|purse|modii|talents)\b/i;
@@ -59,7 +59,7 @@ export function factOf(raw: string, mode: Mode): Fact | undefined {
   if (f) {
     num = f[1]; const rest = f[2] ?? '';
     const sum = parse(num) >= 100 && /^(?:now|for certain|by the summer|when\b|from\b|back\b|every (?:January|year)\b)/.test(rest);
-    const money = /^(denarii|quadrigati|nummi|solidi|solidus)\b,?\s*(.*)$/.exec(sum ? `denarii ${rest}` : rest);
+    const money = /^(denarii|denarius|quadrigati|nummi|solidi|solidus)\b,?\s*(.*)$/.exec(sum ? `denarii ${rest}` : rest);
     if (money) { if (money[2].length > 46) return undefined; label = 'Money'; unit = ` ${money[1]}`; note = money[2]; }
     else if (!rest) { if (Math.abs(parse(num)) < 100) return undefined; label = 'Money'; }
     else {
@@ -74,7 +74,7 @@ export function factOf(raw: string, mode: Mode): Fact | undefined {
   }
   if (SIGNED.test(label) || !named(label) || note.length > 60) return undefined;
   const up = num[0] === '+', n = parse(num);
-  const money = /denarii|quadrigati|nummi|solid/.test(unit), keep = mode === 'figures' || SIGNED.test(note) || money || (!!unit && unit !== ' more') || COUNTED.test(label) || label === 'Money' || Math.abs(n) >= 200 || num.endsWith('%') || /[kM.]/.test(num);
+  const money = /denari|quadrigati|nummi|solid/.test(unit), keep = mode === 'figures' || SIGNED.test(note) || money || (!!unit && unit !== ' more') || COUNTED.test(label) || label === 'Money' || Math.abs(n) >= 200 || num.endsWith('%') || /[kM.]/.test(num);
   const out: Fact = { label: cap(label), value: keep ? num + unit : sizeWords(label.replace(NAMEY, 'regard').replace(/^(his|her|their|your) /i, ''), Math.abs(n), up), cls: isGain(money && !/debt|owe/i.test(label) ? 'denarii' : label, up) ? 'up' : 'down' };
   // "(15 → 18)" is the same figure told again: with the change in words, it goes
   if (note && !(mode === 'words' && !keep && /^\([+−]?\d+ → [+−]?\d+\)$|^\(now \d+(?:\/\d+)?\)$|^now \d+$/.test(note))) out.note = note;
@@ -138,7 +138,7 @@ function lift(facts: Fact[]): { name: string; rest: Fact[] } | undefined {
   const i = facts.findIndex((f) => !f.odds && (!f.value || /^[^():]+: /.test(f.label))), f = facts[i]; if (!f || i > 1) return undefined;
   const m = /^([^():;,]+?)(?:: (.+)|,? \((.+)\)|, (.+))?$/.exec(f.label); if (!m) return undefined;
   const bare = (AS_CLAUSE[m[1]] ?? m[1]).replace(/^That /, ''), name = / (?:he|she|they|you) \w+$/.test(bare) ? bare : bare.replace(/^If /, ''), more = m[2] ?? m[3] ?? m[4];
-  if (name.length > 64 || /\d|\b(?:up|down)$/.test(name) || !(clauseOf(name) || OUTCOME.test(name))) return undefined;
+  if (/^It does not end there$/i.test(name) || name.length > 64 || /\d|\b(?:up|down)$/.test(name) || !(clauseOf(name) || OUTCOME.test(name))) return undefined;
   return { name: cap(name), rest: [...facts.slice(0, i), ...(more || f.value ? [{ ...f, label: cap(more ?? '') }] : []), ...facts.slice(i + 1)] };
 }
 /** one word may be the whole of what happens */
@@ -154,7 +154,10 @@ function namesOf(a: Fact[], b: Fact[], x: { by?: string; good?: 'a' | 'b'; alt?:
   const otherName = way?.[1] ?? x.alt?.replace(/^If (.)/, (_m, c: string) => c.toUpperCase()) ?? O?.name ?? (A ? denied(A.name) : gift?.[1]) ?? (well ? 'It goes badly' : 'It goes well');
   // "It does not" is an answer to "It goes well": under any other name it says that there is nothing to lose
   const told = (fs: Fact[]): Fact[] => (fs.length > 1 ? fs.filter((f) => f.value || !NOTHING.test(f.label)) : fs.map((f) => (!f.value && /^it does not$/i.test(f.label) && otherName !== 'It does not' ? { ...f, label: 'Nothing changes' } : f)));
-  return { name, otherName, a: told(A?.rest ?? a), b: told(O && otherName === O.name ? O.rest : B) };
+  const rest = told(O && otherName === O.name ? O.rest : B);
+  // "It does not 65%" is no name for a side: that side is where nothing comes of it (R834)
+  if (/^it does not$/i.test(otherName) && !/^it goes well$/i.test(name) || /^it does not$/i.test(otherName) && !rest.length) return { name, otherName: 'It fails', a: told(A?.rest ?? a), b: rest.length ? rest : [{ label: 'Nothing changes' }] };
+  return { name, otherName, a: told(A?.rest ?? a), b: rest };
 }
 
 /** The line under a choice, taken apart: plain facts, and where a die is cast, its two ways. */

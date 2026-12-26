@@ -70,7 +70,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => s.flags.seaLoanDue !== undefined,
     options: [
       { label: 'Hold on, and wait for the ships.', hint: (s) => `After the storm, ${pct(lossOdds(s))} it is lost (it was ${pct(s.flags.seaLoanSingle === 1 ? SINGLE_LOSS : FLEET_LOSS)}); otherwise ${(s.flags.seaLoanSingle === 1 ? SINGLE_RETURN : RETURN).toLocaleString()} when the ships come in`, effect: (s) => (isChristian(s) ? 'You have the captain\'s name put into the prayers for those at sea, and wait.' : ritesBanned(s) ? 'Your father would have given Neptune a lamb. The law forbids it. You wait.' : 'You sacrifice a lamb to Neptune, and wait.') },
-      { label: 'Sell to the banker for half.', hint: (s) => `+${sellPrice(s).toLocaleString()} denarii now, and the risk is his`,
+      { label: 'Sell to the banker, at his price.', hint: (s) => `+${sellPrice(s).toLocaleString()} denarii now, and the risk is his`,
         effect: (s) => { const v = sellPrice(s); delete s.flags.seaLoanDue; delete s.flags.seaLoanSingle; delete s.flags.seaStorm; return fx.join('The banker counts out the coin with the cheerful face of a man who has done this before.', fx.money(s, v)); } },
     ],
   },

@@ -10,7 +10,7 @@ import { eveOf } from './mortesState';
 import { houseLine, houseTurn } from './domusMemoria';
 import { deedsPass } from './deedsPass';
 import { illnessFactor, inheritSchooling } from './education';
-import { beginWardship, heirsElder, settleHeirFather, TOGA_AGE } from './childState';
+import { beginWardship, heirsElder, isWard, settleHeirFather, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { PRAENOMINA_M, femaleName } from '../data/names';
@@ -61,7 +61,8 @@ export interface Match {
 /** Social weight of a house, for matchmaking */
 function housePrestige(s: GameState, familyId: string): number {
   const f = s.families[familyId];
-  return f.prestige + Math.log10(1 + f.wealth) * 5;
+  // the house of the man on the throne has his standing too, as yours has your own (R834)
+  return f.prestige + Math.log10(1 + f.wealth) * 5 + (f.id === s.people[s.princepsId ?? '']?.familyId ? 60 : 0);
 }
 
 export function playerHouseStanding(s: GameState): number {
@@ -86,6 +87,7 @@ const MOURNED = 3;
 export const noWeddings = (s: GameState): boolean => (s.month === 1 || s.month === 4) && s.year < 380;
 export function matchBar(s: GameState, forId: string): string | null {
   if (captiveBar(s)) return captiveBar(s);
+  if (isWard(s)) return 'You are not of age. Weddings in your house are your guardian\'s to arrange.';
   const who = s.people[forId];
   const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
   if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
@@ -545,6 +547,7 @@ export const HOSTIS_SHARE = 0.25;
 export function playerDies(s: GameState, cause: string, hostis = false): void {
   const pc = player(s);
   const heir = currentHeir(s);
+  const exsul = !!pc.exiled && !s.flags.withdrawn; // under sentence: Rome gives him no procession (R834)
   const deadRank = rankOf(s, pc); // before anything changes: the world mourns a great man (engine/luctusGentium.ts, R516)
   pc.alive = false;
   pc.deathYear = s.year; pc.diedMonth = s.month;
@@ -607,7 +610,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
   s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; if (widow && s.people[widow]?.gender === 'f') s.sflags.heresWidow = widow; // the first years of an heir (engine/heres.ts)
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(exsul && !hostis ? { exsul: 1 } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
   if (scene) s.pending.unshift(scene);
 }

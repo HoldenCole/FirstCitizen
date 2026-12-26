@@ -60,7 +60,7 @@ export const SENTENCES: Record<string, string> = {
   'vestal_lot#0': 'They cut her hair and hang it on the old tree. She does not cry. She waves to you from the steps, at first as a girl waves, and then, when somebody bends down and speaks to her, in another way',
   'own_toga#0': 'He lets you carry his notes. By the summer you can tell from his back whether he believes what he is saying',
   'own_toga#1': 'You learn to sleep on the ground, and what an army eats in a day, which nobody had told you, and which is the whole of it',
-  'own_toga#2': 'You go round the farms with a list and come back with a different list. The steward stops explaining things to you slowly',
+  'own_toga#2': 'You go through the accounts with a list and come out with a different list. The household stops explaining things to you slowly',
   'dinner_invitation#2': 'You send your regrets by the boy, and he comes back with a face. They had counted the couches',
   'mother_marriage#0': 'She pats your hand, and has the name of a girl ready, and the name of another in case',
   'mother_marriage#1': '"Then I hope she keeps you warm," says your mother. She says it to three of her friends as well, and it is thought very good',

@@ -42,6 +42,15 @@ const VOTES_AGAIN = 10;
 /** A third more after three years: Roman interest at a "friendly" 12%, compounded by the lender's patience. */
 const dueAmount = (n: number) => Math.round(n * 1.36);
 
+/** Who asks for a dead man's money: the head of his house, or its eldest man (never Caesar, and never your own house). */
+function heirOfCreditor(s: GameState, dead: Person): Person | undefined {
+  const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId === dead.familyId && p.familyId !== s.playerFamilyId && age(s, p) >= 18 && !wearsPurple(s, p));
+  return men.find((p) => p.id === s.families[dead.familyId]?.headId) ?? men.sort((a, b) => age(s, b) - age(s, a))[0];
+}
+/** A man who thinks this badly of you has no more patience to give: ask him again, and he goes to law. */
+const PATIENCE = -10;
+const patient = (s: GameState, pid: string): boolean => (s.people[pid]?.opinion ?? 0) >= PATIENCE;
+
 /** Monthly: a debt that falls due is called in, by its creditor in person. */
 export function creditorsMonthly(s: GameState): void {
   // a boy's guardian answers for the estate: the creditors wait until he takes the toga
@@ -52,7 +61,14 @@ export function creditorsMonthly(s: GameState): void {
     if (k) { delete s.flags[k]; scheduleTrial(s, { charge: 'civil', prosecutorId: k.slice(9), defendantId: s.playerId, playerRole: 'defendant', strength: 55 }); }
   }
   if (!s.player.debts?.length || s.pending.some((e) => e.eventId === 'debt_due')) return;
-  // a dead creditor's heirs lose the paper in the estate
+  // a dead creditor's heir finds the paper; only where no man is left of the house is it lost (R834)
+  for (const d of [...s.player.debts]) {
+    const dead = s.people[d.personId], heir = dead && !dead.alive ? heirOfCreditor(s, dead) : undefined;
+    if (!heir) continue;
+    log(s, `${shortName(dead)} is dead. ${shortName(heir)} has found the paper among his things: the ${d.amount.toLocaleString('en-US')} denarii that you owed him are owed to ${shortName(heir)} now.`, 'info');
+    const same = s.player.debts.find((x) => x !== d && x.personId === heir.id);
+    if (same) { same.amount += d.amount; same.due = Math.min(same.due, d.due); s.player.debts = s.player.debts.filter((x) => x !== d); } else d.personId = heir.id;
+  }
   for (const d of s.player.debts) if (!s.people[d.personId]?.alive) log(s, `${s.people[d.personId] ? shortName(s.people[d.personId]) : 'Your creditor'} is dead, and his heirs cannot find the paper: the ${d.amount.toLocaleString('en-US')} denarii you owed him will not be asked for.`, 'good');
   s.player.debts = s.player.debts.filter((d) => s.people[d.personId]?.alive);
   for (const x of s.player.debts) {
@@ -84,7 +100,15 @@ const EV: Record<string, EventDef> = {
           : debtOf(s, String(c.pid))!.amount > VOTES_WORTH ? `He would take votes for ${VOTES_WORTH.toLocaleString('en-US')} denarii at the most. This is too much money.`
             : s.flags.debtVotes !== undefined && s.year - s.flags.debtVotes < VOTES_AGAIN ? 'You paid a debt this way not long ago, and men still talk of it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); s.flags[`rivalConsul_${d.personId}`] = s.year; s.flags.debtVotes = s.year; return fx.join('Your clients will vote as he tells them. The debt is gone, and so is a little of your independence', fx.influence(s, -8)); } },
-      { label: 'Ask for three more years.', hint: () => 'A third more is added; his opinion −15', effect: (s, c) => { const d = debtOf(s, String(c.pid))!; d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
+      { label: 'Ask for three more years.', labelFn: (s, c) => (patient(s, String(c.pid)) ? 'Ask for three more years.' : 'Send word that you cannot pay.'),
+        hint: (s, c) => (patient(s, String(c.pid)) ? 'A third more is added; his opinion −15' : `He has no more patience with you. ${canBeTried(s) ? 'He goes to law: a civil suit' : 'You are before a judge already'}; dignitas −3, and he asks again in a year`),
+        effect: (s, c) => { const d = debtOf(s, String(c.pid))!;
+          if (!patient(s, d.personId)) {
+            d.due = absMonth(s) + 12;
+            const suit = canBeTried(s) ? scheduleTrial(s, { charge: 'civil', prosecutorId: d.personId, defendantId: s.playerId, playerRole: 'defendant', strength: 55 }) : '';
+            return fx.join('The freedman puts the tablets back in their case. He had been told to expect it', fx.dignitas(s, -3), suit);
+          }
+          d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
     ],
   },
   debt_gate: {

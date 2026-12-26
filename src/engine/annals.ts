@@ -280,7 +280,8 @@ export function digestYear(s: GameState, year: number): string[] {
     const home = aboutHouse(s, e);
     // the world's small things (a wagon's wheel, a farm with a full barn) are not the house's; nor what it has told lately
     if (!home && !/^(politics|war)$/.test(e.kind)) return;
-    const line = annalLine(e, name);
+    // what a man says from his deathbed is his own, though it is written down after him (R834)
+    const line = annalLine(e, v.died && e.text.startsWith('The Deathbed of ') && v.names.some((x) => /[. ]/.test(x) && x.includes(v.died!.name.split(' ')[1]) && e.text.startsWith(`The Deathbed of ${x}`)) ? v.died.name.split(' ')[0] : name);
     // the first words of a fight tell nothing without the rest of it ("The third wagon loses a wheel …")
     if (home && e.kind !== 'family' && e.kind !== 'event' && !new RegExp(`\\b(${name}|he|his|him|himself|house|${s.families[s.playerFamilyId]?.nomen ?? name})\\b`).test(line)) return;
     if (e.kind !== 'family' && home && !WANTED.test(e.text) && old.has(sortOf(line))) return;

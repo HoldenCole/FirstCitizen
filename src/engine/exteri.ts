@@ -17,6 +17,7 @@ import type { Exterus, GameState } from './types';
 import { POWER_DEFS } from '../data/powers';
 import { clamp } from './rng';
 import { addYears, yearLabel } from './util';
+import { fathersTime } from './childState';
 
 /** The notes kept on each person, newest last. */
 export const EXTERI_NOTES = 8;
@@ -284,6 +285,9 @@ export const BICILIS_ROME = 'the king\'s companion, who drank with you in Rome w
 /** The note an inherited tie's friend is first written down with (engine/tieAbroad.ts). */
 export const OLD_TIE_NOTE = 'the old tie of your houses';
 
+/** What stands in his record, told to the man who reads it: "you", in a year of your father's, was your father (R834). */
+export const noteTold = (s: GameState, n: { y: number; t: string }): string => (fathersTime(s, n.y)
+  ? n.t.replace(/\byou were\b/g, 'your father was').replace(/\byou have\b/g, 'your father has').replace(/\byou are\b/g, 'your father is').replace(/\byour (?!house|father)/g, 'your father\'s ').replace(/\byou\b/g, 'your father') : n.t);
 /** One line for the World tab or a hover: who he is to your house and since when, and the last thing that passed. A
  *  friend who came with the house's name is an old friend from before your time, not one "known since" the year the
  *  game began, and his tie carries no date. */
@@ -300,7 +304,7 @@ export function describeExterus(s: GameState, x: Exterus): string {
   const where = fate ? `; ${fate}` : x.at === 'house' ? '; under your roof now' : '';
   const inherited = x.notes[0]?.t === OLD_TIE_NOTE && x.notes[0].y === x.since;
   const lastNote = x.notes[x.notes.length - 1];
-  const last = lastNote ? `; ${lastNote.t}${inherited && lastNote === x.notes[0] ? '' : ` (${yearLabel(lastNote.y)})`}` : '';
+  const last = lastNote ? `; ${noteTold(s, lastNote)}${inherited && lastNote === x.notes[0] ? '' : ` (${yearLabel(lastNote.y)})`}` : '';
   // R517: a friend your house made a Roman keeps his Roman name in his record, after the note that told it is gone
   const civ = civisName(s, x);
   const civis = civ && !lastNote?.t.includes('Roman citizen') ? `, a Roman citizen as ${civ}` : '';

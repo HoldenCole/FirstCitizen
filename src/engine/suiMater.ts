@@ -100,7 +100,7 @@ const LETTER_EVERY = 4;
 const away = (s: GameState): boolean => !s.player.inRome || !!player(s).exiled;
 const ANSWERS: ((s: GameState, m: Person) => string)[] = [
   () => 'Her answer reaches you after two months. It is about the roof. At the foot she has written: "You do not say whether you are cold."',
-  () => 'She has had your letter read to the whole street, it seems, and the street has opinions about your commander.',
+  (s) => `She has had your letter read to the whole street, it seems, and the street has opinions about your ${s.player.command ? 'province' : s.player.soldier || s.player.staffPost ? 'commander' : 'landlord'}.`,
   (_s, m) => `She sends socks, and a list of the people who have died. ${nameOf(m)} has always written the way that other people go to market.`,
   () => '"I can tell from the writing that you are tired," she answers. "Your father\'s letters leaned over like that."',
   () => 'She writes that all is well, twice, and so you know that it is not, and you turn the letter over, but there is nothing on the back.',

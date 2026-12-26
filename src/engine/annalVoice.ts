@@ -256,7 +256,8 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     if ((lw === 'will' || lw === 'can' || lw === 'must') && ((lw === 'can' && next) || VERBS.has(next) || next === 'not' || next === 'never') && !NOUN_BEFORE.has(prev)) { t.w = cased(lw === 'will' ? 'would' : lw === 'can' ? 'could' : 'had to'); done = true; at = i; continue; }
     if (/^let$/.test(wordAt(toks, near(toks, pi, -1))) || (pi >= 0 && prev === 'let')) continue; // ("let the consuls see")
     // the clause's own verb, once (and a verb joined to it)
-    const reach = i - at <= 14 || (THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next))); // a third person after "and" is a verb however far off the first one was
+    const proper = /^[A-Z]/.test(toks[near(toks, i, 1)]?.w ?? ''); // "sail out in hundreds of boats and raid Byzantium"
+    const reach = i - at <= 14 || (many && proper && VERBS.has(lw)) || (THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next))); // a third person after "and" is a verb however far off the first one was
     const joined = (done && reach && /^(and|then)$/.test(prev)) || (done && THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next)) && /,\s*$/.test(toks[i - 1]?.w ?? '')) || // "laid down the office, dismisses his lictors"
       (many && done && VERBS.has(lw) && OBJECT.has(next) && /,\s*$/.test(toks[i - 1]?.w ?? '')) || // "The Caledonians rise in arms, attack the forts …"
       (apposed && VERBS.has(lw) && OBJECT.has(next) && /,\s*$/.test(toks[i - 1]?.w ?? '')) ||
@@ -279,7 +280,7 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     if (prev === 'who' && VERBS.has(lw) && OBJECT.has(next)) { t.w = pastOf(lw); done = true; at = i; opened = false; many = true; continue; } // "the soldiers who collect it"
     if (joined && mine && VERBS.has(lw) && (!NOUNISH.has(lw) || OBJECT.has(next))) { t.w = pastOf(lw); done = true; at = i; opened = false; continue; }
     if (apposed && joined && VERBS.has(lw)) { t.w = pastOf(lw); done = true; at = i; opened = false; many = true; continue; }
-    if (joined && many && VERBS.has(lw) && (!NOUNISH.has(lw) || OBJECT.has(next))) { t.w = pastOf(lw); done = true; at = i; opened = false; continue; }
+    if (joined && many && VERBS.has(lw) && (!NOUNISH.has(lw) || OBJECT.has(next) || proper)) { t.w = pastOf(lw); done = true; at = i; opened = false; continue; }
     if (NEWS.has(lw) && pi >= 0 && (joined || subjectish || /(s|i|ae)$/.test(prev) || PLURAL.test(prev) || (!NOUNISH.has(lw) && !inSub && OBJECT.has(next)))) { t.w = cased(pastOf(lw)); done = true; at = i; opened = false; many = true; }
   }
   let out = toks.map((x) => x.w).join('');
@@ -393,7 +394,7 @@ function imperativePast(clause: string, who: Who): string | null {
     if (lw === 'have' && /s$|^(men|people|they|who)$/.test(prev) && (isPast(nextW) || PARTICIPLE.test(nextW))) { t.w = 'had'; told = i; continue; }
     if ((lw === 'do' && nextW === 'not') || (/^(will|can|may|shall)$/.test(lw) && (nextW || /^(he|she|they|it|everyone)$/.test(prev)) && !LINK_STOP.has(nextW) && !/['’]s?$/.test(prev) && /^\s*$/.test(nextW ? toks[i + 1]?.w ?? '' : ''))) { t.w = lw === 'do' ? 'did' : lw === 'will' ? 'would' : lw === 'can' ? 'could' : lw === 'may' ? 'might' : 'should'; told = i; continue; }
     const third = THIRD.get(lw), before = near(toks, pi, -1), named = pi > vi && /^[A-Z]/.test(toks[pi].w) && !/['’]s?$/.test(prev);
-    if (third && (named || shown || (/^(the|a|first|his|her|their|neither|own)$/.test(wordAt(toks, before)) && !LINK_STOP.has(prev) && (!NOUNISH.has(third) || OBJECT.has(nextW))) || (told === pi - 2 && /^(and|or)$/.test(prev)) || (told > 0 && prev === 'and' && /,\s*$/.test(toks[pi - 1]?.w ?? '') && (!NOUNISH.has(third) || OBJECT.has(nextW))))) { t.w = pastIn(third, nextW); told = i; }
+    if (third && t.w === lw && (named || shown || (/^(the|a|first|his|her|their|neither|own)$/.test(wordAt(toks, before)) && !LINK_STOP.has(prev) && (!NOUNISH.has(third) || OBJECT.has(nextW))) || (told === pi - 2 && /^(and|or)$/.test(prev)) || (told > 0 && prev === 'and' && /,\s*$/.test(toks[pi - 1]?.w ?? '') && (!NOUNISH.has(third) || OBJECT.has(nextW))))) { t.w = pastIn(third, nextW); told = i; }
   }
   return sh.back(toks.map((x) => x.w).join(''));
 }

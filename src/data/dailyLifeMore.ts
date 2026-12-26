@@ -133,7 +133,7 @@ export const ASKS_BY_AGE: Record<'lawsuit' | 'loan' | 'post' | 'dowry' | 'credit
   ],
   loan: [
     [-217, -202, 'the loan of two oxen, or of what they would cost, since the army has his, and he has been pulling the plough with his wife'],
-    [-29, 235, 'the loan of a respectable toga, and of forty denarii to go inside it, since he has been asked for the first time to witness a will'],
+    [-29, 235, 'the loan of a respectable toga, and of something to go inside it, since he has been asked for the first time to witness a will'],
     [236, 312, 'a loan in anything but coin. He would like it in oil, he says, or nails'],
     [313, 480, 'the loan of three gold pieces for the tax. He has brought his plough as a pledge, and it is standing in your doorway'],
   ],

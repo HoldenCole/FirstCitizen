@@ -44,7 +44,7 @@ if (banquet) {
 const SEATED: Line[] = [
   'HE takes the consular place, pleased. OTHER smiles with his mouth only.',
   'HE makes a small show of refusing, and is there before you can ask again. OTHER lets a slave take off his sandals, and says nothing for the whole of the first course.',
-  'HE settles himself on the cushion as if it had been made for him. OTHER remarks that he has always preferred the lower couch: one sees more from it.',
+  'HE settles himself on the cushion as if it had been made for him. OTHER remarks that he has always preferred the lower place: one sees more from it.',
   'HE is given the place, and nobody in the room fails to see it. OTHER asks to have his cup changed, and then to have it changed again.',
 ];
 const FRIENDS: Line[] = [
@@ -68,7 +68,7 @@ const NOTHING: Line[] = [
 ];
 const PLAN: Line[] = [
   'A guest who drank too much lets slip what the RIVAL are planning, and who is helping them. You know where to push now',
-  'Two men on the lowest couch are arguing in whispers about what the RIVAL owe one of them, and for what. You have only to go on admiring the ceiling',
+  'Two men at the lowest end are arguing in whispers about what the RIVAL owe one of them, and for what. You have only to go on admiring the ceiling',
   'A cousin of the RIVAL says that he must not say it, and then says it to the man beside him, who is deaf. You are not',
 ];
 const VOTE: Line[] = [
@@ -115,7 +115,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const [g, h] = both(s, c);
       if (onNow(c)) return `${c.out}\n\n${tableScene(Number(c.scene))!.open(tableNames(s, g, h))}`;
-      return `${hasAtrium(s) ? '' : 'You have taken the upper room of a cookshop for the night, since yours would not hold them, and hired the lamps. '}${s.year >= 236 ? 'Seven guests on the one curved couch, as is the fashion.' : 'Nine guests on three couches, as is proper.'} ${shortName(g)} of the ${gentes(s.families[g.familyId].nomen)} is your guest of honour. ${shortName(h)} of the ${gentes(s.families[h.familyId].nomen)} came too${Number(c.rival) ? ', and his house is your enemy' : ''}; both men glance at the empty place of honour on the middle couch. ${hasAtrium(s) ? 'The slaves bring' : 'The boy of the house brings'} the first wine.`;
+      return `${hasAtrium(s) ? '' : 'You have taken the upper room of a cookshop for the night, since yours would not hold them, and hired the lamps. '}${s.year >= 236 ? 'Seven guests on the one curved couch, as is the fashion.' : 'Nine guests on three couches, as is proper.'} ${shortName(g)} of the ${gentes(s.families[g.familyId].nomen)} is your guest of honour. ${shortName(h)} of the ${gentes(s.families[h.familyId].nomen)} came too${Number(c.rival) ? ', and his house is your enemy' : ''}; both men glance at the empty place of honour ${s.year >= 236 ? 'at the end of it' : 'on the middle couch'}. ${hasAtrium(s) ? 'The slaves bring' : 'The boy of the house brings'} the first wine.`;
     },
     options: [
       option(0, { label: 'Give the place of honour to your guest of honour.', labelFn: (s, c) => `Give the place of honour to ${shortName(guest(s, String(c.fam))!)}.`, hint: () => 'His house +5 more; the other man feels the slight (opinion −5)',

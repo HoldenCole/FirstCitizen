@@ -15,7 +15,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/hears them in the temple of Bellona[\s\S]*?Marcus Valerius Laevinus/, 'Envoys of Carthage ask for the peace that Lutatius made with their fathers. What did the treaty of Lutatius say? They are too young to remember. Laevinus calls them spies, and would march them to their ships under guard. Metellus answers that the man at the gates of Carthage can best judge whether they mean it.'],
   ],
   pue_greek1: [
-    [/^On the fourth floor, under the tiles, there lives a Greek\./, 'On the fourth floor lives a Greek, and he puts his head out as you go by with the soup. "Stay! I, Lysis, crowned twice at Pergamum, have eaten nothing since the day before yesterday. Bring me a bowl of that, and I shall give you the letters, all of them! What is a bowl? Gone by evening. But alpha is for ever."'],
+    [/^On the fourth floor, under the tiles, there lives a Greek\.[\s\S]*?O child, I, (\w+),/, 'On the fourth floor lives a Greek, and he puts his head out as you go by with the soup. "Stay! I, $1, crowned twice at Pergamum, have eaten nothing since the day before yesterday. Bring me a bowl of that, and I shall give you the letters, all of them! What is a bowl? Gone by evening. But alpha is for ever."'],
   ],
   comes_indi: [
     [/strangest embassy Augustus' companions have ever seen/, 'Near Antioch an embassy from an Indian king is resting on its way to Caesar. The king writes in Greek that he rules six hundred others and wishes to be Caesar\'s friend. Three envoys are left of many, with tigers, which no Roman has ever seen. One of them, the holy man Zarmarus, sits and watches the fires.'],
@@ -90,7 +90,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^((?:[A-Z]\S* )*[A-Z][\w-]*), who has the land next to yours, says[\s\S]*?wants ([\d,]+ \w+) for it\.[\s\S]*?He is your own bishop/, '$1, your neighbour, says that your men moved the boundary stones and cut his wood. He wants $2. He has not gone to the city prefect but to the bishop, as Constantine\'s law allows, and after that hearing there is no other. He is your own bishop: you take the bread from his hand every Sunday.'],
   ],
   pue_greek3: [
-    [/^The nail where his Homer hangs/, 'The nail where Lysis hangs his Homer is empty. "He is visiting a man called Hylas, at the Three Purses, until I have eighteen denarii. It does not matter! I have it here," and he taps his forehead. He starts on the ships there and then, gets as far as Crete, and cannot find the next one. He is frightened.'],
+    [/^The nail where his Homer hangs[\s\S]*?says (\w+)\./, 'The nail where $1 hangs his Homer is empty. "He is visiting a man called Hylas, at the Three Purses, until I have eighteen denarii. It does not matter! I have it here," and he taps his forehead. He starts on the ships there and then, gets as far as Crete, and cannot find the next one. He is frightened.'],
   ],
   mig_refugium: [
     [/They are Aedui, whom the Senate has called brothers/, 'A Gallic noble, mud to the knees, stands at your tribunal. Behind him are families of the Aedui, whom the Senate calls brothers, with their carts and cattle. The Germans of Ariovistus have taken their land. They have nowhere to turn but Rome. The Province is yours to open or to close.'],
@@ -348,6 +348,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^The last night of July, at Alexandria/, 'The last night at Alexandria. Caesar\'s tents are outside the eastern gate. Past midnight you all hear music in the street, pipes and laughing, as of the god at his feast. It goes toward that gate, and then it is not there. Nobody has seen a soul. "That\'s for me," says Antony. "He\'s gone over too."'],
   ],
   tutor_testamentum: [
+    [/^((?:[A-Z]\S* )*[A-Z][\w-]*), who was your guardian, is dead\.[\s\S]*?it comes to ([\d,]+ \w+), and he had added[\s\S]*?That has been struck out/, 'Your guardian $1 is dead, and his heir brings you a list in the old man\'s hand. "Taken from the boy: two lamps. Taken from the boy: the rent from the lower farm, half." It goes on for four pages, and it comes to $2, correctly added. "He never asked me," it said under the line, and that is struck out. "He asked me once."'],
     [/^((?:[A-Z]\S* )*[A-Z][\w-]*), who was your guardian, is dead\.[\s\S]*?it comes to ([\d,]+ \w+), and he had added/, 'Your guardian $1 is dead, and his heir brings you a list in the old man\'s hand. "Taken from the boy: two lamps. Taken from the boy: the rent from the lower farm, half." It goes on for four pages, and it comes to $2, correctly added. Under the line it says: "He never asked me."'],
   ],
   lib_nola: [

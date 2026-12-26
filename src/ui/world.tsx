@@ -27,7 +27,7 @@ import { Sign } from './signs';
 import { coinSvg } from './coinSvg';
 import { rulerCoin } from './foreignCoin';
 import { Lexed } from './lexicon';
-import { describeExterus, exteriOf, fateWords, friendRecord, isHouseFriend, isWoman, livesAbroad } from '../engine/exteri';
+import { describeExterus, exteriOf, fateWords, friendRecord, isHouseFriend, isWoman, livesAbroad, noteTold } from '../engine/exteri';
 import { friendWhere, letterLine } from '../engine/cursus'; // R507: how long a letter takes to reach each
 import { amicusChoices, standingLine } from '../engine/amiciExteri';
 import type { Exterus } from '../engine/types';
@@ -387,7 +387,7 @@ export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string)
                 const acts = amicusChoices(s, x).filter((c) => actionShown(s, c.a));
                 return (
                   <li key={x.name} class="small">
-                    <span data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${n.t}`).join(' · ') || undefined}>{describeExterus(s, x)}.</span>
+                    <span data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${noteTold(s, n)}`).join(' · ') || undefined}>{describeExterus(s, x)}.</span>
                     <div class="world-known-standing muted">{standingLine(s, x)}</div>
                     {!x.at && !isHouseFriend(s, x.power, x.name) && <LetterTime s={s} power={x.power} name={x.name} she={isWoman(x)} />}
                     {acts.length > 0 && (

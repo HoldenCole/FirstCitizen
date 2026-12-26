@@ -974,10 +974,9 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     log(s, `PASSED${assemblyNote}: ${m.title} (${tally}).`, playerProposed ? 'good' : 'politics');
     enactMotion(s, m);
   } else {
-    log(s, `REJECTED${assemblyNote}: ${m.title} (${tally}).`, playerProposed ? 'bad' : 'politics');
-    if (playerProposed) {
-      pc.dignitas = Math.max(0, pc.dignitas - 3);
-    }
+    log(s, `REJECTED${assemblyNote}: ${m.title} (${tally}).${playerProposed && m.params?.tribes === undefined && pc.dignitas >= 3 ? ' Dignitas −3.' : ''}`, playerProposed ? 'bad' : 'politics');
+    // where he stood and heard the tribes called, that day has cost him already (engine/honos.ts)
+    if (playerProposed && m.params?.tribes === undefined) pc.dignitas = Math.max(0, pc.dignitas - 3);
     // a refused triumph may still be an ovation, the lesser procession (engine/ovation.ts)
     if (m.decreeId === 'triumph' && String(m.params?.general ?? '') === s.playerId) s.pending.push({ eventId: 'ovation', ctx: {} });
   }

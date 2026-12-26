@@ -361,7 +361,9 @@ export function schoolingCost(s: GameState): number {
 
 /** An heir brings his schooling with him into the inheritance. */
 export function inheritSchooling(s: GameState, heir: Person): void {
-  s.player.diplomas = heir.diplomas ? [...heir.diplomas] : startingDiplomas(s);
+  // a quick child has not finished a school that he has never been to (R834)
+  const years = age(s, player(s)), can = years < 9 ? [] : years < 13 ? ['letters'] : years < 16 ? ['letters', 'grammar'] : ['letters', 'grammar', 'rhetoric'];
+  s.player.diplomas = heir.diplomas ? [...heir.diplomas] : startingDiplomas(s).filter((d) => can.includes(d));
   delete s.player.schooling;
   delete s.sflags.studyAt;
   delete s.flags.studyFrom;

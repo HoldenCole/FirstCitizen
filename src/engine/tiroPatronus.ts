@@ -31,7 +31,7 @@ import { magnusOf, memToken, openLine, remember, seenOf, speech } from './magnus
 import { tellMore, told } from './told';
 import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
-import { freshlyDead, addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
+import { freshlyDead, addOpinion, addRelation, age, fullName, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
 import { factionName, imperialNames } from './factionNames';
 import { isWard } from './childState';
 import { togaNew } from './station';
@@ -251,16 +251,16 @@ export function firstCandidacy(s: GameState): boolean {
 
 export function tiroPatronusMonthly(s: GameState): void {
   const pc = player(s);
+  // a new head of the house does not inherit his father's patron, or his father's apprenticeship: a boy no more than a man (R834)
+  if (s.sflags.tiroOf && s.sflags.tiroOf !== s.playerId) {
+    for (const k of ['tiroPatron', 'tiroOf', 'tiroLost']) delete s.sflags[k];
+    for (const k of ['tiroDone', 'tiroCommended', 'tiroNext', 'tiroTaskAt', 'tiroSeason', 'tiroTasks', 'tiroGoneAt']) delete s.flags[k];
+  }
   if (s.gameOver || pc.exiled || !s.player.inRome || isWard(s)) return;
   // his patron's funeral does not wait for a quiet month: other scenes stood before it until he was told, half a year
   // later, that the man had been carried out without him (R570)
   const gone = s.sflags.tiroOf === s.playerId ? patron(s) : undefined;
   if (s.pending.length && !(gone && !gone.alive && freshlyDead(s, gone))) return;
-  // a new head of the house does not inherit his father's patron, or his father's apprenticeship
-  if (s.sflags.tiroOf && s.sflags.tiroOf !== s.playerId) {
-    for (const k of ['tiroPatron', 'tiroOf', 'tiroLost']) delete s.sflags[k];
-    for (const k of ['tiroDone', 'tiroCommended', 'tiroNext', 'tiroTaskAt', 'tiroSeason', 'tiroTasks', 'tiroGoneAt']) delete s.flags[k];
-  }
   const p = patron(s);
   if (s.sflags.tiroPatron) {
     if (!p || !p.alive) {
@@ -285,7 +285,6 @@ export function tiroPatronusMonthly(s: GameState): void {
       clearPatron(s, shortName(p));
       return;
     }
-    if (s.year >= TIRO_END) return;
     // he is out of Rome: no errands, no commendation, until he is home; after a year a young man looks for another
     const gone = awayFromRome(s, p);
     if (gone) {
@@ -297,7 +296,7 @@ export function tiroPatronusMonthly(s: GameState): void {
       return;
     }
     delete s.flags.tiroGoneAt;
-    if (!s.flags.tiroCommended && firstCandidacy(s)) {
+    if (s.year < TIRO_END && !s.flags.tiroCommended && firstCandidacy(s)) {
       s.flags.tiroCommended = 1;
       s.pending.push({ eventId: 'tiro_commend', ctx: { pid: p.id } });
       return;
@@ -308,6 +307,7 @@ export function tiroPatronusMonthly(s: GameState): void {
       s.pending.push({ eventId: 'tiro_graduate', ctx: { pid: p.id, n: s.flags.tiroTasks ?? 0 } });
       return;
     }
+    if (s.year >= TIRO_END) return; // no more errands, but he is let go as every young man was (R834)
     // one task a season, never in two months running
     if (s.flags.tiroSeason === seasonKey(s)) return;
     if (s.flags.tiroTaskAt !== undefined && s.stats.monthsPlayed - s.flags.tiroTaskAt < 2) return;
@@ -454,7 +454,7 @@ const coldWord = (s: GameState, p: Person): string | undefined => { const m = ma
 const slot = (s: GameState, c: Ctx, i: number): Person | undefined => (c[`m${i}`] ? s.people[String(c[`m${i}`])] : undefined);
 const pickOption = (i: number): EventOption => ({
   label: ['Ask the first to take you.', 'Ask the second to take you.', 'Ask the third to take you.'][i],
-  labelFn: (s, c) => { const p = slot(s, c, i); return p ? `Ask ${shortName(p)} to take you.` : 'Ask him to take you.'; },
+  labelFn: (s, c) => { const p = slot(s, c, i); if (!p) return 'Ask him to take you.'; const twin = [0, 1, 2].map((k) => slot(s, c, k)).some((q) => !!q && q !== p && shortName(q) === shortName(p)); return `Ask ${twin ? `${fullName(p)}, ${age(s, p)},` : shortName(p)} to take you.`; },
   hint: (s, c) => { const p = slot(s, c, i); const lc = p ? watchOdds(s, p) : 0; return `His opinion +${TAKE.opinion}; standing with the ${p ? factionName(s, p.faction) : 'his faction'} +${TAKE.standing}; Influence +${TAKE.influence}${p ? (lc ? `; ${pct(lc)} to learn oratory from him in court` : '; he speaks no better than you') : ''}`; },
   hidden: (s, c) => !slot(s, c, i),
   blocked: (s, c) => { const p = slot(s, c, i); return !p ? 'No such man' : !p.alive || p.exiled ? 'He is gone' : null; },

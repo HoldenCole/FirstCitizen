@@ -104,7 +104,7 @@ hostageLord hostagePid hostageWas hostageWay hostageWhy hwLost hw_* hw_cimbri hw
 hwc_cimbri_arausio hwc_dacia_* hwc_dacia_bridge hwc_goths_abritus hwc_goths_beroe hwc_social_consul_dead hwc_hannibal_* hwc_hannibal_cannae hwc_hannibal_metaurus hwc_hannibal_zama hwc_jewish_jerusalem
 hwc_jugurtha_bocchus hwc_parthia2_armenia hwc_parthia2_ctesiphon hwp_* hwr_* hwt_* hwy_* hwy_hannibal_zama hwy_jugurtha_bocchus imperLast inheritedFoe
 inst:past iterProv iterTablet iterVowBy iterVowGod iterWho jugDone julianMan kingClient kingFriend kingKey kingPid kingRealm kingsLost lastIssues
-lastWonWar lcRes_* legateRedeem letterCity letterFriend letterKind letterLast letterWhat limesNoble limesNobleWho loyalAlly lr_* lrb_* lrt_* lrw_*
+lastWonWar lcRes_* legateRedeem letterCity letterFriend letterKind letterLast letterOf letterWhat limesNoble limesNobleWho loyalAlly lr_* lrb_* lrt_* lrw_*
 luctusMemo luctusOf luctusParPid luctusPid luctusSeen marciaBy marciaFriend marciaWife memHead memHeir memHeirOf memHostageWhy memRex memRexHeir
 memoirKind merc:* merc:lastBy merc:letterBy merc:letterP merc:letterRoad merc:partner merc:road merc:who merc:xWhat mig:ask:* mig:said:cimbri
 mig:said:dardani mourned nemesis newCapital novaRoma nup:at nup:p:* nup:q:* nup:t:* nup:w:* nup:who nuptBride nuptGroom oathLoanTo officiaPledge

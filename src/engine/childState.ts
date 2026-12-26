@@ -5,7 +5,7 @@
 import { bonded, bonds } from './bonds';
 import type { GameState, Person } from './types';
 import { chance, randInt } from './rng';
-import { addOpinion, age, fullName, log, player, shortName } from './util';
+import { addOpinion, age, fullName, log, player, shortName, wearsPurple } from './util';
 
 /** The age at which a boy takes the toga of manhood and the wardship ends. */
 export const TOGA_AGE = 16;
@@ -58,12 +58,14 @@ export function pickGuardian(s: GameState): Person | undefined {
   const named = s.people[s.sflags.namedTutor ?? ''];
   if (named?.alive && !named.exiled && named.id !== pc.id) return named;
   // a father's will named his sworn friend tutor before his kin, if he had one (tutor testamentarius)
-  const sworn = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p) => p?.alive && !p.exiled && age(s, p) >= 25 && age(s, p) <= 70);
+  const sworn = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p) => p?.alive && !p.exiled && !wearsPurple(s, p) && age(s, p) >= 25 && age(s, p) <= 70);
   if (sworn.length) return sworn.sort((a, b) => b.opinion - a.opinion)[0];
   const kin = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== pc.id && p.gender === 'm' && p.familyId === s.playerFamilyId && age(s, p) >= 25 && age(s, p) <= 70);
   if (kin.length) return kin.sort((a, b) => age(s, b) - age(s, a))[0];
-  const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 30 && age(s, p) <= 70 && (p.senator || s.families[p.familyId]?.headId === p.id));
-  return friends.sort((a, b) => b.opinion + s.families[b.familyId].relation - (a.opinion + s.families[a.familyId].relation))[0];
+  const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !wearsPurple(s, p) && !s.families[p.familyId]?.isPlayer && age(s, p) >= 30 && age(s, p) <= 70 && (p.senator || s.families[p.familyId]?.headId === p.id));
+  // a great house does not take on a shopkeeper's boy whom it has never heard of (R834)
+  const mine = s.families[s.playerFamilyId].prestige, tie = (p: Person): number => p.opinion + s.families[p.familyId].relation - Math.max(0, s.families[p.familyId].prestige - mine - 20);
+  return friends.sort((a, b) => tie(b) - tie(a))[0];
 }
 
 /** The boy becomes a ward: a guardian takes over the estate. */

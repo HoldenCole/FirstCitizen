@@ -31,7 +31,7 @@ export function lifeDeeds(s: GameState): string[] {
   }
   const mine = (s.player.journeys ?? []).filter((j) => (j.by ?? s.playerId) === s.playerId);
   for (const j of mine) {
-    if (j.what === 'exile') out.push({ y: j.y, t: pc.exiled ? `he was driven from Rome in ${yearLabel(j.y)}, and did not come home` : `he was driven from Rome in ${yearLabel(j.y)}, and came back` });
+    if (j.what === 'exile') out.push({ y: j.y, t: pc.exiled && !mine.some((k) => k.what === 'exile' && k.y > j.y) ? `he was driven from Rome in ${yearLabel(j.y)}, and did not come home` : `he was driven from Rome in ${yearLabel(j.y)}, and came back` });
     if (j.what === 'captive') out.push({ y: j.y, t: `he was a captive among strangers in ${yearLabel(j.y)}, and did not forget his name` });
     if (j.what === 'ranks') out.push({ y: j.y, t: 'he had carried a shield in the ranks before anyone carried anything for him' });
     if (j.what === 'embassy') out.push({ y: j.y, t: `he spoke for Rome before foreign kings in ${yearLabel(j.y)}` });

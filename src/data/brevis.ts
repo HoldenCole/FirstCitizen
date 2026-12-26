@@ -139,6 +139,8 @@ export const BREVIS: Record<string, Way[]> = {
   ],
   // —— a great man's heels, and the courts ——
   day_court: [
+    // under the emperors one judge hears it
+    [/^Your first errand for ([\s\S]+?) is to carry a box\.[\s\S]*?The case is a woman called (\S+?),[\s\S]*?A man called ([^.]+?) says that she is his slave, and ran\. She says that she was born free at (\w+)\.[\s\S]*?The praetor will decide[\s\S]*?"Where is ([^?]+)\?" he says/, 'You carry the box for $1. $3 says that a woman called $2 is his slave, and ran. She says that she was born free at $4. The praetor will decide by noon, and her witness has not come. "Where is $5?" he says, and looks at you.'],
     [/^Your first errand for ([\s\S]+?) is to carry a box\.[\s\S]*?The case is a woman called (\S+?),[\s\S]*?A man called ([^.]+?) says that she is his slave, and ran\. She says that she was born free at (\w+)\.[\s\S]*?"Where is ([^?]+)\?" he says/, 'You carry the box for $1. $3 says that a woman called $2 is his slave, and ran. She says that she was born free at $4. Ten men will vote by noon, and her witness has not come. "Where is $5?" he says, and looks at you.'],
   ],
   day_court_claim: [
@@ -151,7 +153,8 @@ export const BREVIS: Record<string, Way[]> = {
     [/(\w+) for her, and (\w+) for him\.\s+She is free\./, 'They drop their tablets into the jar, and the clerk reads them aloud. $1 for her, and $2 for him. She is free. She asks what she has to do now. She does not have to do anything, and it seems to frighten her.'],
   ],
   day_court_after: [
-    [/It is (\S+?), with ([\s\S]+?)\.\s[\s\S]*?holds out ([^,.]+ \w+) in a cloth[\s\S]*?There is a man who comes/, 'At the back door is $1, whom you helped in court. She has begun to pay you back: $3, in a cloth. And she has something to tell you. A man comes in the mornings and asks which way you walk, and with whom.'],
+    [/It is (\S+?), with ([\s\S]+?)\.\s[\s\S]*?sells to the whole street now/, '$1 is at your back door, with $2, and will not come in. She sells to the whole street now, and one hears things. A man comes in the mornings and asks which way you walk, and with whom. She could tell you what he looks like.'],
+    [/It is (\S+?), with ([\s\S]+?)\.\s[\s\S]*?holds out ([^,.]+ \w+) in a cloth[\s\S]*?There is a man who comes/, 'At the back door is $1, whom you helped in court, with $2. She has begun to pay you back: $3, in a cloth. And she has something to tell you. A man comes in the mornings and asks which way you walk, and with whom.'],
   ],
   tiro_graduate: [
     [/([A-Z][^,"]*?) says you have stood at his heels long enough/, '$1 says that you have stood at his heels long enough, and has written a letter about you to his friends. "You had better go," he says, "or I shall never do another thing for myself."'],
@@ -324,7 +327,7 @@ export const BREVIS: Record<string, Way[]> = {
   pue_tooth: [[/^Your front tooth has come out\./, 'Your front tooth has come out, and never touched the ground. That keeps off pain, and you wear it in a bracelet. The big worried woman from across the way wants it for her hip. "I\'d give you five for it," she says. "Denarii. You\'ll get others."']],
   pue_shoulders: [[/^There is something to see, and you cannot see it\./, 'There is something to see, and there are only legs. Then two hands lift you up onto a man\'s neck. "What can you see?" says the voice from under you. "I can\'t see a thing. You\'ll have to tell me." It is only some men in white, walking behind an ox. But he wants to know.']],
   pue_mat1: [[/^You have had a bad dream, and you go to find your mother\./, 'You have had a bad dream, and go to find your mother. She is sitting on the floor in the dark, putting grease on your father\'s other shoes. Every now and then she puts her hand inside one, right up to the toe. She does not know that you are there.']],
-  pue_mat2: [[/^Your mother has a pair of earrings/, 'Your mother has worn her garnet earrings every day of your life. Today there is only one. "I lost it. It will be in the bedding," she says, with her back to you. But your teacher, who had not been paid, was counting money this morning, and says that you may sit in the front.']],
+  pue_mat2: [[/^Your mother has a pair of earrings/, 'Your mother has worn her garnet earrings every day of your life. Today there is only one. "I lost it. It will be in the bedding," she says, with her back to you. But your teacher, whose fees were owing, was counting money this morning, and says that you may sit in the front.']],
   pue_mat3: [[/^It is the third night\./, 'It is the third night of your mother\'s fever, and she takes you for her brother, who died before you were born. Everybody has gone to bed. You can hear her breathing through the door. There are gaps in it, and you have begun to count them.']],
   pue_cat: [[/^The honey jar is in four pieces\./, 'The honey jar is in four pieces, and there is honey in your hair. "The cat did it," you say. Your mother looks at the cat, which is asleep, and has three legs. "Then the cat will have to go," she says. "The boy from the tannery has a sack." Nobody is smiling.']],
   pue_crow: [[/^You found it under a wall with its wing hanging down/, 'The crow that you found in the spring rides on your shoulder, and has learned to speak. It says one thing, in a deep, tired voice: "How much?" It has said it to a widow. This morning it said it to a priest, at the altar. There have been complaints.']],

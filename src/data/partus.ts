@@ -55,7 +55,7 @@ export const FEASTED = [
   'They eat everything. A client called Blaesius makes a speech to the cradle, and calls it "sir", and the child wakes up and shouts him down',
   'There are forty of them, and each wants to see for himself. By the end the child has been breathed on by the whole quarter. "Good lungs!" they tell each other in the street',
   'Somebody has brought a goose, and it gets loose among the tables. It will be known as the goose dinner. Men who were not there will say that they were',
-  'An old man who has eaten at your table for thirty years asks to hold the child. He is afraid of dropping it, so he sits down on the ground first',
+  'An old man who used to eat at your father\'s table asks to hold the child. He is afraid of dropping it, so he sits down on the ground first',
 ];
 export const QUIET = [
   'You bar the door, and there are eggs. She falls asleep in the middle of a sentence about the midwife. You finish her eggs',

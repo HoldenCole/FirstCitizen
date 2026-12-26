@@ -205,8 +205,10 @@ function sendBar(s: GameState): string | null {
  *  the house abroad has borne. */
 function newManName(s: GameState): string {
   const used = new Set([...allMen(s).map((m) => m.short), ...pastMen(s).map((p) => shortOf(p.name))]);
-  const pool = FREEDMAN_NAMES.filter((x) => !used.has(x));
   const pc = player(s);
+  // nor any man of the house itself: a freedman's son has a father of that very name (R834)
+  const ours = new Set(Object.values(s.people).filter((p) => p.familyId === s.playerFamilyId).flatMap((p) => (p.cognomen ?? '').split(' ')));
+  const pool = FREEDMAN_NAMES.filter((x) => !used.has(x) && !ours.has(x));
   return `${pc.praenomen} ${pc.nomen} ${pick(s, pool.length ? pool : FREEDMAN_NAMES)}`;
 }
 /** Set a man up in a city (the first open one if none is named), under the name given (a scene's) or a new one. */
