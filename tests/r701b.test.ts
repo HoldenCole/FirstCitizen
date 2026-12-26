@@ -239,7 +239,7 @@ describe('who he is', () => {
 describe('small things', () => {
   it('a centurion does not lie in the tent and listen to the boy\'s dogs', () => {
     const s = make(72, 'nero'), d = ARC_DEFS.find((x) => x.key === 'tent_boy')!;
-    s.player.soldier = { rank: 1, bond: 40, comrades: ['Bigfoot', 'Dagovassus'], province: 'syria' } as never;
+    s.player.soldier = { rank: 1, bond: 40, comrades: ['Bigfoot', 'Dagovassus'], province: 'syria', enlistedYear: s.year } as never;
     (s.player.arcs ??= {}).tent = { st: 'x', w: 'Bigfoot', at: 0, did: [] } as never;
     expect(d.start(s)).toBeDefined();
     Object.assign(s.player.soldier as object, { rank: 3 });

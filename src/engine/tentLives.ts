@@ -14,14 +14,15 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 SHARED.add('contubernalis').add('taberna_felis');
 const taken = (s: GameState): string[] => [TENT, ...TENT_LIVES.map((l) => `tent_${l.id}`)].map((k) => arcOf(s, k)?.w ?? '');
 
-for (const l of TENT_LIVES) ARC_DEFS.push({
+// the boy comes first: his story is a new man's
+for (const l of [...TENT_LIVES].sort((a, b) => Number(b.id === 'boy') - Number(a.id === 'boy'))) ARC_DEFS.push({
   key: `tent_${l.id}`, place: 'camp',
   // the Mule is the first whom you get to know; then the man on the other side of you
   start: (s) => {
     const sol = s.player.soldier;
     if (!sol || sol.bond < 15 || sol.rank > 2 || !arcOf(s, TENT)) return undefined; // a centurion has a room of his own (R701b)
     // the boy is a new man, and not somebody who has been in the tent for years
-    const fresh = (n: string): boolean => (sol.came?.[n] !== undefined ? s.stats.monthsPlayed - sol.came[n] < 15 : s.year - sol.enlistedYear < 1);
+    const fresh = (n: string): boolean => (sol.came?.[n] !== undefined ? s.stats.monthsPlayed - sol.came[n] < 24 : s.year - sol.enlistedYear < 2);
     const w = sol.comrades.find((n) => !taken(s).includes(n) && (l.id !== 'boy' || fresh(n)));
     return w ? { w, ev: 'contubernalis' } : undefined;
   },

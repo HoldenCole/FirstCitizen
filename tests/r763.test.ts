@@ -37,7 +37,7 @@ describe('the rules', () => {
     expect(won.size).toBeGreaterThan(2); expect(long).toBeLessThan(8);
   });
   it('nobody takes a seat in the first year, and a seat that falls takes the power with it', () => {
-    for (let s = 0; s < 12; s++) { const o = newOrbis('five', s % 5, 'even', s * 13 + 2); for (let t = 0; t < 60 && o.phase !== 'over'; t++) autoTurn(o, fight); for (const [p, r] of o.realms.entries()) if (r.fell) { expect(r.fell.turn).toBeGreaterThan(p === o.me || r.fell.by === o.me ? 1 : 4); expect(hostsOf(o, p)).toHaveLength(0); if (p !== o.me) expect(landsOf(o, p)).toHaveLength(0); } }
+    for (let s = 0; s < 20; s++) { const o = newOrbis('five', s % 5, 'even', s * 13 + 2); for (let t = 0; t < 60 && o.phase !== 'over'; t++) autoTurn(o, fight); for (const [p, r] of o.realms.entries()) if (r.fell) { expect(r.fell.turn).toBeGreaterThan(p === o.me || r.fell.by === o.me ? 1 : 4); expect(hostsOf(o, p)).toHaveLength(0); if (p !== o.me) expect(landsOf(o, p)).toHaveLength(0); else expect(o.phase, `the war goes on without him, ${s}`).toBe('over'); } }
   });
   it('gold buys no endless army: bands over the first eight are paid for, and more armies want more countries', () => {
     const o = newOrbis('five', 0, 'even', 5), x = hostsOf(o, 0)[0]; o.realms[0].silver = 200; const was = income(o, 0); expect(mostHosts(o, 0)).toBe(1); expect(whyNot(o, 0, { what: 'host', at: 'sicilia' })).toBeTruthy();

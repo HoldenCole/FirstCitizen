@@ -381,4 +381,11 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
   prim_signum: [
     [/^Your workshop makes jars\.[\s\S]*?the anchor belongs to (\w+), across the river[\s\S]*?There are (.+?) with the anchor/, 'Your workshop makes jars. Today, behind it, you find that most of them have a small anchor on them, and the anchor belongs to $1, across the river, whose jars do not leak. "It was your father\'s idea," says the foreman. Is he to go on? There are $2 with the anchor on them, and a ship is waiting.'],
   ],
+  episc_manumit: [
+    [/^(.+?), (.+?), has served your house (\d+) years, and has become a Christian\.[\s\S]*?would cost about ([\d,]+ \w+)\./, '$1, $2, has served your house $3 years, and has become a Christian. A deacon asks you to free him before the altar, where a slave becomes a Roman citizen at once. Your fathers did it before a magistrate, with a touch of the rod. Another man to do his work would cost about $4.'],
+  ],
+  familia_hire: [
+    [/^([\s\S]+?) \(the jurists say that makes the living a hire and the dead a sale\)\. (.+? would fight in the last pair, the one the crowd comes for\.)/, '$1. $2'],
+    [/^([\s\S]+?) \(the jurists say that makes the living a hire and the dead a sale\)\./, '$1.'],
+  ],
 };

@@ -64,7 +64,8 @@ export function step(o: Orbis): { h: Host; from: string; to: string } | boolean 
   if (o.phase !== 'theirs' || o.fight) return false;
   for (let guard = 0; guard < 60; guard++) {
     const p = o.queue[0]; if (p === undefined) { newTurn(o); return false; } const r = o.realms[p]; if (r.fell) { o.queue.shift(); continue; }
-    if (!r.woke) { r.woke = true; wake(o, p); if (rand(dice(o)) < 0.08) { const l = alive(o).filter((x) => x !== p); r.mood.eye = l[Math.floor(rand(dice(o)) * l.length)]; } spend(o, p); }
+    // a seat that was starved out falls at the besieger's waking, and the war can end there
+    if (!r.woke) { r.woke = true; wake(o, p); if ((o.phase as Orbis['phase']) === 'over') return false; if (rand(dice(o)) < 0.08) { const l = alive(o).filter((x) => x !== p); r.mood.eye = l[Math.floor(rand(dice(o)) * l.length)]; } spend(o, p); }
     const h = hostsOf(o, p).find((x) => !x.done); if (!h) { o.queue.shift(); continue; }
     const from = h.at, to = choose(o, h); h.done = to === undefined ? true : h.done; if (to === undefined) continue; if (!go(o, h, to)) { h.done = true; continue; }
     return { h, from, to };
