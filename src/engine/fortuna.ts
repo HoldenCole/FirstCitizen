@@ -8,7 +8,8 @@
 import type { GameState, PendingEvent } from './types';
 import { cleanPending, EVENTS, type EventOption } from './events';
 import { FILES, FORS, FORTUNA } from '../data/fortuna/index';
-import { ALL_MEN, den, inRome, lot, scale, type Ctx, type Fors, type ForsOpt, type Odds } from '../data/fortuna/types';
+import { MEMINIT } from '../data/fortuna/meminit';
+import { ALL_MEN, den, inRome, lot, remembering, scale, type Ctx, type Fors, type ForsOpt, type Odds } from '../data/fortuna/types';
 import { isCaptive } from './captiveState';
 import * as fx from './effects';
 import { chance } from './rng';
@@ -155,6 +156,15 @@ function hintsOf(s: GameState, f: Fors, c: Ctx): string[] {
   ahead.set(c, out);
   return out;
 }
+/** The man of the Senate a scene is about: whoever stands in it who is not of his own house. */
+function manIn(s: GameState, c: Ctx): string | undefined { return [c.him, c.foe, c.who].map(String).find((id) => { const p = s.people[id]; return !!p?.senator && p.familyId !== s.playerFamilyId; }); }
+/** What he last did to this man, and when: "Two years ago you sold him a temple ceiling." */
+export function lastTime(s: GameState, id: string, c: Ctx): string {
+  if (!MEMINIT[id] || id === 'fo_name_forgotten') return ''; // there he does not know who it is
+  const [was, i, at] = s.fortuna?.met?.[manIn(s, c) ?? '']?.split('|') ?? [], say = was === id ? undefined : MEMINIT[was]?.[Number(i)]; if (!say) return '';
+  const n = Math.floor((s.year * 12 + s.month - Number(at)) / 12);
+  return `${n < 1 ? 'Not a year ago' : n === 1 ? 'A year ago' : n === 2 ? 'Two years ago' : n === 3 ? 'Three years ago' : 'Years ago'} ${say}.`;
+}
 function asOption(f: Fors, o: ForsOpt, i: number): EventOption {
   return {
     label: typeof o.say === 'string' ? o.say : '',
@@ -165,13 +175,15 @@ function asOption(f: Fors, o: ForsOpt, i: number): EventOption {
       const paid = costOf(s, o, c), well = !o.p || !o.bad || chance(s, oddsOf(s, o, c));
       if (s.fortuna) s.fortuna.had[f.id] = `${i}${well ? '+' : '-'}`;
       s.player.money -= paid;
-      const t = (well ? o.good : o.bad!)(s, c);
+      const him = manIn(s, c), say = MEMINIT[f.id]?.[i];
+      const t = remembering(him, say, () => (well ? o.good : o.bad!)(s, c));
+      if (s.fortuna && him && say) (s.fortuna.met ??= {})[him] = `${f.id}|${i}|${s.year * 12 + s.month}`;
       return paid ? fx.join(t, `−${den(paid)}`) : t;
     },
   };
 }
 for (const f of FORTUNA) EVENTS[f.id] = {
-  id: f.id, image: f.image, title: () => f.title, text: (s, c) => f.text(s, c), options: f.opts.map((o, i) => asOption(f, o, i)),
+  id: f.id, image: f.image, title: () => f.title, text: (s, c) => { const t = f.text(s, c), m = lastTime(s, f.id, c); return m ? `${t} ${m}` : t; }, options: f.opts.map((o, i) => asOption(f, o, i)),
   valid: (s, c) => peopleThere(s, c) && fits(s, f),
 };
 /** What chance has left him, for his own page. */

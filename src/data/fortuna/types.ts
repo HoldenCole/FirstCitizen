@@ -136,8 +136,15 @@ export function one<T>(s: GameState, list: readonly T[], key: string): T | undef
 /** a great man of another house who is there, by what he thinks of you: at least `from`, at most `to` */
 export function greatMan(s: GameState, from = -100, to = 100): Person | undefined {
   const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= from && p.opinion <= to && !p.hist && !wearsPurple(s, p) && age(s, p) >= 25 && age(s, p) < 76);
-  return one(s, men, `man${from}${to}`);
+  // the same few men come back (R817): one whom chance has brought before, if he fits; a new face now and then until there are six of them
+  const met = s.fortuna?.met, had = met ? men.filter((p) => met[p.id]) : [], full = had.length > 0 && Object.keys(met!).filter((id) => s.people[id]?.alive).length >= MET;
+  return one(s, had.length && (full || lot(s, 'again') < 0.65) ? had : men, `man${from}${to}`);
 }
+/** How many men of the Senate the small scenes of a life go round among. */
+const MET = 6;
+/** What is being remembered while an answer is carried out: his page then says what you did, and not that chance put it there. */
+let memo: { id: string; say: string } | undefined;
+export function remembering<T>(id: string | undefined, say: string | undefined, run: () => T): T { memo = id && say ? { id, say: say[0].toUpperCase() + say.slice(1) } : undefined; try { return run(); } finally { memo = undefined; } }
 export function friend(s: GameState): Person | undefined { return greatMan(s, 15); }
 /** who likes him least, if anybody dislikes him */
 export function foe(s: GameState): Person | undefined { return greatMan(s, -100, -15); }
@@ -150,7 +157,7 @@ export function he(p: Person | undefined): string { return p?.gender === 'f' ? '
 export function his(p: Person | undefined): string { return p?.gender === 'f' ? 'her' : 'his'; }
 /** his feeling for you moves: "Cn. Pollius's opinion +6" */
 export function likes(_s: GameState, p: Person | undefined, d: number, why = 'What chance put between you'): string {
-  if (!p) return ''; const was = p.opinion; addOpinion(p, d, why); const n = Math.round(p.opinion - was);
+  if (!p) return ''; const was = p.opinion; addOpinion(p, d, memo?.id === p.id ? memo.say : why); const n = Math.round(p.opinion - was);
   return n ? `${p.gender === 'f' ? 'her' : 'his'} opinion ${n > 0 ? '+' : '−'}${Math.abs(n)}` : '';
 }
 /** the whole house of that man */

@@ -951,7 +951,7 @@ export interface GameState {
   /** what chance has in store for this man (engine/fortuna.ts, R726). `at`: the month played in which it last came; `win`: in
    *  which a window last opened; `had`: every event of his life with the answer he gave ("1+", "0-"); `old`: what the men of
    *  the house before him had; `mark`: a sight in the city this month. Not there: only the old random scenes come */
-  fortuna?: { man: string; from: number; at?: number; win?: number; sets: string[]; had: Record<string, string>; old?: string[]; greats?: number[]; due?: { id: string; at: number; c?: Record<string, string | number> }[]; mark?: { id: string; c: Record<string, string | number> }; kept?: string[] };
+  fortuna?: { /** the men the small scenes go round among: what he last did to each (id|answer|month played) */ met?: Record<string, string>; man: string; from: number; at?: number; win?: number; sets: string[]; had: Record<string, string>; old?: string[]; greats?: number[]; due?: { id: string; at: number; c?: Record<string, string | number> }[]; mark?: { id: string; c: Record<string, string | number> }; kept?: string[] };
   log: LogEntry[];
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */
