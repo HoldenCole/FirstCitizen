@@ -280,3 +280,11 @@ In the same round: the challenge of R791 kills nobody in the first two years of 
 - **The first general is the man who had the war**: Q. Pompeius before Numantia in 140 BC, L. Apronius in Africa in AD 19, Vespasian in Judaea in AD 68, Trebonianus Gallus on the Danube in 250.
 - **A fourth start as a legate: Judaea, AD 68**, on a new small map (Caesarea to Masada, after Josephus). When Vespasian is made emperor, Titus takes the war over, and the column goes on.
 - Smaller: the figure of an army stands on its field; a beaten general does not come back at once; the keepers of the Sibylline Books are ten before Sulla; a hint is matched only against the page that it belongs to.
+
+## R808: the men of the column
+The RPG buyer's first wish was for choices that come back by name, years later, and every buyer wanted the war carried home. A war that he fought on the map in a life (as a general, or with a column on somebody's staff) now leaves him the centurion of his best band, who comes to his door five times in some eight years (`commilitones.ts`; state in `commilitonesState.ts`, `GameState.milites`).
+- **The scenes**: a box of silver that is not on the list; forty men who were promised land; the day on which the general answers for his command and he is the witness (or he answers for it himself, if he was the general); nine men at the narrow end of a dark street, and a whistle; and what is left of it all, years later, which is either a son with a list of names or an old man with a bowl.
+- **What is kept**: what the men have had from him (`owe`), which is the chance that they come when he whistles and which of the two endings he gets; and what became of the silver (`box`), which decides whether he can swear to the list with a clear face. All odds stand on the choice.
+- No dice are rolled to begin it, and nothing changes in a life without such a war. It is his and not his house's: it ends with him.
+
+**Cannae as Hannibal, measured again** (200 battles each, 26 December): on Easy, which is how a newcomer meets it, five quite different plans win 79 to 96 times in 100, and only standing still loses (28). On Even whoever answers what he sees wins 94 in 100; a plan followed blindly wins 0 to 41. The earlier complaint that only one plan wins does not hold on Easy.
