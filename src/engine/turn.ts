@@ -28,6 +28,7 @@ import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import { ruleScale } from './rules';
 import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted, isPrinceps,
+  trimLog,
 } from './util';
 import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
@@ -516,7 +517,7 @@ export const RANDOM_EVENT_CHANCE = 0.3;
 export const AFTER_SCENE = 0.5;
 
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
-  forget();
+  forget(); trimLog(s);
   const purse = s.player.money;
   const report = playMonth(s, playerVote);
   bringBrides(s); // a young man has somebody to ask for (engine/sponsae.ts, R728)

@@ -88,7 +88,6 @@ const evidence = (s: GameState) => (s.flags.jugSpoke ? EVIDENCE.spoke : EVIDENCE
 function line(s: GameState, text: string, kind: LogEntry['kind'] = 'politics'): void {
   const [year, month] = s.month === 11 ? [s.year + 1, 0] : [s.year, s.month + 1];
   s.log.push({ year, month, text, kind });
-  if (s.log.length > 600) s.log.splice(0, s.log.length - 600);
 }
 
 /** The accuser: a senator of another house, a Memmius first (C. Memmius was the fiercest accuser of the age: Cicero,

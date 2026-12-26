@@ -177,7 +177,15 @@ export function propertyValue(type: string, condition: number): number {
 
 export function log(s: GameState, text: string, kind: LogEntry['kind'] = 'info'): void {
   s.log.push({ year: s.year, month: s.month, text: rulerWords(s, text), kind });
-  if (s.log.length > 600) s.log.splice(0, s.log.length - 600);
+  if (s.log.length > 1200) trimLog(s); // never in a real month
+}
+/** The day-book keeps its last 600 lines. It is cut as a month begins and never in the middle of a scene: who writes a scene counts
+ *  the lines from where it began, and in a full book found none (a passed scene told at length, a death told twice). The line that
+ *  names the year in which the game began stays: the annals have those consuls from nowhere else (engine/annals.ts consulNames). */
+export function trimLog(s: GameState): void {
+  if (s.log.length <= 600) return;
+  const named = s.log.splice(0, s.log.length - 600).find((e) => e.text.startsWith('The year bears the names of its consuls, '));
+  if (named) s.log.unshift(named);
 }
 
 export function adjustWorld(s: GameState, key: WorldNum, delta: number): void {

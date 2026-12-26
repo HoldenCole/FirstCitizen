@@ -23,7 +23,7 @@ export function veiled(hint: string): string {
   }).filter(Boolean).join('; ');
   return out && out.charAt(0).toUpperCase() + out.slice(1);
 }
-const NOTHING = 'It costs you nothing but the saying of it';
+const NOTHING = 'Nothing is staked but what they think of you';
 
 const keep = <F extends (...a: never[]) => unknown>(f: F, from: unknown): F => { const src = String(from); f.toString = () => src; return f; };
 let laid = false;

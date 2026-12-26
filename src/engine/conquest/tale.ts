@@ -117,7 +117,7 @@ function ofSea(n: Navalia, signals: readonly Signal[], plan: readonly Signal[], 
   }
   for (const l of [well, ill]) for (const q of l) if (/^\S+ (seaward )?ships/.test(q[0])) q[0] = q[0].replace(/\bwas\b/, 'were');
   // ...and at sea (R752): what was lost without a fight being lost
-  const oars = n.mine.findIndex((b, i) => b.up && x.mineOars[i] > 20); if (oars >= 0) ill.push([`${mineOf(seaName(n, oars))} lost oars, and turns slowly`, 4]);
+  const oars = n.mine.findIndex((b, i) => b.up && x.mineOars[i] > 20); if (oars >= 0) ill.push([`${mineOf(seaName(n, oars))} lost oars, and ${/ships/.test(seaName(n, oars)) ? 'turn' : 'turns'} slowly`, 4]);
   if (x.says.includes('Their second line is in')) ill.push(['their second line came up', 3.9]);
   const hurt = x.mine.reduce((m, v, i) => (n.mine[i].up && v > (x.mine[m] ?? 0) ? i : m), -1); if (hurt >= 0 && x.mine[hurt] >= 8) ill.push([`${mineOf(seaName(n, hurt))} paid dear for it`, 3.8]);
   if (x.says.includes('The wind goes round behind them')) ill.push(['the wind went round behind them', 3.7]);

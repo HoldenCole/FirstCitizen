@@ -106,7 +106,7 @@ export function arcsMonthly(s: GameState): void {
       if (told) tellDay(s, told); // a boy sees it, a man abroad reads of it from one who was there; the day-book has the bare news
       const line = home ? stage.absent(s).replace(/^News from Rome: ([a-z])?/, (_m, a?: string) => (a ?? '').toUpperCase()) : stage.absent(s);
       // dated on the stage's own month (the hook runs the month before), so "the Nones of December" is not filed in November
-      if (line) { s.log.push({ year: ny, month: nm, text: line, kind: 'politics' }); if (s.log.length > 600) s.log.splice(0, s.log.length - 600); }
+      if (line) s.log.push({ year: ny, month: nm, text: line, kind: 'politics' });
       const stance = stage.absentStance?.(s);
       if (stance) recordStance(s, st, stance);
     }

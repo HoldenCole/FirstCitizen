@@ -392,7 +392,8 @@ function finish(s: GameState, d: Day): void {
   // hard falls end some careers: nobody dies under your eyes
   d.teams.forEach((t) => { const m = driver(s, t); if (t.out !== undefined && chance(s, 0.07)) learnt.push(`${m.name} will not drive again`), st.news.push(`!${m.id}`); });
   d.end = { text: fx.join(...out.filter(Boolean)), learnt: learnt.slice(0, 3), order };
-  log(s, `The Circus: ${man.name} wins for ${coName(co)}. ${fx.join(...out.filter(Boolean))}`, 'info');
+  const did = out.filter(Boolean);
+  log(s, `The Circus: ${man.name} wins for ${coName(co)}.${did.length ? ` ${fx.join(...did)}` : ''}`, 'info');
 }
 /** The sand is empty. */
 export function closeCircus(s: GameState): void {

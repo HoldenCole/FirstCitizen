@@ -436,13 +436,14 @@ function HereCard({ s, list, onPick }: { s: GameState; list: PowerDef[]; onPick:
   const own = def && !def.theatre && isRomanIn(def, s.year) ? def : undefined, ps = own ? provState(s, own.id) : undefined;
   const wars = s.world.wars.filter((w) => !own || w.province === own.id);
   const beside = own ? list.filter((d) => knownToRome(s, d.id) && romanBorders(s, d).includes(own.id)).slice(0, 4) : [];
+  const foes = own || wars.length ? [] : list.filter((d) => knownToRome(s, d.id) && fightsRome(s, d.id)).slice(0, 5);
   const line = pinLine(s);
   return (
     <div class="card world-here">
       <h3>{own ? provinceNameIn(own.id, s.year) : at.home ? 'Rome' : capFirst(at.at)}</h3>
       <p class="small muted world-sub">{line}.</p>
       {ps && <p class="small">{capFirst(prosperityWord(ps.prosperity))} (prosperity {Math.round(ps.prosperity)}); unrest {Math.round(ps.unrest)}; its regard for your house {ps.rep < 0 ? '−' : ''}{Math.abs(Math.round(ps.rep))}.</p>}
-      <p class="small">{wars.length ? <>Rome's {wars.length > 1 ? 'wars' : 'war'}{own ? ' here' : ''}: {wars.slice(0, 5).map((w, i) => <span key={w.id}>{i ? '; ' : ''}<b class="bad">{w.name}</b>{own ? '' : `, in ${provinceNameIn(w.province, s.year)}`}</span>)}.</> : own ? 'The province is at peace.' : 'The Roman people are at war with nobody this year.'}</p>
+      <p class="small">{wars.length ? <>Rome's {wars.length > 1 ? 'wars' : 'war'}{own ? ' here' : ''}: {wars.slice(0, 5).map((w, i) => <span key={w.id}>{i ? '; ' : ''}<b class="bad">{w.name}</b>{own ? '' : `, in ${provinceNameIn(w.province, s.year)}`}</span>)}.</> : own ? 'The province is at peace.' : foes.length ? <>Rome is at war with {foes.map((d, i) => <span key={d.id}>{i ? (i === foes.length - 1 ? ' and ' : ', ') : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</> : 'The Roman people are at war with nobody this year.'}</p>
       {beside.length > 0 && <p class="small">Beyond its border: {beside.map((d, i) => <span key={d.id}>{i ? ', ' : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</p>}
       {own && <p class="small"><button class="linkish" onClick={() => store.showMap({ kind: 'province', id: own.id })}>Open the map of the province</button></p>}
     </div>

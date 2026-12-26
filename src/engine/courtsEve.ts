@@ -101,7 +101,7 @@ const EV: Record<string, EventDef> = {
   },
   trial_witness: {
     id: 'trial_witness', image: '🤫', title: () => 'A Witness Wavers', valid,
-    text: (s, c) => `${String(c.witness)}, who was to swear to the facts for you, has had visitors at night: men from ${shortName(opp(s))}'s house. Your freedman says he is frightened, or he has been paid, or both. The trial is weeks away. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    text: (s, c) => `${String(c.witness)}, who was to swear to the facts for you, has had visitors at night: men from ${shortName(opp(s))}'s house. Your freedman says he is frightened, or he has been paid, or both. The trial is close. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Pay him more than they did.', labelFn: (s) => `Pay him more than they did (${outbid(s).toLocaleString()} denarii).`, hint: (s) => `Certain: he stays yours. −${outbid(s).toLocaleString()} denarii`,
         blocked: (s) => (s.player.money >= outbid(s) ? null : 'You cannot outbid them.'),

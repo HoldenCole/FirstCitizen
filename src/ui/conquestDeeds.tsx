@@ -119,7 +119,7 @@ export { asked };
 /** What a battle did to names: a band that has one now, one that is no more, a general hurt or taken. */
 export function honourFacts(r: Result): Fact[] {
   const h = r.honour; if (!h) return [];
-  return [...(h.named ? [{ label: `A band has earned a name: ${h.named.replace(/^The /, 'the ')}`, value: '', cls: 'up' as const }] : []), ...(h.gone ?? []).map(([t]) => ({ label: `${t} fell`, value: '', cls: r.won ? 'up' as const : 'down' as const })), ...(h.hurt ? [{ label: `${h.hurt} is wounded`, value: '', cls: 'down' as const }] : []), ...(h.caught ? [{ label: `${h.caught[0]} is taken`, value: '', cls: r.won ? 'up' as const : 'down' as const }] : [])];
+  return [...(h.named ? [{ label: `A band of yours has earned a name: ${h.named.replace(/^The /, 'the ')}`, value: '', cls: 'up' as const }] : []), ...(h.gone ?? []).map(([t]) => ({ label: `${t} fell`, value: '', cls: r.won ? 'up' as const : 'down' as const })), ...(h.hurt ? [{ label: `${h.hurt} is wounded`, value: '', cls: 'down' as const }] : []), ...(h.caught ? [{ label: `${h.caught[0]} is taken`, value: '', cls: r.won ? 'up' as const : 'down' as const }] : [])];
 }
 /** The war that comes after this one in the list, for the one who has just ended it. */
 export const nextWar = (c: Conquest) => WARS[(WARS.findIndex((w) => w.id === c.war) + 1) % WARS.length];
