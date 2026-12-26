@@ -33,6 +33,7 @@ export function ownLessons(c: Conquest, a: Army | undefined): Lesson[] {
     }
     case 'hannibal': {
       const he0 = c.armies.find((x) => x.side === 1 && x.chief.general); if (he0 && ['placentia', 'arretium', 'roma', 'capua', 'cannae', 'tarentum'].some((k) => k === he0.at || near(c, he0.at).some((n) => n.to === k))) tell('italy', STANDS, me === 1 ? 'Win with Hannibal in Italy, and a town there leaves Rome' : 'When Hannibal wins in Italy, a town leaves you. Win it back');
+      const dog = me === 0 && a ? ownDeeds(c, me, a).find((d) => d.id === 'shadow' && !d.why) : undefined; if (dog) tell('shadow', { verb: dog.name }, 'Fabius\' way: no battle, and he loses men all the same');
       if (me === 0 && !c.own?.armed && ways.some((x) => x.to === 'carthago')) tell('citizens', { place: 'carthago' }, 'Once you land there, all Carthage arms and mans its great walls');
       break;
     }

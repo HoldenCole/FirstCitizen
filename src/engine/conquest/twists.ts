@@ -8,9 +8,9 @@ import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, side
 import { standIn } from './proelium';
 
 /** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
-export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** how often the Gauls have come to him after a defeat (R820) */ gauls?: number; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string }
+export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** how often the Gauls have come to him after a defeat (R820) */ gauls?: number; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string; /** Fabius' way (R826): the last turn in which Hannibal was followed, and how many running */ dog?: [turn: number, run: number] }
 /** Something that can be done in this war only, by an army, towards a place. */
-export interface Deed { id: 'bridge' | 'bribe'; to: string; name: string; say: string; why?: string }
+export interface Deed { id: 'bridge' | 'bribe' | 'shadow'; to: string; name: string; say: string; why?: string }
 export interface Twist {
   /** the rule in a line, at most twelve words */
   say: string;
@@ -96,6 +96,12 @@ export const ARMED = 10;
 const GAULS = 3;
 /** A town changes sides without a blow. It is nobody's victory, and yet it can be the last one that was wanting. */
 function over(c: Conquest, side: Who, at: string): void { const t = c.towns[at]; t.owner = side; t.garr = Math.max(1, Math.min(2, t.garr)); if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map'); }
+// —— the Delayer (R826) ——
+/** What each band of Hannibal's loses in a turn in which nobody lets him forage, and under what it does not fall so (Livy 22.12-15; Plutarch, Fabius 5) */
+export const DOG = { men: 9, floor: 45, silver: 2 };
+/** Rome pays for it, and more each turn running: 'Hannibal's schoolmaster', they called him who only followed */
+export const dogCost = (c: Conquest): number => DOG.silver + (c.own?.dog && c.own.dog[0] >= c.turn - 1 ? c.own.dog[1] : 0);
+const quarry = (c: Conquest, a: Army): Army | undefined => c.armies.find((e) => e.side === 1 && e.chief.general && inItaly(e.at) && near(c, a.at).some((n) => n.to === e.at && !n.sea));
 const free = (c: Conquest, k: string): boolean => !!c.towns[k] && !armyAt(c, k);
 
 const SYRACUSE = 'syracusae', lives = (c: Conquest, at: string): boolean => at === SYRACUSE && c.own?.dead !== at;
@@ -127,6 +133,16 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     gives: (c, at) => (at !== SYRACUSE ? undefined : !lives(c, at) ? 'Archimedes is dead, and nobody can build as he did.' : holds(c, c.me, at) ? 'Archimedes builds for you: you storm walls on the day you come.' : 'Archimedes guards these walls. Win the town over, and he builds for you. Take it by force, and he dies.'),
     took: (c, side, at) => { if (!lives(c, at)) return; kept(c).dead = at; say(c, { at, by: side, kind: 'word', text: 'A soldier kills Archimedes over his drawings, against orders', good: side !== c.me }); },
     // he saw the gates of Rome once, and rode away; and she found new legions after every defeat
+    deeds: (c, side, a, to) => {
+      const h = side === 0 ? quarry(c, a) : undefined; if (!h || (to !== undefined && to !== h.at)) return []; const n = dogCost(c);
+      return [{ id: 'shadow', to: h.at, name: `Shadow ${h.chief.name}`, say: `${DOG.men} men of each of his bands, for ${n} silver`, ...(c.own?.dog?.[0] === c.turn ? { why: 'Once in a turn' } : a.steps <= 0 ? { why: 'He has marched' } : c.silver[0] < n ? { why: `${n} silver` } : h.units.every((u) => u.men <= DOG.floor) ? { why: 'Only his hardest men are left' } : {}) }];
+    },
+    act: (c, side, a, d) => {
+      const h = armyAt(c, d.to, 1); if (!h) return; const o = kept(c), run = o.dog && o.dog[0] === c.turn - 1 ? o.dog[1] : 0; c.silver[side] -= dogCost(c); a.steps = 0; o.dog = [c.turn, run + 1];
+      for (const u of h.units) if (u.men > DOG.floor) u.men = Math.max(DOG.floor, u.men - DOG.men);
+      say(c, { at: h.at, by: 0, kind: 'hunger', text: `${a.chief.name} keeps to the heights: ${h.chief.name}'s foragers do not come back`, good: c.me === 0 });
+    },
+    think: (c, side) => { if (side !== 0 || c.silver[0] < dogCost(c) + 2) return; const l = armiesOf(c, 0).find((a) => a.steps > 0 && ownDeeds(c, 0, a)[0]?.why === undefined && !!quarry(c, a) && quarry(c, a)!.units.length > a.units.length); if (l && rand(dice(c)) < 0.4) doOwn(c, 0, l, 'shadow', quarry(c, l)!.at); },
     begin: (c) => { if (c.towns.roma) c.towns.roma.garr = 7; }, silver: (c, side) => (side === 0 && holds(c, 0, 'roma') ? 3 : 0),
     prey: (_c, side, e) => (side === 1 && inItaly(e.at) ? 3 : 0),
     worth: (c, side, at) => (side === 1 && inItaly(at) && !holds(c, 1, at) ? (at === 'roma' ? 0.3 : 1.5) : side === 0 && ITALY.includes(at) && holds(c, 1, at) ? 2 : 0),

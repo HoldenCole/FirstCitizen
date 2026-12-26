@@ -325,3 +325,8 @@ The casual buyer's first wish: "a light view for the first year; the other pages
 - Sulla's war begins in the spring of 87, when he crossed; it stood at 88.
 - On election day the next class is always called one at a time; "let them all vote" is a link beside it.
 - Four sentences for broken oars; a fallen comrade carries the shield of his own side; a stranger's will is read at home, not in the camp.
+
+## R826: the Delayer (26 December)
+The history buyer wished to follow Hannibal as Fabius did.
+- A Roman army beside Hannibal in Italy can **shadow him**: no battle, and each of his bands loses nine men to hunger and cut-off foragers, down to 45. It takes the army's march and two silver, and one silver more for each turn running, so it buys time and wins nothing by itself. Rome's officers do it too when they are the weaker (`twists.ts` `DOG`).
+- Measured over 60 wars each way: a Rome that shadows whenever it can wins 14, one that fights wins 19; Hannibal against a Rome that sometimes shadows wins 49, else 45. It decides nothing alone.

@@ -19,7 +19,7 @@ import { fieldMeans } from '../signa';
 import { CAP, eats, near, other, placeOf, sideOf, type Army, type Conquest } from './state';
 
 export type LessonId = 'march' | 'end' | 'take' | 'levy' | 'band' | 'arrow' | 'woo' | 'meet' | 'walls' | 'ladders' | 'storm' | 'hunger' | 'fleet' | 'trick' | 'hold' | 'goal' | 'foot' | 'tribe' | 'aide' | 'raise' | 'fill' | 'counsel' | 'settle'
-  | 'bread' | 'landing' | 'join' | 'legions' | 'quarry' | 'desert' | 'swear' | 'bribe' | 'ice' | 'bridge' | 'italy' | 'citizens'
+  | 'bread' | 'landing' | 'join' | 'legions' | 'quarry' | 'desert' | 'swear' | 'bribe' | 'ice' | 'bridge' | 'italy' | 'citizens' | 'shadow'
   | 'why' | 'use' | 'orders' | 'charge' | 'spent' | 'lure' | 'arrows' | 'free' | 'reserve' | 'down' | 'shield' | 'open' | 'cover' | 'lean' | 'works' | 'sally' | 'breach' | 'ring' | 'rampart' | 'burn' | 'signals' | 'wind' | 'grapple'
   | 'stay' | 'alone' | 'reach' | 'staff' | 'scout' | 'wing' | 'did' | 'fresh';
 /** Where the hand points: a town on the map, a thing to do by its name, a body in the line or one of theirs, a deed in the front rank, a button by a word of its name, or a part of the screen. */
