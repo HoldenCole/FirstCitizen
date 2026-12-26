@@ -67,9 +67,11 @@ describe('what is shut, and why', () => {
       for (const id of SHUT_DECISIONS) expect(open.has(id), id).toBe(false);
     }
   });
+  // the scenes of his months are answered as a player would: one that is only thrown away comes again, and keeps out the others
+  const answer = (s: GameState): void => { for (let k = 0; s.pending.length && k < 30; k++) { const pe = s.pending[0], ev = EVENTS[pe.eventId], i = ev?.options.findIndex((o) => !o.blocked?.(s, pe.ctx) && !o.hidden?.(s, pe.ctx) && !/you die|exile/.test(o.hint?.(s, pe.ctx) ?? '')) ?? -1; if (ev && i >= 0 && (!ev.valid || ev.valid(s, pe.ctx))) resolveEvent(s, i); if (s.pending[0] === pe) s.pending.shift(); } };
   it('no fortune makes him a knight: he is told so once', () => {
     const s = make(); s.pending = []; s.player.money = 500_000; for (const [id] of FIRST_YEAR) s.flags[id] = 0;
-    for (let i = 0; i < 24 && s.flags.lib_census === undefined; i++) { endMonth(s); s.pending = s.pending.filter((e) => { expect(e.eventId).not.toBe('equestrian_status'); return false; }); }
+    for (let i = 0; i < 24 && s.flags.lib_census === undefined; i++) { endMonth(s); for (const e of s.pending) expect(e.eventId).not.toBe('equestrian_status'); if (s.flags.lib_census === undefined) answer(s); s.player.money = Math.max(s.player.money, 500_000); }
     expect(s.flags.equestrian).toBeFalsy();
     expect(s.flags.lib_census).toBeDefined();
   });

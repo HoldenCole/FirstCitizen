@@ -608,6 +608,24 @@ export const PUERITIA: Day[] = [...FOE_HALL, ...FOE_STAIR, ...PAL_HALL, ...PAL_S
       { say: 'Say that he was looking the other way.', then: 'It is perfectly true. He pays. He counts it out, and he looks at you once over her shoulder, and he does not say it either. It would have been much better if he had.', g: { stress: 5, up: 'intrigue' }, k: 'half' },
       { say: 'Hold a trial.', p: ['oratory', 6], then: 'You get up on the cart. You call the mule. You ask the hen if she has anything to say. In the end the carter pays, and the woman cooks it, and there is some for the judge.', g: { up: 'oratory', popularity: 2 }, k: 'trial', bad: 'You get up on the cart, and it moves. That is the end of the trial. The woman says that she might have known.', bg: { health: -2, stress: 3 } },
     ] }) },
+  { id: 'sign', th: 'day', home: 'stair', ages: [11, 13], title: 'He Cannot Spell It', image: '🖌', place: 'street', beat: () => ({
+    text: `The sign painter is up his ladder with a pot of red. The baker wants his name over the door, and the baker has gone in.
+
+"You go to school," says the painter, not very loud. "How does it go? After the first one."`,
+    opts: [
+      { say: 'Spell it for him.', then: 'You call it up to him, a letter at a time. He gives you the brush for the last one. It is still there, and it leans', g: { up: 'learning', stress: -3 }, k: 'spelt' },
+      { say: 'Spell it for him, with an extra letter.', then: 'The whole street reads it aloud for a week. The baker likes it. He has had more people in than in all his life', g: { popularity: 3, stress: -1 }, k: 'extra' },
+      { say: '"What will you give me?"', p: ['stewardship', 6], then: 'He gives you three coins and the end of a loaf. You tell him one letter for each coin, and the rest for the loaf', g: { money: 3, up: 'stewardship' }, k: 'sold', bad: '"A kick," says he, and draws a loaf instead. Everybody knows what a loaf is', bg: { stress: 3 } },
+    ] }) },
+  { id: 'scales', th: 'day', home: 'stair', ages: [11, 13], title: 'His Thumb Is on It', image: '⚖', place: 'street', beat: () => ({
+    text: `You have been sent for a pound of beans. The man puts the weight on one side and the beans on the other. His thumb goes down with the beans, as gently as anything.
+
+He sees that you have seen. There are nine people behind you.`,
+    opts: [
+      { say: '"Is the thumb for sale too?"', then: 'It is quiet, and then it is not. You get your pound, and a handful over. He calls you "sir" until you are grown up, and he never smiles when he says it', g: { popularity: 3, up: 'oratory' }, k: 'thumb' },
+      { say: 'Say nothing, and look at the thumb.', p: ['intrigue', 6], then: 'It comes up. The beans go up too, and he has to put in more. "Give my respects at home," he says', g: { up: 'intrigue', stress: -2 }, k: 'looked', bad: 'He looks at you, and it stays where it is. At home they weigh the beans, and then they look at you as well', bg: { stress: 5 } },
+      { say: 'Pay, and carry them home.', then: 'You tell them at home that it was a pound. It is a small bag. Nobody says anything, and you lie awake about beans', g: { stress: 6 }, k: 'paid' },
+    ] }) },
   { id: 'liar', th: 'day', ages: [10, 15], title: 'A Friend of Your Father\'s', image: '🗣', place: 'tavern', beat: () => ({
     text: `"I knew your father," says the man at the cookshop. He is thin, and he has a big voice. "Like brothers. We were in Spain together. Ah, what a man! The jokes! He carried me two miles on his back, under fire, with a spear in his leg. He never told you? He wouldn't. That was him all over." He wipes his eyes, and then he wipes the bowl. "I don't suppose that you could manage another of these?"\n\nYour father was never in Spain. He could not tell a joke to save his life.`,
     opts: [

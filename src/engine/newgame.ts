@@ -212,7 +212,7 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
   // Romans shared names freely, but two living men called exactly the same read as one man in the lists:
   // a newcomer whose full name is taken gets another praenomen (famous men keep theirs)
   if (p.gender === 'm' && !opts.hist && !opts.keepName) {
-    const key = (x: Person) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`;
+    const key = (x: Person) => `${x.thrown ?? x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`;
     // and, for a man whose praenomen was drawn at random, every famous man of any age (Nero or a famous man being seated is named on purpose)
     const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames(s.sflags.scenario) : [])]);
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
@@ -227,19 +227,20 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
       if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length); // without a die
     }
   }
-  if (p.gender === 'm' && p.praenomen !== opts.praenomen && !opts.hist) p.praenomen = usual(s, p); // a name that was given stays
+  if (p.gender === 'm' && !opts.hist && !opts.keepName) { const name = usual(s, p, p.praenomen === opts.praenomen); if (name !== p.praenomen) { p.thrown = p.praenomen; p.praenomen = name; } }
   s.people[p.id] = p;
   return p;
 }
 
 const RARE = ['Aulus', 'Decimus', 'Servius', 'Tiberius', 'Manius', 'Spurius', 'Sextus'];
 /** A house gives its sons the few names it always gave: no Servius Porcius, no Publius Metellus. If living men bear all of these, one of the
- *  common names does; without a die, so that no life goes otherwise by it. */
-function usual(s: GameState, p: Person): string {
-  const own = gensOf(p.nomen, s.year)?.praenomina; if (!own || own.includes(p.praenomen)) return p.praenomen;
+ *  common names does; without a die, so that no life goes otherwise by it. A name that was given to him stays, if no living man has it. */
+function usual(s: GameState, p: Person, given: boolean): string {
+  const own = gensOf(p.nomen, s.year)?.praenomina; if (!own) return p.praenomen;
   const key = (x: string): string => `${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`, taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map((x) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`), ...famousNames(s.sflags.scenario)]);
+  if (!taken.has(key(p.praenomen)) && (given || own.includes(p.praenomen))) return p.praenomen;
   const free = own.filter((x) => !taken.has(key(x))), common = PRAENOMINA_M.filter((x) => !RARE.includes(x) && !taken.has(key(x)));
-  return free.length ? evenly(free, p.birthYear + p.nomen.length) : common.length && RARE.includes(p.praenomen) ? evenly(common, p.birthYear + p.nomen.length) : p.praenomen;
+  return free.length ? evenly(free, p.birthYear + p.nomen.length) : common.length && (RARE.includes(p.praenomen) || taken.has(key(p.praenomen))) ? evenly(common, p.birthYear + p.nomen.length) : p.praenomen;
 }
 
 /** One of a list by a number that may be below zero (a year BC), without a die. */

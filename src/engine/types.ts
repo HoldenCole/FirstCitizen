@@ -21,6 +21,8 @@ export interface Look { face?: number; skin?: number; eyes?: string; hair?: stri
 export interface Person {
   id: string;
   praenomen: string;
+  /** the name the dice gave him, where his house would not have (engine/newgame.ts): later throws go by it, so that they fall as they would have */
+  thrown?: string;
   nomen: string;
   cognomen?: string;
   /** the name men call him by now, where it is no longer the one he was born to (Caesar's heir, then Augustus: engine/contemporaries.ts) */
