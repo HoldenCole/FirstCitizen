@@ -430,11 +430,12 @@ function lastTribe(s: GameState, c: Record<string, string | number>, way: 'call'
 /** The vote as it was called, for the count on the stage (engine/tally.ts). */
 export function lawTally(s: GameState, eventId: string, c: Record<string, string | number>): Tally | undefined {
   if (eventId !== 'honos_vote') return undefined;
-  const list = parts(c.k as HonKind), yes = String(c.yes).split('.').map(Number), order = String(c.order).split('.').map(Number), beats: Tally['beats'] = []; let y = 0, n = 0;
+  const list = parts(c.k as HonKind), yes = String(c.yes).split('.').map(Number), order = String(c.order).split('.').map(Number), beats: Tally['beats'] = []; let y = 0, n = 0, up = 0, down = 0, even = 0;
   const f = s.people[String(c.pid)] ? shortName(s.people[String(c.pid)]) : 'He';
   for (const [at, i] of order.entries()) {
     const one = c.end === 'hangs' && at === order.length - 1 ? 1 : 0, all = list[i][1] - one, mine = Math.min(yes[i], all); y += mine; n += all - mine;
-    beats.push({ name: list[i][0], n: all, yours: mine, his: all - mine, text: y >= 15 && n >= 15 ? 'Nobody in the Forum is sitting down now.' : mine * 2 > all ? `Your people shout. ${f} does not look up.` : mine * 2 < all ? `${f} counts them on his fingers.` : 'They split, and shout at one another.' });
+    beats.push({ name: list[i][0], n: all, yours: mine, his: all - mine, text: y >= 15 && n >= 15 ? 'Nobody in the Forum is sitting down now.' : mine * 2 > all ? [`Your people shout. ${f} does not look up.`, 'They come out of the pens with their arms in the air.', `Somebody has begun to sing. ${f} speaks to his clerk.`, 'Your people have it before the herald does.'][up++ % 4]
+      : mine * 2 < all ? [`${f} counts them on his fingers.`, `${f}’s friends slap one another on the back.`, 'Your people have gone quiet.', `${f} looks across at you, and away.`][down++ % 4] : ['They split, and shout at one another.', 'Half of them go one way, and half the other.'][even++ % 2] });
     if (y >= MOST || n >= MOST) break;
   }
   return { unit: 'tribes', need: MOST, beats, end: c.end === 'no' ? 'near' : 'won', rival: String(c.pid), law: 1 };

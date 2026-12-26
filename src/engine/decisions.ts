@@ -357,7 +357,7 @@ export const DECISIONS: DecisionDef[] = [
     cost: (s) => (isPrinceps(s) ? { treasury: 1_000_000 } : { money: 20_000 }),
     reqs: (s) => [
       ...(notCaesars(s) ? [req('Only Caesar founds colonies now', false)] : []),
-      req('Consul now, governing a province, or Princeps', player(s).currentOffice === 'consul' || !!s.player.command || isPrinceps(s)),
+      req(imperialNames(s) ? 'Consul now, governing a province, or Princeps' : 'Consul now, or governing a province', player(s).currentOffice === 'consul' || !!s.player.command || isPrinceps(s)),
       req('Veterans to settle: a triumph or a war won in command', ownTriumphs(s) >= 1 || !!s.sflags.lastWonWar || isPrinceps(s)),
       req('Provincial land to settle', COLONY_SITES(s).length > 0),
     ],

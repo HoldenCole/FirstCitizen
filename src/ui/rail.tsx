@@ -50,7 +50,7 @@ export function MonthLog({ s, title }: { s: GameState; title?: string }) {
     <section class="rail-part">
       <h3>{title ?? (fresh.length ? 'Of late' : 'Last recorded')}</h3>
       {list.map((it) => <LogItem it={it} seen={seen} key={it.key} />)}
-      <p class="small rail-more"><a href="#" onClick={(e) => { e.preventDefault(); store.setTab('chronicle'); }}>The whole day-book</a></p>
+      <p class="small rail-more"><button class="linkish" onClick={() => store.setTab('chronicle')}>The whole day-book</button></p>
     </section>
   );
 }
