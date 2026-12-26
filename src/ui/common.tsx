@@ -364,7 +364,7 @@ export function EventText({ text, year, dated }: { text: string; year?: number; 
   return (
     <div class="text ev-text">
       {date && date[1] !== dated ? <div class="ev-dateline">{date[1]}</div> : null}
-      {paras.map((p, i) => p.startsWith('What passes to you: ') ? <Fold key={i} id="succ-figures" name="What passes to you" note="the money, the clients, the good name"><p>{p.slice(20)}</p></Fold> : <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${allSpeech(p) ? 'speech' : ''}`}>{(() => {
+      {paras.map((p, i) => p.startsWith('What passes to you: ') ? <Fold key={i} id="succ-figures" name="What passes to you" note="the money, the clients, the good name"><p>{p.slice(20)}</p></Fold> : <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : /^\S\s/.test(p) ? 'lede lede-1' : 'lede') : ''} ${allSpeech(p) ? 'speech' : ''}`}>{(() => {
         const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure is one large sign, not its first character
         return <>{num && <span class="lede-num">{num}</span>}{year === undefined ? rest : <Lexed text={rest} year={year} seen={seen} />}</>;
       })()}</p>)}

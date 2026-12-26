@@ -213,3 +213,6 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 /* a letter that leans or opens with a quotation mark keeps its distance from the next word (R728) */
 .ev-letter .ev-text p.lede:not(.lede-n)::first-letter, .ev-text p.speech.lede:not(.lede-n)::first-letter, .modal .ev-text p.speech.lede:not(.lede-n)::first-letter { padding-right: 11px; }
 .safe { max-width: 34rem; margin: 18vh auto 0; padding: 0 20px; } .safe p { margin: 0 0 18px; } .safe .btn { margin-right: 10px; }
+
+/* a first word of one letter stands apart from the next one: "A tall man", not "Atall man" (R805) */
+.ev-text.ev-text p.lede.lede-1:not(.lede-n)::first-letter { padding-right: 15px; }
