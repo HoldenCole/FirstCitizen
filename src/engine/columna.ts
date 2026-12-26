@@ -23,7 +23,7 @@ columnOffer.give = (s: GameState): void => {
   s.sflags[`vita_${w.id}`] = 'asked'; s.pending.push({ eventId: 'column_offer', ctx: {} });
 };
 /** Whose war it was at the start of such a life (data/contemporaries.ts). */
-const HIS_GENERAL: Record<number, string> = { [-140]: 'pompeius_q', 19: 'apronius_l', 250: 'gallus' };
+const HIS_GENERAL: Record<number, string> = { [-140]: 'pompeius_q', 19: 'apronius_l', 68: 'vespasian', 250: 'gallus' };
 /** A life that begins on another man's staff (R802): a praetor of two years ago has the war, and he has asked for this man. */
 army.join = (s: GameState): void => {
   const prov = STAFFS[s.year]; if (!prov) return;
@@ -44,6 +44,7 @@ army.join = (s: GameState): void => {
 const CAMP: Record<string, string> = {
   hispania_citerior: 'You have come out to Spain, and you have been shown Numantia, which is on the top of a hill. Four generals have been up there, and all four have written to the Senate about the weather.',
   africa: 'In Africa a man called Tacfarinas is burning farms. He was a soldier of ours, he learned what we could teach him, and he left. That was two years ago. The farms are forty, and nobody has seen him for longer than an hour.',
+  syria: 'Judaea has been in revolt for two years. Nero gave the war to Vespasian, who once fell asleep while Nero was singing, and whom nobody has ever been afraid of. He has taken the whole of Galilee. This morning he is selling the mules.',
   moesia: 'The Goths came over the ice in January. The bridge at Novae is still there, and so is the man who was to break it. Nobody in the camp will sit with him.',
 };
 const offer: EventDef = {

@@ -140,7 +140,7 @@ export const gensOf = (nomen: string, year?: number): GensDef | undefined => (ye
 
 /** Nomina offered to the player for a new house when not picking an existing gens. */
 export const PLAYER_NOMINA = [
-  'Tullius', 'Vipsanius', 'Plautius', 'Vibius', 'Herennius', 'Vettius', 'Coelius', 'Gavius',
+  'Tullius', 'Fundanius', 'Plautius', 'Vibius', 'Herennius', 'Vettius', 'Coelius', 'Gavius',
   'Lucilius', 'Seius', 'Volumnius', 'Rubrius', 'Titinius', 'Sestius', 'Aufidius', 'Minucius',
 ];
 

@@ -14,8 +14,8 @@ export const IN_COMMAND = 40;
 /** ...and for the start on another man's staff, with a column of his own in his war (R802, engine/columna.ts). */
 export const IN_STAFF = 31;
 /** The starts at which a war is burning in which a legate can serve: the years with Hannibal have staff days of their own, and in AD 19
- *  Tacfarinas has been burning farms in Africa for two years (Tacitus, Annals 2.52, 3.20-21). */
-export const STAFFS: Readonly<Record<number, string>> = { [-140]: 'hispania_citerior', 19: 'africa', 250: 'moesia' };
+ *  Tacfarinas has been burning farms in Africa for two years (Tacitus, Annals 2.52, 3.20-21); in 68 Vespasian is closing in on Jerusalem. */
+export const STAFFS: Readonly<Record<number, string>> = { [-140]: 'hispania_citerior', 19: 'africa', 68: 'syria', 250: 'moesia' };
 /** The starts at which a war is burning that he could have been sent to, and the province in which it is. */
 export const ARMIES: Readonly<Record<number, string>> = { [-218]: 'italia', [-140]: 'hispania_citerior', 250: 'moesia' };
 /** Who hands him the army: engine/inCastris.ts says it when it is loaded, since a new game may not ask for the war's own files. */

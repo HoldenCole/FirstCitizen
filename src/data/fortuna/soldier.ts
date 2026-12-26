@@ -283,7 +283,7 @@ const CAMP: Fors[] = [
     text: () => 'The bread is half sand, for the third day. Stones are falling on the roof of your tent, and one came through. There are perhaps three hundred of them.',
     opts: [
       { say: 'Go out and eat a loaf.', p: check('oratory', 9), good: (s) => J('You break a tooth, and they cheer you', body(s, -1), men(s, 9)), bad: (s) => J('A stone takes you over the eye', wound(s, 6), men(s, -3)) },
-      { say: 'Give them the contractor.', good: (s) => J('They make him eat it. All of it', men(s, 7), dig(s, -2)) },
+      { say: 'Give them the contractor.', good: (s) => J('They make him eat it. All of it', men(s, 7), s.player.command ? dig(s, -2) : nerves(s, 2)) },
       { say: 'Arrest the front row.', p: check('martial', 10), good: (s) => J('The rest are in bed when you turn round', men(s, 2)), bad: (s) => J('The front row will not be arrested', men(s, -12), nerves(s, 8)) },
     ],
   },

@@ -53,8 +53,11 @@ export const TRAITS: Record<string, TraitDef> = {
   imperator: { id: 'imperator', name: 'Imperator', desc: 'Hailed as Imperator by their legions.', stats: { martial: 1 }, acquired: true },
   augur: { id: 'augur', name: 'Augur', desc: 'Member of the college of augurs.', acquired: true },
   pontifex: { id: 'pontifex', name: 'Pontifex', desc: 'Member of the college of pontiffs.', acquired: true },
-  xvvir: { id: 'xvvir', name: 'Quindecimvir', desc: 'One of the priests who keep the Sibylline Books: ten of them, and fifteen after Sulla.', acquired: true },
+  xvvir: { id: 'xvvir', name: 'Quindecimvir', desc: 'One of the priests who keep the Sibylline Books.', acquired: true },
   epulo: { id: 'epulo', name: 'Epulo', desc: 'Member of the college that lays the sacred feast of Jupiter.', acquired: true },
 };
+
+/** A trait as it was called in this year: the keepers of the Sibylline Books were ten men until Sulla made them fifteen. */
+export const traitWord = (t: string, year?: number): string => (t === 'xvvir' && year !== undefined && year < -81 ? 'Decemvir' : TRAITS[t]?.name ?? t);
 
 export const BIRTH_TRAITS = Object.values(TRAITS).filter((t) => !t.acquired).map((t) => t.id);

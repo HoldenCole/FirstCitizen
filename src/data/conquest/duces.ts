@@ -8,6 +8,7 @@
 // Sallust, Jugurtha (Bomilcar, Nabdalsa). Tacitus, Annals 2.52, 4.24 (Tacfarinas, Mazippa), 1.55-68, 2.9-21 (Arminius, Inguiomerus,
 // Segimerus), 2.7 (Arpus of the Chatti), 4.46-50 (Dinis, Tarsa, Turesis); Histories 3.45 (Venutius); Agricola 29 (Calgacus).
 // Diodorus 34/35.2 (Eunus, Cleon, Achaeus), 36.3-10 (Salvius, Athenion). Strabo 14.5.7 (Zenicetes). Dio 72.3 (Ballomarius).
+// Josephus, Jewish War 4.84-120, 4.225, 4.503-544, 5.5-12 (John, Eleazar son of Simon, Simon bar Giora, James son of Sosas).
 // Jordanes, Getica 91, 101-103 (Cniva; Argaithus and Gunthericus, who had led them two years before).
 import type { Chief, Gift } from './shape';
 
@@ -32,6 +33,7 @@ export const DUCES: readonly Duces[] = [
   { foe: /chatti/i, from: 14, to: 19, first: ['Arpus', 'foot'] },
   { foe: /tacfarin|numid|gaetul/i, from: 17, to: 24, first: ['Tacfarinas', 'march'], then: [['Mazippa', 'horse']] },
   { foe: /thrac/i, from: 26, to: 26, first: ['Dinis', 'store'], then: [['Tarsa', 'foot'], ['Turesis', 'march']] },
+  { foe: /jewish/i, from: 68, to: 70, first: ['Simon bar Giora', 'march'], then: [['John of Gischala', 'store'], ['Eleazar', 'walls'], ['James the Idumaean', 'foot']] },
   { foe: /brigant/i, from: 69, to: 74, first: ['Venutius', 'voice'] },
   { foe: /caledon/i, from: 83, to: 84, first: ['Calgacus', 'voice'] },
   { foe: /goth/i, from: 249, to: 253, first: ['Cniva', 'march'], then: [['Argaithus', 'horse'], ['Gunthericus', 'foot']] },

@@ -72,6 +72,11 @@ export const THEATRES: readonly Theatre[] = [
     spots: [['Ptolemais', 31.8, 26.48, 0, 'seat', 3, 'river', 'l'], ['Coptos', 32.8, 26.0, 0, 'walls', 2, 'river', 'r'], ['Diospolis', 32.64, 25.7, 0, 'open', 1, 'river', 'l'], ['Syene', 32.9, 24.09, 0, 'open', 1, 'river', 'r'],
       ['Berenice', 35.47, 23.91, 2, 'open', 1, 'plain', 'pt', 'The people of Berenice'], ['Talmis', 32.77, 23.55, 1, 'walls', 2, 'river', 'l'], ['Pselchis', 32.75, 23.18, 1, 'open', 1, 'river', 'l'], ['Premnis', 32.0, 22.66, 1, 'seat', 3, 'hills', 'l']],
     roads: [[0, 1], [1, 2], [2, 3], [1, 4], [3, 4], [3, 5], [5, 6], [6, 7]], bare: [[30.4, 24.5], [34, 22.6], [30.4, 26.4]] },
+  // Josephus, Jewish War 4.410-450, 486-490 (Gadara, Antipatris, Jericho, the ring about Jerusalem, in the spring of 68), 4.529 (Hebron), 4.399 (Masada), 3.9-28 (Ascalon)
+  { province: 'syria', foe: /jewish/i, from: 66, to: 73, people: 'Judaean',
+    spots: [['Caesarea', 34.89, 32.5, 0, 'seat', 3, 'plain', 'pl'], ['Ptolemais', 35.07, 32.92, 0, 'walls', 2, 'plain', 'pt'], ['Scythopolis', 35.5, 32.5, 0, 'open', 1, 'river', 'r'], ['Antipatris', 34.93, 32.1, 1, 'open', 1, 'plain', 'l'],
+      ['Ascalon', 34.55, 31.66, 2, 'walls', 1, 'plain', 'pl', 'The people of Ascalon'], ['Gadara', 35.73, 32.04, 1, 'walls', 2, 'hills', 'r'], ['Jericho', 35.44, 31.87, 1, 'open', 1, 'plain', 'r'], ['Jerusalem', 35.23, 31.78, 1, 'seat', 3, 'hills', 'l'], ['Hebron', 35.1, 31.53, 1, 'open', 1, 'hills', 'l'], ['Masada', 35.35, 31.32, 1, 'walls', 1, 'hills', 'dr']],
+    roads: [[0, 1], [0, 2], [1, 2], [0, 3], [2, 5], [2, 6], [5, 6], [3, 7], [3, 4], [4, 8], [6, 7], [7, 8], [8, 9]], lanes: [[0, 4]], bare: [[35.95, 31.4], [34.5, 31.2]] },
 ];
 export const theatreFor = (province: string, foe: string, year: number): Theatre | undefined => THEATRES.find((t) => t.province === province && t.foe.test(foe) && year >= t.from && year <= t.to);
 /** The actions of a campaign that is fought month by month: they wait while the war is on the map (engine/actions.ts). Here, in a leaf. */

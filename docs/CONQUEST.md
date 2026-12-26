@@ -272,3 +272,11 @@ In the same round: the challenge of R791 kills nobody in the first two years of 
 - Every open battle was fought in the same clear air. Now some have rain (arrows and slings do half), some mist until the fourth turn (part of their line is hidden), and some summer days are hot (whoever goes forward tires sooner, on both sides). `caelum.ts`: it hangs on the war, the place and the turn, not on the dice, so to look twice changes nothing. None in a desert, by night, in the war that teaches, with two players, or in the great battles, which have a weather of their own.
 - The enemy is weighed for the day as it is, so the chance that was said holds in any weather (`tests/r804.test.ts`).
 - **An old fault closed with it:** mist, dust and night had hidden nothing since the signs came in (R744): the sign stood over the hidden body all the same, in a night attack too, and in the battles of a life. `veiled` in `ui/foeSigns.ts` hides it now, until the general or his riders are near.
+
+## R805–R807: a gentler first fight, names from history, and Judaea
+
+- **A legate's first fight is small** (`Column.first`, `leaveRaiders` in `vita.ts`): two bands of raiders a day's march away, whom the general leaves to him. No greater army comes for him for four turns, and there is no drawing-up, champion or whole-army move in that fight. "Begin with an army" on the title starts this life.
+- **The enemy is called by his name** where a source gives one (`data/conquest/duces.ts`: Viriathus, Megaravicus, Rhetogenes, Jugurtha, Tacfarinas, Arminius, Cniva and others, each for his own years, with the passage). Everywhere else he is still "the war leader".
+- **The first general is the man who had the war**: Q. Pompeius before Numantia in 140 BC, L. Apronius in Africa in AD 19, Vespasian in Judaea in AD 68, Trebonianus Gallus on the Danube in 250.
+- **A fourth start as a legate: Judaea, AD 68**, on a new small map (Caesarea to Masada, after Josephus). When Vespasian is made emperor, Titus takes the war over, and the column goes on.
+- Smaller: the figure of an army stands on its field; a beaten general does not come back at once; the keepers of the Sibylline Books are ten before Sulla; a hint is matched only against the page that it belongs to.

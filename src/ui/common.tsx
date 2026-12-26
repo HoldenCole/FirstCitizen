@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
-import { TRAITS } from '../data/traits';
+import { TRAITS, traitWord } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
 import { eraFactionWords } from '../engine/factionNames';
@@ -77,7 +77,7 @@ export function Traits({ p }: { p: Person }) {
     <div class="traits">
       {p.traits.map((t) => (
         <span class={`tag ${TRAITS[t]?.acquired ? 'gold' : ''}`} data-tip={TRAITS[t]?.desc} key={t}>
-          {TRAITS[t]?.name ?? t}
+          {traitWord(t, store.game?.year)}
         </span>
       ))}
     </div>

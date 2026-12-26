@@ -17,7 +17,7 @@ const born = (sc: string, background: Background, seed: number): GameState => cr
 
 describe('R802: a life that begins on a staff', () => {
   it('is there at Numantia, in Africa and on the Danube, for the births that came to it', () => {
-    expect(new Set(STARTS.map((x) => x.sc))).toEqual(new Set(['gracchi', 'tiberius', 'decius'])); expect(Object.keys(STAFFS)).toHaveLength(3);
+    expect(new Set(STARTS.map((x) => x.sc))).toEqual(new Set(['gracchi', 'tiberius', 'nero', 'decius'])); expect(Object.keys(STAFFS)).toHaveLength(4);
     for (const x of STARTS) expect(['heir', 'patrician', 'nobilis', 'novus']).toContain(x.bg);
   });
   it('he is thirty-one, a senator, and legate to a man who has been praetor; the war has a map, and he is offered his column', () => {
@@ -27,7 +27,7 @@ describe('R802: a life that begins on a staff', () => {
       expect([sp.province, sp.role, s.player.inRome], at).toEqual([STAFFS[x.year], 'legate', false]);
       const g = s.people[sp.governorId]; expect(g.offices.some((o) => o.office === 'praetor' || o.office === 'consul'), at).toBe(true); expect(age(s, g), at).toBeGreaterThanOrEqual(40);
       expect(warOfStaff(s), at).toBeTruthy(); expect(terms(s)?.bands, at).toBe(5); expect(s.pending.map((p) => p.eventId), at).toEqual(['column_offer']);
-      const t = (EVENTS.column_offer.text as (g: GameState, c: Record<string, unknown>) => string)(s, s.pending[0].ctx); expect(t, at).toMatch(/Numantia|Tacfarinas|Goths/); expect(t, at).toMatch(/five bands/);
+      const t = (EVENTS.column_offer.text as (g: GameState, c: Record<string, unknown>) => string)(s, s.pending[0].ctx); expect(t, at).toMatch(/Numantia|Tacfarinas|Vespasian|Goths/); expect(t, at).toMatch(/five bands/);
     }
   });
   it('the first answer opens the map with his five bands on it, and the second leaves him at the table', () => {

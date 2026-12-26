@@ -2,7 +2,7 @@ import { stressFactor } from './education';
 import { healthCeiling } from './oldAgeState';
 import type { Faction, GameState, StatKey } from './types';
 import { factionName } from './factionNames';
-import { TRAITS } from '../data/traits';
+import { TRAITS, traitWord } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
 import { stageEdge } from './stageEdge';
@@ -84,13 +84,13 @@ export function addTrait(s: GameState, t: string, personId?: string): string {
   const opp = TRAITS[t].opposite;
   if (opp) p.traits = p.traits.filter((x) => x !== opp);
   p.traits.push(t);
-  return `Gained trait: ${TRAITS[t].name}`;
+  return `Gained trait: ${traitWord(t, s.year)}`;
 }
 export function removeTrait(s: GameState, t: string): string {
   const p = player(s);
   if (!p.traits.includes(t)) return '';
   p.traits = p.traits.filter((x) => x !== t);
-  return `Lost trait: ${TRAITS[t].name}`;
+  return `Lost trait: ${traitWord(t, s.year)}`;
 }
 
 /** Skill check against a stat; returns probability. Each point ≈ +4%. */

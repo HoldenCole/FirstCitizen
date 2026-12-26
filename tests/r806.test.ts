@@ -55,8 +55,8 @@ describe('a legate\'s first fight', () => {
     const s = born('gracchi', 3); s.sflags.vita_before = 'out'; const c = openWar(s)!.c; expect(c.column!.first).toBeUndefined(); expect(c.column!.want).toBeUndefined(); expect(armiesOf(c, 1).every((a) => a.units.length > 2)).toBe(true);
   });
   it('the war is his who had it, and the enemy has a name', () => {
-    for (const [sc, him, foe] of [['gracchi', 'Pompeius', 'Megaravicus'], ['tiberius', 'Apronius', 'Tacfarinas'], ['decius', 'Trebonianus Gallus', 'Cniva']] as const) for (let seed = 1; seed < 7; seed++) {
-      const s = born(sc, seed), g = s.people[s.player.staffPost!.governorId]; expect(g.cognomen ?? g.nomen).toBe(him); expect(Object.values(s.people).filter((p) => p.praenomen === g.praenomen && p.familyId === g.familyId)).toHaveLength(1);
+    for (const [sc, him, foe] of [['gracchi', 'Pompeius', 'Megaravicus'], ['tiberius', 'Apronius', 'Tacfarinas'], ['nero', 'Vespasianus', 'Simon bar Giora'], ['decius', 'Trebonianus Gallus', 'Cniva']] as const) for (let seed = 1; seed < 7; seed++) {
+      const s = born(sc, seed), g = s.people[s.player.staffPost!.governorId]; expect(g.cognomen ?? g.nomen).toBe(him); expect(Object.values(s.people).filter((p) => p.praenomen === g.praenomen && p.familyId === g.familyId && (p === g || !p.hist))).toHaveLength(1);
       const c = openWar(s)!.c; expect(armiesOf(c, 1).some((a) => a.chief.name === foe)).toBe(true);
     }
   }, 60000);
