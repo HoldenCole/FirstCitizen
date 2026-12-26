@@ -2,7 +2,7 @@
 .fg-play:not(.fg-rank) .fg-foot { align-items: end; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 12rem; } .fg-play:not(.fg-rank) .fg-line { align-self: start; min-height: 2.6em; }
 .fg-play:not(.fg-rank) .fg-verbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 3px 20px; } .fg-gap { min-height: 46px; }
 .fg-play .fg-whom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; align-content: end; gap: 0 12px; min-height: 2.75em; } .fg-whom > b { font-weight: 400; } .fg-play .fg-whom small { margin: 0; }
-.fg-ask { font-size: .95em; margin-left: 8px; white-space: nowrap; min-height: 0; padding: 0; } .pr .fg-ask { display: none; }
+.fg-ask { font-size: .95em; margin-left: 8px; white-space: nowrap; min-height: 0; padding: 0; } .pr .fg-ask:not(.hw-ask) { display: none; }
 .fg-means { margin: 0; font: 400 1.05rem/1.3 var(--body); } .fg-means b { font-weight: 600; color: var(--fg-foe); } html[data-theme="dark"] .fg-means b { color: var(--ink); } .fg-means em { color: var(--rubric); font-style: normal; }
 .fg-play .fg-notes, .fg-play .fg-verbs > .fg-me { grid-column: 1 / -1; }
 /* what is chosen: the name in red, the bar thick and red, and a mark before it. What only this battle has: a double rule, in ink */
