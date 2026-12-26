@@ -10,7 +10,7 @@ import { EVENTS, answered, type EventDef } from './events';
 import { give, told, type Beat, type Gain, type Pick } from './scenae';
 import { LIS, type LisClass, type LisKey, type LisPick, type LisT } from '../data/lis';
 import { noteStood } from './forma';
-import { ADFINIS, COMITIA, FUNUS, LIBERI, POST, type LisEnd, type PostPick, type PostScene, type PostT } from '../data/lisPost';
+import { ADFINIS, COMITIA, FUNUS, LIBERI, PAX, POST, type LisEnd, type PostPick, type PostScene, type PostT } from '../data/lisPost';
 import { ageWords } from '../data/parvusOrbis';
 import { chain } from './hingeDays';
 import { hasAtrium } from './house';
@@ -289,7 +289,7 @@ function after(id: string, sc: (s: GameState) => PostScene, ready: (s: GameState
   });
 }
 for (const end of ['vici', 'victus', 'pax'] as const) {
-  after(`lis_${end}`, () => POST[end], (s) => { const l = lisOf(s)!; return l.end === end && l.step === 7 && !!foeNow(s); }, foeNow, (s, k) => { keepLis(s, { ...lisOf(s)!, step: 8, mark: k }); });
+  after(`lis_${end}`, (s) => (end === 'pax' ? PAX[lisOf(s)!.key] : POST[end]), (s) => { const l = lisOf(s)!; return l.end === end && l.step === 7 && !!foeNow(s); }, foeNow, (s, k) => { keepLis(s, { ...lisOf(s)!, step: 8, mark: k }); });
 }
 const over = (s: GameState): LisState | undefined => { const l = lisOf(s); return l?.end && l.step === 8 ? l : undefined; };
 /** The child who asks: old enough to have heard it, and young enough to ask. */

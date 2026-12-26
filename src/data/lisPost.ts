@@ -49,9 +49,48 @@ export const POST: Record<LisEnd, PostScene> = {
     ] }) },
 };
 
+/** Peace, where the matter was another one (R827): every feud of every age used to end at the same table. What is staked is the same; short enough to need no shorter telling. */
+const VOICE = 'You asked for my voice when you stand for office';
+const made = (rel: string, then: [friend: string, promise: string, cool: string], say: [friend: string, promise: string, cool: string]) => (t: PostT): PostPick[] => [
+  { say: say[0], then: then[0], g: { money: -t.fee(120), influence: 5, stress: -3, op: 15, said: rel }, rel: 12, k: 'friend' },
+  { say: say[1], then: then[1], g: { influence: 2, op: 6, said: VOICE }, rel: 4, k: 'promise' },
+  { say: say[2], then: then[2], g: { dignitas: 3 }, k: 'cool' },
+];
+export const PAX: Record<LisKey, PostScene> = {
+  test: POST.pax,
+  limes: { image: '🍷', title: 'Eleven Paces of Lead', beat: (t) => ({
+    text: `${t.f} has sent for you to come and look at the pipe, and the whole village has come too. The water runs in at ${t.his} end, thinks about it, and comes out at yours, brown and then clear. "Eleven paces of lead," ${t.he} says. "Don't tell anyone at home what it cost."`,
+    opts: made('You sent for wine for all of them, when the water came', [
+      `They drink to the water in your wine. ${t.f} tries the water as well, makes a face, and swears that it was always better on ${t.his} side. After that there is a cheese at your door every market day, and nobody ever says who left it`,
+      `${t.He} thinks, with one foot on the pipe. "I'd have to wash again," says ${t.f}. But ${t.he} has told the whole village before dark, so that there is no taking it back`,
+      `It shuts. From now on you lift a hand to one another over the wall, and for two farms that is enough`,
+    ], ['Send for your own wine, a cup for everybody.', `Ask ${t.him} to say a word for you, on the day when you first stand for something.`, 'See that the tap shuts, thank them, and ride home.'])(t) }) },
+  nomen: { image: '🍷', title: 'Nineteen Times Paid', beat: (t) => ({
+    text: `${t.f} is at your door in the evening, with a boy and a pan of coals. The boy has nineteen papers in a basket, and "paid" is written across each. "They ought to be filed," says ${t.f}. "I thought that we might burn them. It's a cold night."`,
+    opts: made('You sent for wine and chestnuts, and we burned the papers', [
+      `It takes until midnight, because ${t.he} will read each of them out first. "Eleven, for a mule. I remember that mule." By the twelfth you are both laughing. After the last ${t.he} falls asleep in your best chair, and you put a blanket over ${t.him}`,
+      `${t.He} feeds the coals for a while. "They'd think that I had lent you the money for it," says ${t.f}. ${t.He} likes that. ${t.He} writes it down, with the date, and has you sign it`,
+      'They make a great light, and then none at all. From now on you will greet one another in the street, and nobody will have to cross it',
+    ], ['Send out for wine and chestnuts, and burn them one by one.', `Ask ${t.him} to say a word for you, on the day when you first stand for something.`, 'Tip in the whole basket, and say good night.'])(t) }) },
+  fama: { image: '🍷', title: 'A Third Cup', beat: (t) => ({
+    text: `It is her day, and ${t.f} has asked you out to the second milestone. ${t.He} has brought a stool, a wreath and three cups, and pours the first one on the stone. "She'd be getting fat by now," ${t.he} says. "She'd have us both to dinner, and tell us to stop it."`,
+    opts: made('You had dinner brought out to her stone, for three', [
+      `You eat at the side of the road, with the carts going past, and nobody takes the third place. ${t.f} tells you what she was like. There had been nobody left to tell. When it gets dark you walk home together, slowly, because of the knees`,
+      `${t.He} looks at the letters on the stone. "I told all Rome one thing about you," says ${t.f}. "I could tell them another." ${t.He} has the voice for it, and knows it`,
+      `That is what one does. You will meet here once a year, and in the street on the other days, and nobody will have to cross it`,
+    ], ['Send for a proper dinner, for three.', `Ask ${t.him} to say a word for you, on the day when you first stand for something.`, 'Pour out your cup for her, and go home.'])(t) }) },
+  servus: { image: '🍷', title: 'What There Will Be, in Order', beat: (t) => ({
+    text: `${t.f} has asked you to ${t.his} house, by the front door. There is one lamp, and one couch each, and beside your place lies a list: what there will be to eat, in order. Your name is at the top of it. "I have put you down as a guest," ${t.he} says. "It is correct."`,
+    opts: made('You had me to dinner in your street', [
+      `${t.He} comes to the minute. There is one table, with thirty people round it, and no order in anything. ${t.f} sits very straight. Towards the end somebody hands ${t.him} a small child to hold. ${t.He} looks for the place where it belongs, and then keeps it`,
+      `${t.He} moves the salt a little to the left. "I should have to say that I had made an error," says ${t.f}. "It would have to be entered." ${t.He} enters it, the same evening, under your name`,
+      `You reach the last line together, and ${t.he} ticks it. From now on ${t.he} greets you in the street by your name, the whole of it, in the right order`,
+    ], [`Ask ${t.him} to dinner in your street, where there is no list.`, `Ask ${t.him} to speak for you, if you ever need a voice in the street.`, 'Eat it in the order in which it is written, and thank them.'])(t) }) },
+};
+
 export const COMITIA: PostScene = { image: '🗳', title: 'Your Name on a Wall', beat: (t) => {
   if (t.end === 'pax') return {
-    text: `It is the first time that you have asked anybody for their vote. You have a toga whitened with chalk, and your mouth is dry, and you have called a butcher by the wrong name twice.\n\nThere is a stir at the end of the street, and here comes ${t.f}, with forty of the ${t.G}'s people behind ${t.him}. The whole street goes quiet. They all know about ${t.was}.\n\n"This is the one," ${t.he} tells the butcher. "We were at law for a year and a half, and I'd have had the shirt off his back. ${t.mark === 'promise' ? 'And I promised him this over a fig.' : 'So I suppose that I know him better than you do.'}"`,
+    text: `It is the first time that you have asked anybody for their vote. You have a toga whitened with chalk, and your mouth is dry, and you have called a butcher by the wrong name twice.\n\nThere is a stir at the end of the street, and here comes ${t.f}, with forty of the ${t.G}'s people behind ${t.him}. The whole street goes quiet. They all know about ${t.was}.\n\n"This is the one," ${t.he} tells the butcher. "We were at law for a year and a half, and I'd have had the shirt off his back. ${t.mark === 'promise' ? 'And I gave my word that I would come.' : 'So I suppose that I know him better than you do.'}"`,
     opts: [
       { say: `Take ${t.his} arm, and go down the street with ${t.him}.`, then: 'People come out of the shops to look. Nobody is listening to a word that either of you says. They only want to be able to tell their wives that they saw the two of you side by side', g: { popularity: 2 }, votes: t.mark === 'promise' ? 5 : 3, k: 'arm' },
       { say: `Ask ${t.him} to tell them the whole story, from the beginning.`, p: 0.65, then: `${t.He} tells it very well. ${t.He} does all the voices. It is rather hard on you, and by the end of it the whole street is on your side, and so is ${t.he}`, g: { popularity: 4 }, votes: 6, bad: `${t.He} tells it very well, and halfway through ${t.he} begins to remember how it was. ${t.He} gets quieter. By the end ${t.he} is not looking at you, and the butcher has gone in`, bg: { stress: 4 }, badVotes: 0, k: 'story' },
