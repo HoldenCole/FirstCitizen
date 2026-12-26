@@ -154,6 +154,7 @@ import { wifeMonthly } from './wife';
 import { nearMonthly, nearScene } from './coniunx';
 import { mediumScene, soldUp } from './vitaeState';
 import './propositum';
+import './certFinis';
 import { vowScene } from './propositumState';
 import { heirScene } from './heres';
 import { backScene, raisingScene } from './educatio';

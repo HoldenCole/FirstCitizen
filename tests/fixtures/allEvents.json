@@ -31,6 +31,7 @@
 {"id":"educatio_back","sc":"gracchi","y":-110,"c":{},"d":{"month":6,"sflags":{"raised_@me":"bed:5|never:11"}},"me":{"birthYear":-135},"pl":[],"fam":[]},
 {"id":"gg_stands","sc":"gracchi","y":-122,"c":{},"d":{"month":5},"me":{"birthYear":-153},"pl":[],"fam":[]},
 {"id":"propos_ask","sc":"gracchi","y":-139,"c":{"again":0},"d":{"month":6},"me":{"birthYear":-162},"pl":[],"fam":[]},
+{"id":"cert_finis","sc":"gracchi","y":-130,"c":{"k":"ruin","won":1,"f":"L. Cornelius Lentulus","x":"L. Cornelius Lentulus","foe":"x1"},"d":{"month":6,"player":{"money":5000,"inRome":true}},"me":{"birthYear":-162},"pl":[{"id":"x1","familyId":"@f:Cornelius","praenomen":"Lucius","nomen":"Cornelius","cognomen":"Lentulus","birthYear":-170}],"fam":[]},
 {"id":"propos_try","sc":"gracchi","y":-130,"c":{"k":"own","n":1},"d":{"month":6,"player":{"money":5000},"sflags":{"vow":"own"}},"me":{"birthYear":-162},"pl":[],"fam":[]},
 {"id":"propos_met","sc":"gracchi","y":-110,"c":{"k":"first"},"d":{"month":6,"sflags":{"vow":"first"}},"me":{"birthYear":-162,"offices":[{"office":"consul","year":-111}]},"pl":[],"fam":[]},
 {"id":"intro","sc":"nero","y":68,"c":{},"d":{"month":1,"player":{"money":45009},"sflags":{"inheritedFoe":"@f:Acilius"}},"me":{},"pl":[{"id":"x1","familyId":"@f:Claudius"}],"fam":[]},

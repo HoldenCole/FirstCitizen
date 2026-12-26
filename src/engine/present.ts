@@ -2,6 +2,7 @@
 // about; here the ones who are not in the room are left out: a man who is written of, gossiped of, accused, buried or
 // abroad, or for whom a freedman speaks. A face beside a voice is taken for the speaker, so when somebody without a
 // portrait speaks (a steward, a midwife) there is none. Settled by hand, event by event. Pure.
+import { FINES } from '../data/certFines';
 import type { Person } from './types';
 
 /** nobody with a face is there, or it is somebody else who speaks */
@@ -24,9 +25,11 @@ const SENT = /^(A|The) (letter|note|courier|rider|messenger)\b|\bwrites (to you|
 /** the ones that a letter lies between and who are in the room all the same */
 const BOTH: ReadonlySet<string> = new Set(['filia_answer', 'mater_letter', 'lis_test_6', 'tiro_graduate']);
 
+/** the last scene of a contest is one event told in many ways (data/certFines.ts): known by the end of its telling */
+const spokenOf = (text: string): boolean => { const end = (x: string): string => x.replace(/<[^>]*>/g, '').replace(/[^\p{L}]/gu, '').slice(-24), at = end(text); return Object.values(FINES).some((x) => [x.won, x.lost].some((y) => y?.gone && end(y.text('', '')) === at)); };
 /** The people whose faces the picture may show, the speaker first. `cast` comes in the order the telling names them. */
 export function presentIn(id: string, text: string, cast: Person[], names: (p: Person) => boolean, letter = false): Person[] {
-  if (!cast.length || NOBODY.has(id)) return [];
+  if (!cast.length || NOBODY.has(id) || (id === 'cert_finis' && spokenOf(text))) return [];
   if (!BOTH.has(id) && (letter || SENT.test(text.replace(/<[^>]*>/g, '').trim()))) return [];
   if (id in ONE) return cast.slice(ONE[id], ONE[id] + 1);
   const named = cast.filter(names); // somebody is named: the head of his house, whom nobody mentions, is not there

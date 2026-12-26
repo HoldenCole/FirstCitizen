@@ -4,6 +4,7 @@
 // actions, is paid for in his own money or influence, and rolls his own gifts; and what he does in the city moves the board
 // too, once a month (certamenDeed, from engine/actions.ts). What the other man will do is always shown before he does it.
 // No window is ever opened. Whoever does not choose (the bots, an old save) has no contest, and no die is thrown for him.
+import { FINES } from '../data/certFines';
 import type { GameState, Person, StatKey } from './types';
 import { ACTIONS, CONTEST } from './actions';
 import { CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
@@ -436,6 +437,8 @@ export function finish(s: GameState, c: Certamen, won: boolean): void {
   const line = fx.minus(`${(won ? d.won : d.lost)(f, about)} ${sentence(got)}`.trim());
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)}: ${(won ? d.won : d.lost)(f, about)}`);
   past(s, c, won, line);
+  // and then it is seen (engine/certFinis.ts): a man who is dead or gone is not in the picture, unless that is what it shows
+  if (FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled))) s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } });
 }
 const sentence = (x: string[]): string => { const t = x.filter(Boolean).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
 /** He has his seat: what it is called, once, and what it lets him do. */
