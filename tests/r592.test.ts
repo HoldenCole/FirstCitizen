@@ -25,7 +25,7 @@ describe('R592: raising the heir', () => {
   it('comes about every two years while the child grows, each once, and is written on the child', () => {
     const s = game(), born = s.year - 4, c = child(s, 'm', born);
     const seen: string[] = [];
-    for (let m = 0; m < 160; m++) { s.stats.monthsPlayed = m; s.year = born + 4 + Math.floor(m / 12); const e = raisingScene(s); if (!e) continue; seen.push(String(e.ctx.k)); s.pending.push(e); const before = { ...c.stats }; const out = resolveEvent(s, 0); expect(out).toMatch(/'s \w+ \+\d/); expect(c.stats).not.toEqual(before); }
+    for (let m = 0; m < 160; m++) { s.stats.monthsPlayed = m; s.year = born + 4 + Math.floor(m / 12); const e = raisingScene(s); if (!e) continue; seen.push(String(e.ctx.k)); s.pending.push(e); const before = { ...c.stats }; const out = resolveEvent(s, 0); expect(out).toMatch(/(?:'s|s') \w+ \+\d/); expect(c.stats).not.toEqual(before); }
     expect(seen).toEqual(KEYS);
     expect(raisedLines(s, c)).toHaveLength(6);
     expect(raisedLines(s, c)[0]).toMatch(/^At four: /);
