@@ -32,8 +32,8 @@ army.join = (s: GameState): void => {
   s.pending = []; s.pending.push({ eventId: 'column_offer', ctx: { first: 1 } });
 };
 const CAMP: Record<string, string> = {
-  hispania_citerior: 'You came out to Spain for a year, and you have been shown the hill. Numantia is on the top of it. Four generals have been up there, and all four have written to the Senate about the weather.',
-  africa: 'The man is called Tacfarinas. He was a soldier of ours, he learned what we could teach him, and he left. That was two years ago. Since then he has burned forty farms, and nobody has seen him for longer than an hour.',
+  hispania_citerior: 'You have come out to Spain, and you have been shown Numantia, which is on the top of a hill. Four generals have been up there, and all four have written to the Senate about the weather.',
+  africa: 'In Africa a man called Tacfarinas is burning farms. He was a soldier of ours, he learned what we could teach him, and he left. That was two years ago. The farms are forty, and nobody has seen him for longer than an hour.',
   moesia: 'The Goths came over the ice in January. The bridge at Novae is still there, and so is the man who was to break it. Nobody in the camp will sit with him.',
 };
 const offer: EventDef = {

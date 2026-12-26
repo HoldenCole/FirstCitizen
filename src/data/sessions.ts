@@ -8,7 +8,7 @@ import { inWords } from '../engine/house';
 export interface SatWith { n: string; f: boolean; he: string; He: string; his: string; him: string; age: number; father: boolean; year: number;
   /** what you are called; is he the first head of his house in this game, so that nobody has seen her earlier years; the house his mother comes from (data/matres.ts); is there a hall; are there slaves in it; is it a
    *  Christian house; is she a widow; was she a slave. Left out where nobody asks. */
-  me?: string; first?: boolean; home?: MaterHome; hall?: boolean; slaves?: boolean; xian?: boolean; widow?: boolean; freed?: boolean }
+  me?: string; first?: boolean; home?: MaterHome; hall?: boolean; slaves?: boolean; xian?: boolean; widow?: boolean; freed?: boolean; /** married to him for half a year or more */ long?: boolean }
 export type SessionKind = 'mater' | 'uxor' | 'parvus' | 'grandis';
 export const SESSION_TITLES: Record<SessionKind, string[]> = {
   mater: ['What Your Mother Kept', 'The Shelling of Beans', 'She Corrects a Story', ...MATRES.flatMap((m) => m.titles)],
@@ -61,7 +61,7 @@ export const SESSIONS: Record<SessionKind, ((t: SatWith) => Beat)[]> = {
       { say: 'Tell her what you were afraid of.', then: 'You have never said it to anybody. It is about a well. It sounds very small in the dark, with the singing going away down the hill, and she does not laugh. She says that there is a well at her father\'s, and that she used to run past it', g: { op: 4, stress: -2 }, k: 'well' },
       { say: 'Say that statues are cold.', then: '"That was the drawback," she says. She puts her feet on you. They are as cold as any statue\'s', g: { op: 2, stress: -3 }, k: 'cold' },
     ] }),
-    (t) => ({ text: `"I would like to see the accounts, please," says ${t.n}. She has washed her hands for it. She sits down across from you, very straight, and you understand that she has been told by somebody that a wife ought to ask on the first evening, or it is too late.\n\nYou push the tablets over. She reads them line by line, with her lips moving. She gets to the bottom. She looks at the back.\n\n"Is this all of it?" says ${t.n}. "Truly? You can tell me. I would much rather know now."`, opts: [
+    (t) => ({ text: `"I would like to see the accounts, please," says ${t.n}. She has washed her hands for it. She sits down across from you, very straight, and you understand that she has been told by somebody that a wife ought to ask in good time, or it is too late.\n\nYou push the tablets over. She reads them line by line, with her lips moving. She gets to the bottom. She looks at the back.\n\n"Is this all of it?" says ${t.n}. "Truly? You can tell me. I would much rather know now."`, opts: [
       { say: 'Tell her about the debt that is not written down.', then: 'She does not cry out. She asks how much, and to whom, and whether he is a patient man. Then she takes the stylus and writes it in, at the bottom, in a small round hand. "There," she says. "Now it is only a number." She sleeps better that night than you do', g: { op: 5, stress: -3, said: 'told her about the debt that was not written down' }, k: 'debt' },
       { say: 'Say that it is all of it.', p: 0.5, then: '"Good," she says, and lets go of the edge of the table. She believes you. You will have to pay the other thing off before she learns where to look', g: { op: 2, stress: 2 }, bad: `"${t.freed ? 'The fuller\'s wife' : 'My brother'} says that there is a man called Varus," says your wife. She waits. It is a very long evening`, bg: { op: -4, stress: 3 }, k: 'all' },
       { say: 'Give her the tablets to keep.', then: 'She had not expected that. She holds them against her chest with both arms. In a month there is a jar on the shelf that you may not open, and there is something in it', g: { op: 4, money: 25, said: 'gave the accounts into her keeping' }, k: 'keep' },
@@ -236,7 +236,7 @@ export const SESSIONS: Record<SessionKind, ((t: SatWith) => Beat)[]> = {
  *  places left out fit everybody. */
 export const SESSION_FIT: Record<SessionKind, Partial<Record<number, (t: SatWith) => boolean>>> = {
   mater: {}, // engine/matresState.ts draws the woman, and her three evenings come with her
-  uxor: { 0: (t) => !!t.slaves, 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !t.freed, 5: (t) => !t.freed, 6: (t) => !t.freed, 7: (t) => !t.freed, 10: (t) => t.father, 11: (t) => !t.freed },
+  uxor: { 0: (t) => !!t.slaves && !t.long, 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !t.freed, 5: (t) => !t.freed, 6: (t) => !t.freed, 7: (t) => !t.freed, 10: (t) => t.father, 11: (t) => !t.freed },
   parvus: { 0: (t) => !!t.slaves, 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !!t.hall, 5: (t) => !!t.slaves },
   grandis: { 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !!t.slaves, 4: (t) => !!t.slaves },
 };

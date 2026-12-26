@@ -24,7 +24,7 @@ const kindOf = (s: GameState, p: Person): SessionKind | undefined => {
 const satWith = (s: GameState, p: Person): SatWith => {
   const f = p.gender === 'f', he = f ? 'she' : 'he';
   return { n: nameOf(p), f, he, He: f ? 'She' : 'He', his: f ? 'her' : 'his', him: f ? 'her' : 'him', age: age(s, p), father: !isFreedman(s), year: s.year,
-    me: player(s).praenomen, first: (s.player.generation ?? 1) <= 1, home: materHome(s, p), hall: hasAtrium(s), slaves: hasSlaves(s), xian: isChristian(s), widow: motherWidowed(s), freed: wasSlave(s, p.id) };
+    me: player(s).praenomen, first: (s.player.generation ?? 1) <= 1, home: materHome(s, p), hall: hasAtrium(s), slaves: hasSlaves(s), xian: isChristian(s), widow: motherWidowed(s), freed: wasSlave(s, p.id), long: s.year * 12 + s.month - (s.flags[`wed_${p.id}`] ?? -1e9) >= 6 };
 };
 /** Called when the evening has been chosen: opens the scene, if this is one of the first three, with what the talk itself
  *  brought out to be told at the end of it. */

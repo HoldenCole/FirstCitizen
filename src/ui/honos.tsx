@@ -29,7 +29,7 @@ export function HonosCount({ s }: { s: GameState }) {
   // on a phone what can be done there lies under the edge of the screen
   useEffect(() => { if (at >= 0) ways.current?.scrollIntoView({ block: 'nearest', behavior: document.documentElement.dataset.still !== undefined ? 'auto' : 'smooth' }); }, [at]);
   const h = honosOf(s), foe = h && s.people[h.foe];
-  if (!h || !foe || h.phase === 'over' || !honosMine(s, h) || (h.phase === 'court' && !suitRuns(s, h)) || (h.phase === 'count' && !h.bill)) return null;
+  if (!h || !foe || !foe.alive || foe.exiled || h.phase === 'over' || !honosMine(s, h) || (h.phase === 'court' && !suitRuns(s, h)) || (h.phase === 'count' && !h.bill)) return null;
   const f = shortName(foe), me = player(s), faces = facesShown();
   const done = (go: () => void) => { go(); store.commit(); };
   const left = `${['No errands', 'One errand', 'Two errands', 'Three errands'][h.left]} left this month`;
