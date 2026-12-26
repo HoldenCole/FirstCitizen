@@ -35,14 +35,17 @@ export function warOfHis(s: GameState): War | undefined {
 }
 const camp = (s: GameState): boolean => s.month >= 10 || s.month <= 1;
 /** He goes out as a man with his skill goes, and a fight by hand can be better than that. */
-export const DEATH = 0.15, WOUND = 20, LATE = 8;
+export const DEATH = 0.15, WOUND = 20, LATE = 8, GREEN = 24;
+/** Nobody loses the man that he has only just made to a fight that comes in his first spring: for two years his friends are in time (R798). */
+export const deathOdds = (s: GameState): number => (s.stats.monthsPlayed < GREEN ? 0 : DEATH);
+const downHint = (s: GameState, of: string): string => { const d = deathOdds(s); return `Health −${WOUND}${d ? `, and ${p100(d)} that you ${of}` : ''}`; };
 export const winOdds = (s: GameState): number => clamp(fx.checkChance(s, 'martial', 8) - (100 - player(s).health) / 250, 0.15, 0.85);
 export const leaveOdds = (s: GameState): number => { const sol = s.player.soldier, g = s.people[s.player.staffPost?.governorId ?? '']; return clamp(sol ? 0.45 + sol.regard / 200 : 0.6 + (g?.opinion ?? 0) / 250, 0.3, 0.9); };
 const p100 = (p: number): string => `${Math.round(p * 100)}%`;
 const general = (s: GameState): string => { const g = s.people[s.player.staffPost?.governorId ?? '']; return g ? shortName(g) : 'the general'; };
 const thinks = (s: GameState, n: number, why: string): string => { const sol = s.player.soldier, g = s.people[s.player.staffPost?.governorId ?? '']; if (sol) { sol.regard = clamp(sol.regard + n, 0, 100); return `officers' regard ${n > 0 ? '+' : '−'}${Math.abs(n)}`; } if (!g) return ''; addOpinion(g, n, why); return `${shortName(g)}'s opinion ${n > 0 ? '+' : '−'}${Math.abs(n)}`; };
 const thinksHint = (s: GameState, n: number): string => (s.player.soldier ? `officers' regard ${n > 0 ? '+' : '−'}${Math.abs(n)}` : `${general(s)}'s opinion ${n > 0 ? '+' : '−'}${Math.abs(n)}`);
-const fightHint = (s: GameState): string => `you fight him yourself (settled, ${p100(winOdds(s))}) for Dignitas +6, ${PRIZE} denarii and the war +3; if you go down, Health −${WOUND}, and ${p100(DEATH)} that you die of it`;
+const fightHint = (s: GameState): string => `you fight him yourself (settled, ${p100(winOdds(s))}) for Dignitas +6, ${PRIZE} denarii and the war +3; if you go down, ${downHint(s, 'die of it')}`;
 const out = (s: GameState, c: Ctx, leave: 0 | 1): void => { s.pending.unshift({ eventId: 'prov_single', ctx: { war: c.war, foe: c.foe, leave } }); };
 /** The gold is worth more to a soldier than to a senator's son. */
 const PRIZE = 250;
@@ -73,7 +76,7 @@ function came(s: GameState, c: Ctx, how: NonNullable<Certamen['over']>, wounds: 
   } else if (how === 'drawn') { parts.push('The horns call you both back. He points at you with his sword, which may be a compliment', fx.dignitas(s, 2)); if (sol) parts.push(noticed(s, sol, 2, leave ? 1 : 0)); }
   else if (how === 'fled') { parts.push('You are back among your own men, and they make room for you, a little more than you need', fx.dignitas(s, -3), fx.stress(s, 5)); if (sol) parts.push(noticed(s, sol, -2, -2)); }
   else {
-    if (chance(s, DEATH)) { playerDies(s, `at the hands of ${foe}, between the two armies`); return 'They carry you back on your shield. He let them come and fetch you.'; }
+    if (chance(s, deathOdds(s))) { playerDies(s, `at the hands of ${foe}, between the two armies`); return 'They carry you back on your shield. He let them come and fetch you.'; }
     parts.push('You are lying down, and he is standing over you, and then there are Roman legs all round you. They have run out and dragged you in', fx.stress(s, 4));
   }
   if (hurt) parts.push(fx.health(s, -hurt));
@@ -82,7 +85,7 @@ function came(s: GameState, c: Ctx, how: NonNullable<Certamen['over']>, wounds: 
 const single: EventDef = {
   id: 'prov_single', image: '🗡', arc: { id: 'provocatio', stage: 2, of: 2 }, title: (_s, c) => `Between the Lines: ${c.foe}`, valid: (s) => !!s.player.soldier || !!s.player.staffPost,
   text: (_s, c) => `It is farther than it looked. When you stop you can hear his breath, and the flies. ${c.foe} looks at your shield, and at you, and is no longer laughing.`,
-  options: [{ label: 'Fight him.', hint: (s) => `${p100(winOdds(s))} he goes down: Dignitas +6, ${PRIZE} denarii${s.player.soldier ? ', renown +7' : ''}, the war +3; otherwise Health −${WOUND}, and ${p100(DEATH)} that you die`, effect: (s, c) => came(s, c, fx.roll(s, winOdds(s)) ? 'won' : 'lost', 0) }],
+  options: [{ label: 'Fight him.', hint: (s) => `${p100(winOdds(s))} he goes down: Dignitas +6, ${PRIZE} denarii${s.player.soldier ? ', renown +7' : ''}, the war +3; otherwise ${downHint(s, 'die')}`, effect: (s, c) => came(s, c, fx.roll(s, winOdds(s)) ? 'won' : 'lost', 0) }],
 };
 Object.assign(EVENTS, { prov_call: call, prov_single: single });
 

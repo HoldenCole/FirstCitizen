@@ -254,3 +254,4 @@ A siege had eight equal orders in a row, and the strategy buyer never saw that t
 
 ## R798: men, not blocks
 Buyers asked for men who move, charge and clash. The turn has been played as a picture since R737, but a rank moved as one strip. Now (`block` in `ui/warMen.ts`, the last lines of `ui/war.css`) the two ranks that can reach the enemy move in three parts, each in its own time; horse gallops in; who breaks runs in four directions. `falling` lets men topple out of the front rank, one more for every 6 parts in a hundred that the body lost in this turn. Nothing of it decides anything, and "Keep still" turns it off.
+In the same round: the challenge of R791 kills nobody in the first two years of a life (`deathOdds` in `engine/provocatio.ts`), because a man could be lost to it in his fourth month.

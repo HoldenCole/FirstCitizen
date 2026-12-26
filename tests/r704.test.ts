@@ -9,8 +9,9 @@ import { canWait, passBlocked, passTime } from '../src/engine/passtime';
 describe('R704: passing the time', () => {
   it('lets small stories wait, and what stops the clock is worth it', () => {
     let presses = 0, months = 0;
-    for (const [scenario, background] of [['gracchi', 'nobilis'], ['trajan', 'novus']] as const) {
-      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background, seed: 3, scenario });
+    // six lives of each and not one: seed 3 alone, the worst of twenty-four, stood at 3.1, and any new scene threw it (R798)
+    for (const seed of [1, 2, 3, 4, 5, 6]) for (const [scenario, background] of [['gracchi', 'nobilis'], ['trajan', 'novus']] as const) {
+      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background, seed, scenario });
       while (s.pending.length) resolveEvent(s, 0);
       for (let p = 0; p < 14 && !s.gameOver && !passBlocked(s); p++) {
         const r = passTime(s, 24); presses++; months += r.months;
@@ -26,7 +27,7 @@ describe('R704: passing the time', () => {
         }
       }
     }
-    expect(months / presses).toBeGreaterThan(3); // 1.8 before
+    expect(months / presses).toBeGreaterThan(3.3); // 1.8 before
   }, 120_000);
   it('knows what cannot wait', () => {
     for (const id of ['han_trasimene', 'trial_day', 'succession', 'civil_war', 'staff_battle', 'plague_house']) expect(canWait(id), id).toBe(false);
