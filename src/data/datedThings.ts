@@ -71,7 +71,7 @@ export const DATED: DatedThing[] = [
   { id: 'cato_origines', kind: 'author', from: -168, re: /\bCato's Origins\b/, source: 'begun in his old age (Nepos, Cato 3.3)',
     before: [[/\bCato's Origins\b/g, 'the Twelve Tables']] },
   { id: 'virgil', kind: 'author', from: -38, re: /\bV[ie]rgil\b/, source: 'the Eclogues, about 39 to 38 BC',
-    before: [[/\bV[ie]rgil\b/g, 'Ennius']] },
+    before: [[/\bV[ie]rgil\b(?!, (?:Aeneid|Georgics|Eclogues))/g, 'Ennius']] },
   { id: 'horace', kind: 'author', from: -35, re: /\bHorace\b/, source: 'Satires 1' },
   { id: 'ovid', kind: 'author', from: -20, re: /\bOvid\b/, source: 'the first Amores' },
   { id: 'livy', kind: 'author', from: -30, re: /\bLivy\b/, source: 'the first books, about 27 BC' },
@@ -253,8 +253,10 @@ export function dated(text: string, year: number): string {
   if (!text) return text;
   let out = coinWords(text, year); // the sums first: gold from 371, and the state's on its own scale (data/coinage.ts, R709)
   for (const { re, swaps } of outOf(year)) if (re.test(out)) for (const [from, to] of swaps) out = out.replace(from, to);
-  return out;
+  return tidied(out);
 }
+/** One way of writing whose it is ("Metellus' house", as in every line written by hand), and one coin is one coin. */
+const tidied = (t: string): string => (/s's|1 (?:denari|quadrigat|numm)i\b/.test(t) ? t.replace(/(\p{Lu}[\p{L}]*s)'s(?![\p{L}])/gu, "$1'").replace(/(?<![\d.,×])1 (denari|quadrigat|numm)i\b/g, '1 $1us') : t);
 
 /** The things a text names outside their years. */
 export const outOfYear = (text: string, year: number): DatedThing[] => DATED.filter((d) => (early(d, year) || late(d, year)) && d.re.test(text));

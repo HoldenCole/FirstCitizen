@@ -394,8 +394,6 @@ export function threatOdds(s: GameState, id: string): number {
 }
 /** A gift of your own at the audience: 3,000 denarii to a broken court, 18,000 to one at its height. Certain. */
 export const audienceGift = (s: GameState, id: string): number => Math.round((3000 + 150 * (foreignView(s, id)?.might ?? 40)) / 500) * 500;
-/** Every chance the scenes of this file roll with, for the hints and the UI. */
-export const abroadOdds = { letter: letterAnswerOdds, plain: plainOdds, flatter: flatterOdds, threat: threatOdds, wait: HOSTILE_WAIT };
 const hostileCourt = (s: GameState, id: string) => (foreignView(s, id)?.attitude ?? 0) <= -30;
 
 const OFFER_OPEN: Opening[] = [

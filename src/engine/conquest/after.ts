@@ -71,9 +71,3 @@ export function overnight(c: Conquest): void {
   const r = c.eve; if (!r) return; delete c.eve; const l = choicesAfter(c, r), x = l.includes('hold') ? 'hold' : l[l.length - 1]; if (!x) return;
   const o = aftermath(c, r, x); if (x === 'walk' && o.mine) say(c, { at: r.at, by: c.me, kind: 'battle', text: `${UNCOVERED}: ${-o.mine} in a hundred did not keep up`, good: false }); sweep(c);
 }
-/** What a man would do who thinks of the next battle more than of this one. */
-export function wiseAfter(c: Conquest, r: Result): After | undefined {
-  const l = choicesAfter(c, r); if (!l.length) return undefined;
-  const { me } = armies(c, r), men = me ? me.units.reduce((n, u) => n + u.men, 0) / me.units.length : 100;
-  return l.includes('chase') ? (horses(me) >= 2 ? 'chase' : men < 70 ? 'hold' : c.silver[c.me] < 4 ? 'camp' : 'hold') : l.includes('cover') && horses(me) < 2 ? 'cover' : l[l.length - 1];
-}

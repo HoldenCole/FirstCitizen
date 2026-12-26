@@ -1,7 +1,5 @@
 // People for a gauge, wherever something is counted: never squares or dots (the stage, the Senate).
 const range = (k: number): number[] => Array.from({ length: k }, (_, i) => i);
-/** one man, head and shoulders, for a crowd seen from far off; about 8 wide */
-export const BUST = 'M -3.7 4.7 C -3.7 1 -2.2 0 0 0 C 2.2 0 3.7 1 3.7 4.7 Z M 0 -4.8 a 2.1 2.3 0 1 0 .1 0 Z';
 /** People in a line, cut like the crowd of a frieze: those for you first, with an arm up, then a gap, then the others. */
 export function People({ mine, all, label, vote }: { mine: number; all: number; label: string; vote?: boolean }) {
   const N = Math.min(36, all), ours = mine <= 0 ? 0 : mine >= all ? N : Math.max(1, Math.min(N - 1, Math.round((N * mine) / all))), step = 492 / N;

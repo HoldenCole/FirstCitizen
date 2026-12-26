@@ -1,5 +1,5 @@
 import { imperialNames } from './factionNames';
-import type { Family, GameState, LogEntry, Person, StatKey, World } from './types';
+import type { Family, GameState, LogEntry, Person, StatKey } from './types';
 import { TRAITS } from '../data/traits';
 import { FEMALE_ORDINALS, PRAENOMEN_ABBR } from '../data/names';
 import { OFFICES, SEATS } from '../data/offices';
@@ -214,9 +214,6 @@ export function living(s: GameState): Person[] {
   return Object.values(s.people).filter((p) => p.alive);
 }
 
-export function isAdultMale(s: GameState, p: Person): boolean {
-  return p.alive && p.gender === 'm' && age(s, p) >= 16;
-}
 
 /** Living members of the player's house. Cached: the key changes whenever someone is born or created
  *  (nextId), changes house (flags.famEpoch, bumped in family.ts), or the player's house changes. */
@@ -306,17 +303,11 @@ export function addRelation(s: GameState, familyId: string, d: number): void {
 /** The warmest a house in feud with yours can feel before it accepts terms. */
 export const FEUD_CAP = -20;
 
-export function worldValue(w: World, k: WorldNum): number {
-  return (w as unknown as Record<string, number>)[k];
-}
 
 export function currentOfficeHolders(s: GameState, office: string): Person[] {
   return (s.magistrates[office] ?? []).map((id) => s.people[id]).filter(Boolean);
 }
 
-export function playerOffice(s: GameState): string | undefined {
-  return player(s).currentOffice;
-}
 
 /** Number of seats an office has under current laws */
 /** How many are chosen for a term (the one the next vote fills, unless told). */

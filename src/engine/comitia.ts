@@ -11,7 +11,7 @@
 // times he may do something about it. The end goes to elections.ts holdElections as the ranking of that office.
 // Only the window opens this (ui/comitia.tsx): bots and old saves keep the windows of electionEve.ts and the old dice.
 import type { GameState, Person } from './types';
-import { DAY, FIRST, PARTS, type Assembly, type DayKind, type Part } from '../data/comitia';
+import { FIRST, PARTS, type Assembly, type DayKind, type Part } from '../data/comitia';
 import { allround, meanOf, petitio, type Dies, type HisStroke, type Petitio, type Way } from './comitiaState';
 import { candidateScore, collegeBarred, eligibility, histSeat, holdElections, npcCandidates, polled, projectRace, senateChooses, winChance } from './elections';
 import { consulsOut, emperorNames } from './historyLock';
@@ -394,4 +394,3 @@ export function leavePetitio(s: GameState): void {
   delete c.play; c.quick = 1;
 }
 export const canvassChance = (s: GameState): number => (s.player.candidacy ? winChance(s, s.player.candidacy.office) : 0);
-export const strokeName = (g: Petitio, k: DayKind): string => DAY[k].name[roomOf(g)];

@@ -62,4 +62,3 @@ export function youDid(a: ProofAct, ok: boolean, c: Proof | undefined, y: Proof 
 }
 export const DEED = { question: 'Question it', object: 'Object', listen: 'Sit and listen' } as const;
 export const DEED_FOR = { question: 'breaks it, or proves it', object: 'stops what he is about to do', listen: 'voice back; see a proof of his' } as const;
-export const MIND: Record<'yours' | 'even' | 'his', string> = { yours: 'with you', even: 'not decided', his: 'against you' };

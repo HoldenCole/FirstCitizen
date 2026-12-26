@@ -52,7 +52,6 @@ const HAUNTS: Partial<Record<WarId, readonly string[]>> = { mithridates: ['Thrac
 /** The small countries in which these two can meet, and the pairs of an age that can meet in more than one. */
 const between = (age: number, pair: number): number[] => { const ps = PAIRS[pair].map((i) => MADE_AGES[age].peoples[i]); return small(age).filter((l) => ps.every((p) => p.roman || (HAUNTS[p.from] ?? []).includes(LANDS[l].name))); };
 const pairsOn = (age: number): number[] => PAIRS.slice(0, pairsOf(age)).flatMap((_p, i) => (between(age, i).length > 1 ? [i] : []));
-export const landsOn = between;
 /** The ages with a road in them: more than one small country, and somebody to fight. */
 export const AGES_ON = MADE_AGES.flatMap((_a, i) => (pairsOn(i).length ? [i] : []));
 const of = (r: Run, last?: number): Factum => {

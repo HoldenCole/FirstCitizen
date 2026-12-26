@@ -34,5 +34,3 @@ export function adest(s: GameState, spot: Spot): Seat | undefined {
   if (list(spot.at).includes(pl.at) || (spot.power && pl.power === spot.power)) return SEAT[pl.kind];
   return undefined;
 }
-/** He is there as one of these. */
-export const adestAs = (s: GameState, spot: Spot, ...as: Seat[]): boolean => { const x = adest(s, spot); return !!x && as.includes(x); };

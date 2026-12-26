@@ -5,7 +5,7 @@ import { FIRST, type Kind } from '../../data/conquest';
 import { grudge } from './duxWar';
 import { leaveHim } from './legatus';
 import { missing, musters, seatOf, whyNot, buy, type Buy } from './rules';
-import { armiesOf, armyAt, near, other, type Army, type Conquest, type Who } from './state';
+import { armiesOf, armyAt, near, type Army, type Conquest, type Who } from './state';
 
 export const isFirst = (c: Conquest): boolean => c.war === FIRST.id;
 /** The turn on which he stops waiting at Castulo. */
@@ -32,8 +32,6 @@ export function spendLittle(c: Conquest, side: Who): boolean {
   if (a.units.length < (c.turn > WAKES + 3 ? 4 : 3)) put({ what: 'band', kind: want }, a);
   return true;
 }
-/** the army of the other side, for the words of the lessons */
-export const hisArmy = (c: Conquest): Army | undefined => armiesOf(c, other(c.me))[0];
 /** "Show the enemy's next move": off, on the map and in every battle. The one place that a setting has to turn (R743). */
 export const NEXT = { always: false }; // the setting (ui/playTable.tsx) sets it, when a war is opened
 /** Is his next move on the page? In the small war until the first battle is over; then never again, in any war. */

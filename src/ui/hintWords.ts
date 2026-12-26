@@ -1,5 +1,3 @@
-import { hintLine } from '../engine/effects';
-import { store } from './store';
 
 /** What a choice will do, in words. Odds, checks and money keep their figures, for a Roman could count a purse and
  *  weigh a chance; what men will think of him, and what it does to him, is told as a direction and a size. Settings
@@ -30,8 +28,6 @@ const SUM = /\b(dowry|pay|pays|paid|price|costs?|debt|loan|gift|fine|fee|sum|ele
 /** words after which a figure is a sum, a count or a chance */
 const KEEP = /^(costs?|price|fine|debt|dowry|money|purse|income|upkeep|rent|fee|chance|odds|roll|bid|denarii|savings|treasury|share|of|by|and|or|is|a|to|otherwise|then|next|raid|becomes?|at|gains?|loses?|war at|from|with|about|only|already|still|stands|rises?|falls?|worth|[a-z]+['’]s)$/i;
 
-/** the line under a choice, as the player has asked to read it */
-export const choiceLine = (raw: string): string => (store.prefs.effects === 'figures' ? hintLine(raw) : hintWords(hintLine(raw)));
 
 export function hintWords(text: string): string {
   return text

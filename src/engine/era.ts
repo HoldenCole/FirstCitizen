@@ -8,7 +8,7 @@ import { lateHeir, lateInterregnum, lateUsurper } from './lateThrone';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, fullName, log, minus, player, rankOf, shortName, stat, yearLabel } from './util';
-import { killPerson, highestTitle, playerDies } from './family';
+import { killPerson, playerDies } from './family';
 import { senateSize } from './senate';
 import { provinceNameIn } from '../data/world';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
@@ -444,9 +444,5 @@ export function canCrossRubicon(s: GameState): string | null {
   return null;
 }
 
-export function princepsTitle(s: GameState): string {
-  const pc = player(s);
-  return s.princepsId === pc.id ? 'Princeps' : highestTitle(s, pc);
-}
 
 export { rand, addStanding, rankOf };

@@ -14,7 +14,7 @@ const now = (c: Conquest, d: Deed): boolean => c.turn >= SINCE[d];
 type Say = (c: Conquest, n: News) => void;
 
 /** What the state of an army adds to it in a battle, or takes: `stands` when the other comes to it. */
-export const DUG = 0.06, ROCK = 0.03, TIRED = 0.05, SHAKEN = 0.04, NAMED = 0.025, SNARE = 0.03;
+export const DUG = 0.06, ROCK = 0.03, TIRED = 0.05, SHAKEN = 0.04, NAMED = 0.025;
 export function bearing(a: Army | undefined, stands: boolean): number {
   if (!a) return 1;
   let e = NAMED * Math.min(2, a.units.filter((u) => u.title).length);

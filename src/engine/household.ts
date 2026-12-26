@@ -258,14 +258,14 @@ ACTIONS.push(
       // a bailiff may be honest or a thief, and nobody knows which until the accounts are checked (engine/fortune.ts)
       if (role === 'vilicus' && chance(s, THIEF_CHANCE)) x.thief = true;
       (s.player.household ??= []).push(x);
-      return fx.join(`You buy ${x.name}, ${aOrAn(ROLES[role].name.toLowerCase())} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
+      return fx.join(`You buy ${x.name}, ${aOrAn(ROLES[role].name.toLowerCase().replace('greek', 'Greek'))} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
     },
   },
   {
     id: 'free_servant', name: 'Free a Slave (manumissio)', category: 'self',
     desc: 'Free a loyal slave before the praetor. He takes your name, stays in your service as a freedman, owes you lifelong duty, and his sons will be citizens.',
     visible: (s) => household(s).some((x) => !x.freed),
-    arg: { kind: 'route', label: 'Whom?', options: (s) => household(s).filter((x) => !x.freed).map((x) => ({ value: x.id, label: `${x.name}, ${ROLES[x.role].name.toLowerCase()}`, detail: `Skill ${x.skill}, loyalty ${Math.round(x.loyalty)}. The tax on freedom, a twentieth of his value: −${freeTax(x)} denarii.`, disabled: s.player.money < freeTax(x) ? `You need ${freeTax(x)} denarii.` : undefined })) },
+    arg: { kind: 'route', label: 'Whom?', options: (s) => household(s).filter((x) => !x.freed).map((x) => ({ value: x.id, label: `${x.name}, ${ROLES[x.role].name.toLowerCase().replace('greek', 'Greek')}`, detail: `Skill ${x.skill}, loyalty ${Math.round(x.loyalty)}. The tax on freedom, a twentieth of his value: −${freeTax(x)} denarii.`, disabled: s.player.money < freeTax(x) ? `You need ${freeTax(x)} denarii.` : undefined })) },
     run: (s, arg) => {
       const x = household(s).find((y) => y.id === arg)!;
       const pc = player(s);

@@ -117,6 +117,4 @@ export function comeHome(h: House, c: Conquest): Past | undefined {
 }
 /** He is known for this one from now on. */
 export function choose(h: House, w: Way): void { if (!h.pick?.includes(w)) return; manOf(h).ways.push(w); const p = h.wars[h.wars.length - 1]; if (p) p.way = w; delete h.pick; delete h.shown; }
-export const mayServe = (h: House, w: War, me: Who): boolean => canServe(h, w, me);
-export const roadOver = (h: House): boolean => h.wars.length > 0 && !h.letters?.length;
 export { ALL, die, GROWN, held, low, near };

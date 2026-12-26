@@ -16,7 +16,6 @@ export function wallKind(q: { name?: string; look?: string }): WallKind {
   return q.look === 'tribes' ? 'gallic' : q.look === 'dacians' ? 'dacian' : q.look === 'punic' || q.look === 'riders' ? 'punic' : q.look === 'pikes' ? 'greek' : q.look === 'mailed' ? 'east' : q.look === 'hillmen' ? 'hill' : 'roman';
 }
 const STUFF: Record<WallKind, string> = { roman: 'stone', greek: 'walk', punic: 'white', gallic: 'rock', dacian: 'rock', east: 'house', hill: 'stone', turf: 'turf' };
-export const stuffOf = (k: WallKind): string => STUFF[k];
 
 /** A length of wall seen from outside. `top(t)` is its height at t (-1 to 1) as a share of the whole, 1 where it stands. */
 export function stretch(k: WallKind, x: number, w: number, foot: number, h: number, seed: number, top: (t: number) => number = () => 1): string {

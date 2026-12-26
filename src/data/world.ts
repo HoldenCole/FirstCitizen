@@ -240,7 +240,6 @@ const MONTHS_AUG = MONTHS_IUL.map((m) => (m === 'Sextilis' ? 'Augustus' : m));
 export const monthsFor = (year: number): string[] => (year >= -8 ? MONTHS_AUG : year >= -44 ? MONTHS_IUL : MONTHS);
 export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export const START_YEAR = -140;
 
 /** A province's name as the news of its year would give it: Cisalpine Gaul was joined to Italy in 42 BC, and Augustus'
  *  settlement of 27 BC named Baetica and Tarraconensis; after Caesar's conquest the war news speaks of all Gaul

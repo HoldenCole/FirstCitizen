@@ -241,8 +241,6 @@ const stage = (s: GameState): Stage | undefined => (s.sflags.purple && s.sflags.
 const acclaimCost = (s: GameState) => Math.max(1, ownLegions(s)) * ACCLAIM_NOW;
 const acclaimPromise = (s: GameState) => Math.max(1, ownLegions(s)) * ACCLAIM_PROMISED;
 
-/** True while you are marching on Rome for the purple. */
-export const purpleRunning = (s: GameState): boolean => !!stage(s);
 
 /** Your legions hail you emperor (how: the donative paid now, promised, or a war already begun by another road). */
 export function beginUsurpation(s: GameState, how: 'paid' | 'promised' | 'adopted'): string {

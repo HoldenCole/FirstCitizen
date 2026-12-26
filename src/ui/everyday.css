@@ -193,8 +193,6 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 .ov-fold-name { font-family: var(--head); font-size: 1.12rem; } .ov-fold > summary:hover .ov-fold-name { color: var(--rubric); }
 .ov-fold-note { margin-left: auto; color: var(--ink-2); font-style: italic; font-size: 0.94rem; }
 .ov-fold > .card { border-top: 0; padding-top: 0; margin-top: 0; }
-.last-told p { margin: 0 0 10px; }
-.last-told p:last-child { margin-bottom: 0; }
 
 /* large letters on a narrow desk: the date keeps its line, and the six figures have one of their own under it (R701c) */
 @media (min-width: 721px) and (max-width: 1199px) {

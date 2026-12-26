@@ -92,7 +92,6 @@ export function urbanTribe(s: GameState, nomen: string): string {
 
 /** What the law shuts to him, in the words the game gives for it. */
 export const NO_OFFICE = 'You were born a slave. No freedman holds a magistracy or sits in the Senate; a son born to you now is freeborn, and may stand.';
-export const NO_PRIESTHOOD = 'You were born a slave: the colleges of priests take only the freeborn.';
 export const NO_LEGION = 'You were born a slave, and the legions take only the freeborn.';
 export const noMatch = (s: GameState): string => (s.year >= -18
   ? 'No great house is open to you: since 18 BC the law forbids a senator\'s family to marry a freed slave. Look in your own street.'

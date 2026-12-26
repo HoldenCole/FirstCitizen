@@ -36,7 +36,6 @@ export function westHolder(s: GameState, region: string, year = s.year): string 
 export const WEST_PROVS = [...new Set(HELD.map((h) => h.region))].filter((r) => !!PROVINCES[r] && !PROVINCES[r].to);
 /** "King Theodoric" for the master of a western land this year, if he is known. */
 export const westKing = (s: GameState, by: string): string | undefined => { const k = kingAt(by, Math.min(s.year, Math.floor((s.flags.westAt ?? 0) / 12))); return !k || k.startsWith('the ') ? k : k.includes(' and ') ? `Kings ${k}` : `King ${k}`; };
-export const westPeople = (by: string): string | undefined => HOLDERS[by]?.name;
 /** Whom Rome is fighting in the West this month, and where (none of them a war of the game's own). */
 export const westTroubles = (s: GameState, prov?: string): ReturnType<typeof troublesAt> => { const t = westTime(s); return t === undefined || s.flags.westAt! < now(s) - 1 ? [] : troublesAt(t, prov); };
 /** A governor or an officer in the West from 407: the older scenes of markets, circuits and silver are over there. */

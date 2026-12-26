@@ -3,7 +3,7 @@
 // place is looked at (ui/conquestDeeds.tsx).
 import type { Boon } from '../data/conquest';
 import { passesOf } from '../data/conquest/passes';
-import { placeOf, war, wintry, type Conquest } from '../engine/conquest/state';
+import { war, wintry, type Conquest } from '../engine/conquest/state';
 import { roadD, sheetOf } from './conquestArt';
 
 const n = (v: number): string => String(Math.round(v * 100) / 100);
@@ -44,4 +44,3 @@ export function signsArt(c: Conquest, size: number): string {
 export const signRoom = (p: { tag?: string; gives?: Boon }, x: number, y: number, z: number): { sign?: { x: number; y: number; w: number; h: number } } => (p.gives ? { sign: { x: x + z * (p.tag === 'l' ? 33 : -33) - z * 12, y: y - z * 18, w: z * 24, h: z * 24 } } : {});
 /** What an army has done with itself: the stakes of its camp. The army's own units; it faces right. */
 export const campArt = (dug: boolean): string => (dug ? STAKES : '');
-export const boonAt = (c: Conquest, k: string): Boon | undefined => (c.own?.dead === k ? undefined : placeOf(c, k).gives);

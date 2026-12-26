@@ -45,7 +45,6 @@ export const SHAPE: Record<Shape, [string, string]> = {
   even: ['An even line', 'never far wrong'], left: ['Lean left', 'good if he comes there; thin right'], right: ['Lean right', 'good if he comes there; thin left'],
   wings: ['Strong ends', 'good if his ends are strong, or he has dug in'], deep: ['A deep middle', 'good if he strikes beside it'], back: ['Keep men back', 'good against a trap or a rush; fewer dead'],
 };
-export const SEES = 5;
 
 // —— the ground ——
 const LAND: Record<string, Land> = { o: 'open', r: 'rise', c: 'crag', w: 'wood', f: 'ford', m: 'marsh', b: 'bridge' };

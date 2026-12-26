@@ -161,5 +161,3 @@ day('caes_legacy', '⚱', 'Left to Caesar',
     { label: 'Take it, and pay it to them when they are of age.', hint: () => 'The Senate\'s favour +3, stress +1', effect: (s) => fx.join('It goes down in the books under their names. The elder thanks you, and forgets the end of his speech, and stands there trying to find it', senate(s, 3), fx.stress(s, 1)) },
   ]);
 
-/** for the tests: his own scenes */
-export const CAESAR_DAYS = Object.keys(EVENTS).filter((id) => id.startsWith('caes_'));

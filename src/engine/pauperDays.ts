@@ -120,5 +120,3 @@ scene('egen_silver', '🍽', 'Out by the Back', (s) => owing(s) && !low(s) && !h
     { label: 'Send him away.', hint: () => 'Stress +3, dignitas +1', effect: (s) => fx.join('"I come by on the Nones," he says. He says it to everybody, and he says it kindly', fx.stress(s, 3), fx.dignitas(s, 1)) },
   ], { cooldown: 120 });
 
-/** for the tests */
-export const PAUPER_DAYS = Object.keys(EVENTS).filter((id) => id.startsWith('egen_'));

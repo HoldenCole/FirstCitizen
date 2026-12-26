@@ -21,7 +21,7 @@ import { placeOf } from './place';
 import { inRomeNow } from './presence';
 import { remember, rivals } from './rivalState';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, gentes, isPrinceps, log, player, sgn, shortName, stat, wearsPurple } from './util';
+import { addOpinion, addRelation, age, isPrinceps, log, player, sgn, shortName, stat, wearsPurple } from './util';
 import { TRAITS } from '../data/traits';
 
 export const MONTHS = 4;
@@ -259,5 +259,3 @@ export function machinaeMonthly(s: GameState): void {
   }
   tidy(s);
 }
-/** He is at work on the house of… (for the lists): whose clients, whose ruin. */
-export const plottedHouse = (s: GameState): string | undefined => { const m = plotNow(s); return m && gentes(s.families[s.people[m.who].familyId]?.nomen ?? ''); };

@@ -13,8 +13,6 @@ export const SALE = 0.85;
 export const NEW_BET = 500;
 export const SHOUT = -1;
 
-/** The four chariots, in the order in which they were drawn for the gates: green, blue, red, white. */
-export const TEAMS4 = ['green', 'blue', 'red', 'white'] as const;
 export interface Bet { /** 0 to 3 */ mine: number; who: string; p: number; stake: number; gain: number; names: string[] }
 type Ctx = Record<string, string | number>;
 

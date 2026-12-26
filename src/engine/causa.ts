@@ -29,7 +29,6 @@ const HALF = 0.3;
 export const CALLS_PRICE = 10, TURNS = 6, HAND = 6;
 const skill = (v: number): number => 0.5 + (v - 8) * 0.035;
 const heads = (o: Oratio): number => o.benches.reduce((a, b) => a + b.n, 0);
-export const isCausa = (o: Oratio | undefined): boolean => o?.k === 'court' && !!o.mine;
 const say = (s: GameState, o: Oratio): number => Math.max(stat(player(s), 'oratory'), o.adv ?? 0);
 const foe = (s: GameState, o: Oratio): Person => s.people[o.foe];
 export const held = (list: Proof[]): number[] => list.map((x, i) => (x.st ? -1 : i)).filter((i) => i >= 0);

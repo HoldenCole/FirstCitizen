@@ -865,10 +865,6 @@ export function endorseChance(s: GameState, fid: string): number {
   return clamp(0.2 + f.relation / 120 + (f.faction === pc.faction ? 0.1 : -0.05) + (s.flags[`alliance_${fid}`] ? 0.35 : 0), 0.02, 0.95);
 }
 
-export function priesthoodChance(s: GameState): number {
-  const pc = player(s);
-  return clamp(0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400, 0.05, 0.85);
-}
 
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {

@@ -27,8 +27,6 @@ const DID: Record<string, string> = { press: 'came on', charge: 'charged', feign
   shear: 'went for oars', board: 'boarded', back: 'backed', round: 'came round', cut: 'cut loose' };
 /** what one of his did in the last turn: an act that is not seen on the field is not told */
 export const didWord = (f: Fight, i: number): string => (f.kind === 'sea' && f.did?.[i] === 'ram' ? 'rammed' : DID[f.did?.[i] ?? ''] ?? '');
-/** ...and how a body on the field stands now */
-export const nowWord = (b: Field.Body): string => (!b.up ? '' : b.nerve < 32 ? 'shaken' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tired' : '');
 
 /** What they are, as they stand over against you: not what they mean to do, and not what to do about it. */
 export const LOOKS: Record<Field.Style, string> = {

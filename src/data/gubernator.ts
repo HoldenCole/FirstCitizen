@@ -19,7 +19,6 @@ export interface Gub {
 export interface Weight { rep?: number; unrest?: number; caesar?: number; docket?: 1; edict?: 'publicani' | 'provincials' | 'balanced' }
 export interface GubPick extends Pick { w?: Weight; bw?: Weight }
 export interface GubBeat extends Beat { opts: GubPick[] }
-export type GubPlace = 'desk' | 'yard' | 'hall' | 'market' | 'room';
 export interface GubScene { id: string; title: string; image: string; beat: (p: Gub) => GubBeat }
 
 const o = (k: string, say: string, then: string, g: Pick['g'], w?: Weight): GubPick => ({ k, say, then, g, w });

@@ -1506,9 +1506,6 @@ for (const sc of SCENES) {
 }
 Object.assign(EVENTS, EV);
 
-/** For the tests: the scenes' ids (each is the event ripa_<id>), the answers of one with what each does, and a dated
- *  scene's premise on the post the state holds now (its context, or undefined). */
-export const RIPA_SCENES = SCENES.map((x) => x.id);
 export type { Fx as RipaFx, Answer as RipaAnswer };
 export const ripaAnswers = (id: string): Answer[] => SCENES.find((x) => x.id === id)?.answers ?? [];
 export function ripaFit(s: GameState, id: string): Ctx | undefined {

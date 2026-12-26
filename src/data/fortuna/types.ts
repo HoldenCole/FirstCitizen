@@ -8,7 +8,7 @@ import { whoNow } from '../../engine/whoNow';
 import { hasAtrium } from '../../engine/house';
 import { homeTownMan, placeOf } from '../../engine/place';
 import { clamp } from '../../engine/rng';
-import { addOpinion, addRelation, age, isPrinceps, netWorth, player, playerFamilyMembers, shortName, stat, wearsPurple } from '../../engine/util';
+import { addOpinion, age, isPrinceps, netWorth, player, playerFamilyMembers, shortName, stat, wearsPurple } from '../../engine/util';
 import type { Role } from '../ranks';
 
 export { fx, age, player, shortName };
@@ -62,7 +62,6 @@ export interface Fors {
 /** Every grown man at large; and with the man on the throne; and with a boy under a guardian too. */
 export const ALL_MEN: readonly Role[] = ['citizen', 'pauper', 'soldier', 'exile'];
 export const ANYONE: readonly Role[] = ['citizen', 'pauper', 'soldier', 'exile', 'caesar'];
-export const EVERYBODY: readonly Role[] = ['citizen', 'pauper', 'soldier', 'exile', 'caesar', 'ward'];
 
 // ————— who he is, and where —————
 export function me(s: GameState): Person { return player(s); }
@@ -160,8 +159,6 @@ export function likes(_s: GameState, p: Person | undefined, d: number, why = 'Wh
   if (!p) return ''; const was = p.opinion; addOpinion(p, d, memo?.id === p.id ? memo.say : why); const n = Math.round(p.opinion - was);
   return n ? `${p.gender === 'f' ? 'her' : 'his'} opinion ${n > 0 ? '+' : '−'}${Math.abs(n)}` : '';
 }
-/** the whole house of that man */
-export function houseLikes(s: GameState, p: Person | undefined, d: number): string { if (!p) return ''; addRelation(s, p.familyId, d); return `his house ${d > 0 ? '+' : '−'}${Math.abs(d)}`; }
 /** a loan from a great man: a third more in three years, and he comes for it (engine/creditors.ts) */
 export function owe(s: GameState, p: Person | undefined, amount: number): string {
   if (!p) return ''; const back = Math.round(amount * 1.36); s.player.money += amount;

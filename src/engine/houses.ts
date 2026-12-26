@@ -262,10 +262,6 @@ export function nemesisHead(s: GameState): Person | undefined {
   return f ? headOf(s, f) : undefined;
 }
 
-/** Applied in candidateScore: a rival house throwing its weight behind your opponent this year. */
-export function rivalOpposition(s: GameState): number {
-  return s.flags.rivalOpposed === s.year ? -6 : 0;
-}
 
 
 ACTIONS.push(

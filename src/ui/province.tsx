@@ -88,7 +88,8 @@ export function BeyondRiverCard({ s }: { s: GameState }) {
             ? c.chiefs.map((ch) => <div key={`${ch.power}|${ch.name}`}>{ch.name}, {ch.king ? (ch.she ? 'queen' : 'king') : 'a chief'} of {ch.people}{ch.ruler ? ` (${ch.she ? 'she' : 'he'} reigns)` : ''} <span class="muted">· {ch.met && ch.regard ? `known to your house: ${ch.regard}` : 'not yet met'}</span></div>)
             : <div class="muted">No chief of theirs comes to {c.bank} this year.</div>}
           {c.war.length > 0 && <div class="bad">At war with Rome: {c.war.join(', ')}. Their chiefs do not come to {c.bank}.</div>}
-          {c.memory && <div class="muted" style={{ marginTop: 4 }}>{c.memory}</div>}
+          {/* only when it names a man who is not in the list above */}
+          {c.memory && (c.memory.match(/\(/g)?.length ?? 0) > c.chiefs.filter((ch) => c.memory!.includes(ch.name)).length && <div class="muted" style={{ marginTop: 4 }}>{c.memory}</div>}
         </div>
         <div class="small">
           <div><b>The market:</b> {c.market}</div>

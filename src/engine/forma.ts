@@ -63,8 +63,6 @@ export function saidBy(m: { t: string; f: boolean }): string {
 }
 /** "In 63 BC he gave me the money." */
 export const sentence = (m: { t: string; f: boolean; y?: number }): string => { const x = saidBy(m); return m.y !== undefined ? `In ${yearLabel(m.y)} ${x}.` : `${x.charAt(0).toUpperCase()}${x.slice(1)}.`; };
-/** The same to himself: "In 63 BC you gave him the money." */
-export const toSelf = (m: { t: string; y?: number }): string => (m.y !== undefined ? `In ${yearLabel(m.y)} ${m.t}.` : `${m.t.charAt(0).toUpperCase()}${m.t.slice(1)}.`);
 
 /** Who is about him: those who can come into a scene. */
 export interface About { wife: string; child: string; childF: boolean; mother: string; friend: string; steward: string; he: string }

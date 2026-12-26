@@ -35,7 +35,6 @@ export function bodyOf(c: Conquest): Leader | undefined {
   if (a.chief !== d.body) { if (d.body.health < a.chief.health) a.chief.health = d.body.health; if (d.body.knows) a.chief.knows = [...new Set([...d.body.knows, ...(a.chief.knows ?? [])])]; d.body = a.chief; }
   return a.chief;
 }
-export const isDux = (c: Conquest, name: string | undefined): boolean => !!c.dux && !c.dux.fell && c.dux.name === name;
 export const inFight = (c: Conquest, f: Fight): boolean => { const a = duxArmy(c); return !!a && a.id === f.mine; };
 /** For rank.ts: who goes down into the line from this army. Where he rides beside another man, it is he and not the other. */
 export function whoStands(c: Conquest, a: Army | undefined): Army | undefined { if (!a || !c.dux || a !== duxArmy(c)) return a; const b = bodyOf(c)!; return a.chief === b ? a : { ...a, chief: b }; }

@@ -5,7 +5,7 @@
 // before him. In Rome some are not a window but a sight in the city (ui/city.tsx), to be pressed or let go.
 // In every game the page opens (ui/store.ts beginFortuna); the engine alone, its tests and its bots play without it unless
 // they ask. Drawing throws none of the game's dice: it is read from the seed, the man and the month. An answer throws one.
-import type { GameState, PendingEvent } from './types';
+import type { GameState } from './types';
 import { cleanPending, EVENTS, type EventOption } from './events';
 import { FILES, FORS, FORTUNA } from '../data/fortuna/index';
 import { MEMINIT } from '../data/fortuna/meminit';
@@ -188,4 +188,3 @@ for (const f of FORTUNA) EVENTS[f.id] = {
 };
 /** What chance has left him, for his own page. */
 export const keptThings = (s: GameState): string[] => (s.fortuna?.man === s.playerId ? s.fortuna.kept ?? [] : []);
-export const isFors = (pe: PendingEvent): boolean => pe.eventId in FORS;

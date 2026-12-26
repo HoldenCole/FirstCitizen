@@ -128,7 +128,6 @@ function grip(n: Navalia, side: number, i: number, his: ShipAct): number {
   const k = clamp(1.12 - speed(n, i, e) * 0.62 + (speed(n, i, o) - 0.8) * 0.3, 0.15, 1) * (his === 'back' ? 0.35 : his === 'shear' || his === 'round' ? 0.75 : 1);
   return crow ? Math.max(0.85, k) : k;
 }
-export const gripOf = (n: Navalia, i: number): number => grip(n, 0, i, (n.plan.find((p) => p.lane === i && p.act !== 'reserve')?.act ?? 'stand') as ShipAct);
 
 /** The signals that can be made to a squadron now. */
 export function signalsFor(n: Navalia, lane: number, side: 0 | 1 = 0): Signal[] {

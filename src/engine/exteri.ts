@@ -272,10 +272,6 @@ export const isHouseFriend = (s: GameState, power: string, name: string): boolea
   return !!f && plainName(f) === plainName(name);
 };
 
-/** A man of a court who is not yet known to your house, from a list of names: the first unknown name, or undefined. */
-export function unknownOf(s: GameState, power: string, names: string[]): string | undefined {
-  return names.find((n) => !exterus(s, power, n));
-}
 
 const ROLE: Record<Exterus['role'], string> = {
   friend: 'guest-friend', go: 'go-between', prince: 'raised in your house', hostage: 'a hostage in your house', boy: 'a boy raised in your house',

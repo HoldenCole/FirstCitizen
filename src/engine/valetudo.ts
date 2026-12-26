@@ -339,5 +339,3 @@ function carried(s: GameState, c: Ctx): string {
   return `What passes to you: ${fmtMoney(s.player.money)} denarii; clients ${arrow(c.cliB, s.player.clients)} (some of his men will not follow a new patron); influence ${arrow(c.infB, Math.round(s.player.influence))}; popularity ${arrow(c.popB, Math.round(s.player.popularity))}; standing with the ${st} (halved: they knew him, not you). The house's prestige is ${n(c.prestige)}. His dignitas was ${n(c.digDead)}; yours is ${n(c.digHeir)}.`;
 }
 
-/** The scene of a death, pushed by playerDies before the funeral (family.ts cannot import this file: it registers events). */
-export const DEATH_SCENES = ['mors_lectus', 'mors_subita'];

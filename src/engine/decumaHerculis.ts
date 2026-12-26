@@ -411,7 +411,5 @@ Object.assign(EVENTS, EV);
 export const DECUMA_IDS = Object.keys(EV);
 /** What the god's tenth of a windfall would be, for a ctx-free caller (a tooltip, a test). */
 export const tithe = (gain: number) => tenthOf({ gain });
-/** The player's piety now (for tests). */
-export const pietasNow = (s: GameState) => rel(s).pietas;
 /** The name of the office the charge is about (for tests). */
 export const officeName = (id: string) => OFFICES[id]?.name ?? id;

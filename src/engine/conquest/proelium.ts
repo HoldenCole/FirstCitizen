@@ -12,7 +12,7 @@ import { plainWits } from './wits';
 import { dawn, show } from '../mens';
 import { underSky } from './caelum';
 import { dress } from './line';
-import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
+import { dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
 /** what a band is worth in the line, and what it costs */
 export const WORTH: Record<Kind, number> = { foot: 1, guard: 1.35, horse: 1, light: 0.45, beasts: 0.5 };
@@ -151,5 +151,4 @@ export function bleed(a: Army, x: Cost, lost: boolean): number {
 }
 /** For the scripts, and for a day that nobody watches: a battle fought by a sound general. */
 export function fightWell(c: Conquest, f: Fight): void { f.a ??= setField(c, f); const s = dice(c); while (!f.a.over) takeTurn(s, f.a, wiseOrders(f.a)); }
-export const armyIn = (c: Conquest, f: Fight): Army | undefined => armyAt(c, f.at, c.me);
 export type { Who };

@@ -140,7 +140,7 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
 .worldmap .map-frame > svg.known.wide .map-peace { font-size: 12px; }
 
 /* the page is the map: as wide as the page, whole on the screen, and what is told of a land in a drawer over it */
-.world-tab .section-head, .world-tab .world-head { margin-bottom: 4px; }
+.world-tab .world-head { margin-bottom: 4px; }
 .world-room { position: relative; }
 .world-drawer { background: var(--paper); color: var(--ink); }
 .world-drawer > .drawer-shut { position: sticky; top: 0; float: right; z-index: 2; background: var(--paper); border: 0; padding: 2px 0 2px 10px; font: inherit; font-style: italic; color: var(--ink-2); text-decoration: underline; cursor: pointer; }

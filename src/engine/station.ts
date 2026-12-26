@@ -66,8 +66,6 @@ export const ancestorsMasked = (s: GameState): boolean => wellBorn(s) || (s.play
 
 /** "young man" to 29, "man" after. */
 export const youngMan = (s: GameState): string => (age(s, player(s)) < 30 ? 'young man' : 'man');
-/** He is young enough to be spoken of as a young man. */
-export const isYoung = (s: GameState): boolean => age(s, player(s)) < 30;
 
 /** How he is described in a line about him: "a young man of good family", "a shopkeeper's son from the Subura". */
 export function birthLine(s: GameState): string {

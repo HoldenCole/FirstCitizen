@@ -86,7 +86,6 @@ export function payChance(s: GameState, p: Person, amount: number): number {
   return clamp(0.2 + w / (amount * 20), 0.2, 0.85);
 }
 export const defaultChance = (s: GameState): number => (s.era === 'republic' ? 0.06 : 0.12);
-export const namedDebtors = (s: GameState): Person[] => loans(s).map((l) => s.people[l.personId]).filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled);
 
 /** Senators who would take your money: not your kin, not already in your debt, the hardest pressed first. */
 export function borrowers(s: GameState): Person[] {

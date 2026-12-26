@@ -38,16 +38,5 @@ export interface CertPast { at: number; key?: CertKey; won?: 1 | 0; line?: strin
 
 export const certamenOf = (s: GameState): Certamen | undefined => (s.player.certamen?.man === s.playerId ? s.player.certamen : undefined);
 export const certFoe = (s: GameState, c: { foe?: string; foeP?: Person }): Person | undefined => c.foeP ?? s.people[c.foe ?? ''];
-/** Voices, steps, gains: how far each has got, for the line at the head of the board. */
-export function certCount(b: Board): { me: number; him: number; of?: number } {
-  switch (b.t) {
-    case 'props': return { me: b.hp.filter((x) => !x).length, him: b.hp.filter((x) => x).length, of: 3 };
-    case 'stair': return { me: b.me, him: b.him, of: b.n };
-    case 'scales': return { me: weigh(b, b.mine), him: weigh(b, b.his) };
-    case 'market': return { me: b.gain, him: b.hisGain };
-    case 'crowd': return { me: b.safe, him: b.his, of: b.goal };
-    case 'doors': return { me: b.need.filter((x) => !x).length, him: b.seized, of: b.need.length };
-  }
-}
 /** What a pan weighs as far as he knows: the kind they love counts double once the nurse has told him. */
 export const weigh = (b: Scales, pan: Stone[], truly = !!b.know): number => pan.reduce((n, x) => n + x.w * (truly && x.k === b.love ? 2 : 1), 0);

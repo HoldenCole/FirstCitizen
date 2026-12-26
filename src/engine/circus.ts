@@ -559,6 +559,3 @@ Object.assign(EVENTS, DEFS);
 
 /** for tests and the guard lists: every event this module registers */
 export const CIRCUS_IDS = Object.keys(DEFS);
-/** exported for tests: whether a colour has been chosen by the man now at the head of the house */
-export const hasColour = (s: GameState) => colourOf(s) !== undefined;
-export const _internal = { caesarNow, presiding };

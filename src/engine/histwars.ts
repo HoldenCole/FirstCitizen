@@ -332,8 +332,6 @@ export function dayName(s: GameState, warId: string, chId: string): string {
   if (!ch) return chId;
   return ch.again && s.sflags[`hwa_${warId}_${chId}`] ? ch.again.title : ch.title;
 }
-/** The chapter as it was last fought, for a scene told after it (the soldier's day in the line: engine/soldier.ts). */
-export const foughtAs = (ch: HistChapter, again: unknown): HistChapter => (again ? againOf(ch) : ch);
 
 /** History lost this war's last battle (data/peaces.ts WAR_ENDS): Carrhae, Abritus. */
 const lostInHistory = (warId: string | undefined): boolean => !!warId && WAR_ENDS[warId]?.won === false;

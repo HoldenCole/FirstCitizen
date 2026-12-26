@@ -135,7 +135,7 @@ a { color: var(--lapis); }
 .card { background: var(--paper-hi); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 1px 0 rgba(0,0,0,0.05); }
 .card.hl { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 25%, transparent); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .section-title { display: flex; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--line); margin: 4px 0 12px; padding-bottom: 4px; }
@@ -216,11 +216,7 @@ tr.win td { background: var(--wash); }
 input, select { font-family: var(--body); font-size: 1rem; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 4px; background: var(--paper-hi); }
 
 /* ——— Senate ——— */
-.hemicycle { display: flex; height: 26px; border-radius: 13px; overflow: hidden; border: 1px solid #8a6f45; }
-.hemicycle > div { display: flex; align-items: center; justify-content: center; color: white; font-size: 0.75rem; font-weight: 600; }
-.f-optimates { background: #2a4d6b; }
-.f-moderates { background: #8a7a4a; }
-.f-populares { background: #8c1c13; }
+
 .vote-bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--gold); position: relative; }
 .vote-bar .yes { background: var(--green); }
 .vote-bar .no { background: var(--red-2); }
@@ -353,8 +349,6 @@ details summary { cursor: pointer; }
 .rivals .rival:first-of-type { border-top: none; }
 
 /* ——— Scenes ——— */
-@keyframes boardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 .atrium { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 6px 0; }
 .imago { display: flex; flex-direction: column; align-items: center; width: 92px; text-align: center; }
@@ -422,8 +416,7 @@ details summary { cursor: pointer; }
   .main table { display: block; overflow-x: auto; max-width: 100%; }
   .next-fest { font-size: max(0.75rem, 12px); }
 }
-.mobile-only { display: none; }
-@media (max-width: 720px) { .mobile-only { display: block; margin-bottom: 10px; } .desktop-only { display: none; } }
+
 
 /* Tutorial coach card and highlight */
 .tutorial { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100vw - 24px)); background: var(--paper-hi); border: 2px solid var(--gold); border-radius: 8px; box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 35%, transparent); padding: 12px 14px; }
@@ -553,7 +546,6 @@ body:has(.fpop) .tutorial { display: none; }
 
 /* the temple on the hill: a pediment over a colonnade, in silhouette */
 
-
 /* ——— Where you stood ——— */
 .stances { margin: 4px 0 0; padding-left: 18px; }
 .stances li { margin: 3px 0; }
@@ -582,8 +574,6 @@ body:has(.fpop) .tutorial { display: none; }
 kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-right: .5em; border: 1px solid currentColor; border-radius: 3px; font: 600 .72em/1.5 ui-monospace, monospace; opacity: .75; text-align: center; vertical-align: .1em; }
 .end-btn kbd.key { margin: 0 0 0 .6em; }
 .btn:disabled kbd.key { opacity: .25; }
-.thread-link { cursor: pointer; }
-.thread-link:hover { text-decoration: underline dotted; }
 
 /* signed numbers in results */
 .mk-up { color: var(--good); font-weight: 600; }
@@ -939,7 +929,6 @@ h2 { color: var(--ink); }
 .card.hl { border-top: 2px solid var(--rubric); box-shadow: none; }
 .card h3 { font-size: 1.15rem; }
 .grid2 { gap: 6px 36px; }
-.grid3 { gap: 6px 28px; }
 
 /* buttons: flat, hairline, square; the one that commits is filled */
 .btn { background: transparent; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 1px; color: var(--ink); padding: 6px 14px; }
@@ -1069,7 +1058,7 @@ body { font-synthesis: none; }
 /* the factions, dark enough on stone and light enough by lamplight */
 :root { --fac-pop: #8c1c13; --fac-mod: #7d6c39; --fac-opt: #2a4d6b; }
 html[data-theme="dark"] { --fac-pop: #e2806f; --fac-mod: #cdb878; --fac-opt: #8db7d8; }
-.curia-ink { fill: var(--ink); }
+
 .sign { display: inline-block; vertical-align: -0.16em; flex: none; }
 .signs .sign { margin-right: 3px; color: var(--rubric); }
 
@@ -1129,8 +1118,7 @@ html[data-theme="dark"] { --fac-pop: #e2806f; --fac-mod: #cdb878; --fac-opt: #8d
 .prop-do { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 
 .meter.sum { grid-template-columns: 1fr auto; }
-.face-row { display: flex; gap: 14px; align-items: flex-start; }
-.face-row > div:last-child { min-width: 0; }
+
 .portrait-row { flex-wrap: nowrap; }
 .portrait-row .portrait { flex: 0 1 auto; min-width: 0; }
 .portrait-row .portrait canvas { max-width: 100%; height: auto !important; }
@@ -1417,7 +1405,7 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 
 /* the wide page: columns fill it, and an empty one is given to its neighbours */
 .main .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
-.main .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+
 .meter { grid-template-columns: minmax(120px, 170px) 1fr minmax(40px, auto); }
 
 /* the Overview: the man himself first, with what lies before him */
@@ -1492,16 +1480,10 @@ html[data-theme="dark"] .forum-view .forum-art {
   --fa-stone-hi: #9c8f78; --fa-stone-lo: #574c3c; --fa-tufa-hi: #85745a; --fa-tufa-lo: #453a2b; --fa-mine-hi: #b8913f; --fa-mine-lo: #6a4d1a;
   --fa-clay-hi: #6f3b27; --fa-clay-lo: #3f1f15; --fa-clayfar-hi: #472e22; --fa-clayfar-lo: #35221a; --fa-house-hi: #4d4233; --fa-house-lo: #30281f;
   --fa-bronze-hi: #7d6a35; --fa-bronze-lo: #3a2f16; --fa-door-hi: #f0b355; --fa-door-lo: #a35a1e; --fa-deep: #2a2119; --fa-gold: #b98f3a; --fa-toga: #b5a88e; --fa-skin: #7a5a41; --fa-lit: #e8a94c; --fa-smoke: #8d7c62; }
-.fa-ink { stroke: var(--fa-ink); stroke-width: 0.85; stroke-linejoin: round; }
-.fa-ink.thin { stroke-width: 0.5; } .fa-ink.far { stroke-width: 0.4; }
-.fa-cut { fill: none; stroke: var(--fa-ink); stroke-width: 0.45; opacity: 0.55; } .fa-cut.faint { opacity: 0.28; }
-.fa-sky { fill: none; stroke: var(--fa-ink); stroke-width: 0.4; opacity: 0.16; }
-.fa-line { stroke: var(--fa-ink); stroke-width: 0.9; } .fa-frame { fill: none; stroke: var(--fa-frame); stroke-width: 6; }
-.fa-finial { fill: none; stroke: var(--fa-gold); stroke-width: 1.5; stroke-linecap: round; }
-.fa-bronze { fill: var(--fa-bronze-hi); stroke: var(--fa-ink); stroke-width: 0.5; }
-.fa-arm { stroke: var(--fa-skin); stroke-width: 1.3; stroke-linecap: round; }
-.fa-smoke { fill: none; stroke: var(--fa-smoke); stroke-width: 1; opacity: 0.7; }
-.fa-lit { fill: var(--fa-lit); } .fa-shut { fill: var(--fa-ink); opacity: 0.55; }
+
+ 
+
+ 
 .fa-terrace { fill: var(--fa-hill-hi); stroke: var(--fa-ink); stroke-width: 0.5; }
 .fa-name { font-family: var(--body); font-style: italic; font-size: 0.625rem; letter-spacing: 1.5px; fill: var(--ink); paint-order: stroke; stroke: var(--fa-ground-lo); stroke-width: 3px; }
 .fa-place { cursor: help; outline: none; }
@@ -1513,7 +1495,6 @@ html[data-theme="dark"] .forum-view .forum-art {
 html[data-theme="dark"] .worldmap .map-frame > svg, html[data-theme="dark"] .pm-map, html[data-theme="dark"] .map-legend .sw, html[data-theme="dark"] .map-legend .pin-ico { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
 html[data-theme="dark"] .worldmap .map-power { fill: color-mix(in srgb, var(--pc, #857868) 52%, #000) !important; }
 html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
-.dcount { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--rule); font-family: var(--body); font-style: normal; }
 
 @media (max-width: 1620px) {
   .estate-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1630,22 +1611,11 @@ html[data-theme="dark"] .st-sky-storm { --ts-low: #2d2628; --ts-smoke: #1c181c; 
 @media (prefers-reduced-motion: reduce) { .st-shift, .st-theirs, .st-ours, .st-only { transition: none; } .st-drift, .st-fall { animation: none; } }
 /* the results of a vote: ink on a whitened board, everything there from the first moment */
 .board { background: var(--paper-hi); color: var(--ink); border: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-radius: 0; padding: 8px 4px 10px; margin: 10px 0 14px; }
-.board-head { color: var(--ink-soft); text-align: center; margin-bottom: 8px; }
-.board-units { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin: 0 0 10px; }
-.board-units i { width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--ink-soft); background: linear-gradient(var(--rubric), var(--rubric)) center / 100% 100% no-repeat; animation: board-ink 0.25s ease-out backwards; }
-.board-units.many { gap: 2px; } .board-units.many i { width: 5px; height: 7px; border-width: 0 0 1px 1px; }
-.board-units span { margin-left: 8px; font-size: 0.86rem; font-style: italic; color: var(--ink-soft); }
-.board-row { display: grid; grid-template-columns: 1.6em minmax(0, 1.3fr) minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; padding: 4px; font-size: 0.98rem; border-bottom: 1px solid var(--rule); }
-.board-row:last-child { border-bottom: 0; }
-.board-row.you { background: color-mix(in srgb, var(--gold) 16%, transparent); } .board-row.you .board-name { font-weight: 600; }
-.board-row .muted { font-size: 0.88rem; }
-.board-place { color: var(--ink-soft); text-align: right; }
-.board-bar { height: 8px; border-bottom: 1px solid var(--ink-soft); }
-.board-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--ink-soft) 55%, transparent); transform-origin: left; animation: barGrow 1.9s ease-out backwards; }
-.board-row.won .board-bar i { background: var(--rubric); animation-duration: 1.9s; }
-.board-mark { color: var(--rubric); font-style: italic; font-size: 0.94rem; animation: boardIn 0.4s ease-out 1.8s backwards; }
-@keyframes board-ink { from { background-size: 100% 0; } to { background-size: 100% 100%; } }
-@media (prefers-reduced-motion: reduce) { .board-units i, .board-bar i, .board-mark { animation: none; } }
+
+ 
+
+ 
+
 /* a full window has no margin for the hint to hang in */
 .modal.modal-stage .modal-more { bottom: 0; }
 html[data-theme="dark"] .pm-map .pm-sea { fill: #35504a; }

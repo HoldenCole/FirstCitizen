@@ -683,13 +683,15 @@ export function Career({ s }: { s: GameState }) {
   // an office below the highest he has held or holds is no step for him: it stays open, in a quiet line
   const top = Math.max(-1, ...[...pc.offices.map((o) => o.office), pc.currentOffice ?? ''].map((o) => OFFICES[o]?.rank ?? -1));
   const back = mayStand.filter((o) => (OFFICES[o].rank ?? 0) < top), onward = mayStand.filter((o) => !back.includes(o));
+  // old enough this year, and kept from it by something else (a post abroad, a season in the ranks)
+  const kept = next && next.year === s.year && declaring(s) ? eligibility(s, pc, next.office).reasons[0] : undefined;
   const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
     : s.flags.peregrinus ? 'Only a Roman citizen may stand for these.'
     : pc.exiled ? 'Exiles may not stand for office.'
     : s.player.command ? 'You cannot canvass while governing a province.'
     : praeturaLine(s) ?? tresviriLine(s) ? `${praeturaLine(s) ?? tresviriLine(s)}`
     : onward.length ? `You may declare your candidacy. Candidates must declare by the end of ${monthsFor(s.year)[declareMonths(s)[1]]}.`
-    : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : back.length ? 'No higher office is open to you this year.' : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
+    : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : back.length ? 'No higher office is open to you this year.' : 'No office is open to you this year.'}${kept ? ` ${kept} Otherwise you could stand for ${OFFICES[next!.office].name}.` : next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />

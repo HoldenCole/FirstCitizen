@@ -1,4 +1,4 @@
-import type { GameState, Person } from './types';
+import type { GameState } from './types';
 import { chargeable } from './courts';
 import { femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -97,6 +97,3 @@ export function npcYearly(s: GameState): void {
   void shortName;
 }
 
-export function familyMembers(s: GameState, familyId: string): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && p.familyId === familyId);
-}

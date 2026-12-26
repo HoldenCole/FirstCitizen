@@ -4,10 +4,10 @@
 // about the man. Most texts are mended by `houseWords`, which every shown text passes through (engine/rulerWords.ts,
 // with the words in data/houseWords.ts); a scene whose whole matter needs a great house, or a poor room, asks here.
 // Pure reads: no dice, no state.
-import type { GameState, Person } from './types';
+import type { GameState } from './types';
 import { FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NO_FOREBEARS, type Lack } from '../data/houseWords';
 import { birthOf, ofStanding } from './station';
-import { age, houseHasMasks } from './util';
+import { houseHasMasks } from './util';
 
 export type HouseKind = 'tenement' | 'rooms' | 'atrium';
 /** What he could lay on the table today, debts taken off. */
@@ -46,8 +46,6 @@ export function forYears(want: number, ...men: number[]): string {
   const n = tieYears(want, ...men);
   return n < 1 ? '' : n === 1 ? 'for a year' : `for ${inWords(n > 20 && n < want ? Math.floor(n / 10) * 10 : n)} years`;
 }
-/** The same for two people of the game as they are today. */
-export const yearsTogether = (s: GameState, want: number, ...men: Person[]): string => forYears(want, ...men.map((p) => age(s, p)));
 
 /** Scenes whose whole matter is a household: no change of words makes them true of a man who has none. */
 const NEEDS: Record<string, (s: GameState, c: Record<string, string | number>) => boolean> = {

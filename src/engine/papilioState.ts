@@ -45,7 +45,5 @@ export interface Tent {
   care: 'work' | 'men' | 'self'; /** double corn: until this month */ corn?: number;
 }
 export const tentOf = (s: GameState): Tent | undefined => s.player.soldier?.tent;
-/** The next rank is what he and the other man are after: it is given on the day, and not before. */
-export const rankAtStake = (s: GameState): boolean => tentOf(s)?.c?.prize === 'rank';
 /** Won: the renown that he may still be short of. */
 export const RANK_SHORT = 6;

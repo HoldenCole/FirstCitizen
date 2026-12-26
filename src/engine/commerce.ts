@@ -306,7 +306,7 @@ export function callingMonthly(s: GameState, lines: string[]): number {
   if (c.id === 'jurist' && mode === 'self' && s.month === 0 && rank >= 2) {
     pc.dignitas += 2 * (rank - 1);
     s.player.clients += rank - 1;
-    lines.push(`Your opinions on the law are sought: +${2 * (rank - 1)} dignitas, +${rank - 1} clients.`);
+    lines.push(`Your opinions on the law are sought: +${2 * (rank - 1)} dignitas, +${rank - 1} ${rank === 2 ? 'client' : 'clients'}.`);
   }
   if (c.id === 'scriba' && mode === 'self' && s.month === 0 && rank >= 2) s.player.influence += 1;
   if (c.id === 'argentarius' && chance(s, 0.03)) {

@@ -797,5 +797,3 @@ export const recordStart = (r: AnnalWar): number => r.from * 12 + r.month;
 export const recordEnd = (r: AnnalWar): number => r.to * 12 + (r.endMonth ?? END_MONTH);
 /** Its enemy's strength: its own, or 30 + 15 for each step of severity. */
 export const recordStrength = (r: AnnalWar): number => r.strength ?? 30 + r.severity * 15;
-/** The record's wars in a province in a year. */
-export const recordIn = (province: string, year: number): AnnalWar[] => LIMES_RECORD.filter((r) => r.province === province && year >= r.from && year <= r.to);
