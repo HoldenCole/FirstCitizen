@@ -551,7 +551,8 @@ export function histWarsMonthly(s: GameState): void {
     // waits for the next (Round 481: a lost Zama refought, then ended by date, was told twice in one month)
     if (s.flags[`hwm_${war.hist}`] === absMonth(s)) continue;
     const cmd = s.player.command;
-    const mine = !!cmd && cmd.province === war.province && cmd.war === war.id;
+    // a man whom his legions have hailed marches for himself: Rome's war has another general
+    const mine = !!cmd && cmd.province === war.province && cmd.war === war.id && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId);
     const def = histWarOf(war)!;
     const truce = truceDue(s, def);
     if (truce) { truceMonthly(s, war, def, truce, mine); continue; }

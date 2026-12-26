@@ -236,7 +236,7 @@ export function recentVictory(s: GameState): Victory | undefined {
     const at = e.year * 12 + e.month;
     if (now - at > WINDOW) break;
     if (at <= seen || e.kind !== 'good') continue;
-    const m = /^Victory over (.+)! \(/.exec(e.text);
+    const m = /^Victory (?:over|in the war against) (.+)! \(/.exec(e.text);
     if (!m) continue;
     const war = s.world.wars.find((w) => w.name === m[1] && w.province === cmd.province);
     if (war && hasTowns(war)) return { at, war, how: 'battle' };

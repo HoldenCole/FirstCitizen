@@ -730,7 +730,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
     }
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');
     const rx = rosterAfterBattle(s, cmd, true, scale, war.severity, lossMultFor(true, scale, conduct));
-    log(s, `Victory over ${war.name}! (+${st.glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
+    log(s, `Victory in the war against ${war.name}! (+${st.glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
     return { won, text: `Your share of the plunder: ${loot.toLocaleString()} denarii. +${st.glory} Dignitas, legion loyalty ${sgn(st.loyaltyWon)}, the war +${gain}, ${broken ? `the enemy's strength −${broken}` : 'the enemy\'s strength untouched'}.${extra}${losses()}${rx ? ' ' + rx : ''}` };
   }
   const loss = Math.round((WAR_LOSS[0] + randInt(s, 0, WAR_LOSS[1] - WAR_LOSS[0])) * t.spread);

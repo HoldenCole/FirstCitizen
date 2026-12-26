@@ -84,7 +84,8 @@ const ruinBeat = (s: GameState, c: Ctx): Beat | undefined => RUINS[String(c.k)]?
 const ruined = (id: string): EventDef => ({ ...(id === 'ruina' ? { stage: exileStage } : {}), ...chain({
   id, image: id === 'bankruptcy' ? '📉' : '🚪', title: (_s, c) => RUIN_TITLES[String(c.k)]?.[Number(c.n ?? 0)] ?? 'The Fall',
   // the night fire after a lost war is his own army's: a prisoner has none
-  valid: (s, c) => !(String(c.k) === 'ranks' || String(c.k) === 'war') || !isCaptive(s),
+  // ...and nobody explains at Rome a war that was lost two years ago
+  valid: (s, c) => !(String(c.k) === 'ranks' || String(c.k) === 'war') || (!isCaptive(s) && !(c.at !== undefined && s.stats.monthsPlayed - Number(c.at) > 9)),
 }, {
   beat: (s, c) => ruinBeat(s, c),
   who: (s, c) => (byId(s, c.b) ?? bestFriend(s)),

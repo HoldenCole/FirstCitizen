@@ -175,7 +175,7 @@ function Poll({ s, g }: { s: GameState; g: Petitio }) {
               return <button key={i} type="button" class={`cm-part${aim ? (aim.why ? ' no' : ' can') : ''}${gone ? ' gone' : ''}${i === next && !busy ? ' next' : ''}`} disabled={!aim || !!aim.why || busy} onClick={() => doIt(k!, i)} style={{ left: pc100((p.x - p.w / 2) / f.w), width: pc100(p.w / f.w), top: pc100((p.y - (phone ? 66 : 96)) / f.h), height: pc100((phone ? 146 : 232) / f.h), paddingTop: pc100((phone ? 70 : 104) / f.w) }}>
                 <span class="or-lab"><b>{list[i].name}</b>{gone && !(now && step === 0) ? <span class={`cm-was${was * 2 > n ? ' good' : ''}`}>{n === 1 ? (was ? 'named you' : 'not you') : `${was} of ${n}`}</span> : <span class="or-n">{n === 1 ? 'an omen' : gone ? 'voting' : lean(st[i], n)}</span>}
                   {aim && !aim.why ? <span class="or-see">{pct(aim.p)} <em>+{aim.gain}</em></span> : null}
-                  {his ? <span class="or-hit cm-hit">{bare(names(his.who), true)}{his.k === 'jeer' ? ' will jeer' : his.k === 'silver' ? ': a purse' : ': his friends'}</span> : i === next && !busy && !aim ? <i>next</i> : null}</span></button>; })}
+                  {his ? <span class="or-hit cm-hit"><span class="cm-his">{bare(names(his.who), true)}{his.k === 'jeer' ? ' ' : ': '}</span>{his.k === 'jeer' ? 'will jeer' : his.k === 'silver' ? 'a purse' : 'his friends'}</span> : i === next && !busy && !aim ? <i>next</i> : null}</span></button>; })}
           </>}
         </Ground>
         <div class="or-foot">

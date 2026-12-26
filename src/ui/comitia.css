@@ -36,6 +36,7 @@ button.pt-man { cursor: pointer; } button.pt-man:hover b, .pt-man.on b { color: 
   .pt .pt-line { justify-content: space-between; } .pt-man { padding: 0 2px 4px; } .pt-man b { font-size: .92rem; } .pt-man small { font-size: .78rem; } .pt-man.last { margin-right: 12px; } .pt-man.last::after { right: -7px; } .pt-man canvas { max-width: 100%; height: auto; } .pt .hc-way { grid-template-columns: 1fr auto; }
   .cm .cm-hall { position: relative; top: 0; } .cm-tally { font-size: 0.9rem; }
   .cm-part .or-lab, .cm-name { font-size: 0.74rem; padding: 0 2px 1px; } .cm-part .or-lab b, .cm-name b { font-size: 0.78rem; line-height: 1.05; } .cm-hit { font-size: 0.72rem; }
+  .cm-part.can .or-n, .cm-hit .cm-his { display: none; }
   .cm-does .or-do:not(:disabled) .or-use { display: none; } .or .cm-tally { grid-template-columns: 1fr; gap: 1px; height: auto; font-size: 0.86rem; line-height: 1.2; } .or .cm-tally > span { text-align: left; }
   .modal .cm-does, .modal .cm-does:is(.n4, .n6) { grid-template-columns: 1fr 1fr; }
 }

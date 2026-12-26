@@ -72,11 +72,13 @@ const inMonth = (s: GameState, m: Matter) => !m.months || (m.months === 'newyear
  *  own House, while history runs, still does the Republic's: it drew no lots for Asia and Africa yet. */
 const yearOfBusiness = (s: GameState) => (imperialNames(s) && !(s.year < -27 && fastiOnRails(s)) ? Math.max(-27, s.year) : Math.min(-31, Math.max(-218, s.year)));
 
+/** A matter that is put as if Caesar were somebody else: not put to a House whose Caesar is the player. */
+const ofCaesar = (m: Matter): boolean => /Caesar|\b[Ee]mperor/.test(`${m.title} ${m.desc}`);
 /** The matters that could be put to the House this month. */
 export function mattersNow(s: GameState): Matter[] {
   const y = yearOfBusiness(s);
   const e = ERAS.find((x) => y >= x.from && y <= x.to) ?? ERAS[ERAS.length - 1];
-  return e.list.filter((m) => inYear(m, y) && inMonth(s, m) && (m.when?.(s) ?? true) && !s.senate.history.some((h) => h.title.startsWith(m.title) && s.year - h.year < (m.every ?? (m.key === 'prodigies' ? 2 : 3))));
+  return e.list.filter((m) => inYear(m, y) && inMonth(s, m) && (m.when?.(s) ?? true) && !(s.princepsId === s.playerId && ofCaesar(m)) && !s.senate.history.some((h) => h.title.startsWith(m.title) && s.year - h.year < (m.every ?? (m.key === 'prodigies' ? 2 : 3))));
 }
 
 // ————— the House's own days (data/curiaYears.ts, R557) —————

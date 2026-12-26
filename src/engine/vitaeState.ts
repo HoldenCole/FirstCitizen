@@ -43,7 +43,7 @@ export function mediumScene(s: GameState): { eventId: string; ctx: Ctx } | undef
  *  like. It opens after the verdict has been read. */
 export function falls(s: GameState, k: 'nota' | 'exile' | 'war' | 'ranks', extra: Ctx = {}): void {
   if (!player(s)?.alive || s.gameOver || s.pending.some((p) => p.eventId === 'ruina')) return;
-  s.pending.unshift({ eventId: 'ruina', ctx: { k, n: 0, ...pair(s), ...extra } });
+  s.pending.unshift({ eventId: 'ruina', ctx: { k, n: 0, at: s.stats.monthsPlayed, ...pair(s), ...extra } });
 }
 /** A man who is not at Rome hears of it in a letter. */
 export const soldUp = (s: GameState): Ctx => ({ k: s.player.inRome ? 'bankrupt' : 'soldAway', n: 0, ...pair(s) });

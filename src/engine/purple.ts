@@ -427,7 +427,7 @@ function armyChooses(s: GameState, a: ArmyId, how: Approach): string {
   } else {
     setList(s, 'purpleAgainst', [...list(s, 'purpleAgainst'), a]);
     if (leg) addOpinion(leg, -10, 'you asked him to betray his emperor');
-    parts.unshift(`${nm} ${many(s, [a]) ? 'renew their oath' : 'renews its oath'} to ${foeName(s)}${how === 'paid' ? `, and ${many(s, [a]) ? 'keep' : 'keeps'} your silver` : ''}.`);
+    parts.unshift(`${nm} ${many(s, [a]) ? 'take the oath' : 'takes the oath'} to ${foeName(s)}${how === 'paid' ? `, and ${many(s, [a]) ? 'keep' : 'keeps'} your silver` : ''}.`);
   }
   advance(s);
   return fx.join(...parts);
@@ -656,8 +656,8 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!s.player.command && !!reigning(s) && !s.flags.wasHostis,
     options: [
       {
-        label: 'Take the purple, and pay the donative now.',
-        labelFn: (s) => (s.year < PURPLE_FROM ? 'Accept, pay them, and march on Rome.' : 'Take the purple, and pay the donative now.'),
+        label: 'Take the purple, and pay the donative at once.',
+        labelFn: (s) => (s.year < PURPLE_FROM ? 'Accept, pay them, and march on Rome.' : 'Take the purple, and pay the donative at once.'),
         hint: (s) => (s.year < PURPLE_FROM
           ? `−${fmtMoney(acclaimCost(s))} denarii; loyalty +10; civil war: you are the rebel`
           : `−${fmtMoney(acclaimCost(s))} denarii (${fmtMoney(ACCLAIM_NOW)} a legion), your legions' loyalty +10 · the throne ≈ ${pct(throneOdds(s, 10))} if you promise every army a donative and hold the line in the battle`),

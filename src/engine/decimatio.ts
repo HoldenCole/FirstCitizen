@@ -149,7 +149,7 @@ export function freshRout(s: GameState): number | undefined {
     const e = s.log[i];
     const at = e.year * 12 + e.month;
     if (now - at > WINDOW) return undefined;
-    if (e.kind === 'good' && e.text.startsWith('Victory over ')) return undefined;
+    if (e.kind === 'good' && /^Victory (?:over|in the war against) /.test(e.text)) return undefined;
     const m = e.kind === 'bad' ? /^Defeat against (.+)\.$/.exec(e.text) : null;
     if (!m) continue;
     const since = now - at;

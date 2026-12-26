@@ -133,7 +133,7 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 
 /* ——— choosing from a list: the question and the search stay, the names move under them ——— */
 .modal.modal-picker { display: flex; flex-direction: column; overflow: hidden; }
-.modal-picker > .picker-top { flex: none; } .modal-picker > .picker-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; }
+.modal-picker > .picker-top { flex: none; } @media (max-width: 720px) { .modal-picker > .picker-top > h2 { padding: 0 34px; } } .modal-picker > .picker-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; }
 .modal-picker > .modal-more { display: none; }
 .picker-list.cols .btn.picker-rest-of, .picker-list .btn.picker-rest-of { display: block; text-align: left; }
 .modal-picker .picker-head { scrollbar-gutter: stable; overflow: hidden; }

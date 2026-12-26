@@ -48,5 +48,5 @@ export const SAID: Record<DayKind, [string, string]> = {
   pact: ['shakes your hand on it', 'would rather win without you'],
   omen: ['The augur has heard it. Everybody goes home, and comes back', 'Nobody else has heard it. They know who asked him'],
   dirt: ['has gone the colour of his toga', 'laughs, and the front rows laugh with him'],
-  nod: ['A secretary reads out two lines from the emperor', 'A secretary comes back, and says that the emperor is asleep'],
+  nod: ['A secretary reads out two lines from the emperor', 'A secretary comes back, and has no answer for you'],
 };

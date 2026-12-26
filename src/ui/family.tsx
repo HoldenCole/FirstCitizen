@@ -441,7 +441,7 @@ export function Republic({ s }: { s: GameState }) {
         <h3>Laws in Force</h3>
         {named.length + old.length === 0 ? <p class="muted small">No major reforms have been carried yet.</p> : (
           <table><tbody>
-            {named.map((l) => <tr key={l.id}><td><b>{LAWS[l.id].name}</b><div class="small muted">{LAWS[l.id].short} · {yearLabel(l.enactedYear)}{l.proposerId === s.playerId ? ' · proposed by you' : s.people[l.proposerId] ? ` · proposed by ${shortName(s.people[l.proposerId])}` : ''}</div></td><td class="small">{LAWS[l.id].effectsText}</td></tr>)}
+            {named.map((l) => <tr key={l.id}><td><b>{LAWS[l.id].name}</b><div class="small muted">{LAWS[l.id].short} · {l.id === 'lex_de_imperio' ? 'voted anew to each emperor' : yearLabel(l.enactedYear)}{l.proposerId === s.playerId ? ' · proposed by you' : s.people[l.proposerId] ? ` · proposed by ${shortName(s.people[l.proposerId])}` : ''}</div></td><td class="small">{LAWS[l.id].effectsText}</td></tr>)}
             {old.map((l) => <tr key={l.name}><td><b>{l.name}</b><div class="small muted">{l.short} · {yearLabel(l.year)}</div></td><td class="small">{l.text}</td></tr>)}
           </tbody></table>
         )}

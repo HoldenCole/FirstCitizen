@@ -231,7 +231,7 @@ const EV: Record<string, EventDef> = {
           const rhodian = s.year <= 200 && (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
           if (rhodian) { k.diplomas!.push('rhodes'); if (k.studying?.course === 'rhodes') delete k.studying; }
           startAthens(s, k); // letters home follow (engine/athens.ts)
-          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${s.year > 200 ? 'professors there' : 'old masters of Rhodes'}. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}. He promises to write`);
+          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${s.year > 200 ? 'professors there' : 'old masters of Rhodes'}. Learning +2, oratory +2${rhodian ? '; he will come home a graduate of the Masters of Rhodes' : ''}. He promises to write`);
         } },
     ],
   },

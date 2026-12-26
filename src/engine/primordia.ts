@@ -195,7 +195,7 @@ const ALL: PrimThread[] = [...PRIMORDIA, ...AEVI];
 const ofCamp = (t: PrimThread): boolean => CASTRA.includes(t) || RANKS_AEVI.includes(t as AevumThread);
 /** The camp's are the recruit's (engine/novicius.ts), and are named with them. */
 export const primId = (t: PrimThread, step: 'o' | 'r'): string => `${rowOf(t) === 'aevi' ? 'aevi' : CASTRA.includes(t) ? 'novicius' : 'prim'}_${t.id}${step === 'r' ? '_2' : ''}`;
-const here = (s: GameState, t: PrimThread): boolean => !s.gameOver && !player(s).exiled && !isCaptive(s) && (ofCamp(t) ? inRanks(s) : s.player.inRome && !inRanks(s)) && (!t.needs || !!who(s, t.needs));
+const here = (s: GameState, t: PrimThread): boolean => !s.gameOver && s.princepsId !== s.playerId && !player(s).exiled && !isCaptive(s) && (ofCamp(t) ? inRanks(s) : s.player.inRome && !inRanks(s)) && (!t.needs || !!who(s, t.needs));
 
 for (const t of ALL) for (const step of ['o', 'r'] as const) {
   const part: PrimPart = step === 'o' ? t.first : t.then, id = primId(t, step), row = rowOf(t), a = t as Partial<AevumThread>;

@@ -59,3 +59,11 @@ Fourth round, after a long bug hunt (some 90 years of play, five lives) and thre
 - In the training war the enemy threw himself at a player who sat still, some six times a war. Beaten twice, he leaves an army that does not march alone; one that comes for him he still meets.
 - A double click on End Month passed two months. On a phone the heading of an election could not be read.
 - Short texts that spoke of clients to a man who has none, coins called by a later name in tables, and some thirty smaller slips.
+
+Fifth round, on the second hunter's report (46 faults; 42 mended). The worst of it:
+- A brother who fell in battle was told as dying at dinner. A usurper was still praised as Rome's own general. An emperor was asked by the Senate to write to himself, and could commend men for an election that was over.
+- The day-book, once full, was cut in the middle of a scene: consuls lost their years, and deaths were told twice.
+- An evening at home told two figures for one regard. The same mishap spoilt the games twice within a year.
+- On a phone: the proofs on the court's table, the walls of a town, the last centuries of an election and the title of a list could not be read.
+- In Practice, an answer given within half a second broke the page.
+Left as they are: a battle dated by the month in which it was fought, and a cost told beside the gain it bought.

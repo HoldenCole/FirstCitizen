@@ -290,7 +290,7 @@ export function settleUp(s: GameState): string[] {
   const dead = !!g && g.chief.health <= 0;
   v.health = Math.round(me.health); if (g && !dead) g.chief.health = v.health;
   // an officer who led an army and leads none, while the army is there: he fell at the head of it
-  for (const a of armiesOf(c, 0)) { const was = v.led[a.id], id = was !== undefined && was !== a.chief.name ? v.chiefs[was] : undefined, p = id ? s.people[id] : undefined; if (was === shortName(me) && a.chief.name !== was && !g) { finishGeneral(s, w); return out; } if (p?.alive && !armiesOf(c, 0).some((x) => x.chief.name === was || x.aide?.name === was)) { v.fallen.push(was!); killPerson(s, p, `fell in battle against ${w.name}`); } }
+  for (const a of armiesOf(c, 0)) { const was = v.led[a.id], id = was !== undefined && was !== a.chief.name ? v.chiefs[was] : undefined, p = id ? s.people[id] : undefined; if (was === shortName(me) && a.chief.name !== was && !g) { finishGeneral(s, w); return out; } if (p?.alive && !armiesOf(c, 0).some((x) => x.chief.name === was || x.aide?.name === was)) { v.fallen.push(was!); killPerson(s, p, `, killed in battle against ${w.name}`); } }
   if (dead) { finishGeneral(s, w); return out; }
   lead(v);
   return out;

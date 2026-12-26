@@ -155,7 +155,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && listed(s, office, termYear)) reasons.push('No one stands for this office now: the Senate lists the men who must hold it, and what they must spend.');
   // the young men's offices: the consul who takes the names need not take an old man's
   if (p.id === s.playerId && YOUNG_OFFICES.includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
-  if (gone(office, addYears(electionYear, 1))) reasons.push('Nobody holds this office any more: the last names are of the 240s.');
+  if (gone(office, addYears(electionYear, 1))) reasons.push('Nobody stands for this office any more: it is given, and seldom.');
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   const lacks = needsFirst(s, p, office, termYear);
   if (lacks && !(exempt && office === 'consul')) reasons.push(`Requires having been ${lacks}.`);

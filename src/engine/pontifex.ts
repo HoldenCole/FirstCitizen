@@ -99,7 +99,7 @@ const magistratesNow = (s: GameState) => ['consul', 'praetor'].flatMap((o) => s.
 ACTIONS.push({
   id: 'intercalate', name: 'Keep the Calendar', category: 'religion',
   desc: 'As Pontifex Maximus you decide each February whether to insert an intercalary month. A longer year stretches every magistrate\'s term; a shorter one cuts it. Use it for a friend, against an enemy, or keep the calendar honestly.',
-  visible: (s) => isPM(s),
+  visible: (s) => isPM(s) && s.year <= -46 && !s.flags.calendarReformed, // Caesar's calendar needs nobody to keep it
   blocked: (s) => (s.month !== 1 ? 'The intercalary month is decided in February.' : s.flags.intercalatedYear === s.year ? 'You have already decided this year.' : null),
   arg: { kind: 'route', label: 'Your decision', options: (s) => [
     { value: 'honest', label: 'Keep the calendar honestly', detail: 'Peace with the gods +3. The calendar stays true.' },

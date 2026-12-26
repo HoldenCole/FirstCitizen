@@ -11,6 +11,7 @@ import { currentHeir, killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
 import { absMonth } from './courts';
+import { ELECTION_MONTH } from '../data/offices';
 import { strike } from './iraState';
 import * as fx from './effects';
 import { caesarAwayNow } from './presence';
@@ -209,9 +210,9 @@ ACTIONS.push(
   },
   {
     id: 'commend_candidate', name: 'Commend a Candidate', category: 'office',
-    desc: 'Name a man you wish to see consul this year. The assembly takes the hint (+20 in the election); his house is grateful.',
+    desc: 'Name a man you wish to see consul this year. The electors take the hint (+20 in the election); his house is grateful.',
     visible: isPrinceps,
-    blocked: (s) => ((s.flags.commendYear ?? -99) >= s.year ? 'You have already commended a candidate this year.' : null),
+    blocked: (s) => ((s.flags.commendYear ?? -99) >= s.year ? 'You have already commended a candidate this year.' : s.month > ELECTION_MONTH ? 'This year\'s consuls are chosen: name your man from January.' : null),
     arg: {
       kind: 'person', label: 'Whom will you commend for the consulship?',
       options: (s) => Object.values(s.people)
@@ -486,8 +487,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s) => `Slaves you do not own linger by your door. Your letters arrive opened. ${shortName(reigningPrinceps(s)!)} suspects you.`,
     valid: (s) => !!reigningPrinceps(s),
     options: [
-      { label: 'Retire to your villa and grow roses.', hint: () => 'His opinion +20; influence halved; stress −10', effect: (s) => { addOpinion(reigningPrinceps(s)!, 20); return fx.join(fx.influence(s, -Math.round(s.player.influence / 2)), fx.stress(s, -10)); } },
-      { label: 'Send him a lavish gift.', hint: () => '−50,000; his opinion +10', blocked: (s) => (s.player.money < 50_000 ? 'Not enough money' : null), effect: (s) => { addOpinion(reigningPrinceps(s)!, 10); return fx.money(s, -50_000); } },
+      { label: 'Retire to your villa and grow roses.', hint: () => 'His opinion +20; influence halved; stress −10', effect: (s) => { addOpinion(reigningPrinceps(s)!, 20); return fx.join('his opinion +20', fx.influence(s, -Math.round(s.player.influence / 2)), fx.stress(s, -10)); } },
+      { label: 'Send him a lavish gift.', hint: () => '−50,000; his opinion +10', blocked: (s) => (s.player.money < 50_000 ? 'Not enough money' : null), effect: (s) => { addOpinion(reigningPrinceps(s)!, 10); return fx.join(fx.money(s, -50_000), 'his opinion +10'); } },
       { label: 'Let the plotters know you are listening.', hint: () => 'In two months or so somebody comes to you: leads to a conspiracy, and it can be betrayed', effect: (s) => { s.flags.coniCall = absMonth(s) + 2; return 'You say a careless thing to a careful man, and leave it there. For some weeks nothing happens at all.'; } },
     ],
   },

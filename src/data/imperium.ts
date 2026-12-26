@@ -30,7 +30,7 @@ export const GALLIC: { name: string; from: When }[] = [
 /** News out of Gaul. `throne`: told only while one of these men reigns in Rome (as the line names him). */
 export const GALLIC_NEWS: { id: string; at: When; until: When; throne: string[]; text: string; source: string }[] = [
   { id: 'consuls', at: [261, 1], until: [261, 8], throne: ['gallienus'], source: 'Aurelius Victor 33.8; coins and inscriptions of Postumus as consul',
-    text: 'Postumus has named consuls of his own at Cologne, and has a guard of his own, and strikes gold that merchants say is better than ours. He has sworn to keep the Rhine, and that he will not cross the Alps. Spain and Britain have gone over to him without a blow.' },
+    text: 'Postumus has named consuls of his own at Cologne, and has a guard of his own, and strikes better gold than ours, or so the merchants say. He has sworn to keep the Rhine, and that he will not cross the Alps. Spain and Britain have gone over to him without a blow.' },
   { id: 'arrow', at: [265, 6], until: [265, 10], throne: ['gallienus'], source: 'Historia Augusta, Gallienus 4.4-6; Zonaras 12.24',
     text: 'Gallienus has been over the Alps against Postumus, and beat him, and shut him up in a town in Gaul. Then he rode round the walls to look at them and was hit by an arrow in the back. The siege is given up, the army is coming home, and Gaul is as it was.' },
   { id: 'aureolus', at: [268, 6], until: [268, 7], throne: ['gallienus'], source: 'Zosimus 1.40; Zonaras 12.25; coins struck at Milan for Postumus',

@@ -382,7 +382,7 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       fx.money(s, -150);
       const g = study(s, 'intrigue', ['Your web of whispers grows.', 'Your informants bring only gossip.']);
-      return `${g} ${fx.influence(s, 1)}.`;
+      return `${fx.join(g, fx.influence(s, 1))}.`;
     },
   },
   {

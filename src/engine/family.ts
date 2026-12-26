@@ -278,7 +278,7 @@ export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned
     for (const pid of pids) { const br = breach(s, pid, 'you divorced his kinswoman'); if (br) parts.push(br); }
     if (dowry === 'pay') { s.player.money -= back; parts.unshift(`her dowry goes back with her (−${back.toLocaleString()} denarii)`); }
   }
-  log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : 'The dowry is returned.'}`, 'family');
+  log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : dowry === 'pay' ? 'The dowry is returned.' : 'Her dowry is to go back.'}`, 'family');
   return ['The marriage is dissolved. Her family is offended (−35)', ...parts].join('; ') + '.';
 }
 
@@ -447,7 +447,7 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     }
     if (p.id === s.sflags.oldHead && p.exiled) s.pending.push({ eventId: 'pater_procul', ctx: { pid: p.id, name: shortName(p), rel: s.sflags.paterRel ?? rel, where: s.sflags.paterWhere ?? 'abroad', age: age(s, p) } });
     else if (p.id === s.sflags.oldHead && !quiet && !cause) s.pending.push({ eventId: 'pater_lectus', ctx: { pid: p.id, name: shortName(p), rel, age: age(s, p) } });
-    else if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
+    else if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p), ...(/^, killed /.test(cause) ? { fell: cause.slice(2) } : {}) }));
   } else if (p.id !== s.playerId && !quiet && NEAR_KIN.has(rel)) {
     // a sister or a daughter married into another house, a mother married again: hers is a death in his family too (R545e)
     log(s, `${shortName(p)}, your ${rel}, has died${cause}.`, 'family');

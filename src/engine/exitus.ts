@@ -342,7 +342,7 @@ const contubernalis: EventDef = {
     opt({ label: 'Hang the belt in your own house, where it can be seen.', hint: () => 'Stress −3, Popularity +1', effect: (s) => fx.join('It looks like nothing at all on the wall. Every old soldier who comes to the house stops in front of it', fx.stress(s, -3), fx.popularity(s, 1)) }),
     opt({ label: 'Find the boy a place, and give him the belt to wear in it.', need: (s) => (s.player.money < 300 ? 'You need 300 denarii.' : null), hint: () => '−300 denarii; clients +2', effect: (s) => fx.join('He puts it on over his tunic there and then. It goes round him nearly twice', fx.money(s, -300), fx.clients(s, 2)) }),
     opt({ label: 'Sit the boy down, and tell him what his father was like at twenty.', hint: () => 'Stress −2, clients +1', effect: (s) => fx.join('You leave out the winter that you had meant to leave out. The boy knows about it already, and waits to see whether you will say so', fx.stress(s, -2), fx.clients(s, 1)) }),
-    opt({ label: 'Thank him, and give him something for the road.', hint: () => 'Up to −10 denarii', effect: (s) => fx.join('He says that he did not come for that. He takes it', fx.money(s, -Math.min(10, Math.max(0, Math.round(s.player.money))))) }),
+    opt({ label: 'Thank him, and give him something for the road.', hint: () => 'Up to −10 denarii', effect: (s) => { const m = Math.min(10, Math.max(0, Math.round(s.player.money))); return m ? fx.join('He says that he did not come for that. He takes it', fx.money(s, -m)) : 'He says that he did not come for that, and that he can see how it is'; } }),
   ],
 };
 

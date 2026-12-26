@@ -937,7 +937,7 @@ ACTIONS.push(
       if (!c) return 'Nothing happens.';
       const r = rel(s);
       r.cults.push(c.id);
-      s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was initiated into ${inSentence(c.name)}.`);
+      s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was initiated into the rites of ${inSentence(c.name)}.`);
       if (c.id === 'christ') {
         // not yet baptised: first the catechumenate, then the font at Easter
         r.cults = r.cults.filter((x) => x !== 'christ');

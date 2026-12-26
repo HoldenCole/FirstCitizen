@@ -204,6 +204,8 @@ function toldAt(id: string, ctx: Record<string, unknown>, year: number): ToldAt 
   if (/^iter_(caupona|viator|latrones|diploma)$/.test(id)) return { where: ROAD[String(ctx.road)] ?? 'on the road' };
   if (id === 'iter_mare_clausum') return ctx.port ? { where: `at ${String(ctx.port)}`, pin: String(ctx.port) } : { where: 'on the coast' };
   if (id === 'province_patron') { const p = String(ctx.province); return PROVINCES[p] ? { where: `in ${provinceNameIn(p, year)}`, at: provinceNameIn(p, year), pin: p } : undefined; }
+  if (/^fo_navis_(chest|lots|sail|drunk|over)$/.test(id)) return { where: 'at sea' };
+  if (id === 'mors_subita' && ctx.ev === 'road') return { where: 'on the road' };
   return TOLD[id];
 }
 const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', home: true, pin: ROME_PIN, text: '' });

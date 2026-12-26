@@ -41,7 +41,7 @@ const ABOUT: { of: RegExp; says: Partial<Record<Who, string[]>> }[] = [
     patron: ['Watch who asks for the command, and who asks for the corn contract. The second lot are never beaten.'],
     friend: ['The recruiting officers are in the Suburra already. The taverns are full of men with a limp.'],
     steward: ['Leather is up, master, and bronze. I bought on the first rumour, if I did right.'] } },
-  { of: /ends in Roman victory|^VICTORY: the war|^Victory over/, says: {
+  { of: /ends in Roman victory|^VICTORY: the war|^Victory (?:over|in the war against)/, says: {
     wife: ['They are putting garlands on everything in our street. They have done the donkey.'],
     mother: ['Now they will all come home and want land.'], patron: ['A won war is a purse with a consul on the outside. See who opens it.'],
     friend: ['The slave dealers left before the news came. I should like to know who tells them.'], steward: ['Slaves will be cheap till the summer, master.'] } },
