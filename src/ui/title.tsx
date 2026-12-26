@@ -49,7 +49,7 @@ export function TitleScreen() {
   useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
-  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w, home) => { setDoor(home ?? doorOf(w)); setMode('new'); }} />;
+  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w, home) => { setDoor({ ...doorOf(w), ...home }); setMode('new'); }} />;
   if (mode === 'drill') return <PracticePage back={() => setMode('menu')} war={() => setMode('war')} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
@@ -155,7 +155,7 @@ const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smi
 
 function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /** he comes from a war of Conquest: the page stands ready on the life that leads there */ door?: Door & Partial<HomeDoor> }) {
   const [page, setPage] = useState(door ? 4 : 0);
-  const [praenomen, setPraenomen] = useState(first.praenomen);
+  const [praenomen, setPraenomen] = useState(door?.praenomen ?? first.praenomen);
   const [nomen, setNomen] = useState(door?.nomen ?? first.nomen);
   const [cognomen, setCognomen] = useState(door?.cognomen ?? '');
   const [bg, setBg] = useState<Background>(door?.background ?? 'nobilis');
