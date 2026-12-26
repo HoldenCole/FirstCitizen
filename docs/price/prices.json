@@ -459,5 +459,45 @@
    "refund": 8,
    "modes": 2
   }
+ },
+ {
+  "build": "26 Dec, 2nd",
+  "title": "the second version of 26 December",
+  "what": "Clearer sieges, the Teutoburg road, a duel in a life, wars that go home, a calm title",
+  "before": "26 Dec",
+  "casual": {
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 27,
+   "pay": 16,
+   "buy_at_10": 68,
+   "buy_at_15": 42,
+   "buy_at_20": 18,
+   "refund": 10
+  },
+  "rpg": {
+   "too_cheap": 8,
+   "bargain": 16,
+   "dear": 29,
+   "too_dear": 39,
+   "pay": 24,
+   "buy_at_10": 95,
+   "buy_at_15": 88,
+   "buy_at_20": 70,
+   "refund": 7
+  },
+  "history": {
+   "too_cheap": 8,
+   "bargain": 18,
+   "dear": 33,
+   "too_dear": 46,
+   "pay": 29,
+   "buy_at_10": 92,
+   "buy_at_15": 85,
+   "buy_at_20": 74,
+   "refund": 6
+  },
+  "same_buyers_gave_it": 22.6667
  }
 ]
