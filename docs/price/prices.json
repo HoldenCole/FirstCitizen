@@ -579,5 +579,45 @@
    "too_dear": 27
   },
   "same_buyers_gave_it": 19.3333
+ },
+ {
+  "build": "26 Dec, 5th",
+  "title": "the fifth version of 26 December",
+  "what": "Long contests end in a scene, men of your wars come back, 218 BC obeys its year",
+  "before": "26 Dec, 4th",
+  "casual": {
+   "pay": 16,
+   "buy_at_10": 62,
+   "buy_at_15": 42,
+   "buy_at_20": 19,
+   "refund": 18,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "rpg": {
+   "pay": 25,
+   "buy_at_10": 96,
+   "buy_at_15": 92,
+   "buy_at_20": 82,
+   "refund": 5,
+   "too_cheap": 6,
+   "bargain": 17,
+   "dear": 30,
+   "too_dear": 40
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 84,
+   "buy_at_15": 57,
+   "buy_at_20": 24,
+   "refund": 9,
+   "too_cheap": 4,
+   "bargain": 10,
+   "dear": 18,
+   "too_dear": 27
+  },
+  "same_buyers_gave_it": 18.0
  }
 ]
