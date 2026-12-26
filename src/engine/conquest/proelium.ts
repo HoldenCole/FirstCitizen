@@ -10,6 +10,7 @@ import type { Kind } from '../../data/conquest';
 import { bearing, sally } from './orders';
 import { plainWits } from './wits';
 import { dawn, show } from '../mens';
+import { underSky } from './caelum';
 import { dress } from './line';
 import { armyAt, dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
@@ -89,6 +90,7 @@ export function setField(c: Conquest, f: Fight): Acies {
   if (f.used.includes('omen')) shake(a.mine, 0, 14); if (f.hisUsed.includes('omen')) shake(a.foe, 0, 14);
   if (f.used.includes('fresh')) { if (a.reserve) a.spare = true; else a.reserve = true; } if (f.hisUsed.includes('fresh')) { if (a.foeReserve) shake(a.foe, 0, 8); a.foeReserve = true; }
   if (f.line) dress(c, f, a);
+  underSky(c, f, a);
   if (f.line || !a.shots) { dawn(s, a, plainWits(c, f)); planFoe(s, a); }
   if (f.used.includes('ambush')) { a.plan = surprised(s, a); show(s, a, a.mind!); }
   return a;

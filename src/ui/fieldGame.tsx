@@ -40,7 +40,7 @@ import { canMove, FIGURES, whole as wholeLine } from '../engine/ductus';
 import { goes, LOOKS, NAMES, readMove, Shape } from './lineMoves';
 import { fewOrders } from '../engine/conquest/firstDay';
 import { whole } from '../engine/conquest/read';
-import { byOdds, howField, meansField, orderField, sawField, seenField, sureField, temperLine, told, whyLine } from './foeSigns';
+import { byOdds, howField, meansField, veil, veiled, orderField, sawField, seenField, sureField, temperLine, told, whyLine } from './foeSigns';
 import { goodFor } from '../engine/signa';
 import { Orders, Whom } from './orders';
 import { fieldSlots, inPlace } from './orderSlots';
@@ -77,7 +77,7 @@ export const place = (x: number, y: number, W: number, H: number) => ({ left: `$
 export const useTall = (q = '(max-aspect-ratio: 1/1)'): boolean => { const [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
 
 const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'riding round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
-const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? 'dust' : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
+const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? veil(a) : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
 const WAY: Record<Style, string> = {
   punic: 'Hired men of six peoples, and good horse.', host: 'Big men, loud, and soon out of breath.', riders: 'All of them ride, and all of them shoot.', mailed: 'Man and horse in mail, and archers with them.',
   pikes: 'Long spears: strong ahead, slow to turn.', hillmen: 'Light men, who know every stone here.', romans: 'Men who have learned the same trade as yours.', slaves: 'Men with nowhere to run to.',
@@ -170,7 +170,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   /** a click on one of theirs asks what he is about: it chooses the place before him, and never gives an order (R744) */
   const at = (i: number) => { if (i !== pick) play('click'); setPick(i); };
   const art = <FieldPicture p={p} a={a} look={look} given={parts} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} own={own} open={open} />;
-  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) || (few && a.foe[i].up && !a.over ? 'waiting' : '') : seenField(a, i)), how = (i: number) => (open ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
+  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) || (few && a.foe[i].up && !a.over ? 'waiting' : '') : seenField(a, i)), how = (i: number) => (open || veiled(a, i) ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
   const great = !a.over && !first && isGreat(said); // it is said over the picture, and nowhere else (R788)
   const stands = useNews(a.turn, standing(a, odds), odds !== undefined && !a.over && !first && said === undefined && !says.length);
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
@@ -191,7 +191,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
           {list && may && <><div class="fg-whom"><b>The whole line</b><small> one order, every turn that it lasts</small></div>{FIGURES.map((k, i) => { const o: Order = { lane: -1, act: 'move', fig: k }, on = given.some((x) => same(x, o)); return <button class={`fg-verb fg-fig ${on ? 'on' : ''}`} key={k} data-fig={k} aria-pressed={on} onClick={() => give(o)}><Shape k={k} /><span class="v"><kbd class="key">{i + 1}</kbd>{NAMES[k]}</span><span class="n">{LOOKS[k]}</span></button>; })}<button class="fg-line-all" onClick={() => setList(false)}><kbd class="key">M</kbd>Back to single orders</button></>}
-          {!a.over && !(list && may) && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} ask={<SignAsk k="field" sign={a.mind?.sign[pick]} here={/elephants/.test(meansField(a, pick)) ? meansField(a, pick) : undefined} />} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}
+          {!a.over && !(list && may) && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} ask={<SignAsk k="field" sign={veiled(a, pick) ? undefined : a.mind?.sign[pick]} here={/elephants/.test(meansField(a, pick)) ? meansField(a, pick) : undefined} />} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}
           {!a.over && !(list && may) && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane); return { v: own?.verb?.(o.act, o.lane) ?? verbOf(a, o), n: said ?? c.them, you: said ? undefined : c.you }; }}
             down={down && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) ? { v: 'Down into the line', n: downs === undefined ? <>it costs an order, <i>once a day</i></> : <>fight there, <i>{downs} left</i></>, go: () => down(pick) } : undefined} />}
           {may && !list && <button class="fg-line-all" data-army="list" onClick={() => setList(true)}>{begun ? <Shape k={begun.fig!} /> : null}<kbd class="key">M</kbd>{begun ? NAMES[begun.fig!] : 'Move the whole line'}</button>}

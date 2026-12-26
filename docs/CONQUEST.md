@@ -266,3 +266,9 @@ In the same round: the challenge of R791 kills nobody in the first two years of 
 
 - Only a commander of the player's own was ever called out (R786). In the wars of Scipio, Caesar and the others a man of theirs now rides out before some three battles in ten in the open (`champion.ts`), and one from your ranks may answer him: fought by hand like any single combat, or left to the dice where fights in the front rank are settled. The button says what the battle stands at if he wins and if he loses (some nine points either way); a drawn fight changes nothing, and not to answer costs nothing.
 - Who he is goes by the people: a chief in a gold collar, a Libyan in Roman mail, an old centurion. Before Capua he is Vibellius Taurea, who called out Claudius Asellus there (Livy 23.46).
+
+## R804: the weather of a day in the field
+
+- Every open battle was fought in the same clear air. Now some have rain (arrows and slings do half), some mist until the fourth turn (part of their line is hidden), and some summer days are hot (whoever goes forward tires sooner, on both sides). `caelum.ts`: it hangs on the war, the place and the turn, not on the dice, so to look twice changes nothing. None in a desert, by night, in the war that teaches, with two players, or in the great battles, which have a weather of their own.
+- The enemy is weighed for the day as it is, so the chance that was said holds in any weather (`tests/r804.test.ts`).
+- **An old fault closed with it:** mist, dust and night had hidden nothing since the signs came in (R744): the sign stood over the hidden body all the same, in a night attack too, and in the battles of a life. `veiled` in `ui/foeSigns.ts` hides it now, until the general or his riders are near.

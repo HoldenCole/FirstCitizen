@@ -1,7 +1,7 @@
 // What can be seen of the other side, in words and in lines (R743): how a body of his stands, whether it is fresh, tired or shaken,
 // what it did last turn, and the sign that engine/mens.ts, mensMuri.ts and mensMaris.ts have given it. Never what it will do: a sign
 // fits two or three things. His next move is drawn only for those who ask for it in the settings, and in the war that teaches.
-import { breathOf, type Acies, type FoeAct, type Order } from '../engine/acies';
+import { breathOf, seesPlan, type Acies, type FoeAct, type Order } from '../engine/acies';
 import { near, type Mind, type Sign as FieldSign } from '../engine/mens';
 import type { Sign as SeaSign } from '../engine/mensMaris';
 import { fieldMeans, goodFor, sayMeans, seaMeans, wallMeans } from '../engine/signa';
@@ -24,15 +24,18 @@ export const whyLine = (m: Mind | undefined): string => (m?.why ?? '').replace(/
 // —— the field ——
 export const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
 const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'rode round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
-export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : FOOT[x]; };
+/** Mist, dust and night hide a part of their line, and its sign with it: only from close by is it seen (R804: until then the sign stood there all the same). */
+export const veiled = (a: Acies, i: number): boolean => !!a.blind && !!a.mind && a.foe[i].up && !near(a, i) && !seesPlan(a, i);
+export const veil = (a: Acies): string => (a.mist ? 'mist' : a.night ? 'dark' : 'unseen');
+export const seenField = (a: Acies, i: number): string => { const x = a.mind?.sign[i] as FieldSign | ''; return !a.foe[i].up || !x ? '' : veiled(a, i) ? veil(a) : FOOT[x]; };
 export const howField = (a: Acies, i: number): string => { const b = a.foe[i]; return !b.up ? '' : b.nerve < 32 ? 'shaken' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tired' : a.turn > 1 && b.tired < 8 ? 'fresh' : ''; };
 const twice = (l: string[]): string => { const [x, y] = l.slice(-2); return !x ? '' : !y ? `They ${x}.` : x === y ? `They ${x}, twice running.` : `They ${x}, then ${y}.`; };
 /** What stood before this body in the last two turns, and dust behind it now. */
-export function sawField(a: Acies, i: number): string { const m = a.mind; if (!m || !a.foe[i].up) return ''; if (m.dust === i) return 'There is dust behind them.'; return twice(m.hist.map((h) => DID[h[i] as FoeAct] ?? 'stood')); }
+export function sawField(a: Acies, i: number): string { const m = a.mind; if (!m || !a.foe[i].up) return ''; if (m.dust === i && !veiled(a, i)) return 'There is dust behind them.'; return twice(m.hist.map((h) => DID[h[i] as FoeAct] ?? 'stood')); }
 export const sureField = (a: Acies, i: number): boolean => near(a, i);
 /** What the sign over a part of his line can be (R744, engine/signa.ts): two or three things, and never which of them it is. */
 export const COMES: Record<FoeAct, string> = { stand: 'wait', press: 'come on', charge: 'charge', feign: 'draw you on', shoot: 'shoot', flank: 'ride round you', rest: 'rest', beasts: 'send the elephants', close: 'close in' };
-export const meansField = (a: Acies, i: number): string => sayMeans(seenField(a, i), fieldMeans(a, i), COMES);
+export const meansField = (a: Acies, i: number): string => veiled(a, i) ? `${veil(a).replace(/^./, (x) => x.toUpperCase())}: ride there, or send riders, to see them.` : sayMeans(seenField(a, i), fieldMeans(a, i), COMES);
 /** What an order is good against, and what it costs you whatever he does. */
 export function orderField(o: Order): [string, string] | undefined {
   const b = breathOf(o.act), wind = b > 0 ? `breath −${b}` : `breath +${-b}`;
@@ -43,6 +46,7 @@ export function signsField(p: Plan, a: Acies): string {
   const m = a.mind; if (!m || a.over) return ''; let o = '';
   a.foe.forEach((b, i) => {
     if (!b.up) return; const x = p.cx(i, true), y = p.fy + b.pos * p.step, w = p.bw * 0.92, h = p.bh, s = m.sign[i] as FieldSign | '', r = series(i * 7 + a.turn * 13);
+    if (veiled(a, i)) { o += [-0.62, -0.2, 0.22, 0.6].map((k, j) => puffs(x + (j % 2 ? 9 : -9), y + h * k, w * (1.02 - Math.abs(k) * 0.2), i * 5 + j + a.turn)).join(''); return; }
     if (s === 'close') { let d = ''; for (let k = 0; k < 15; k++) d += `M ${n(x - w / 2 + (k * w) / 14)} ${n(y + h / 2 + 1)} v 9 `; o += path(`M ${n(x - w / 2 - 5)} ${n(y + h / 2 + 9)} H ${n(x + w / 2 + 5)}`, 'line', 4.4) + path(d, 'line', 2.2); }
     if (s === 'stir') o += `<g opacity=".7">${puffs(x, y + h / 2 + 8, w * 0.8, i + a.turn)}</g>${[-0.3, 0.02, 0.33].map((k) => { const q = x + w * k + (r() - 0.5) * 12, z = y - h * 0.1, t = (r() - 0.5) * 16; return path(`M ${n(q)} ${n(z)} l ${n(t)} -34`, 'line', 2.4) + `<path d="M ${n(q + t)} ${n(z - 34)} l 17 5 l -15 8 Z" fill="var(--fg-foe)" stroke="var(--fg-line)" stroke-width="1"/>`; }).join('')}`;
     if (s === 'gaps') for (const k of [-0.2, 0.2]) { const q = x + w * k; o += area(`M ${n(q - 9)} ${n(y - h / 2 - 8)} C ${n(q - 3)} ${n(y)} ${n(q - 13)} ${n(y + 8)} ${n(q - 8)} ${n(y + h / 2 + 8)} H ${n(q + 9)} C ${n(q + 4)} ${n(y + 6)} ${n(q + 13)} ${n(y - 6)} ${n(q + 8)} ${n(y - h / 2 - 8)} Z`, 'ground'); }

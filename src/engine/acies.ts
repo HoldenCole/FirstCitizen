@@ -39,6 +39,7 @@ export interface Acies {
   voice: number;
   /** rain in the bowstrings, heat or snow in the legs, mist or dust before the eyes */
   wet?: boolean; hard?: boolean; blind?: boolean; beasts?: boolean;
+  /** Conquest (R804): a hot day, which tires whoever goes forward on either side; and the turn on which the mist is gone */ heat?: boolean; mist?: number;
   /** the day is lost whatever is done: only the men are his to save */
   fate?: 'lost';
   /** an officer's few cohorts */
@@ -83,6 +84,8 @@ const HURT = 17, HURT_SMALL = 22;
 /** A volley: what it does to the men it falls on, and what is left of their rush. Elephants: what they do, and how often they turn on their own. */
 export const VOLLEY = { hurt: 8, rush: 0.62 }, TUSKS = { hurt: 24, own: 15 };
 export const turnsBack = (a: Acies, lane: number): number => (['shoot', 'feign'].includes(a.plan[lane]?.act ?? '') ? 0.45 : a.land[lane] === 'wood' || a.land[lane] === 'crag' ? 0.35 : 0.18);
+/** What a hot day costs a man who goes forward, in breath. */
+export const HEAT = 5;
 /** A deep line feels its losses less, a thin one more. */
 const DEEP = 0.7;
 const isAct = (o: Order): boolean => o.act in MINE;
@@ -165,7 +168,7 @@ export function clash(all: Acies, given: readonly Order[], knows: boolean, die: 
       if (orders.some((q) => q.act === 'volley' && q.lane === i)) { hits += VOLLEY.hurt * (a.wet ? 0.5 : 1) * (l === 'wood' ? 0.5 : 1) * (his === 'charge' || his === 'press' || his === 'flank' || his === 'rest' ? 1.3 : 1); takes *= VOLLEY.rush; }
       if (my === 'give' && his !== 'charge' && his !== 'beasts') takes += (2 + 2 * Math.max(0, -o.pos)) * backs(o); // a line walked back loses heart, and the more the longer
       out.mine[i] += takes * die(); out.foe[i] += hits * die();
-      out.tiredMine[i] += m.tire + (a.hard && my !== 'hold' ? 3 : 0) + kinTire(o, my) + (l === 'marsh' && my === 'press' ? 3 : 0); out.tiredFoe[i] += f.tire + kinTire(e, his);
+      out.tiredMine[i] += m.tire + (a.hard && my !== 'hold' ? 3 : 0) + kinTire(o, my) + (l === 'marsh' && my === 'press' ? 3 : 0) + (a.heat && (my === 'press' || my === 'wheel') ? HEAT : 0); out.tiredFoe[i] += f.tire + kinTire(e, his) + (a.heat && comesOn(his) ? HEAT : 0);
       out.posMine[i] += my === 'press' && his !== 'press' && his !== 'charge' ? 1 : my === 'give' ? -1 : 0;
       out.posFoe[i] += his === 'feign' || (my === 'press' && his !== 'press' && his !== 'charge') ? -1 : my === 'give' && his !== 'shoot' && his !== 'rest' ? 1 : 0;
     }
@@ -379,7 +382,7 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   if (a.rule) OWN[a.rule]?.after?.(s, a, orders, says);
   if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; if (m) walkedIn(m); says.unshift('They have walked into the hollow'); }
   if (a.man && doneWith(a)) { if (!a.over) says.unshift(overSay(a)); delete a.man; }
-  if (!a.over) { a.turn++; planFoe(s, a); if (a.man?.seen === a.turn) says.unshift('They have seen what your line is about'); if (m) { delete m.hear; if (m.look && orders.some((o) => o.act === 'scout')) says.unshift(m.hear = report(a, m, (i) => laneName(a, i))); } }
+  if (!a.over) { a.turn++; if (a.mist && a.turn >= a.mist) { delete a.mist; delete a.blind; says.unshift('The mist lifts'); } planFoe(s, a); if (a.man?.seen === a.turn) says.unshift('They have seen what your line is about'); if (m) { delete m.hear; if (m.look && orders.some((o) => o.act === 'scout')) says.unshift(m.hear = report(a, m, (i) => laneName(a, i))); } }
   return a.last;
 }
 
