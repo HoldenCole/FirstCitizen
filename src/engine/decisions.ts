@@ -299,7 +299,7 @@ function fromAction(id: string, group: DecisionGroup, over: Partial<DecisionDef>
 export const DECISIONS: DecisionDef[] = [
   // ————————————————— MAJOR —————————————————
   {
-    id: 'cross_rubicon', name: 'Cross the Rubicon', group: 'major',
+    id: 'cross_rubicon', name: 'Cross the Rubicon', group: 'major', nameNow: (s) => (s.year < -49 ? 'March on Rome' : 'Cross the Rubicon'), // nobody had said it of that river yet
     desc: 'Lead your legions across the sacred boundary of Italy and march on Rome. Civil war: win it and you are master of the state; lose it and you die a public enemy.',
     // the Rubicon is a frontier of the Republic's Italy (from 42 BC Italy ran to the Alps): not offered once the
     // Principate has begun, even in a Republic that lasted (era.ts, canCrossRubicon)
