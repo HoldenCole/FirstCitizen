@@ -248,3 +248,6 @@ The end of the won training war has the door "Fight for the known world" where "
 ## R796: three ways into a town
 
 A siege had eight equal orders in a row, and the strategy buyer never saw that they were three plans. They stand now under what they are for (`waysIn` in `ui/siegeGame.tsx`, `Route` in `ui/orders.tsx`): break the wall ("67, open at 25"), climb it ("95 men on it"), starve them, and what covers your own men meanwhile. No rule and no chance has changed. The number keys follow the new order.
+
+## R797: who tells of it
+- Under the page after a great battle stands who tells of that day, and in which book (`from` in `data/conquest/battles.ts`).

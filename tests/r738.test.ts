@@ -30,6 +30,7 @@ describe('the great battles as they are set out', () => {
     for (const b of BATTLES) if (b.hosts.some((h) => h.look !== 'romans')) expect(b.hosts[b.winner].look === 'romans', b.id).toBe(!LOST_BY_ROME.includes(b.id));
     expect(battleOf('pharsalus')!.hosts[battleOf('pharsalus')!.winner].chief).toContain('Caesar'); expect(battleOf('milvius')!.hosts[battleOf('milvius')!.winner].chief).toContain('Constantine');
   });
+  it('every battle names who tells of it', () => { for (const b of BATTLES) expect(b.from, b.id).toMatch(/^(Polybius|Livy|Plutarch|Caesar himself|Cassius Dio|Tacitus|Zosimus|Lactantius), /); });
   it('a battle that names its war belongs to one that Conquest has', () => { for (const b of BATTLES) if (b.war) expect(WARS.map((w) => w.id as string), b.id).toContain(b.war); });
   it('nothing is named out of its year', () => {
     for (const b of BATTLES) for (const t of [b.name, b.place, b.then, ...b.hosts.flatMap((h) => [h.name, h.chief, h.men, h.say, h.cost, ...h.line.flatMap((l) => [l.tag, l.long, l.who ?? ''])])]) {
