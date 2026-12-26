@@ -6,11 +6,11 @@ import { giver, shutRoad } from '../engine/conquest/boons';
 import { emptied, riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
-import { canGo, oddsGoing, say, seaChance, type Result } from '../engine/conquest/rules';
+import { canGo, say, seaChance, type Result } from '../engine/conquest/rules';
 import { stormOn, tollOf } from '../engine/conquest/seasons';
 import { TWISTS } from '../engine/conquest/twists';
 import { chanceFor, standIn } from '../engine/conquest/proelium';
-import { reachOf } from '../engine/conquest/read';
+import { comesAt, reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
 import { armyAt, CAP, near, other, placeOf, has, wintry, type Army, type Ask, type Conquest } from '../engine/conquest/state';
 import * as F from './stageFigures';
@@ -69,7 +69,7 @@ export function PlaceDeeds({ c, a, to, act, drop }: { c: Conquest; a?: Army; to:
 /** The orders that belong to an army where it stands. */
 export function ArmyDeeds({ c, a, act }: { c: Conquest; a: Army; act: Do }) {
   // the same man, and the same number, as in the warning beside it (conquestKit.tsx)
-  const foe = reachOf(c, a.at) ?? comes(c, a.at), his = (x: Conquest) => foe && (oddsGoing(x, foe, a.at) ?? 1), now = foe && 1 - his(c)!, then = foe && 1 - his({ ...c, armies: c.armies.map((x) => (x.id === a.id ? { ...x, dug: true as const } : x)) })!, l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
+  const foe = reachOf(c, a.at) ?? comes(c, a.at), mine = (x: Conquest) => foe && (comesAt(c, foe, a.at, x).now ?? 0), now = mine(c), then = mine({ ...c, armies: c.armies.map((x) => (x.id === a.id ? { ...x, dug: true as const } : x)) }), l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
   return <>
     {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe && then! - now! >= 0.025 ? `if ${surname(foe.chief.name)} comes: ${pct(then!)}, now ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
     {canForce(c, a) && canNext(c, a) && <Verb name="Force the road" say="one step more; tired, and one man in twenty lost" onClick={() => act(() => { doDeed(c, a, 'force'); })} />}

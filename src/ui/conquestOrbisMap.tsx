@@ -1,7 +1,7 @@
 // Conquest: the known world as a map (R763): every country in the colour of whoever holds it, its town, the armies, and the last
 // marches of the turn. The land, the frontiers and the figures are those of the other wars (ui/conquestArt.ts); only the colours
 // are more than two. On a small screen the sheet is broader than the window, and is pushed with a finger.
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { lendWar, type Place, type War, type WarId } from '../data/conquest';
 import { BEYOND, BORDERS, CROSSINGS } from '../data/conquest/orbis';
 import { besieged, era, hostAt, KEYS, land, nameOf, power, seatsNow, sideFor, waysOf, type Host, type Orbis, type Told, type Way } from '../engine/conquest/orbis';
@@ -27,6 +27,14 @@ export function WorldMap({ o, sel, aim, onPlace, went, quiet, show }: { /** what
   const w = useMemo(() => worldOf(o), [o.era]), s = sheetOf(w), box = useRef<HTMLDivElement>(null), [bx, by, bw, bh] = s.core, X = s.box[0] + bx, Y = s.box[1] + by, u = s.u;
   const [head, rest] = useMemo(() => countryArt(w).split('<!--cells-->'), [w]), cells = useMemo(() => cellsOf(w), [w]), thrones = seatsNow(o), ways = new Map(sel && !quiet ? waysOf(o, sel).map((x) => [x.to, x.way]) : []);
   const look = aim ?? went?.at ?? sel?.at ?? show; useEffect(() => { const el = box.current; if (!el || !look || el.scrollWidth <= el.clientWidth + 2) return; const x = ((s.at[look][0] - X) / bw) * el.scrollWidth - el.clientWidth / 2, y = ((s.at[look][1] - Y) / bh) * el.scrollHeight - el.clientHeight / 2; el.scrollTo({ left: x, top: y, behavior: 'smooth' }); }, [look]);
+  // what lies under the map grows with the country that is looked at, and the whole world slid and shrank under the hand (R789b): it is drawn for the most room that this window has given it
+  useLayoutEffect(() => {
+    const el = box.current; if (!el || quiet) return; let win = '', most = 0;
+    const lay = () => { const now = `${window.innerWidth}x${window.innerHeight}`, h = el.clientHeight; if (now !== win) { win = now; most = 0; } if (h <= most) return; most = h; el.style.setProperty('--tall', `${h}px`); };
+    lay(); if (typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(lay); ro.observe(el); return () => ro.disconnect();
+  }, [quiet]);
+  // only a country that would lie under the panel is brought up
+  useEffect(() => { const el = box.current, at = aim && !quiet ? el?.querySelector<HTMLElement>(`[data-place="${aim}"]`) : undefined; if (!el || !at) return; const low = at.getBoundingClientRect().bottom + 18 - el.getBoundingClientRect().bottom; if (low > 0) el.scrollTo({ top: el.scrollTop + low }); }, [aim, quiet]);
   const pos = (k: string) => ({ left: `${((s.at[k][0] - X) / bw) * 100}%`, top: `${((s.at[k][1] - Y) / bh) * 100}%` }), cls = (p: number): string => (p < 0 ? 'orb-none' : `orb-p${p}`);
   return <div class={`orb-map ${quiet ? 'orb-quiet' : ''}`} ref={box}><div class="orb-sheet" style={{ '--ratio': String(bw / bh) }}>
     <svg viewBox={`${X} ${Y} ${bw} ${bh}`} aria-hidden="true" focusable="false">

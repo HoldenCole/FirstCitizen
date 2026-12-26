@@ -69,6 +69,8 @@ html[data-still] .cq-shift { display: none; } @media (prefers-reduced-motion: re
 @media (max-width: 720px) { .cq-mid .cq-stands { position: static; order: -1; } .cq-mid .cq-line { position: static; } }
 /* in winter it is snow and breath that hides them */
 .cq .fg.fg-winter { --fg-dust: color-mix(in srgb, var(--fg-ground) 45%, var(--fg-snow)); }
+/* the account of the day keeps its height: what did not fit was written over the next line (R789b) */
+.fg-over > :not(.ws-scene, .fg-last) { flex-shrink: 0; }
 /* the evening: what is left to decide stands on the screen with the day's account, and nobody has to look for it below (R745) */
 @media (min-width: 721px) { .fg-over:has(.cq-evening) .ws-scene { min-height: 26vh; } .fg-over:has(.ws-scene) .fg-facts .fx { grid-template-columns: repeat(2, minmax(0, 19rem)); gap: 3px 40px; } .fg-over:has(.ws-scene) .fg-facts .fx-i.fx-p { grid-column: auto; } .fg-over:has(.ws-scene) h2 { margin: 0; } .fg-over:has(.ws-scene) .fg-title { margin: 0 0 6px; } .fg-over:has(.ws-scene) .cq-advice { margin: 4px 0 8px; } }
 .ws-who li.thin { color: var(--rubric); }

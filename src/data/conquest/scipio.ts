@@ -26,5 +26,5 @@ export const SCIPIO: War = {
   },
   roads: [['emporiae', 'tarraco'], ['tarraco', 'dertosa'], ['dertosa', 'edeta'], ['edeta', 'carthago_nova'], ['edeta', 'castulo'], ['castulo', 'carthago_nova']],
   lanes: [['tarraco', 'carthago_nova']],
-  bare: [[-2, 42.6], [-3.5, 40.6], [0.6, 42.4], [-6, 38], [-4.6, 36.6], [-0.9, 41.6]],
+  bare: [[-2, 42.6], [-3.5, 40.6], [0.6, 42.4], [-6, 38], [-4.6, 36.6], [-0.9, 41.6], [2.4, 44.4], [5.4, 43.8], [9.1, 42.1], [9, 40], [2.9, 39.6], [-0.6, 35.6], [3.4, 36.6], [7.4, 36.8]],
 };

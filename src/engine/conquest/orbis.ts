@@ -185,7 +185,7 @@ export function evening(o: Orbis): void {
   if (y) { if (b) { back(y, b); if (b.at === 'rear') y.at = REAR(o, d.dp, d.to, d.from) ?? y.at; } else { o.hosts = o.hosts.filter((x) => x !== y); if (rd) rd.lost = o.turn; } }
   if (mineIn) o.tally[won === (d.ap === o.me) ? 'won' : 'lost']++;
   if (taken) seize(o, d.ap, d.to, d.from);
-  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
+  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : /* he came to relieve a town of his own, and could not: "Carthage holds against Carthage" (R789b) */ relief && y ? `${y.chief.name} still stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
 }
 /** A country has a new master; and with a seat goes all that obeyed it. */
 function seize(o: Orbis, p: number, k: string, from?: string): void {

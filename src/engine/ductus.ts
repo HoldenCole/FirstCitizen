@@ -87,12 +87,18 @@ export const aroundEnd = (a: Acies): number => (a.man?.k === 'wide' ? 0.45 : 1);
 /** It is over when nothing is left of it to be done. */
 export function doneWith(a: Acies): boolean { const m = a.man; if (!m) return false; const t = a.turn - m.on, c = 2, f = (j: number) => a.foe[turned(a, m.k, j)]; return m.k === 'jaws' ? !f(c).up || !a.mine[2].up : m.k.startsWith('hook') ? !f(0).up && !f(1).up : m.k.startsWith('slant') ? !f(0).up && !f(1).up && !f(2).up : m.k === 'wedge' ? !f(c).up && t >= 2 || !a.mine[2].up : m.k === 'all' ? t >= 3 : m.k === 'back' ? t >= 3 : false; }
 
+const CALLED: Record<string, string> = { jaws: 'The enclosure', hook: 'The turned flank', slant: 'The blow from one side', wedge: 'The wedge', wide: 'The long line', all: 'The advance', back: 'The step back' };
+/** A move that ends by itself is said to have ended, once, and why: the order had stood there for three turns, was gone, and nobody had said a word (R789b). */
+export const overSay = (a: Acies): string => { const m = a.man!, name = CALLED[m.k.replace(/\d/, '')]; return (m.k === 'jaws' || m.k === 'wedge') && !a.mine[2].up ? `${name} is over: your middle is broken` : `${name} is over: give new orders`; };
+/** He had seen the hollow, and has come into it all the same: then he did not keep out of it. */
+export function walkedIn(m: Mind): void { if (m.why === WORD.jaws) m.why = 'He saw the trap in your middle, and still came in.'; }
+
 const WORD: Record<string, string> = { jaws: 'He saw the trap in your middle, and kept out of it.', hook: 'He saw your wing going round, and turned men to meet it.', slant: 'He saw which side you kept back, and went for it.', wedge: 'He saw the blow for his middle coming.', wide: 'He saw how thin your line was, and went for the middle.', all: 'He saw you come on all together, and let you tire.', back: 'He saw you go back, and let his men rest.' };
 /** He may see it for what it is, the sooner the better he reads you and the oftener you have done it; and then he answers it, more often than not. */
 export function answer(s: GameState, a: Acies, m: Mind): void {
   const d = a.man; if (!d || a.turn <= d.on) return;
   const key = `m${d.k.replace(/\d/, '')}`, known = m.ways?.k[key] ?? 0;
-  if (d.seen === undefined) { if (rand(s) >= Math.min(0.75, 0.04 + 0.16 * m.w + 0.6 * known + 0.15 * ((a.moves ?? 1) - 1) + 0.04 * (d.on - 1) /* by then he knows how your line stands */)) return; a.man = { ...d, seen: a.turn }; says(m, a.turn, WORD[d.k.replace(/\d/, '')], true); }
+  if (d.seen === undefined) { if (rand(s) >= Math.min(0.75, 0.04 + 0.16 * m.w + 0.6 * known + 0.15 * ((a.moves ?? 1) - 1) + 0.04 * (d.on - 1) /* by then he knows how your line stands */)) return; a.man = { ...d, seen: a.turn }; says(m, a.turn, inside(a) || d.told ? 'He saw the trap in your middle when he was in it.' : WORD[d.k.replace(/\d/, '')], true); }
   const at = (j: number) => turned(a, d.k, j), set = (j: number, act: FoeAct, to?: number) => { const i = at(j); if (!a.foe[i].up || (act === 'charge' && a.foe[i].tired > 62) || (act === 'flank' && !ends(a, i)) || (act === 'shoot' && !(a.shots ?? 0)) || rand(s) > 0.72) return; const p: FoePlan = { act }; if (to !== undefined) p.to = at(to); a.plan[i] = p; }, send = (j: number) => { if (a.foeReserve && a.second === undefined && rand(s) < 0.6) a.second = at(j); };
   switch (d.k) {
     case 'jaws': set(2, a.foe[2].pos >= 1 ? 'feign' : a.shots ? 'shoot' : 'rest'); set(1, 'stand'); set(3, 'stand'); break; // out of it again, and nobody goes in

@@ -63,7 +63,7 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   const d = c.dux, b = bodyOf(c); if (!d || !b || f.a || f.x || !inFight(c, f)) return [];
   const foe = c.armies.find((x) => x.id === f.foe), out: Order[] = [], trick = c.strat[c.me] ? 'You hold a stratagem already' : f.used.length ? 'One trick in a battle' : undefined, why = spent(c), put = (way: Way, name: string, text: string, no?: string) => { if (knows(d, way)) out.push({ way, name, say: text, ...(why || no ? { why: why ?? no } : {}) }); };
   if (f.kind === 'field' && foe) {
-    const no = why ?? (b.health < 40 ? 'He is hurt too badly' : foe.chief.health < 40 ? 'He lies in his tent' : f.d ? 'Once in a battle' : undefined), text = `${pct(duelChance(c))}: he is carried off; if not, ${last(d.name)} is`;
+    const no = why ?? (b.health < 40 ? 'He is hurt too badly' : foe.chief.health < 40 ? 'He lies in his tent' : f.d ? 'Once in a battle' : undefined), text = `${pct(duelChance(c))}: he is carried off, else ${last(d.name)} is; ten exchanges end it`;
     if (knows(d, 'duel')) put('duel', `Call out ${last(foe.chief.name)}`, text, no); else if (!no && callsOut(c, f)) out.push({ way: 'duel', name: `${last(foe.chief.name)} calls you out`, say: `go, or stay where you are; ${text}` });
     put('bait', 'Feign a flight', `${pct(baitChance(c, f))}: they come on in disorder; if not, yours believe it`, trick);
   }
@@ -92,7 +92,7 @@ export function endDuel(c: Conquest, f: Fight, take = false): string {
       const n = he.general ? GENERAL : OFFICER; caught(c, he.name, n, foe.side);
       const a = foe.aide; foe.chief = a ? leads(a) : { name: 'A legate', health: 100 }; delete foe.aide; word = `${last(he.name)} is your prisoner, before both armies`; say(c, { at: f.at, by: c.me, kind: 'taken', text: `${name} takes ${last(he.name)} alive, man against man`, good: true });
     } else { he.health = Math.min(he.health, 25); if (take) hurtHim(c, GUARD, f.at); word = take ? `His guard is quicker, and ${name} bleeds for it` : `${last(he.name)} is carried back behind his line`; }
-  } else if (x.over === 'lost') { hurtHim(c, 45, f.at); me.shaken = c.turn + 2; word = `${name} is dragged back by his heels, bleeding`; } else { if (cuts) hurtHim(c, cuts * FLESH, f.at); if (x.over === 'fled') { me.shaken = c.turn + 1; word = `${name} is back in the line, and every man saw it`; } else word = 'The horns call both of them back'; }
+  } else if (x.over === 'lost') { hurtHim(c, 45, f.at); me.shaken = c.turn + 2; word = `${name} is dragged back by his heels, bleeding`; } else { if (cuts) hurtHim(c, cuts * FLESH, f.at); if (x.over === 'fled') { me.shaken = c.turn + 1; word = `${name} is back in the line, and every man saw it`; } else word = `The horns call both of them back${x.me.hp > x.he.hp ? `: ${name} had the better of it` : x.me.hp < x.he.hp ? `: ${last(he.name)} had the better of it` : ''}`; }
   weigh(c, f); return word;
 }
 const tell = (c: Conquest, at: string, text: string, good: boolean): void => say(c, { at, by: c.me, kind: 'word', text, good });
