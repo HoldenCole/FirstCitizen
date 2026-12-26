@@ -169,7 +169,8 @@ describe('the House in its real years', () => {
   });
   it('puts the captives of Cannae before the House in its month, once, and speaks in Fabius\' voice for the spring', () => {
     const s = fresh('hannibal', -216, 8); s.sflags.hwc_hannibal_cannae = 'lost';
-    scheduleMotion(s);
+    expect(dayMatter(s)?.id).not.toBe('y_captives'); // in Rome he hears them himself, in a scene of its own (han_varro), and the day was told twice
+    s.player.inRome = false; scheduleMotion(s);
     expect(s.senate.motion?.decreeId).toBe('y_captives');
     s.senate.history.push({ title: s.senate.motion!.title, year: s.year, month: 8, passed: true } as never);
     expect(dayMatter(s)?.id).not.toBe('y_captives');

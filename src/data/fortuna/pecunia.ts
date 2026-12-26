@@ -112,7 +112,7 @@ export const PECUNIA: Fors[] = [
     { id: 'fo_mn_tablet', p: 1, when: freeborn, image: '🧾', title: 'Your Grandfather Owed Him', place: 'morning', after: ['fo_mn_dog', 'fo_mn_ledger'],
       text: (_s, c) => `A polite man unrolls a debt sixty years old. ${den(sum(c, 60))} then. With the interest, ${den(sum(c, 480))}.`,
       opts: [risk('Read it very slowly.', check('learning', 6), (s) => j('It is signed in a month that had no such day', dig(s, 3), str(s, -3)), (s, c) => j('It is good', coin(s, c, -240), str(s, 3))),
-        risk('Offer him the sixty.', check('stewardship', 6), (s, c) => j('He takes it like a man who expected nothing', coin(s, c, -60)), (s) => j('He goes to your friends with it', dig(s, -5))),
+        risk('Offer him what was lent, and no more.', check('stewardship', 6), (s, c) => j('He takes it like a man who expected nothing', coin(s, c, -60)), (s) => j('He goes to your friends with it', dig(s, -5))),
         sure('Pay it all.', (s) => j('He is so moved that he lends you his name', dig(s, 5), inf(s, 4)), costs(480))] },
     { id: 'fo_mn_dog', p: 0.6, image: '🐕', title: 'He Collects with a Dog', place: 'street',
       text: () => 'The dog is the size of a calf. It has a cobbler against his own door. The lender leans on a post and eats a fig.',

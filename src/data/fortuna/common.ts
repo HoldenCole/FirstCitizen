@@ -5,7 +5,7 @@ import {
 
 export const COMMON: Fors[] = [
   // ————— things found, and thrown at you —————
-  { id: 'fo_purse_found', p: 0.8, who: ANYONE, image: '💰', title: 'A Purse in the Mud', place: 'street',
+  { id: 'fo_purse_found', p: 0.8, who: ANYONE, when: (s) => inRome(s), image: '💰', title: 'A Purse in the Mud', place: 'street',
     text: (_s, c) => `You step on a purse. ${den(sum(c, 90))} in it, and a lead tag: Trebius, by the fish steps.`,
     opts: [risk('Take it back to Trebius.', 0.7, (s) => j('He weeps on your hand', pop(s, 3), cl(s, 1)), (s) => j('He says it held twice as much', str(s, 3), pop(s, -1))),
       risk('Keep it.', 0.65, (s, c) => j('Nobody saw', coin(s, c, 90)), (s) => j('A boy saw, and tells it well', pop(s, -4)))] },
@@ -465,7 +465,7 @@ export const COMMON: Fors[] = [
     opts: [risk('Stay, and take the helm.', check('stewardship', 7), (s) => { keep(s, 'sixty lives'); return j('She strikes sand at dawn. Sixty walk ashore', dig(s, 20), pop(s, 12), hp(s, -8)); }, (s) => { keep(s, 'a cough from the sea'); return j('Forty walk ashore. You are carried', dig(s, 10), hp(s, -26)); }),
       risk('Take the hand.', 0.8, (s) => j('You are dry. The others are not', dig(s, -8), str(s, 14)), (s) => j('The boat turns over', hp(s, -20), dig(s, -8)))] },
   { id: 'fo_great_treasure', p: 0.3, great: true, when: (s) => home(s) && !been(s, 'fo_buried_jar'), image: '✨', title: 'Under the Kitchen Floor', place: 'kitchen',
-    text: () => 'The oven sank a foot, and there is a stair. At the bottom are chests with a dead man\'s seal: one of those they hunted.',
+    text: (s) => `The oven sank a foot, and there is a stair. At the bottom are chests with a dead man\'s seal: ${s.year >= -81 && s.year < 20 ? 'one of those they hunted' : 'he went to a war, and never came back for them'}.`,
     opts: [sure('Seek out his heirs.', (s, c) => { keep(s, 'the friendship of the heirs'); return j('Two poor sisters. They make you take a share', coin(s, c, 1500), dig(s, 14), pop(s, 8)); }),
       risk('Tell nobody. It is yours.', 0.6, (s, c) => j('You are a rich man this morning', coin(s, c, 6000), str(s, 6)), (s, c) => j('A mason talks. It goes to the treasury', coin(s, c, 300), dig(s, -15)))] },
   { id: 'fo_great_double', p: 0.3, great: true, when: (s) => inRome(s) && !s.player.soldier, cast: (s) => { const m = foe(s); return m && { who: m.id }; }, image: '🗡', title: 'He Has Fallen at Your Feet', place: 'street',

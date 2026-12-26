@@ -24,10 +24,12 @@ describe('cycle 3, the last fixes', () => {
     expect('Gaius Vibius is killed at Cannae, beside the consul Paullus, aged 30.'.match(HEAD_DIES)?.slice(1)).toEqual(['Gaius Vibius', 'killed at Cannae, beside the consul Paullus', '30']);
     expect('Gaius Vibius is elected consul, aged 42.').not.toMatch(HEAD_DIES);
   });
-  it('one thing changed twice is one line with both figures', () => {
+  it('one thing changed twice is one line with the sum of it', () => {
     const f = readResult('You talk for an hour, his opinion +5. He laughs, his opinion +3').facts.filter((x) => /opinion/i.test(x.label));
     expect(f.length).toBe(1);
-    expect(f[0].value).toBe('+5, +3');
+    expect(f[0].value).toBe('+8');
+    const m = readResult('You pay the clerk, −800 denarii. You pay the guard, −600 denarii. He gives back some of it, +100 denarii').facts.map((x) => `${x.label} ${x.value}`);
+    expect(m).toEqual(['Money −1,400 denarii', 'Money +100 denarii']);
   });
   it('each beat of a fall has its own ground', () => {
     const s = game('nobilis', 1, 'catiline');

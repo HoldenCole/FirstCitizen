@@ -17,6 +17,9 @@ const DO: Record<Mine, [string, string]> = { guard: ['Shield up', 'and draw brea
 const BREATH = ['none', 'short', 'fair', 'good', 'full'];
 const Wounds = ({ n, who }: { n: number; who: string }) => <span class="vv-hp" aria-label={`${who}: ${n} of 3 left`}>{[0, 1, 2].map((i) => <i key={i} class={i < n ? 'has' : ''} />)}</span>;
 
+/** the strokes beside a name are the wounds that he can still take */
+const stands = (n: number): string => (n > 0 ? `falls at ${n === 1 ? 'the next wound' : `${n === 2 ? 'two' : 'three'} wounds`}, ` : '');
+
 export function Duel({ d, v, me = 'You', send, end, asks = true }: { d: Certamen; v: StageView; me?: string; send: (m: Mine) => void; /** what stands there when it is over */ end: ComponentChildren; asks?: boolean }) {
   const [beat, setBeat] = useState<Mine>(), [help, setHelp] = useState(false), tall = useTall('(max-aspect-ratio: 1/1), (max-height: 520px)'), box = useRef<HTMLDivElement>(null), wait = useRef<ReturnType<typeof setTimeout>>(undefined);
   const back = useMemo(() => rankBack(v, 'dl'), [v]), front = duelArt(v, d, 'dl', beat);
@@ -30,7 +33,7 @@ export function Duel({ d, v, me = 'You', send, end, asks = true }: { d: Certamen
     <Board w={RANK.W} h={RANK.H} core={tall ? [560, 210, 480, 400] : [430, 190, 740, 430]} label="The two of you, between the armies" art={<><div class="fg-back" dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={`${d.turn}${beat ?? ''}${d.over ?? ''}`} dangerouslySetInnerHTML={{ __html: front }} /></>}>{null}</Board>
     {!d.over && !beat && <b class="vv-sign">{SEEN[d.sign]}</b>}
     <div class="fg-foot">
-      <div class="vv-two"><p><b>{me}</b><Wounds n={d.me.hp} who={me} /><span>breath <b class={d.me.breath < 2 ? 'bad' : ''}>{BREATH[d.me.breath]}</b>{d.me.off && !d.over && <em>, off your feet</em>}</span></p><p><b>{d.name}</b><Wounds n={d.he.hp} who={d.name} /><span>breath <b>{BREATH[d.he.breath]}</b>{d.he.off && !d.over && <em>, off his feet</em>}</span></p></div>
+      <div class="vv-two"><p><b>{me}</b><Wounds n={d.me.hp} who={me} /><span>{stands(d.me.hp)}breath <b class={d.me.breath < 2 ? 'bad' : ''}>{BREATH[d.me.breath]}</b>{d.me.off && !d.over && <em>, off your feet</em>}</span></p><p><b>{d.name}</b><Wounds n={d.he.hp} who={d.name} /><span>{stands(d.he.hp)}breath <b>{BREATH[d.he.breath]}</b>{d.he.off && !d.over && <em>, off his feet</em>}</span></p></div>
       <p class="fg-line" aria-live="polite">{said}{d.over ? <b class="vv-who"> {verdict(d).join(' ')}</b> : nearEnd(d) && <span class="vv-was"> {nearEnd(d)}</span>}{d.over && d.over !== 'fled' && <span class="vv-was"> {WAS[d.nature]}.</span>}</p>
       {d.over ? <div class="vv-end">{end}</div> : <div class="fg-verbs" role="group" aria-label="What you can do">{MINE.map((m, i) => { const o = odds(d, m), out = m === 'back' && d.room <= 0; return <button key={m} class="fg-verb" data-act={m} data-first={i ? undefined : true} onClick={() => act(m)}><span class="v"><kbd class="key">{i + 1}</kbd>{out ? 'Back to your men' : DO[m][0]}{o.hit > 0 ? <b> {pct(o.hit)}</b> : o.push > 0 ? <b> {pct(o.push)}</b> : null}</span><span class="n">{out ? 'it is over, and they all see it' : `${m === 'back' ? `${d.room} ${d.room === 1 ? 'step' : 'steps'} left` : DO[m][1]}; you are hit ${pct(o.hurt)}`}</span></button>; })}</div>}
       {asks && !d.over && <button class="linkish vv-ask" aria-expanded={help} onClick={() => setHelp((x) => !x)}>What is this?</button>}

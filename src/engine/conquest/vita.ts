@@ -31,7 +31,7 @@ import { foretell, handOver, hisStep } from './foe';
 import { quitRank } from './rank';
 import { newConquest, seatOf, settleFight, toWin } from './rules';
 import { ownColumn, TERM } from './legatus';
-import { armiesOf, armyAt, CAP, held, hisOwn, near, placeOf, type Conquest, type Unit } from './state';
+import { armiesOf, armyAt, CAP, held, green, hisOwn, near, placeOf, type Conquest, type Unit } from './state';
 
 export interface Vita {
   v: 1;
@@ -250,8 +250,10 @@ export function openMap(s: GameState): Vita | undefined { const v = s.vita; if (
 /** How the war stands on the map, from −1 (all is his) to 1 (all is yours), reckoned from how it stood at the start. */
 export function standing(v: Vita): number {
   const c = v.c, n0 = (w: 0 | 1) => Object.values(v.map.places).filter((p) => p.of === w).length, win = toWin(c);
-  const a = (held(c, 0).length - n0(0)) / (win - n0(0)), b = (n0(1) - held(c, 1).length) / Math.max(1, n0(1));
-  const x = clamp(a > 0 || b > 0 ? 0.6 * a + 0.4 * b : (held(c, 0).length - n0(0)) / Math.max(1, n0(0)), -1, 1);
+  // the place that the raiders sit in before the war's first fight was never lost by him
+  const raid = green(c) && v.map.places[c.first!]?.of === 0 && c.towns[c.first!].owner === 1 && held(c, 0).length === n0(0) - 1 ? 1 : 0, ours = held(c, 0).length + raid;
+  const a = (ours - n0(0)) / (win - n0(0)), b = (n0(1) - held(c, 1).length + raid) / Math.max(1, n0(1));
+  const x = clamp(a > 0 || b > 0 ? 0.6 * a + 0.4 * b : (ours - n0(0)) / Math.max(1, n0(0)), -1, 1);
   if (c.towns[seatOf(c, 1)].owner === 0) return Math.max(x, 0.6);
   return c.towns[seatOf(c, 0)].owner === 1 ? Math.min(x, -0.5) : x;
 }

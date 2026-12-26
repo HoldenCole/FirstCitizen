@@ -252,7 +252,7 @@ function ways(s: GameState, i = -1): Stroke[] {
       return [
         { id: 'out', name: men ? 'Go round the fires tonight' : 'Go out among them tonight', p: 1, does: 'then on or home, as often as you dare', why: none },
         { id: 'feed', name: men ? 'Open the good wine' : 'Give them bread', p: 1, does: `3 voices are sure; ${n0(pay)} denarii`, why: none ?? (b.fed ? 'They have eaten this month.' : cash(pay)) },
-        { id: 'stand', name: men ? 'Stand by the men he is after' : 'Stand in the street he is after', p: 1, does: `he draws no ${b.plan} away`, why: none ?? (b.stand ? 'You are there.' : undefined) },
+        { id: 'stand', name: men ? 'Stand by the men he is after' : 'Stand in the street he is after', p: 1, does: b.safe < 1 ? 'nobody is sure for you yet' : `he cannot draw your ${Math.min(b.safe, b.plan)} away`, why: none ?? (b.stand ? 'You are there.' : b.safe < 1 ? 'There is nobody for him to draw away yet.' : undefined) },
       ];
     }
     case 'doors': {

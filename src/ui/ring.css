@@ -9,7 +9,7 @@
 .ring-under { min-height: 5.6em; font-size: 1rem; line-height: 1.35; color: var(--ink-2); } .ring-under p { margin: 0; text-align: center; } .ring-hint { font-style: italic; }
 .ring-told { color: var(--ink); animation: ring-told .25s ease-out; } @keyframes ring-told { from { opacity: 0; transform: translateY(4px); } }
 .ring-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; } .ring-facts .up, .ring-by.up { color: var(--good); } .ring-facts .down, .ring-by.down { color: var(--rubric); }
-.ring-by { position: absolute; right: -14px; top: 2px; font-size: 1.35rem; animation: ring-by .5s ease-out; } @keyframes ring-by { from { opacity: 0; transform: translateY(26px); } }
+.ring-by { position: absolute; left: 84%; top: 2px; white-space: nowrap; font-size: 1.05rem; animation: ring-by .5s ease-out; } @keyframes ring-by { from { opacity: 0; transform: translateY(26px); } }
 .ring-face.glad { animation: ring-glad .45s ease-out; } @keyframes ring-glad { 40% { transform: translateY(-6px) scale(1.04); } }
 .ring-face.cold { animation: ring-cold .4s ease-out; } @keyframes ring-cold { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
 .ring-round { display: contents; }

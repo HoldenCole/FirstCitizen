@@ -168,7 +168,7 @@ export function sitDown(s: GameState): void {
 }
 
 // ————— what came of it —————
-export interface Ended { k: OrSetting; won: boolean; /** what is told: a verdict, or how the House or the crowd took it */ text: string; yours: number; all: number; /** who remembers what, in a few words */ after: string[] }
+export interface Ended { k: OrSetting; won: boolean; /** what is told: a verdict, or how the House or the crowd took it */ text: string; yours: number; all: number; /** who remembers what, in a few words */ after: string[]; /** he brought the case: the trial itself is gone once it is judged, and the tablets would turn round */ accuser?: true }
 /** What the two of you, and the men who were asked, take home. */
 function aftermath(s: GameState, o: Oratio): string[] {
   const out: string[] = [], foe = theFoe(s, o);
@@ -202,16 +202,17 @@ export function setChance(s: GameState, p: number): void {
   const t = s.player.trial!;
   for (let i = 0; i < 40; i++) { const d = p - trialChance(s, 'self'); if (Math.abs(d) < 0.001) break; t.edge = (t.edge ?? 0) + d; }
 }
+const accuses = (s: GameState): true | undefined => (s.player.trial?.playerRole === 'prosecutor' ? true : undefined);
 function closeCourt(s: GameState, o: Oratio): Ended {
   const t = s.player.trial, all = heads(o), pe = s.pending.find((p) => p.eventId === 'trial_day'), was = s.stats.trialsWon;
   if (!t) return { k: 'court', won: false, text: '', yours: 0, all, after: [] };
   setChance(s, standing(o));
-  const after = aftermath(s, o);
+  const after = aftermath(s, o), accuser = accuses(s);
   // the verdict goes through the courts' own scene, so that the day-book, the bonds and the evening after it are the same
   s.pending = [{ ...(pe ?? {}), eventId: 'trial_verdict', ctx: { charge: t.charge, o: 0 } }, ...s.pending.filter((p) => p !== pe)];
   const text = resolveEvent(s, 0), won = s.stats.trialsWon > was, half = Math.floor(all / 2), at = Math.round(share(o) * all), tilt = Math.round(Math.abs(at - all / 2) * 0.35);
   // the doubters at the urn: the count agrees with the verdict, and is near what the benches showed
-  return { k: 'court', won, text, yours: won ? Math.max(half + 1 + (at > half ? 0 : tilt % 3), at) : Math.min(half - (at <= half ? 0 : tilt % 3), at), all, after };
+  return { k: 'court', won, text, yours: won ? Math.max(half + 1 + (at > half ? 0 : tilt % 3), at) : Math.min(half - (at <= half ? 0 : tilt % 3), at), all, after, ...(accuser ? { accuser } : {}) };
 }
 function closeCuria(s: GameState, o: Oratio): Ended {
   const m = s.senate.motion;
@@ -257,10 +258,10 @@ export function settleCourt(s: GameState): Ended | undefined {
   if (s.pending[0]?.eventId !== 'trial_day') { const pe = s.pending.find((p) => p.eventId === 'trial_day'); if (!pe) return undefined; s.pending = [pe, ...s.pending.filter((p) => p !== pe)]; }
   const own = Math.min(0.9, 0.4 + s.player.trial.prepared * 0.17) * 0.1 - 0.03, cross = fx.checkChance(s, 'oratory', 9) * 0.17 - 0.07;
   step('trial_day', can('trial_day', 2) ? 2 : can('trial_day', 3) && Math.max(own, cross) < 0.05 ? 3 : own > cross ? 0 : 1);
-  const law = fx.checkChance(s, 'learning', 8) * 0.08 - 0.02, heart = fx.checkChance(s, 'oratory', 10) * 0.2 - 0.08;
+  const accuser = accuses(s), law = fx.checkChance(s, 'learning', 8) * 0.08 - 0.02, heart = fx.checkChance(s, 'oratory', 10) * 0.2 - 0.08;
   step('trial_speech', law > heart ? 0 : 1);
   const text = step('trial_verdict', 0);
-  return { k: 'court', won: s.stats.trialsWon > was, text, yours: 0, all: 0, after: [] };
+  return { k: 'court', won: s.stats.trialsWon > was, text, yours: 0, all: 0, after: [], ...(accuser ? { accuser } : {}) };
 }
 /** The argument with the best odds, for a speech that is not played. */
 export const bestArgument = (s: GameState, side: 'for' | 'against'): Argument => (['tradition', 'people', 'pragmatism'] as Argument[]).reduce((a, b) => (speechChance(s, b, side) > speechChance(s, a, side) ? b : a));

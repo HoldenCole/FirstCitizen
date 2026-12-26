@@ -23,7 +23,7 @@ export const dye = (l: StageView['look']): string => (l.dyed ? 'cq-mine' : 'red'
 const ours = (l: StageView['look']): string => (l.us && l.us !== 'romans' ? F.banner : F.standard)(dye(l));
 /** The country and the two armies far off: drawn once, and the armies move when the day does. */
 export function rankBack(v: StageView, key: string, at?: 'gate' | 'breach' | 'deck'): string {
-  const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = at === 'deck' ? decks() : at ? opening(l, at) : country(l, r, c), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk);
+  const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = at === 'deck' ? decks() : at ? opening(l, at) : country(l, r, c), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.againstOf(l);
   const file = (foe: boolean): string => { let o = ''; for (const [y, k, gap] of [[318, 0.36, 17], [338, 0.44, 21]] as const) for (let i = 25; i >= 0; i--) { const m = foe ? them : us, p = i % Math.min(3, m.length), x = (foe ? 1 : -1) * (12 + i * gap); if (!foe && i % 9 === 4) o += c.put('std', () => ours(l), x, y - 10, k); o += c.put(`${foe ? 'f' : 'u'}${p}`, () => F.warrior(i > 6 ? posed(m[p], 'wait') : m[p]), x, y + (r() - 0.5) * 5, k, foe); } return o; };
   const walls = !!at || l.ground === 'walls' || l.ground === 'rampart' || l.ground === 'sea';
   const armies = walls ? '' : `<g class="fg-far">${file(false)}${file(true)}</g>`;
@@ -35,7 +35,7 @@ const lean = (x: number, y: number, a: number, body: string): string => (a ? `<g
 /** The six men, as they stand now. */
 /** `open`: whom each will strike is drawn, for him who has asked to be told; else only between whom they look (R743). */
 export function rankFront(v: StageView, o: Ordo, key: string, open = false): string {
-  const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk), chief = o.lead !== undefined, foot = them.filter((x) => x.arm !== 'pike');
+  const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), them = F.againstOf(l), chief = o.lead !== undefined, foot = them.filter((x) => x.arm !== 'pike');
   const cast = foot.length ? foot : them;
   let out = '';
   const mate = (k: 'left' | 'right'): string => {

@@ -241,6 +241,8 @@ const FOLK: Partial<Record<Folk, Look[]>> = {
 };
 /** Romans against Romans: the same men, with other shields. */
 export const foesOf = (k: FoeLook, age: 'manipular' | 'cohort' | 'late', year: number, folk?: Folk): Look[] => (folk && FOLK[folk] && k !== 'romans' ? FOLK[folk]! : k === 'romans' ? romansOf(age, year).map((x) => ({ ...x, paint: 'near', shieldNear: true, tunic: 'toga2', plume: 'near', cloak: x.cloak ? 'near' : undefined })) : FOES[k]);
+/** who stands against him. Romans are painted black only against Romans; where his own men are of another people, Rome is as red up close as it is on the field */
+export const againstOf = (l: { us?: FoeLook; foe: FoeLook; age: 'manipular' | 'cohort' | 'late'; year: number; folk?: Folk }): Look[] => (l.foe === 'romans' && l.us && l.us !== 'romans' ? romansOf(l.age, l.year) : foesOf(l.foe, l.age, l.year, l.folk));
 
 // ——— horses and elephants ———
 export function horse(coat = 'edge', armoured = false): string {

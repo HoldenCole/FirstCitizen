@@ -74,7 +74,7 @@ export function amid(c: Conquest, f: Fight): boolean {
   takeTurn(dice(c), a, own.reduce((l, x) => giveOrder(a, l, x), orders)); a.busy = true;
   const says = (a.last?.says ?? []).slice(0, first ? 1 : 2); if (first && !a.over) o.says.push('Your officers give the rest of the line its orders'); o.says.push(...says);
   if (!o.over) {
-    if (a.over) { o.over = a.over === 'won' ? 'broke' : 'driven'; o.says.push(a.over === 'won' ? 'All along the line they are running' : 'The whole line is going back, and you with it'); } else if (!a.foe[lane].up) { o.over = 'broke'; o.says.push('There is nobody in front of you'); } else if (!a.mine[lane].up) { o.over = 'driven'; o.says.push('Your part of the line has gone'); }
+    if (a.over) { o.over = a.over === 'won' ? 'broke' : 'driven'; o.says.push(a.over === 'won' ? 'All along the line they are running' : 'The whole line is going back, and you with it'); } else if (!a.foe[lane].up) { o.over = 'broke'; o.says.push('The men in front of you have run'); } else if (!a.mine[lane].up) { o.over = 'driven'; o.says.push('Your part of the line has gone'); }
   }
   if (!a.over) o.tide = clamp((a.mine[lane].nerve - a.foe[lane].nerve) / 60, -1, 1);
   return true;

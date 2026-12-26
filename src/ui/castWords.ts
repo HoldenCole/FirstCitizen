@@ -3,7 +3,7 @@
 // father, a man dead these ten years) are left out. Pure: no state, no chance. ui/troupe.ts draws what is found.
 
 export type WhoKind = 'woman' | 'vestal' | 'girl' | 'crone' | 'old' | 'man' | 'senator' | 'greek' | 'boy' | 'hand' | 'soldier' | 'officer' | 'priest' | 'gang' | 'foreigner' | 'beggar' | 'crowd';
-export type ThingKind = 'dog' | 'puppy' | 'horse' | 'mule' | 'ox' | 'letter' | 'basket' | 'jar' | 'chest' | 'cart' | 'bier' | 'baby' | 'sack' | 'bird' | 'sword' | 'fire' | 'scroll' | 'goat' | 'goose' | 'hen' | 'knife';
+export type ThingKind = 'dog' | 'puppy' | 'wolf' | 'horse' | 'mule' | 'ox' | 'letter' | 'basket' | 'jar' | 'chest' | 'cart' | 'bier' | 'baby' | 'sack' | 'bird' | 'sword' | 'fire' | 'scroll' | 'goat' | 'goose' | 'hen' | 'knife';
 export interface Troupe { who: WhoKind[]; thing?: ThingKind; /** the words speak of his beard, and an old man wears one */ beard?: true }
 
 /** nobody who is only somebody's: "your wife's brother" is the brother */
@@ -29,7 +29,7 @@ const WHO: [WhoKind, RegExp][] = [
   ['crowd', re('crowd|people of the street|everyone|the whole street|a queue')],
 ];
 const THING: [ThingKind, RegExp][] = [
-  ['puppy', /\b(?:puppy|puppies|pup)\b/i], ['dog', /\b(?:dog|hound|bitch|muzzle|barking)\b/i], ['bier', /\b(?:bier|funeral couch|carry the body|the body lies)\b/i], ['baby', /\b(?:newborn|new baby|the baby|infant)\b/i],
+  ['wolf', /\bA wolf, grey\b/], ['puppy', /\b(?:puppy|puppies|pup)\b/i], ['dog', /\b(?:dog|hound|bitch|muzzle|barking)\b/i], ['bier', /\b(?:bier|funeral couch|carry the body|the body lies)\b/i], ['baby', /\b(?:newborn|new baby|the baby|infant)\b/i],
   ['letter', /\b(?:a letter|the letter|letters? (?:from|has|comes)|the seal|tablets?|a note)\b/i], ['mule', /\bmules?\b/i], ['ox', /\b(?:ox|oxen|bull|cow|calf)\b/i], ['horse', /\bhorses?\b/i],
   ['cart', /\b(?:hand)?(?:cart|wagon)\b/i], ['goat', /\b(?:goats?|kid|sheep|lamb)\b(?! thie)/i], ['goose', /\b(?:goose|geese)\b/i], ['hen', /\b(?:hens?|chickens?|cock|peacock)\b/i], ['bird', /\b(?:bird|parrot|raven|quail|crow|dove|pigeon|eagle)\b/i], ['basket', /\b(?:basket|figs|apples|cheese|bread|loaf|eggs|vegetables|mushrooms|flowers)\b/i],
   ['jar', /\b(?:jars?|amphora|wine|oil)\b/i], ['chest', /\b(?:chest|strongbox|silver|coins|purse|gold)\b/i], ['sack', /\b(?:sacks?|grain|barley|corn|bundle)\b/i], ['scroll', /\b(?:books?|scrolls?|poems?|verses|a will|(?:his|her) will|the will of|the accounts|a contract|a list|the list|document)\b/i],
@@ -58,6 +58,6 @@ export function castWords(title: string, text: string): Troupe {
   let thing: ThingKind | undefined, first = 1e9;
   for (const [k, r] of THING) { const m = r.exec(seen); if (k === 'fire' && COLD.test(text)) continue; if (m && m.index < first) { first = m.index; thing = k; } }
   // nobody by his trade, but somebody is there: "Phaedrus has them down on the long table … he says"
-  if (!who.length && !(thing && /^(dog|puppy|horse|mule|ox|bird|goat|goose|hen)$/.test(thing))) { const he = t.search(/\b[Hh]e (?!who\b)/), she = t.search(/\b[Ss]he (?!who\b)/); if (he >= 0 || she >= 0) who = [she >= 0 && (he < 0 || she < he) ? 'woman' : 'man']; }
+  if (!who.length && !(thing && /^(dog|puppy|wolf|horse|mule|ox|bird|goat|goose|hen)$/.test(thing))) { const he = t.search(/\b[Hh]e (?!who\b)/), she = t.search(/\b[Ss]he (?!who\b)/); if (he >= 0 || she >= 0) who = [she >= 0 && (he < 0 || she < he) ? 'woman' : 'man']; }
   return { who, ...(thing ? { thing } : {}), ...(who.includes('old') && /\bbeard/i.test(t) && !/\b(?:no|without a) beard/i.test(t) ? { beard: true as const } : {}) };
 }

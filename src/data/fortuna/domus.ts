@@ -41,7 +41,7 @@ export const DOMUS: Fors[] = [
   // ————— the year of the wolf —————
   ...group('do_wolf', house, [
     { id: 'fo_dw_forum', p: 1, image: '🐺', title: 'A Wolf in the Forum', place: 'comitium', after: ['fo_dw_door', 'fo_dw_boy', 'fo_dw_man'],
-      text: () => 'Grey, thin, in no hurry. It trots down the middle at noon, stops, and drinks from the fountain. Nobody has moved. It looks at you.',
+      text: () => 'A wolf, grey and thin, in no hurry. It trots down the middle at noon, stops, and drinks from the fountain. Nobody has moved. It looks at you.',
       opts: [risk('Take a step towards it.', check('martial', 6), (s) => { keep(s, 'the look of the wolf'); return j('It lowers its head first', dig(s, 5), pop(s, 5)); }, (s) => j('It takes one too', hp(s, -10), pop(s, 2))),
         risk('Shout for nets.', check('oratory', 5), (s) => j('Caught, and sold to the games', pop(s, 3)), (s) => j('They catch you', dig(s, -3)))] },
     { id: 'fo_dw_door', p: 0.7, image: '🐺', title: 'Scratches on the Door', place: 'doorstep',

@@ -46,7 +46,7 @@ export const maybe = (c: Conquest, to: string): Army | undefined => unseen(c, c.
 /** What the season adds to the road there. */
 export function roadSay(c: Conquest, a: Army, to: string): string | undefined {
   const cold = tollOf(c, a, to), storm = stormOn(c, a.at, to);
-  return [cold && `A winter march: ${pct(cold)} of his men are lost.`, storm && `A storm turns him back: ${pct(storm)}.`].filter(Boolean).join(' ') || undefined;
+  return [cold && `A winter march: ${pct(cold)} of your men are lost on the way.`, storm && `A storm turns your ships back: ${pct(storm)}.`].filter(Boolean).join(' ') || undefined;
 }
 /** Why the road is shut, if it is. */
 export function shutSay(c: Conquest, a: Army, to: string): string | undefined {

@@ -263,7 +263,7 @@ export function Overview({ s }: { s: GameState }) {
           <dl>
             <Said name="Dignitas" word={dignitasWord(pc.dignitas)} n={`${pc.dignitas}`} tip="Your accumulated prestige. Wins elections and debates. Fades slowly above what your offices guarantee." />
             <Said name="Popularity" word={popularityWord(p.popularity)} n={`${Math.round(p.popularity)}`} tip="The favour of the common people. Decays toward a baseline." />
-            <Said name="Influence" word={influenceWord(p.influence, influenceCap(s))} n={p.influence > influenceCap(s) ? `${p.influence}, above the ${influenceCap(s)} you can keep` : `${p.influence} of ${influenceCap(s)}`} tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. The second figure is the most a man of your rank can hold." />
+            <Said name="Influence" word={influenceWord(p.influence, influenceCap(s))} n={p.influence > influenceCap(s) ? `${Math.floor(p.influence)}, above the ${influenceCap(s)} you can keep` : `${Math.floor(p.influence)} of ${influenceCap(s)}`} tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. The second figure is the most a man of your rank can hold." />
             <Said name="Clients" word={clientsWord(p.clients)} n={`${p.clients}`} tip="Clients greet you each morning, vote as you ask and give you influence." />
             {(['optimates', 'moderates', 'populares'] as const).map((f) => <Said key={f} name={factionName(s, f)} word={sideWord(p.standing[f])} n={signed(p.standing[f])} ill={p.standing[f] <= -25} tip="How this side of the Senate looks on you, from −100 to +100." />)}
           </dl>

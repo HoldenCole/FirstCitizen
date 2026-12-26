@@ -16,7 +16,7 @@ const HOME = 676, HIS_AT = 924, Y = 602, K = 2.95;
 const blade = drawn('M -9 -55 L 31 -48.4 L 39 -45.4 L 31 -44 L -10 -50 Z', 'marble', 1) + line('M -8 -59 L -10 -46', 2.6) + F.limb([[-12, -62], [-9, -52]], 5, 'skin');
 
 export function duelArt(v: StageView, d: Certamen, key: string, beat?: Mine): string {
-  const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), all = F.foesOf(l.foe, l.age, l.year, l.folk), foot = all.filter((x) => x.arm !== 'pike' && x.arm !== 'bow'), them = foot.length ? foot : all;
+  const l = v.look, c = new Cast(`${key}f`, v.me), us = l.us && l.us !== 'romans' ? F.foesOf(l.us, l.age, l.year, l.usFolk) : F.romansOf(l.age, l.year), all = F.againstOf(l), foot = all.filter((x) => x.arm !== 'pike' && x.arm !== 'bow'), them = foot.length ? foot : all;
   const roman = !l.us || l.us === 'romans', mine: F.Look = { ...us[0], cloak: dye(l), plume: dye(l), ...(roman ? { helm: us[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) }, his: F.Look = { ...them[0], cloak: 'gold', plume: 'gold', ...(l.foe === 'romans' ? { helm: them[0].helm === 'ridge' ? 'ridge' as const : 'crested' as const } : {}) };
   /** `way`: which way he looks. He is drawn standing where his feet are, and leans over them. */
   const man = (who: 'me' | 'he', st: Stand): string => {

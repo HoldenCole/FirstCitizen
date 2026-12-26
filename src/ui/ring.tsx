@@ -158,7 +158,7 @@ function Ring({ s }: { s: GameState }) {
       <div class="ring-mid">
         <div class={`ring-face ${mood}`} key={`f${told?.n ?? 0}`} aria-hidden="true">
           {p ? (facesShown() ? <Face p={p} s={s} w={104} close /> : <Portrait p={p} s={s} />) : <div class="ring-place" dangerouslySetInnerHTML={{ __html: plateOf(s, spot) }} />}
-          {!!told?.feeling && <b class={`ring-by ${told.feeling > 0 ? 'up' : 'down'}`}>{told.feeling > 0 ? '+' : '−'}{Math.abs(told.feeling)}</b>}
+          {!!told?.feeling && <b class={`ring-by ${told.feeling > 0 ? 'up' : 'down'}`}>opinion {told.feeling > 0 ? '+' : '−'}{Math.abs(told.feeling)}</b>}
         </div>
         <h3>{deed ? deed.name : name}</h3>
         <div class="ring-under">
@@ -179,7 +179,7 @@ function Ring({ s }: { s: GameState }) {
             </button>
           );
         })}
-        {many && <button class="ring-do ring-more" onClick={() => { setFrom(rest > 0 ? from + step : 0); setTold(undefined); }}><span class="ring-name">{rest > 0 ? 'Something else' : 'Back to the first'}</span><span class="ring-terms">{rest > 0 ? `${rest} more` : ''}</span></button>}
+        {many && <button class="ring-do ring-more" onClick={() => { setFrom(rest > 0 ? from + step : 0); setTold(undefined); }}><span class="ring-name">{rest > 0 ? 'Show others' : 'Back to the first'}</span><span class="ring-terms">{rest > 0 ? `${rest} not shown yet` : ''}</span></button>}
         {!page.length && <p class="ring-none">{spent ? 'Your month is spent.' : s.pending.length ? '' : 'Nothing to be done here now.'}</p>}
       </div>
       {closed && lateNow.length > 0 && <ul class="ring-late">{lateNow.map((x) => <li key={'kind' in x ? x.id : x.value}>{'kind' in x ? x.name : x.label}<span>{x.why}</span></li>)}</ul>}

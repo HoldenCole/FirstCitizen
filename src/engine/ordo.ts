@@ -247,7 +247,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   if (d === 'shove' && !ok && o.line > was) o.says = o.says.map((x) => (/like pushing a wall/.test(x) ? 'You cannot shift them, but on your left they go forward' : x));
   if (!o.over && o.was !== undefined && o.turn + 1 === o.was && o.standard === 'up') { o.standard = 'down'; o.says.push('The man with the standard is hit, and it goes over'); }
   if (!o.over) {
-    if (o.line <= -far) { o.over = 'driven'; o.says.push('The rank goes back, all of it, and you with it'); } else if (o.line >= far) { o.over = 'broke'; o.says.push('There is nobody in front of you'); } else if (o.turn >= o.of) { o.over = 'held'; o.says.push('The trumpet calls the second line up, and you can sit down'); } else { o.turn++; lift(s, o); }
+    if (o.line <= -far) { o.over = 'driven'; o.says.push('The rank goes back, all of it, and you with it'); } else if (o.line >= far) { o.over = 'broke'; o.says.push('They break, and run from in front of you'); } else if (o.turn >= o.of) { o.over = 'held'; o.says.push('The trumpet calls the second line up, and you can sit down'); } else { o.turn++; lift(s, o); }
   }
   if (o.over) atEnd(o);
   o.says = o.says.map((x) => x.charAt(0).toUpperCase() + x.slice(1));

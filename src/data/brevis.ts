@@ -225,7 +225,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/\n\n([\s\S]+?) has come along to see that nothing gets broken[\s\S]*?" (he|she) says to the clerk/, 'Eight men with two carts are taking the silver, the stove, the mule, and the couch that your father died on. $1 is there to see that nothing gets broken. "It all goes against the number, my dear," $2 says. "That\'s six already that you needn\'t worry about."'],
   ],
   lis_nomen_3: [
-    [/^([\s\S]+?) tells you, because[\s\S]*?they had been friends once, ([\s\S]+?) and [\s\S]*?It was (his|her) sister's dowry/, 'In the dark, $1 tells you the rest. $2 once lent your father $3 sister\'s dowry, for a month, without a paper. "And when the month was up, he said, what money? Before four people." The girl was sent back. She is still in that house.'],
+    [/^([\s\S]+?) tells you, because[\s\S]*?they had been friends once, ([\s\S]+?) and [\s\S]*?It was (his|her) sister's dowry/, '$1 tells you the rest in the dark. $2 once lent your father $3 sister\'s dowry, for a month, without a paper. "And when the month was up, he said, what money? Before four people." The girl was sent back. She is still in that house.'],
   ],
   lis_nomen_4: [
     [/what you owe\. On the right is what you have[\s\S]*? And ([\s\S]+?) says that somebody/, 'On one tablet you have what you owe and what you have. Go to law, says the baker: some of that interest is more than any judge allows. Whoever carries nineteen papers must walk home at night, says the porter. Somebody ought to talk to the sister, says $1.'],

@@ -3,6 +3,7 @@
 import { trySample } from './sample';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { GameState, Oratio, Person } from '../engine/types';
+import { paragraphs, sentences } from '../engine/brevis';
 import { foeOf, foregone, menFor, openCourt, playable, settleCourt, settleCuria, stale, standing, supportNow, share, type Ended } from '../engine/oratio';
 import { projectedVotes } from '../engine/senate';
 import { inHouse } from '../engine/curiaDay';
@@ -106,10 +107,10 @@ export function Tally({ s, o }: { s: GameState; o: Oratio }) {
 }
 
 /** The room: what keeps still on one sheet, the people on another. */
-export function Hall({ s, o, room, foe, step, walk, children }: { s: GameState; o: Oratio; room: ReturnType<typeof roomOf>; foe: Person; step: number; walk?: number; children?: preact.ComponentChildren }) {
+export function Hall({ s, o, room, foe, step, walk, accuser, children }: { s: GameState; accuser?: boolean; o: Oratio; room: ReturnType<typeof roomOf>; foe: Person; step: number; walk?: number; children?: preact.ComponentChildren }) {
   const back = useMemo(() => backdrop(o, room, s.year), [room]), view = `0 0 ${room.w} ${room.h}`;
   // a jury and a board write their votes, A to acquit and C to condemn; the people shout theirs and a judge speaks his
-  const tab: ['A' | 'C', 'A' | 'C'] | undefined = room.blocks[0].men[0].look[0] === 'c' || o.benches[0].alone ? undefined : s.player.trial?.playerRole === 'prosecutor' ? ['C', 'A'] : ['A', 'C'];
+  const tab: ['A' | 'C', 'A' | 'C'] | undefined = room.blocks[0].men[0].look[0] === 'c' || o.benches[0].alone ? undefined : accuser || s.player.trial?.playerRole === 'prosecutor' ? ['C', 'A'] : ['A', 'C'];
   return (
     <div class="or-hall" style={{ '--or-w': room.w, '--or-h': room.h }}>
       <div class="or-sheet">
@@ -136,7 +137,7 @@ export function Someone({ s, p, x, y, k, flip, arm, cls }: { s: GameState; p: Pe
 }
 
 /** the first sentences of what is told, thirty words of it at the most */
-function opening(t: string): string { let out = ''; for (const x of t.match(/[^.!?]+[.!?]*["”’)]*\s*/g) ?? []) { if (out && (out + x).split(/\s+/).length > 31) break; out += x; } return out.trim(); }
+function opening(t: string): string { let out = ''; for (const x of paragraphs(t).flatMap(sentences)) { if (out && `${out} ${x}`.split(/\s+/).length > 31) break; out += ` ${x}`; } return out.trim(); }
 const TITLE = { court: ['Acquitted', 'Condemned'], curia: ['They heard you', 'They heard him'], contio: ['They liked you', 'They were not moved'] } as const;
 /** What came of it. */
 function Over({ s, end }: { s: GameState; end: OratioEnd }) {
@@ -150,7 +151,7 @@ function Over({ s, end }: { s: GameState; end: OratioEnd }) {
       <div class={`or or-${e.k} or-over`}>
         {o?.floor && lanes && <FloorSheet s={s} o={o} room={lanes} year={end.year} me={o.floor.me} him={o.floor.him} />}
         {o?.crowd && square && <CrowdSheet s={s} o={o} square={square} heat={o.crowd.heat} heckler={o.crowd.heckler} />}
-        {o && room && foe && <Hall s={s} o={o} room={room} foe={foe} step={2} />}
+        {o && room && foe && <Hall s={s} o={o} room={room} foe={foe} step={2} accuser={e.accuser} />}
         <div class="or-end">
           <h2 class={e.won ? 'good' : 'bad'}>{word}</h2>
           {o?.crowd?.riot && <p class="bad">{RIOT}</p>}

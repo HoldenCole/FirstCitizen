@@ -444,7 +444,7 @@ export const ACTIONS: ActionDef[] = [
     desc: 'Roman matrons ran politics from their dining rooms. Your wife gathers the wives and mothers of senators — and hears everything.',
     visible: (s) => { const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return !!sp && sp.alive; },
     blocked: (s) => notInRome(s) ?? (salonShut(s) ? 'She has a headache. She has had it since you laid a charge against one of hers.' : s.flags.salonMonth === s.stats.monthsPlayed ? 'She hosts once a month.' : null),
-    gain: (s) => { const sp = s.people[player(s).spouseId ?? '']; return sp ? `Influence +${salonInfluence(sp)}, her opinion +2; ${Math.round(salonSecretChance(sp) * 100)}% she overhears a secret (evidence against your nemesis, or a faction's standing +3).` : ''; },
+    gain: (s) => { const sp = s.people[player(s).spouseId ?? '']; return sp ? `Influence +${salonInfluence(sp)}, her opinion +2; ${Math.round(salonSecretChance(sp) * 100)}% she overhears a secret.` : ''; },
     run: (s) => {
       const sp = s.people[player(s).spouseId!];
       s.flags.salonMonth = s.stats.monthsPlayed;

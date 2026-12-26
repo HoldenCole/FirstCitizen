@@ -99,7 +99,7 @@ function planWords(b: Contest['b'], f: string): string {
     case 'stair': return `${f} ${b.bar ? 'is stopped this month' : b.plan === -1 ? 'means to trip you: one step back' : `will go up ${b.plan === 1 ? 'one step' : 'two steps'}`}.`;
     case 'scales': return `${f} will lay in ${STONES[b.plan.k]}, ${b.plan.w}.`;
     case 'market': return b.plan.sell ? `${f} will sell his ${WARES[b.plan.i].toLowerCase()}: the price falls.` : `${f} will buy ${WARES[b.plan.i].toLowerCase()}: the price rises.`;
-    case 'crowd': return b.stand ? `${f} will find you in his street, and draw nobody away.` : `${f} will draw ${b.plan} of the sure ones away, and find four.`;
+    case 'crowd': return b.stand ? `${f} will find you in his street, and draw nobody away.` : b.safe < 1 ? `${f} will go round his street, and find four more.` : `${f} will draw ${Math.min(b.safe, b.plan)} of your sure ones away, and find four more.`;
     case 'doors': return `${f} will go to ${CREDITORS[b.mark].toLowerCase()}: one seal broken.`;
   }
 }
@@ -140,7 +140,7 @@ function MarketBoard({ b, sel, pick, f }: { b: Market; sel: number; pick: (i: nu
     <div class="ce-stalls">{WARES.map((w, i) => { const t = b.know.includes(i) ? b.tide[i] + (b.price[i] > 6 ? -1 : b.price[i] < 4 ? 1 : 0) : undefined, his = b.plan.i === i; return (
       <button key={w} class={`ce-stall${sel === i ? ' on' : ''}`} aria-pressed={sel === i} onClick={() => pick(i)}>
         <Drawn box="0 0 100 118" html={stall(b, i)} />
-        <span>{w}</span><small>{t === undefined ? (his ? `${b.plan.sell ? 'he sells' : 'he buys'}` : 'price of 9') : t > 0 ? 'going up' : t < 0 ? 'going down' : 'will stand'}</small>
+        <span>{w}</span><small>{t === undefined ? (his ? `${b.plan.sell ? 'he sells' : 'he buys'}` : `${b.price[i]} out of 9`) : t > 0 ? 'going up' : t < 0 ? 'going down' : 'will stand'}</small>
         <Loads n={b.mine[i]} his={b.his[i]} /></button>); })}</div>
     <p class="ce-count">You are <b>{coin(b.gain)}</b>, {f} <b>{coin(b.hisGain)}</b>. A load costs its price times {coin(b.unit)}. What is unsold at the end goes for half.</p></>;
 }

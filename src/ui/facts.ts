@@ -215,12 +215,14 @@ export function readResult(text: string): Outcome {
   });
   return { prose: paras.filter(Boolean).map(cap).join('\n\n'), facts: summed(facts) };
 }
-/** the same thing changed twice in one answer (the talk itself, and what was said in it) is one line with both figures */
+/** the same thing changed twice in one answer (the talk itself, and what was said in it) is one line with the sum of it */
 function summed(facts: Fact[]): Fact[] {
-  const out: Fact[] = [], plain = (f: Fact): boolean => !f.note && !f.odds && /^[+−]\d+(, [+−]\d+)*$/.test(f.value ?? '');
+  const out: Fact[] = [], parts = (f: Fact): RegExpExecArray | null => (f.note || f.odds ? null : /^([+−])([\d,]+)( denarii| quadrigati| nummi| solidi)?$/.exec(f.value ?? ''));
+  const n = (m: RegExpExecArray): number => Number(m[2].replace(/,/g, ''));
   for (const f of facts) {
-    const i = plain(f) ? out.findIndex((x) => x.label.toLowerCase() === f.label.toLowerCase() && plain(x) && x.cls === f.cls) : -1;
-    if (i < 0) out.push(f); else out[i] = { ...out[i], value: `${out[i].value}, ${f.value}` };
+    const now = parts(f), i = now ? out.findIndex((x) => { const m = parts(x); return !!m && x.label.toLowerCase() === f.label.toLowerCase() && m[1] === now[1] && m[3] === now[3]; }) : -1;
+    if (!now || i < 0) { out.push(f); continue; }
+    const was = parts(out[i])!; out[i] = { ...out[i], value: `${now[1]}${(n(was) + n(now)).toLocaleString('en-US')}${now[3] ?? ''}` };
   }
   return out;
 }

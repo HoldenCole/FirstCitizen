@@ -143,7 +143,7 @@ export function cityNews(s: GameState): News[] {
   if (abroad(s)) return [];
   const out: News[] = [], pc = player(s), add = (spot: Spot, weight: number, text: string, sign: News['sign'] = 'none'): void => { if (!out.some((x) => x.spot === spot)) out.push({ spot, line: text, sign, weight }); };
   const o = occasionNow(s), t = s.player.trial, cand = s.player.candidacy, m = s.senate.motion;
-  if (t) add('courts', 9, 'Your trial is coming', 'crowd');
+  if (t) add('courts', 9, t.playerRole === 'prosecutor' ? 'The case you brought is coming' : 'Your trial is coming', 'crowd');
   if (cand) { const left = (pollMonth(s) - s.month + 12) % 12; add('campus', 9, left ? `The vote is in ${left === 1 ? 'a month' : `${left} months`}` : 'They vote this month', 'crowd'); }
   if (pc.currentOffice === 'military_tribune' && !s.player.soldier) add('campus', 8, 'Your legion waits for you', 'crowd');
   const f = markNow(s); if (f) add(f.spot as Spot, 8.5, f.line, 'crowd'); // what chance has put in his way (engine/fortuna.ts)
