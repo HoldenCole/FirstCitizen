@@ -57,4 +57,5 @@ html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe)
 html[data-theme="dark"] .fg-mark.good { fill: #9db57c; stroke: #cfe0b2; }
 .hw { border-collapse: collapse; margin: 4px 0 20px; font-size: 1.05rem; } .hw th, .hw td { text-align: left; font-weight: 400; padding: 7px 22px 7px 0; vertical-align: baseline; } .hw thead th { color: var(--ink-2); font-size: .95rem; padding-bottom: 3px; } .hw tbody tr { border-top: 1px solid var(--line); } .hw tbody th::first-letter { text-transform: uppercase; } .hw i, .hw .hw-ok { color: var(--ink-2); font-style: normal; } .hw b { color: var(--rubric); font-weight: 600; }
 .hw-up, .hw-down { font-variant-numeric: tabular-nums; } .hw .hw-up { color: var(--good); } .hw .hw-down { color: var(--red); } .hw .hw-rest th { color: var(--ink-2); } .hw .hw-sum th, .hw .hw-sum td { font-weight: 600; }
+.hw caption { caption-side: bottom; text-align: left; color: var(--ink-2); padding-top: 9px; } @media (min-width: 601px) { .hw tbody td { white-space: nowrap; } }
 @media (max-width: 600px) { .hw { font-size: .95rem; } .hw th, .hw td { padding-right: 11px; } }
