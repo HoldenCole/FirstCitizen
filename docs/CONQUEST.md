@@ -231,3 +231,8 @@ The casual and the RPG buyer both asked for a fight by hand sooner in a life. A 
 
 ## R792: the war as it was
 The history buyer and the Conquest buyers asked for a page of history after a war. Under the end of each of the ten great wars stands a short table (`data/conquest/really.ts`, `beside` in `warStory.ts`): six or seven dated lines of what happened, each at a place on the map, and next to it what was made of the same place in this war ("You stormed it, autumn 214 BC", "Nobody attacked it"). The sources are named under it. A war that somebody made has none.
+
+## R793: three plain faults the RPG buyer named
+- **The title**: the menu's words ran over the bridge, the boat and the border, and on a phone over the temple. The picture now fades out under the menu, like a plate left unfinished at its corner; on phones it stands smaller, under the words; on a tablet it moves to the right.
+- **A question nobody answers** says beside its two answers which of them silence is ("No answer this turn means: leave the sick behind."). The fever cost one man in five without a word.
+- The prefect of the camp, not "your centurion", sees a man who hides behind his buckle at the Milvian Bridge: a centurion may stand there too.

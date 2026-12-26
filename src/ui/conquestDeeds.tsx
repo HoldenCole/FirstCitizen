@@ -112,6 +112,7 @@ export function Asked({ c, act }: { c: Conquest; act: Do }) {
   return <div class="cq-asked">{face ? <ChiefFace q={face} cls="cq-chained" /> : <Fig art={pictureOf(c, k)} w={190} h={150} x={-95} y={-140} />}<div key={k.id + (k.who ?? '')}>
     <h2>{d.line(c, k)}</h2>
     <div class="cq-verbs" role="group" aria-label={d.line(c, k)}><Verb name={a.name} say={a.say} why={a.why} onClick={() => act(() => { answer(c, true); })} /><Verb name={b.name} say={b.say} why={b.why} onClick={() => act(() => { answer(c, false); })} /></div>
+    {k.id !== 'lesson' && !c.two && <p class="cq-hint">No answer this turn means: {b.name.charAt(0).toLowerCase()}{b.name.slice(1)}.</p>}
   </div></div>;
 }
 export { asked };
