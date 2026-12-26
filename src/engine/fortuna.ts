@@ -59,14 +59,17 @@ const heardBefore = (s: GameState, id: string): number => [1, 0.3, 0.15][Math.mi
 /** a number of this life's own, the same in every month of it */
 const ofLife = (s: GameState, ...what: string[]): number => lot({ seed: s.seed, playerId: s.playerId, stats: { monthsPlayed: 0 } } as GameState, ...what);
 const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEANS;
+/** He has a war on his hands (R812): what comes to him then is of the road and the camp, seldom a tooth or a barber, and less of it. */
+const atWar = (s: GameState): boolean => !!s.vita || !!s.player.command?.war || (!!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province));
+const OF_THE_ROAD = new Set([...FILES.dux, ...FILES.province, ...FILES.viator].map((f) => f.id)), IN_WAR = 0.15, WAR_DRY = 0.4;
 /** Everything that could come this month, with its chance in hundredths. */
 export function openNow(s: GameState): [Fors, number][] {
   const st = mine(s); if (!st || isCaptive(s)) return [];
   const role = whoNow(s).role, sets = new Set(st.sets), old = new Set(st.old), m = s.stats.monthsPlayed;
   const near = new Set(Object.keys(st.had).flatMap((id) => FORS[id]?.after ?? []));
-  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12;
+  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s);
   return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && (!f.great || great) && fits(s, f, role))
-    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM)]);
+    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM) * (war && !OF_THE_ROAD.has(f.id) && !f.great ? IN_WAR : 1)]);
 }
 
 /** It comes: a window, or a sight in the city. */
@@ -106,7 +109,7 @@ export function fortunaMonthly(s: GameState): void {
     come(s, st, f, c); return;
   }
   const none = m - Math.max(st.win ?? st.from, st.at ?? st.from);
-  const dry = (none ? DRY[Math.min(4, none)] : BESIDE) * (none >= 4 ? 1 : ruleScale(s, 'chance')), throwIt = lot(s, 'fors');
+  const dry = (none ? DRY[Math.min(4, none)] : BESIDE) * (atWar(s) ? WAR_DRY : 1) * (none >= 4 ? 1 : ruleScale(s, 'chance')), throwIt = lot(s, 'fors');
   if (!passing && throwIt >= dry) return;
   let open = openNow(s); if (passing) open = open.filter(([f]) => f.great);
   const all = open.reduce((a, [, p]) => a + p, 0);
