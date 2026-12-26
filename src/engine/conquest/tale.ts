@@ -158,7 +158,7 @@ export function causeLine(f: Teller, says: readonly string[]): string | undefine
   if (f.back && f.back.n === (f.told?.length ?? 0)) return f.back.line;
   const x = f.told?.[f.told.length - 1]; if (!x?.said) return undefined;
   if (isGreat(x.said)) return x.said; const help = says.find((t) => / (?:is here|has come up against you)$/.test(t)); if (help) return `${help}. ${x.said}`;
-  const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
+  const run = x.said === x.ran, more = says.find((t) => !(run ? /\b(broken|lost|taken|sunk)\b/ : /was lost/.test(x.said!) ? /\b(burnt|flooded)$/ : / lost oars/.test(x.said!) ? /\boars$/ : /^A trick/).test(t) && !/^They are running/.test(t) && !(/^You were hit/.test(x.said!) && /^You are hit/.test(t))); return more && !x.said.includes(more.split(' ').slice(1).join(' ')) && words(x.said) + words(more) <= 20 ? `${x.said} ${more}.` : x.said;
 }
 /** An hour in the front rank is kept if it was the best of the day: it may be what won it (R784). */
 export function hourOf(f: Teller, from?: number, to?: number): void { if (from === undefined || to === undefined) return; const a = Math.round(from * 100), b = Math.round(to * 100); if (b - a > (f.hour ? f.hour.b - f.hour.a : 0)) f.hour = { a, b }; }

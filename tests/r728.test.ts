@@ -91,7 +91,7 @@ describe('R728: the household answers only for trifles', () => {
       const is = mine(s), told = s.log.slice(lines).some((l) => l.text.startsWith(`${title}: `));
       if (told) settled++;
       if (Math.abs(is.money - was.money) > TRIFLE || Math.abs(is.clients - was.clients) > 5 || is.homes !== was.homes || is.owe !== was.owe || is.kin !== was.kin || (his && told)) bad.push(r.id);
-      if (told && !/saw to it\. \S/.test(s.log.slice(lines).find((l) => l.text.startsWith(`${title}: `))!.text)) bad.push(`${r.id}: choice not told`);
+      if (told && !/(saw to it|took its usual course)\. \S/.test(s.log.slice(lines).find((l) => l.text.startsWith(`${title}: `))!.text)) bad.push(`${r.id}: choice not told`);
     }
     expect(bad).toEqual([]);
     expect(settled).toBeGreaterThan(20);

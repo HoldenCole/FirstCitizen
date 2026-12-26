@@ -6,7 +6,7 @@ import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
-import { fullName, log, newId, orderDaughters, STAT_KEYS, WED_AGE } from './util';
+import { fullName, log, newId, orderDaughters, spaceBirths, STAT_KEYS, WED_AGE } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { peopleTheMess } from './castellumState';
@@ -481,6 +481,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
       mother.childrenIds.push(sib.id);
       if (!male) sisters.push(sib);
     }
+    spaceBirths(mother.childrenIds.map((id) => s.people[id]), pc.id);
     orderDaughters(sisters);
   }
 

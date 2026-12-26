@@ -143,7 +143,7 @@ function Over({ s, end }: { s: GameState; end: OratioEnd }) {
   const read = readResult(e.text), first = opening(read.prose);
   const go = () => { store.oratioEnd = undefined; if (store.sample) store.setGame(undefined); else store.emit(); };
   useEffect(() => { document.querySelector('.modal-stage')?.scrollTo(0, 0); document.querySelector<HTMLElement>('.or-on')?.focus({ preventScroll: true }); }, []);
-  const word = e.k !== 'court' ? TITLE[e.k][e.won ? 0 : 1] : e.won ? 'You win the case' : 'The case is lost';
+  const word = e.k === 'curia' && e.up !== undefined && (e.up > 0) !== e.won ? (e.won ? 'You lose some, and still have the House' : 'You win some, and not enough') : e.k !== 'court' ? TITLE[e.k][e.won ? 0 : 1] : e.won ? 'You win the case' : 'The case is lost';
   return (
     <Modal size={o ? 'stage' : undefined}>
       <div class={`or or-${e.k} or-over`}>

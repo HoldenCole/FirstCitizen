@@ -22,7 +22,7 @@ export function noteTurn(f: Fight): void {
   const x = f.a ?? (f.x as Siege.Obsidio | Sea.Navalia | undefined); if (!x) return; const n = f.a ? f.a.foe.length : 'posts' in x ? 3 : 5, did = Array.from({ length: n }, () => '');
   (x.plan as readonly { act: string; at?: number; lane?: number }[]).forEach((p, i) => { const k = f.a ? i : p.at ?? p.lane ?? -1; if (k >= 0 && k < n) did[k] = p.act; }); f.did = did;
 }
-const DID: Record<string, string> = { press: 'came on', charge: 'charged', feign: 'drew back', rest: 'drew back', shoot: 'shot', flank: 'rode round', beasts: 'sent elephants', close: 'closed in',
+const DID: Record<string, string> = { press: 'came on', charge: 'charged', feign: 'drew back', rest: 'drew back', shoot: 'shot', flank: 'went round', beasts: 'sent elephants', close: 'closed in',
   sally: 'came out', fire: 'threw fire', mend: 'built it up', man: 'sent men', counter: 'dug', storm: 'came over', guard: 'stood guard', ram: 'brought a ram', tower: 'built', mine: 'dug',
   shear: 'went for oars', board: 'boarded', back: 'backed', round: 'came round', cut: 'cut loose' };
 /** what one of his did in the last turn: an act that is not seen on the field is not told */

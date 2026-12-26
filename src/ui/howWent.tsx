@@ -11,7 +11,7 @@ import { anyhow, points, TELLS, type Verb } from './readMark';
 
 export interface Went { t: number; k: Signed; l: readonly Row[]; /** whose turn it was */ of?: Teller }
 const ELSE: Record<string, string> = { reserve: 'the reserve', ride: 'rode there himself', scout: 'rode to look', volley: 'shot', loose: 'let the beasts go', own: 'as they thought best' };
-const ordered = (k: Signed, t: string, own?: (act: string) => string | undefined): string => t.split('+').map((a) => own?.(a) ?? (k === 'field' || k === 'sea' ? ELSE[a] : undefined) ?? verbFor(k, a)).join(', ');
+const ordered = (k: Signed, t: string, own?: (act: string) => string | undefined): string => t.split('+').map((a) => own?.(a) ?? (k === 'sea' && a === 'scout' ? 'sent a boat to look' : k === 'field' || k === 'sea' ? ELSE[a] : undefined) ?? verbFor(k, a)).join(', ');
 const Points = ({ n }: { n?: number }) => <td class={n === undefined ? undefined : n > 0 ? 'hw-up' : n < 0 ? 'hw-down' : undefined}>{n === undefined ? '' : points(n)}</td>;
 function Table({ went, names, verb }: { went: Went; names: readonly string[]; verb?: Verb }) {
   const { k, l, of } = went, s = useMemo(() => of && sumOf(of, true), []), [more, setMore] = useState<Record<number, number | undefined>>({}), ask = l.filter(([, , , better]) => better);

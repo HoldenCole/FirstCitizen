@@ -175,8 +175,12 @@ export const BREVIS_MORE: Record<string, Way[]> = {
   comes_contubernium: [
     [/Your kinsman ((?:[A-Z]\S* )*[A-Z][\w-]*), who rides among (\w+)\'s friends[\s\S]*?away from Rome about (\d+) months, until ([^.]+)\./, 'Your kinsman $1 rides among $2\'s friends, and could ask him to take you to the war in his own tent, to learn it at his side. You would go at your own cost, and be away from Rome about $3 months, until $4.'],
   ],
+  exsequiae: [
+    [/^([\s\S]*? is his daughter), and nobody has asked her to speak/, '$1, and nobody has asked her to speak. "I used to cut his toenails," she says. "He gave me a coin for each foot." She holds out her hand, to see if it is steady. "I could have done the accounts. I used to see them lying there, wrong."'],
+  ],
   contub_kin: [
-    [/^(\w+(?: \w+)?), your (mother|wife), is dead\./, '$1, your $2, is dead. It was very quick. You catch the last breath with a kiss, as the next of kin must, and call her by name three times. The body lies in the atrium with its feet to the door, and the house is quiet.'],
+    [/^(\w+(?: \w+)?), your (mother|wife), is dead\.(?=[\s\S]*The letter finds you)/, '$1, your $2, is dead. The letter finds you a month late. Someone else closed the eyes, and called the name three times.'],
+    [/^(\w+(?: \w+)?), your (mother|wife), is dead\.(?=[\s\S]*You catch the last breath)/, '$1, your $2, is dead. It was very quick. You catch the last breath with a kiss, as the next of kin must, and call her by name three times. The body lies in the atrium with its feet to the door, and the house is quiet.'],
   ],
 };
 /** Sentences that say what a page says too, or what was said the last time: the rule leaves them out first. */

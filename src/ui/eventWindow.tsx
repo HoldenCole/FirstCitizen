@@ -58,7 +58,7 @@ function sceneNow(s: GameState): EventScene | undefined {
   const view = showNext(`${pe.eventId} ${title} ${y} ${m}`, sceneOf(s, tale), (p, v) => canStand(s, tale, p, v));
   // whoever the words name first is the one who speaks to you: his face is the large one
   const said = strip(`${title} ${tale.text}`), first = (p: Person): number => { const i = [shortName(p), p.praenomen, p.nomen].map((n) => (n ? said.indexOf(n) : -1)).filter((x) => x >= 0); return i.length ? Math.min(...i) : 1e6; };
-  const cast = presentIn(pe.eventId, tale.text, castOf(s, pe.eventId, pe.ctx).sort((a, b) => first(a) - first(b)), (p) => first(p) < 1e6, ev.image === '✉'), pc = s.people[s.playerId];
+  const cast = presentIn(pe.eventId, tale.text, castOf(s, pe.eventId, pe.ctx).filter((p) => !p.alive || s.year - p.birthYear > 1) /* no portrait is as young as a newborn */.sort((a, b) => first(a) - first(b)), (p) => first(p) < 1e6, ev.image === '✉'), pc = s.people[s.playerId];
   return {
     id: pe.eventId, title, view, cast, troupe: castWords(title, tale.text), self: selfOf(s), ...(pc?.gender === 'm' ? { me: meOf(s, pc) } : {}), subject: subjectOf(tale, view.place), stood: Object.fromEntries(cast.map((p) => [p.id, p.opinion])), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the

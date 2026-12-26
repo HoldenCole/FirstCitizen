@@ -20,6 +20,7 @@ import { pack, unpack } from '../src/engine/conquest/save';
 import { sees } from '../src/engine/conquest/sight';
 import { armiesOf, other, type Conquest, type Who } from '../src/engine/conquest/state';
 import { GAVE_UP } from '../src/engine/mens';
+import { SNAP } from '../src/engine/navalia';
 import { newNavalia, rashSignals, takeTurn as seaTurn, wiseSignals } from '../src/engine/navalia';
 import { newObsidio, rashMoves, takeTurn as wallTurn, wiseMoves } from '../src/engine/obsidio';
 import type { GameState } from '../src/engine/types';
@@ -173,7 +174,7 @@ describe('one man alone', () => {
     // R747, the wall and the sea: a truce binds both, they watch at every place where you came out, a place without men does nothing, no fire without pots, and the towns and Antony's tall ships weighed anew
     const hash = (t: string): number => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; }, dice = (i: number) => ({ rng: i * 7919 }) as unknown as GameState; let t = '';
     // R765 (and R785, in two lines) only says some things in other words, and the fights are the same: the words of before are put back
-    const told = (x: string): string => GAVE_UP.reduce((y, w) => y.replaceAll(w, GAVE_UP[0]), x).replace(/They ran men to ([^:"]+): your storm is thrown back/g, 'The storm at $1 is thrown back').replaceAll('Their general changed his mind, and', 'He changed his mind, and').replaceAll('and their general saw it.', 'and he saw it.');
+    const told = (x: string): string => GAVE_UP.reduce((y, w) => y.replaceAll(w, GAVE_UP[0]), x).replace(/They ran men to ([^:"]+): your storm is thrown back/g, 'The storm at $1 is thrown back').replaceAll('Their general changed his mind, and', 'He changed his mind, and').replaceAll('and their general saw it.', 'and he saw it.').replace(/They are running before ([^"]+)/g, 'They are running, over against $1').replace(/Their ships are sinking before ([^"]+)/g, 'Their ships are sinking, over against $1').replace(/You have taken the ships before ([^"]+)/g, 'You have taken ships over against $1').replace(/Their sally at ([^"]+) catches your men in their tents/g, 'The sally at $1 catches them in their tents').replace(/Your men were waiting for the sally at/g, 'They were waiting for the sally at').replace(new RegExp(SNAP.join('|'), 'g'), SNAP[0]);
     for (let i = 1; i <= 12; i++) { const s = dice(i), a = newAcies(s, { p: 0.5, style: (['punic', 'host', 'riders', 'pikes'] as const)[i % 4], ground: (['plain', 'hills', 'river', 'forest'] as const)[i % 4] }); while (!a.over) fieldTurn(s, a, i % 2 ? wiseOrders(a) : rashOrders(s, a)); t += JSON.stringify([a, s]); } expect(hash(told(t))).toBe(1679914893); t = '';
     for (let i = 1; i <= 12; i++) { const s = dice(i), o = newObsidio(s, { p: 0.5, side: i % 2 ? 'out' : 'in', way: 'romans' }); while (!o.over) wallTurn(s, o, i % 3 ? wiseMoves(o) : rashMoves(s, o)); t += JSON.stringify([o, s]); } expect(hash(told(t))).toBe(2293143177); t = '';
     for (let i = 1; i <= 12; i++) { const s = dice(i), n = newNavalia(s, { p: 0.5, way: (['tall', 'raiders', 'rowers', 'romans'] as const)[i % 4] }); while (!n.over) seaTurn(s, n, i % 2 ? wiseSignals(n) : rashSignals(s, n)); t += JSON.stringify([n, s]); } expect(hash(told(t))).toBe(1352693252);

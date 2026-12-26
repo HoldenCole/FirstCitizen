@@ -49,7 +49,7 @@ export function raid(c: Conquest, a: Army, to: string, say: Say): number {
   return g;
 }
 /** It pays nothing for three turns, and its people take up arms. */
-export function burn(c: Conquest, at: string): void { const t = c.towns[at], p = placeOf(c, at); t.poor = c.turn + POOR; if (p.rank !== 'open') t.garr = Math.min(p.rank === 'seat' ? 6 : 3, t.garr + 1); }
+export function burn(c: Conquest, at: string): void { const t = c.towns[at], p = placeOf(c, at); t.poor = c.turn + POOR; if (p.rank !== 'open') t.garr = Math.max(t.garr, Math.min(p.rank === 'seat' ? 6 : 3, t.garr + 1)); } // never fewer than there were
 
 // —— watch: whoever comes to that place meets this army there ——
 export const canWatch = (c: Conquest, a: Army, to: string): boolean => now(c, 'watch') && idle(c, a) && byRoad(c, a, to) && !armyAt(c, to);

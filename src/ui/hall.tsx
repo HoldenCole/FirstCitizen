@@ -23,7 +23,8 @@ export const tall = (years: number): number => (years >= 16 ? 1 : 0.46 + (Math.m
 export function guest(s: GameState, p: Person, tie: string, me = false): Guest | undefined {
   const years = age(s, p); if (years < 2) return undefined;
   const look = meOf(s, p), own = { hair: look.hair, beard: look.beard }, r = rankOf(s, p);
-  const draw = p.gender === 'f' ? F.woman({ cloth: tie === 'wife' ? 'red' : 'toga2', head: years < 16 ? 'hair' : tie === 'mother' ? 'veil' : 'hair', arm: 'fold' })
+  const camp = me && (s.player.soldier || (s.player.staffPost && !s.player.inRome)); // among the legions nobody goes about in a toga
+  const draw = camp ? F.warrior({ own, helm: 'hair', shield: 'none', tunic: 'red', coat: 'mail', arm: 'none', stride: 0.4 }) : p.gender === 'f' ? F.woman({ cloth: tie === 'wife' ? 'red' : 'toga2', head: years < 16 ? 'hair' : tie === 'mother' ? 'veil' : 'hair', arm: 'fold' })
     : F.citizen({ own, border: r >= 3 || years < 15, stripe: !!p.senator && r < 3, arm: me ? 'out' : FOES.has(tie) ? 'fold' : 'down', gold: look.rank === 'picta' });
   return { id: p.id, tie: SHORT[tie] ?? tie, draw, tint: colours(look), k: tall(years), foe: FOES.has(tie), me, name: shortName(p) };
 }

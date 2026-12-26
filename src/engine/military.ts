@@ -1,4 +1,5 @@
 import { SENATORS_UNARMED, civilTitle, legionsThere } from '../data/imperium';
+import { dictatorNow } from './util';
 import { princeless } from './historyNames';
 import { imperialNames } from './factionNames';
 import { offerPatronage } from './patronCity';
@@ -524,7 +525,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
     .sort((a, b) => stat(b, 'martial') + (mine.has(b.id) ? 3 : 0) - stat(a, 'martial') - (mine.has(a.id) ? 3 : 0))
     .slice(0, opts.extraordinary ? 3 : 2);
   s.player.command = {
-    province: provId, legions, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
+    province: provId, legions, rank, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
     untilYear: addYears(s.year, opts.years ?? (rank === 'consul' ? 1 : 0)), war: war?.id, extorted: 0,
     months: 0, docket: 2, staff: staff.map((p) => p.id), extraordinary: opts.extraordinary, imperial: opts.imperial,
     roster: raiseRoster(s, legions), campaign: war ? { supply: 70, advance: 0 } : undefined, worksDone: [],
@@ -829,6 +830,6 @@ export function commanderOf(s: GameState, warId: string): string {
   const cmd = s.player.command;
   if (cmd?.war === warId) return 'You';
   const w = s.world.wars.find((x) => x.id === warId), r = !imperialNames(s);
-  if (r && w && (w.province === 'italia' || w.severity >= 3)) return 'the consuls';
+  if (r && w && (w.province === 'italia' || w.severity >= 3)) { const d = w.province === 'italia' ? dictatorNow(s) : undefined; return d ? `the dictator ${shortName(d)}` : 'the consuls'; }
   return w && PROVINCES[w.province] ? `the governor of ${PROVINCES[w.province].name}` : 'the governor there';
 }

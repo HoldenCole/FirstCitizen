@@ -22,6 +22,8 @@ export interface RulerDef {
   /** the month (0 = January) of `from` in which he took the throne, where the year's news dates it: his predecessor
    *  reigns until then */
   month?: number;
+  /** the month (0 = January) of `to` in which he was gone, where the year's news dates it */
+  gone?: number;
   /** a few words on the ruler for the card, sourced */
   note?: string;
   /** he died late in the last year of his reign: word of it comes the January after, and the next reign is told then */
@@ -186,7 +188,7 @@ export const POWER_DEFS: Record<string, PowerDef> = {
 /** The ruler of a power in a year: the last whose reign covers it (none for a people without a king that year). */
 export function rulerIn(def: PowerDef, year: number, month = 11): RulerDef | undefined {
   let found: RulerDef | undefined;
-  for (const r of def.rulers) if (r.from <= year && year <= r.to && !(r.from === year && (r.month ?? 0) > month)) found = r;
+  for (const r of def.rulers) if (r.from <= year && year <= r.to && !(r.from === year && (r.month ?? 0) > month) && !(r.to === year && (r.gone ?? 12) <= month)) found = r;
   return found;
 }
 

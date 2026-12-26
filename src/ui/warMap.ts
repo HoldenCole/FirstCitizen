@@ -54,7 +54,7 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   for (let round = 0; round < 4; round++) {
     for (let sweep = 0; sweep < 5; sweep++) if (!all.map(settle).some(Boolean)) break;
     // whatever is still covered moves together with what stands in its way: one at a time they would only wait for each other
-    const stuck = all.filter((p) => trouble(p) > (p.name ? 80 : 170)); let better = false;
+    const stuck = all.filter((p) => trouble(p) > (p.name ? 80 : 50)); let better = false;
     for (const p of stuck) {
       const [x, y] = middle(p), near = all.filter((q) => q !== p).map((q) => { const [a, b] = middle(q); return { q, d: Math.hypot(a - x, (b - y) * 1.6) }; }).filter((z) => z.d < 210).sort((a, b) => a.d - b.d).slice(0, 8);
       for (const { q } of near) {

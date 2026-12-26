@@ -64,6 +64,7 @@ export function Certamen({ s }: { s: GameState }) {
 function Running({ s, c }: { s: GameState; c: Contest }) {
   const [sel, setSel] = useState(0), [sure, setSure] = useState(false);
   const d = CERTAMINA[c.key], p = certFoe(s, c)!, f = shortName(p), b = c.b, parts = b.t === 'props' ? 5 : b.t === 'market' ? 4 : b.t === 'doors' ? 3 : 0, i = parts ? Math.min(sel, parts - 1) : -1, list = strokes(s, i);
+  const idle = c.turn === 'ill', still: Contest['b'] = !idle ? b : b.t === 'props' ? { ...b, hold: 1 } : b.t === 'stair' ? { ...b, bar: 1 } : b.t === 'market' ? { ...b, plan: { ...b.plan, i: -1 } } : b.t === 'doors' ? { ...b, mark: -1 } : b; // nothing on the board says that he will move
   const part = b.t === 'props' ? columnsOf(s, c)[i][0] : b.t === 'doors' ? CREDITORS[i] : '';
   const left = c.until - s.stats.monthsPlayed + 1, acts = s.player.actionsLeft;
   return (
@@ -73,12 +74,12 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
         {c.foeP ? <FaceOf s={s} p={p} w={50} /> : <button class="ce-foe" onClick={() => store.showPerson(p.id)} aria-label={f}><FaceOf s={s} p={p} w={50} /></button>}</div>
       <div class="ce-two">
         <div class="ce-board">
-          {b.t === 'props' && <PropsBoard s={s} c={c} b={b} sel={i} pick={setSel} f={f} />}
-          {b.t === 'stair' && <StairBoard c={c} b={b} f={f} />}
+          {still.t === 'props' && <PropsBoard s={s} c={c} b={still} sel={i} pick={setSel} f={f} />}
+          {still.t === 'stair' && <StairBoard c={c} b={still} f={f} />}
           {b.t === 'scales' && <ScalesBoard b={b} f={f} />}
-          {b.t === 'market' && <MarketBoard b={b} sel={i} pick={setSel} f={f} />}
+          {still.t === 'market' && <MarketBoard b={still} sel={i} pick={setSel} f={f} />}
           {b.t === 'crowd' && <CrowdBoard s={s} c={c} b={b} f={f} />}
-          {b.t === 'doors' && <DoorsBoard b={b} sel={i} pick={setSel} f={f} />}
+          {still.t === 'doors' && <DoorsBoard b={still} sel={i} pick={setSel} f={f} />}
         </div>
         <div class="ce-side">
           {c.turn && <p class="ce-turn">{turnWords(s, c)}</p>}

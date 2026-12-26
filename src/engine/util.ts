@@ -432,6 +432,17 @@ export function nextOrdinal(s: GameState, familyId: string, nomen: string): stri
   }
   return FEMALE_ORDINALS[Math.min(top + 1, FEMALE_ORDINALS.length - 1)];
 }
+/** No mother has two children within ten months, unless they are twins: whoever comes too soon after another was born a year earlier (the
+ *  world's creation). The player's own birth stands. */
+export function spaceBirths(kids: Person[], fixed: string): void {
+  const at = (p: Person): number => p.birthYear * 12 + (p.birthMonth ?? 0), close = (a: Person, b: Person): boolean => { const d = Math.abs(at(a) - at(b)); return d > 0 && d < 10; };
+  for (let go = 0; go < 12; go++) {
+    const pair = kids.flatMap((a, i) => kids.slice(i + 1).map((b): [Person, Person] => [a, b])).find(([a, b]) => close(a, b));
+    if (!pair) return;
+    const [a, b] = pair, p = a.id === fixed ? b : b.id === fixed ? a : at(a) < at(b) ? a : b;
+    p.birthYear = addYears(p.birthYear, -1);
+  }
+}
 /** Name the daughters born to a house by the order of their births (the world's creation, engine/newgame.ts). */
 export function orderDaughters(girls: Person[]): void {
   [...girls].sort((a, b) => a.birthYear - b.birthYear || (a.birthMonth ?? 0) - (b.birthMonth ?? 0)).forEach((g, i) => { g.cognomen = FEMALE_ORDINALS[Math.min(i, FEMALE_ORDINALS.length - 1)]; });
@@ -452,3 +463,6 @@ export const onTheMarch = (s: GameState): boolean => s.era === 'civil_war' && s.
 export const inHand = (s: GameState, have: 'have' | 'has' = 'have'): string => (s.player.money < 0
   ? `${have === 'has' ? 'is' : 'are'} ${Math.ceil(-s.player.money).toLocaleString('en-US')} denarii in debt`
   : `${have} ${Math.floor(s.player.money).toLocaleString('en-US')} denarii`);
+
+/** The dictator of these months, for the lists of magistrates and for who leads in Italy (engine/dictator.ts names him). */
+export const dictatorNow = (s: GameState): Person | undefined => { const d = s.sflags.dictator ? s.people[s.sflags.dictator] : undefined; return d?.alive && s.year * 12 + s.month < (s.flags.dictatorUntil ?? 0) ? d : undefined; };

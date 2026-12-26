@@ -4,7 +4,7 @@
 // keeps, when the page is opened. Pure: no dice, no log, nothing written.
 import { bentWord, calledWords } from './moresState';
 import type { GameState, Person } from './types';
-import { MONTHS_EN } from '../data/world';
+import { monthsFor } from '../data/world';
 import { dated } from '../data/datedThings';
 import { OFFICES } from '../data/offices';
 import { isFreedman } from './libertusState';
@@ -59,7 +59,7 @@ export function deathTold(s: GameState, cause: string): string {
   const pc = player(s), a = age(s, pc), m = mourner(s, pc), way = wayOf(cause);
   const verb = /^(?:killed|cut down|stabbed|executed|beheaded|clubbed|drowned|betrayed|caught|found|poisoned|strangled|murdered|taken|crushed)/i.test(cause) ? 'was' : 'died';
   const how = `${fullName(pc)} ${verb === 'was' && /^drowned/i.test(cause) ? '' : `${verb} `}${cause}`.replace(/\s+/g, ' ');
-  return `${how}, in ${MONTHS_EN[pc.diedMonth ?? s.month]} ${yearLabel(pc.deathYear ?? s.year)}. He was ${ageWords(a)}.\n\n${NEWS[way](m.name, a < 21)}`;
+  return `${how}, in ${monthsFor(pc.deathYear ?? s.year)[pc.diedMonth ?? s.month]} ${yearLabel(pc.deathYear ?? s.year)}. He was ${ageWords(a)}.\n\n${NEWS[way](m.name, a < 21)}`;
 }
 
 /** The offices he held, highest last, each with the first year of it. */

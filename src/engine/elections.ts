@@ -300,10 +300,10 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const fol = followingPart(s); if (fol) parts.push(fol);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
-    if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);
+    if (amici) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);
     // the slave who whispers every voter's name (engine/household.ts); a disloyal one is paid to forget them
     const nom = (s.player.household ?? []).filter((x) => x.role === 'nomenclator').sort((a, b) => b.skill - a.skill)[0];
-    if (nom && c) parts.push(nom.loyalty < 30 ? [`${nom.name}, your nomenclator, was paid to forget names`, -3] : [`${nom.name}, your nomenclator, knows every voter`, Math.ceil(nom.skill / 3)]);
+    if (nom) parts.push(nom.loyalty < 30 ? [`${nom.name}, your nomenclator, was paid to forget names`, -3] : [`${nom.name}, your nomenclator, knows every voter`, Math.ceil(nom.skill / 3)]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
       const crowd = crowding(office);

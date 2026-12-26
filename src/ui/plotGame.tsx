@@ -34,9 +34,10 @@ export function PlotWindow({ s }: { s: GameState }) {
   const tell = () => { play(m.end ? (m.end.ok ? 'victory' : 'defeat') : m.says?.yes ? 'good' : 'choose'); store.commit(); };
   const go = (o: Open) => { if (o.why || none) return; mark(); if (workOn(s, o.id)) { setChosen(o); tell(); } };
   const hit = () => { mark(); if (strike(s)) tell(); };
+  const home = () => { store.plot = false; store.setGame(undefined); }; // a scene by itself has no life behind it to fall back into
   const leave = () => {
     if (store.sample) { // by itself, from the title: the months pass at once
-      if (m.end) { store.plot = false; store.setGame(undefined); return; }
+      if (m.end || !done || m.found) { home(); return; }
       if (done) { s.month = (s.month + 1) % 12; if (!s.month) s.year++; s.player.actionsLeft = 3; mark(); setChosen(undefined); store.commit(); return; }
     }
     if (m.end) putAway(s); store.plot = false; store.commit();
@@ -48,7 +49,7 @@ export function PlotWindow({ s }: { s: GameState }) {
   ] : [
     ...(m.step ? [{ id: 'hit', name: strikeName(m), terms: 'All of it on one throw', odds: so, why: none, go: hit }] : []),
     ...(!done && !last ? [{ id: 'lie', name: 'Lie low this month', terms: `He forgets ${QUIET.eye}, your grip −${QUIET.grip}`, go: () => { mark(); setChosen(undefined); if (lieLow(s)) tell(); } }] : []),
-    { id: 'drop', name: sure ? 'Yes, let it go' : 'Let it go', terms: 'He will never know', go: () => { if (!sure) { setSure(true); return; } dropPlot(s); store.plot = false; store.commit(); } },
+    { id: 'drop', name: sure ? 'Yes, let it go' : 'Let it go', terms: 'He will never know', go: () => { if (!sure) { setSure(true); return; } if (store.sample) { home(); return; } dropPlot(s); store.plot = false; store.commit(); } },
   ];
   const keys = useRef({ ways, rows, go, leave, shut: false }); keys.current = { ways, rows, go, leave, shut: !!m.found && !over };
   useEffect(() => {

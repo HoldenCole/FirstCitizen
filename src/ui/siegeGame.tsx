@@ -99,7 +99,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const theirs = (i: number): string => o.over ? '' : !open ? [own?.does?.(i), seenWall(o, i)].filter(Boolean).join(', ') : [own?.does?.(i), ...o.plan.filter((m) => m.at === i).map((m) => (m.act === 'mine' && !o.eye ? 'carrying earth away' : DOES[m.act]))].filter(Boolean).join(', ');
   const all = o.over || !open ? '' : o.plan.filter((m) => m.at < 0).map((m) => DOES[m.act]).filter(Boolean).join(', ');
   const wall = (i: number): string => { const x = o.posts[i], q = i === 1 ? x.wall / 0.7 : x.wall; return x.wall <= BREACH ? 'open' : q > 85 ? 'whole' : q > 55 ? 'cracked' : 'crumbling'; };
-  const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${rounds(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
+  const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${rounds(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? w.kind === 'mine' ? ', half fallen in' : ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
   const names = own?.names ?? (camp ? ['Left', 'Gate', 'Right'] : ['Left wall', 'Gate', 'Right wall']), mw = (g.half * 1.8 / p.W) * 100;
   const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;

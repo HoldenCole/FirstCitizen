@@ -87,7 +87,7 @@ export function whyNot(c: Conquest, side: Who, b: Buy, a?: Army): string | undef
   if (b.what === 'fill' && !missing(a!)) return 'No man is missing';
   if (b.what === 'aide' && a!.aide) return `${a!.aide.name} serves here already`;
   if (b.what === 'army' && armiesOf(c, side).length >= MOST_ARMIES) return 'Four armies are the most';
-  if (b.what === 'army' && mourns(c, side)) { const on = c.fallen![side] + MOURNS + 1; return on > c.of ? 'An army was lost: no new one before the war ends' : `An army was lost: no new one before turn ${on}`; }
+  if (b.what === 'army' && mourns(c, side)) { const on = c.fallen![side] + MOURNS + 1; return on > c.of ? 'An army was lost: no new one before the war ends' : `An army was lost: no new one for ${on - c.turn === 1 ? 'one more turn' : `${on - c.turn} turns`}`; }
   if (b.what === 'army' && !musters(c, side).includes(b.at)) return 'Not there';
   if (b.what === 'ships' && c.ships[side] >= MOST_SHIPS) return 'The docks are full';
   if (b.what === 'ships' && built(c, side) >= (mending(c, side) ? 1 : YARDS)) return mending(c, side) ? 'The yards mend what came back: one in a turn' : 'The yards build two in a turn';
@@ -231,7 +231,7 @@ export function take(c: Conquest, side: Who, at: string): void {
   const s = sideOf(c, side), who = armyAt(c, at, side), his = side === c.me && !!c.column && !!who && who.id !== c.column.id, by = his ? shortOf(who.chief.name) : s.name === s.general.name ? who?.chief.name ?? s.name : s.name;
   say(c, { at, by: side, kind: 'take', text: `${side === c.me && !his ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
   if (p.rank === 'seat' && p.of === was && was !== side) { const next = homeOf(c, was as Who); if (next && was === c.me) say(c, { at: next, by: was, kind: 'word', text: `Men are raised from ${placeOf(c, next).name} now, a silver dearer`, good: false }); }
-  if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
+  if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.max(0, Math.floor(c.silver[other(side)] / 2)); /* an empty chest has nothing in it to take, and no debts either */ c.silver[other(side)] -= loot; c.silver[side] += loot; }
   // the bread that came through it comes no more, and that is told on the day and not when the first man falls down (R745)
   const starve = ate.filter((a) => c.armies.includes(a) && !eats(c, a) && (a.side === c.me || sees(c, a.at)));
   if (starve.length) say(c, { at, by: side, kind: 'hunger', text: `Bread came ${p.rank === 'seat' ? 'from' : 'through'} ${p.name.replace(/^The /, 'the ')}: ${starve.length > 1 ? `${starve.length} ${was === c.me ? 'of your' : 'of his'} armies are` : `${starve[0].chief.name} is`} cut off`, good: side === c.me });
@@ -434,7 +434,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (foe) r.hisBands = bleed(foe, foeCost, won); else if (won) r.hisBands = f.garr ?? 0; else if (!f.lifted && t.garr > 1 && rand(dice(c)) < 0.65) { t.garr--; r.hisBands = 1; }
   if (real && !third) { if (won) c.fresh = c.turn; else delete c.fresh; }
   if (!third) { c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++; }
-  if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
+  const had = c.silver[c.me]; if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
   if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.id === c.column?.id) c.column.fell = true; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? leads(me.aide) : { name: 'A tribune', health: 100 }; delete me.aide; }
   r.men = me ? (m0 ? menOf(me) / m0 : 0) : won ? 1 : 0; r.his = foe ? (h0 ? menOf(foe) / h0 : 0) : won ? 0 : 1;
   // who has the ground, and where the other goes
@@ -453,9 +453,10 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (me && foe) TWISTS[c.war]?.beat?.(c, won ? c.me : he, winner, loser);
   if (side === came && c.phase !== 'over') { if (f.kind === 'siege') { t.garr = 0; take(c, side, f.at); } else if (winner && c.armies.includes(winner)) { if (!foe && f.attack) t.garr = 0; stand(c, winner, f.at); if (winner.camped && opens(c, winner, winner.at)) delete winner.struck; /* the gate was bought for tonight, whoever lay before it (R777) */ } }
   if (c.towns[f.at].owner !== ownerWas) r.taken = true;
+  if (r.silver) r.silver = Math.max(r.silver, c.silver[c.me] - had); // the town's own silver comes with the town, and is told with it
   // an army that came out to meet him goes back to where it lay
   for (const a of [winner, loser]) if (a?.back) { if (a === winner && a.at === f.at && !armyAt(c, a.back)) a.at = a.back; delete a.back; }
-  const h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h;
+  const h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h; if (me && m0 && c.armies.includes(me)) r.men = menOf(me) / m0; /* whoever's wounds were bound the same night counts too */
   duxAfter(c, f, r, me, foe);
   armiesGone(c, r.destroyed === 'his' ? loser?.chief.name : undefined);
   return r;
@@ -517,7 +518,7 @@ export function wake(c: Conquest, side: Who): void {
   for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < (p.men ?? FULL[p.rank] - 1) && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
   for (const a of armiesOf(c, side)) {
     a.steps = has(a, 'march') ? 2 : 1; delete a.struck; delete a.camped; if (a.chief.health > 0) a.chief.health = Math.min(100, a.chief.health + 12); if (a.aide?.health) { a.aide.health += 12; if (a.aide.health >= 100) delete a.aide.health; }
-    if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); if (side === c.me || c.two || sees(c, a.at)) /* of an army that nobody sees nobody knows it (R789b) */ say(c, { at: a.at, by: side, kind: 'hunger', text: `${a.chief.name}'s men are hungry`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
+    if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); if (side === c.me || c.two || sees(c, a.at)) /* of an army that nobody sees nobody knows it (R789b) */ say(c, { at: a.at, by: side, kind: 'hunger', text: a.units.length ? `${a.chief.name}'s men are hungry` : `${a.chief.name}'s army has starved: nobody is left`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
     if (a.ran) { delete a.ran; if (!a.hungry && c.towns[a.at].owner === side) back(c, a); }
     const t = c.towns[a.at];
     if (t.owner !== side && t.garr > 0) { t.garr--; if (t.garr <= 0) { say(c, { at: a.at, by: side, kind: 'starve', text: `Hunger opens the gates of ${placeOf(c, a.at).name}`, good: side === c.me }); take(c, side, a.at); if ((c.phase as string) === 'over') return; } }

@@ -148,7 +148,7 @@ export function cityNews(s: GameState): News[] {
   if (pc.currentOffice === 'military_tribune' && !s.player.soldier) add('campus', 8, 'Your legion waits for you', 'crowd');
   const f = markNow(s); if (f) add(f.spot as Spot, 8.5, f.line, 'crowd'); // what chance has put in his way (engine/fortuna.ts)
   if (o) add(o.spot, 8, o.line(s), o.sign);
-  if (m && pc.senator && !m.playerSpoke) add('curia', 7, 'The House is sitting on a motion', 'crowd');
+  if (m && m.route === 'senate' && pc.senator && !m.playerSpoke) add('curia', 7, 'The House is sitting on a motion', 'crowd');
   const race = circusNews(s); if (race) add('circus', 6, race, 'crowd');
   if (s.world.plebUnrest >= 60) add('rostra', 5, 'The people are angry', 'crowd');
   if (s.world.grain <= 25) add('market', 5, 'There is no bread to be had', 'crowd');

@@ -2,7 +2,7 @@
 // what really happened: this reads it, and what his household saw to, and puts it into a paragraph. It invents nothing and
 // rolls nothing: every sentence stands on a line of the log, a scene that was kept from him, or a figure that moved.
 import type { GameState, LogEntry, Person } from './types';
-import { MONTHS_EN } from '../data/world';
+import { monthsFor } from '../data/world';
 import { ACTIONS, actionName } from './actions';
 import { FOCI } from './focus';
 import { inWords } from './house';
@@ -25,7 +25,7 @@ export function plainly(text: string): string {
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 const months = (n: number): string => (n === 12 ? 'The year' : n === 1 ? 'One month' : `${inWords(n).charAt(0).toUpperCase()}${inWords(n).slice(1)} months`);
 const list = (l: string[]): string => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '');
-const inMonth = (l: LogEntry): string => `In ${MONTHS_EN[l.month]}: `;
+const inMonth = (l: LogEntry): string => `In ${monthsFor(l.year)[l.month]}: `;
 
 /** What the days went to, by the focus he keeps. */
 const care = (s: GameState, name: string): string => { const f = FOCI.find((x) => x.id === s.player.focus); return f ? lower(f.name) : lower(name); };

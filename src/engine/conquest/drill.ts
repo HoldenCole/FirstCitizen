@@ -169,7 +169,7 @@ const plain = (p: Pick<Problem, 'k' | 'x' | 'at'>): boolean => { const l = scale
 // —— the turn, and what is said of it ——
 /** what he did, when it is over; `none`: nothing at that place of the wall */
 const DID: Record<Signed, Record<string, string>> = {
-  field: { stand: 'they only stood', press: 'they came on', charge: 'they charged', feign: 'they drew you on', shoot: 'they shot', flank: 'they rode round you', rest: 'they rested', beasts: 'they sent the elephants', close: 'they closed in' },
+  field: { stand: 'they only stood', press: 'they came on', charge: 'they charged', feign: 'they drew you on', shoot: 'they shot', flank: 'they went round you', rest: 'they rested', beasts: 'they sent the elephants', close: 'they closed in' },
   out: { none: 'they did nothing here', sally: 'they came out', fire: 'they threw fire', counter: 'they dug to your mine', mend: 'they mended the wall', man: 'they sent men here', ration: 'they did nothing here', treat: 'they did nothing here' },
   in: { none: 'they did nothing here', guard: 'they stood guard', storm: 'they came with ladders', shoot: 'they shot', ram: 'they brought up a ram', tower: 'they built a tower', mine: 'they dug a mine' },
   sea: { stand: 'they lay still', ram: 'they rammed', shear: 'they went for your oars', board: 'they boarded', fire: 'they threw fire', back: 'they backed away', round: 'they came round', cut: 'they cut loose' },

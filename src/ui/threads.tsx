@@ -1,4 +1,5 @@
 import { held, holdName } from '../engine/indicia';
+import { monthsFor } from '../data/world';
 import { doorsNow } from '../engine/ianuae';
 import { plotLine } from '../engine/machinae';
 import { useState } from 'preact/hooks';
@@ -48,7 +49,7 @@ export function Threads({ s }: { s: GameState }) {
   for (const o of doorsNow(s)) items.push({ g: 'due', pid: o.man.id, text: `${o.door.news}: ${o.left === 1 ? 'the last month' : `${o.left} months`}.`, tip: o.why ?? 'Press his name and go to him.' }); // (engine/ianuae.ts)
   for (const h of held(s)) items.push({ g: 'owed', pid: h.who, text: `You hold ${holdName(s, s.people[h.who])}: ${shortName(s.people[h.who])}.`, tip: 'Use it on him, in court or in the Senate. It is spent once.' });
   const t = s.player.trial;
-  if (t) items.push({g: 'due', go: 'career',  text: `A trial in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
+  if (t) items.push({g: 'due', go: 'career',  text: `A trial in ${monthsFor(t.year)[t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
   if (s.flags.vowDebt) {
     const left = (s.flags.vowDueAt ?? 0) >= 1e9 ? 0 : Math.max(0, (s.flags.vowDueAt ?? now) - now);
     items.push({g: 'owe', go: 'gods',  text: `You owe ${s.flags.vowDebt.toLocaleString()} denarii to ${s.sflags.vowGod ?? 'the god'}${left ? `, due in ${left} month${left === 1 ? '' : 's'}` : ', due now'}.`, cls: 'bad', tip: 'Voti reus: the god kept his side. A broken vow brings a sign to your house.' });

@@ -23,7 +23,7 @@ export function choicesAfter(c: Conquest, r: Result): After[] {
 export function outcome(c: Conquest, r: Result, x: After): Outcome {
   const { me, him } = armies(c, r), h = Math.min(3, horses(me)), e = Math.min(3, horses(him)), none = { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
   switch (x) {
-    case 'chase': return { ...none, his: -(r.night ? 6 : 12) - 6 * h, horse: -8, risk: clamp(0.14 + 0.06 * (e - h) + (r.night ? 0.12 : 0), 0.05, 0.4) };
+    case 'chase': return { ...none, his: -(r.night ? 6 : 12) - 6 * h, horse: h ? -8 : 0, risk: clamp(0.14 + 0.06 * (e - h) + (r.night ? 0.12 : 0), 0.05, 0.4) };
     case 'hold': return { ...none, mine: 12 };
     case 'camp': return { ...none, silver: 3 };
     case 'cover': return { ...none, horse: -18, mine: 0 };
@@ -56,9 +56,9 @@ export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: t
   const { me, him } = armies(c, r), o: Outcome & { bad?: true } = outcome(c, r, x); delete c.eve;
   if (!choicesAfter(c, r).includes(x)) return { mine: 0, horse: 0, his: 0, silver: 0, garr: 0 };
   // they turn at the first stream, and the riders are too far out
-  if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = -26; }
-  c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.min(5, c.towns[r.at].garr + o.garr);
-  if (x === 'camp' && him) c.silver[him.side] = Math.max(0, c.silver[him.side] - 2);
+  if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = horses(me) ? -26 : 0; }
+  c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.max(c.towns[r.at].garr, Math.min(5, c.towns[r.at].garr + o.garr));
+  if (x === 'camp' && him) c.silver[him.side] = String(c.war) === 'o-day' ? c.silver[him.side] - 2 : Math.max(0, c.silver[him.side] - 2); // a day of the known world counts only what is won and lost in it (orbis.ts)
   for (const a of [me, him]) if (a) { const n = a.units.length; a.units = left(a, o, a === me); const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
   if (him && !him.units.length) { r.destroyed = 'his'; armyFell(c, him.side); } else if (me && !me.units.length) { r.destroyed = 'mine'; armyFell(c, me.side); }
   return o;

@@ -17,7 +17,7 @@ const EV: Record<string, EventDef> = {
   clients_adrift: {
     id: 'clients_adrift', image: '🚪', title: () => 'Men at Your Door',
     valid: (s, c) => !!fam(s, c),
-    text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)} left for exile three days ago, and this morning there are strange faces among your callers: a dozen men in worn togas who stood at his door for years, and now stand at yours, holding their caps. Their spokesman, a grain-factor with a limp, says they are men of good character who have lost their patron through no fault of their own. They would be grateful for a new one. Those of his house who are left will be watching what you do.`; },
+    text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)} is to go into exile, and already this morning there are strange faces among your callers: a dozen men in worn togas who stood at his door for years, and now stand at yours, holding their caps. Their spokesman, a grain-factor with a limp, says they are men of good character who have lost their patron through no fault of their own. They would be grateful for a new one. Those of his house who are left will be watching what you do.`; },
     options: [
       { label: 'Take them all in.', hint: () => 'Clients +12, influence +2; the beaten house hates you for it (their regard −15)',
         effect: (s, c) => fx.join('You give each a coin and a place in the morning line. Within a month they are calling you their patron in the Forum as if they had never known another.', fx.clients(s, 12), fx.influence(s, 2), rel(s, c, -15)) },

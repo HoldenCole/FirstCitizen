@@ -392,6 +392,7 @@ export function openDebate(s: GameState, m: Motion): void {
   const known = dayVoices(s, m); // the men history gives the words to (data/curiaYears.ts)
   const proposer = s.people[m.proposerId];
   if (proposer && proposer.id !== s.playerId) speakers.push(proposer);
+  const his = honosOf(s), foe = his?.motion === m.id ? his.foe : undefined; // the man who goes round against the motion does not speak for it
   for (const k of known) if (!speakers.includes(k.p)) speakers.push(k.p);
   const seniors = Object.values(s.people)
     .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm' && !speakers.includes(p) && !(known.length && (p.id === s.princepsId || p.hist === 'caesar')) && inRomeNow(s, p))
@@ -408,7 +409,7 @@ export function openDebate(s: GameState, m: Motion): void {
   m.debate = debate; // each man hears those before him: the lines said already are not said again
   for (const p of inOrder(s, m, speakers)) {
     const own = known.find((k) => k.p === p);
-    const lean = own ? (own.stance === 'for' ? 1 : -1) : p.id === m.proposerId ? 1 : st[p.faction] + gauss(s) * 0.35;
+    const lean = own ? (own.stance === 'for' ? 1 : -1) : p.id === m.proposerId ? 1 : p.id === foe ? -1 : st[p.faction] + gauss(s) * 0.35;
     const stance: 'for' | 'against' = lean >= 0 ? 'for' : 'against';
     const power = 0.012 + stat(p, 'oratory') * 0.0025;
     const dir = stance === 'for' ? 1 : -1;
@@ -566,7 +567,9 @@ function scheduleMotionInner(s: GameState): void {
   if (s.era === 'civil_war') return;
   const consuls = currentOfficeHolders(s, 'consul').filter((p) => p.alive);
   const npcConsuls = consuls.filter((p) => p.id !== s.playerId);
-  const presiding = npcConsuls.length ? pick(s, npcConsuls) : undefined;
+  // a consul in his province moves nothing: his colleague does, or a praetor who is in Rome
+  const here = npcConsuls.filter((p) => inRomeNow(s, p)), stand = here.length ? here : npcConsuls.length ? currentOfficeHolders(s, 'praetor').filter((p) => p.alive && p.id !== s.playerId && inRomeNow(s, p)) : [];
+  const presiding = stand.length ? pick(s, stand) : npcConsuls.length ? pick(s, npcConsuls) : undefined;
   const w = s.world;
   if (!presiding) return; // player presides: they set the agenda via action
   // Pending triumph petition
@@ -614,7 +617,7 @@ function scheduleMotionInner(s: GameState): void {
     if (chance(s, 0.45)) routineBusiness(s, presiding);
     return;
   }
-  const proposers = [presiding, ...currentOfficeHolders(s, 'praetor'), ...currentOfficeHolders(s, 'tribune_plebs')].filter((p) => p.id !== s.playerId);
+  const proposers = [presiding, ...currentOfficeHolders(s, 'praetor'), ...currentOfficeHolders(s, 'tribune_plebs')].filter((p) => p.id !== s.playerId && (p === presiding || inRomeNow(s, p)));
   const prop = chance(s, 0.6) ? presiding : pick(s, proposers);
   const isTribune = prop.currentOffice === 'tribune_plebs';
   if (isTribune && lawEnacted(s, 'lex_tribunicia_limit')) return;
@@ -781,6 +784,14 @@ export function amendMotion(s: GameState, clauseId: string): string {
   return `You add a clause: ${c.name}. ${moved.join(', ')}${c.plebs ? `; the people ${c.plebs > 0 ? 'like' : 'dislike'} it` : ''}.`;
 }
 
+/** The tribes decide it, and not the House: the chance that they carry it. Undefined for a motion of the House. */
+export function tribesChance(s: GameState, m: Motion): number | undefined {
+  if (m.route !== 'tribal' || imperialNames(s)) return undefined;
+  // (the tribes a man in his first office has gone round and counted: engine/honos.ts, R716)
+  return m.params?.canvass !== undefined ? Number(m.params.canvass) / 100 : peopleChance(s, m);
+}
+const peopleChance = (s: GameState, m: Motion): number => clamp(0.55 + motionPlebs(m) * 0.4 + (m.proposerId === s.playerId ? (s.player.popularity - 40) / 200 : 0), 0.03, 0.97);
+
 export const LOBBY_COST = 12;
 
 export function lobby(s: GameState, f: Faction, stance: 'for' | 'against'): string {
@@ -913,11 +924,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   // Laws must also pass the assembly
   let assemblyNote = '';
   if (m.kind !== 'decree' && m.lawId) {
-    const plebs = motionPlebs(m);
-    const proposer = s.people[m.proposerId];
-    const popBonus = proposer?.id === s.playerId ? (s.player.popularity - 40) / 200 : 0;
-    // (the tribes a man in his first office has gone round and counted: engine/honos.ts, R716)
-    const counted = m.params?.canvass, assemblyChance = counted !== undefined && m.route === 'tribal' ? Number(counted) / 100 : clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
+    const assemblyChance = tribesChance(s, m) ?? peopleChance(s, m);
     if (m.route === 'tribal' && !imperialNames(s)) { // the Plebeian Council no longer meets under the emperors (nor in a war for the throne)
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);
@@ -925,7 +932,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
       if (called !== undefined) passed = Number(called) >= 18;
       // the tribes' count agrees with the outcome: 18 of 35 is a majority
       const t = called !== undefined ? Number(called) : clamp(Math.round(35 * assemblyChance), passed ? 18 : 1, passed ? 35 : 17);
-      [yes, no] = [t, 35 - t];
+      [yes, no] = [t, Number(m.params?.against ?? 35 - t)];
       assemblyNote = ' in the Plebeian Council';
     } else if (passed && !imperialNames(s) && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly
       passed = false;
@@ -1150,6 +1157,15 @@ export function senateSize(s: GameState): number {
   if (s.year < -80) return 300;
   if (s.year < -45 || s.year >= -28) return 600;
   return 900;
+}
+
+/** Eighty senators lay on the field of Cannae, and their benches stood empty until the roll was filled again (Livy 22.49, 23.22–23). */
+export function benchesAfterCannae(s: GameState): void {
+  const lost = s.sflags.hwc_hannibal_cannae === 'lost', done = s.flags.cannaeBenches, all = FACTIONS.reduce((n, f) => n + s.senate.seats[f], 0);
+  const by = lost && done === undefined && s.year === -216 ? (all - 80) / all : done === 1 && s.year > -216 ? senateSize(s) / all : undefined;
+  if (by === undefined) return;
+  s.flags.cannaeBenches = (done ?? 0) + 1;
+  for (const f of FACTIONS) s.senate.seats[f] = Math.round(s.senate.seats[f] * by);
 }
 
 export function updateSeats(s: GameState): void {

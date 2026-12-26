@@ -124,8 +124,8 @@ export function step(o: Obsidio, moves: readonly Move[], theirs: readonly Move[]
     // out at the gate by night, among the works
     if (has(ins, i, 'sally')) {
       const k = ni * die() * (0.55 + 0.45 * Math.min(1.2, men0 / 100)) * enough(men0) * (1 - 0.12 * o.ring) * (watched(o, i) ? 0.4 : 1);
-      if (guard) { p.men -= 17 * die() * fo; o.in.heart -= 5; o.out.heart += 4; b.army += 3 * k; if (w) hurt(o, i, 14 * k, b); b.says.push(`They were waiting for the sally at ${nameOf(o, i)}`); } else {
-        p.men -= (watched(o, i) ? 11 : 7) * die(); o.out.heart -= (w ? 4 : 2.5) * k; b.army += (w ? 3 : 4) * k; o.in.heart += watched(o, i) ? 0 : 2; if (w) hurt(o, i, 58 * k, b); else b.says.push(`The sally at ${nameOf(o, i)} catches them in their tents`);
+      if (guard) { p.men -= 17 * die() * fo; o.in.heart -= 5; o.out.heart += 4; b.army += 3 * k; if (w) hurt(o, i, 14 * k, b); b.says.push(`${o.side === 'out' ? 'Your men' : 'They'} were waiting for the sally at ${nameOf(o, i)}`); } else {
+        p.men -= (watched(o, i) ? 11 : 7) * die(); o.out.heart -= (w ? 4 : 2.5) * k; b.army += (w ? 3 : 4) * k; o.in.heart += watched(o, i) ? 0 : 2; if (w) hurt(o, i, 58 * k, b); else b.says.push(o.side === 'out' ? `Their sally at ${nameOf(o, i)} catches your men in their tents` : `The sally at ${nameOf(o, i)} catches them in their tents`);
       }
     } else if (guard) b.army += 0.5;
     if (has(ins, i, 'fire') && w && w.kind !== 'mine') hurt(o, i, (w.kind === 'tower' ? 44 : 38) * ni * enough(men0) * die() * (shot ? 0.45 : 1) * (guard ? 0.7 : 1), b);

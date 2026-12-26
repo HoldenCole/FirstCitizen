@@ -4,7 +4,8 @@
 import { Who } from './character';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Faction, GameState, Person } from '../engine/types';
-import { factionLeader, factionName, projectedVotes } from '../engine/senate';
+import { factionLeader, factionName, projectedVotes, tribesChance } from '../engine/senate';
+import { dictatorNow } from '../engine/util';
 import { inHouse } from '../engine/curiaDay';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
 import { yearConsuls } from '../engine/fasti';
@@ -68,7 +69,7 @@ export function SenateSeats({ s }: { s: GameState }) {
   kin.slice(0, Math.ceil(kin.length / per)).forEach((k, i) => claim(k.faction, 'kin', 7 + i * 23));
   for (let i = 0; i < Math.ceil(debtors / per); i++) claim(LEFT_TO_RIGHT[i % 3], 'debtor', 15 + i * 29);
 
-  const vote = !!m && showVote && !m.vetoed;
+  const vote = !!m && showVote && !m.vetoed && tribesChance(s, m) === undefined; // the House does not vote on what the tribes decide
   const [yes, no] = m ? inHouse(m, projectedVotes(s, m)) : [0, 0];
   // the last division (discessio): senators walk to either side of the house
   const last = s.senate.history[0];
@@ -161,7 +162,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         {gone.length > 0 && <span class="muted">{gone.map((p) => `${shortName(p)}, consul, is ${awayFromRome(s, p)}`).join('; ')}</span>}
         {exiles && <span class="muted">The count is of the roll: some two hundred of these are with Pompey</span>}
         {per > 1 && <span class="muted">One man drawn for every {['', '', 'two', 'three', 'four', 'five'][per] ?? per}</span>}
-        {m && !m.vetoed && <button class="curia-do" onClick={() => setShowVote(!showVote)}>{showVote ? 'See them on their benches' : 'See how they would divide'}</button>}
+        {m && !m.vetoed && tribesChance(s, m) === undefined && <button class="curia-do" onClick={() => setShowVote(!showVote)}>{showVote ? 'See them on their benches' : 'See how they would divide'}</button>}
         {canDivide && <button class="curia-do" data-tip="Pedibus ire in sententiam: senators voted by walking to one side of the house or the other." onClick={() => setDivided(!divided)}>{divided ? 'Send them back to their benches' : `See the last division again: ${last.title.length > 40 ? last.title.slice(0, 40) + '…' : last.title}`}</button>}
       </div>
     </div>
@@ -222,6 +223,7 @@ function Fasces({ n }: { n: number }) {
 }
 
 const COLLEGES: { office: string; title: string; seat: 'curule' | 'bench' | 'none'; fasces?: number }[] = [
+  { office: 'dictator', title: 'Dictator', seat: 'curule', fasces: 24 },
   { office: 'consul', title: 'Consuls', seat: 'curule', fasces: 12 },
   { office: 'censor', title: 'Censors', seat: 'curule' },
   { office: 'praetor', title: 'Praetors', seat: 'curule', fasces: 6 },
@@ -238,7 +240,7 @@ export function Magistrates({ s }: { s: GameState }) {
       <div class="spread"><h3>Magistrates of the Year</h3><span class="small muted">Sellae curules · the ivory chairs</span></div>
       <div class="colleges">
         {COLLEGES.map((c) => {
-          const holders = (s.magistrates[c.office] ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p);
+          const holders = (c.office === 'dictator' ? [dictatorNow(s)] : (s.magistrates[c.office] ?? []).map((id) => s.people[id])).filter((p): p is Person => !!p);
           if (!holders.length) return null;
           if (c.seat === 'none') {
             return (

@@ -61,7 +61,7 @@ export interface Figure {
 export const CONTEMPORARIES: Record<string, Figure[]> = {
   hannibal: [
     { key: 'scipio_p', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio', born: -260, faction: 'optimates', stats: [9, 12, 7, 9, 9], traits: ['brave', 'honest'],
-      bio: 'Consul this year. The Senate has given him Spain, to stop Hannibal before he crosses the Alps; he is too late.', held: [['quaestor', -230], ['praetor', -222], ['consul', -218]], dies: -211, death: 'killed in Spain, fighting the Carthaginians on the upper Baetis' },
+      bio: 'Consul this year. The Senate sends him this year to stop Hannibal before the Alps, and he comes too late.', held: [['quaestor', -230], ['praetor', -222], ['consul', -218]], dies: -211, death: 'killed in Spain, fighting the Carthaginians on the upper Baetis' },
     { key: 'longus', praenomen: 'Tiberius', nomen: 'Sempronius', cognomen: 'Longus', born: -262, faction: 'moderates', stats: [8, 9, 6, 8, 6], traits: ['ambitious'],
       bio: 'The other consul, sent to Sicily to invade Africa. He is in more of a hurry than his orders are.', held: [['aedile', -222], ['praetor', -221], ['consul', -218]], dies: -210 },
     { key: 'fabius', praenomen: 'Quintus', nomen: 'Fabius', cognomen: 'Maximus', born: -280, faction: 'optimates', stats: [11, 13, 10, 12, 10], traits: ['stoic', 'pious', 'veteran'],
@@ -75,7 +75,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'varro', praenomen: 'Gaius', nomen: 'Terentius', cognomen: 'Varro', born: -260, faction: 'populares', stats: [10, 6, 7, 8, 5], traits: ['ambitious'],
       bio: 'A butcher\'s son, they say, risen by his tongue. He promises to end the war the day he sees the enemy.', held: [['quaestor', -230], ['aedile', -221], ['praetor', -218]], fate: [['consul', -216]], house: { patrician: false, prestige: 15, wealth: 250_000 } },
     { key: 'africanus', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio', born: -236, faction: 'optimates', stats: [12, 18, 11, 10, 12], traits: ['brave', 'ambitious', 'pious'],
-      bio: 'The consul\'s son. He rides with his father against Hannibal this year.', fate: [['aedile', -213], ['consul', -205], ['censor', -199], ['consul', -194]], dies: -183, death: 'in bitter retirement at Liternum, having asked that his bones not lie in an ungrateful city' },
+      bio: 'The son of the consul of 218. He goes to war at seventeen, at his father\'s side.', fate: [['aedile', -213], ['consul', -205], ['censor', -199], ['consul', -194]], dies: -183, death: 'in bitter retirement at Liternum, having asked that his bones not lie in an ungrateful city' },
     { key: 'cato_e', praenomen: 'Marcus', nomen: 'Porcius', cognomen: 'Cato', born: -234, faction: 'optimates', stats: [14, 11, 9, 13, 10], traits: ['stoic', 'honest', 'greedy'],
       bio: 'A farmer\'s son from Tusculum, sharp-tongued. He will hate luxury, Greeks and Carthage for eighty years.', fate: [['quaestor', -204], ['aedile', -199], ['praetor', -198], ['consul', -195], ['censor', -184]], dies: -149 },
   ],

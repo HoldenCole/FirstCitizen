@@ -353,7 +353,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       },
     }, {
       label: 'Retire to your estates until the storm passes.',
-      hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless (his opinion becomes −5)',
+      hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless, and no friend (his opinion of you becomes −5)',
       blocked: (s, c) => (c.side === 'loyalist' && !Number(c.won) ? (beneathNotice(s) ? `He has no quarrel with ${beneathWhy(s)} to retire from.` : null) : 'Only for those who fought against him'),
       effect: (s) => {
         s.people[s.princepsId!].opinion = -5;

@@ -22,7 +22,7 @@ const TRADE: Background[] = ['novus', 'plebs'];
 /** Who in the house did it, by how long ago it was: "your father", "your grandfather", … */
 export function forebear(start: number, then: number): string {
   const y = start - then;
-  return y <= 40 ? 'your father' : y <= 70 ? 'your grandfather' : y <= 100 ? 'your great-grandfather' : 'a forebear of your house';
+  return y <= 1 ? 'an uncle of yours' : y <= 40 ? 'your father' : y <= 70 ? 'your grandfather' : y <= 100 ? 'your great-grandfather' : 'a forebear of your house';
 }
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 

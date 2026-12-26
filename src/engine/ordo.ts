@@ -162,6 +162,7 @@ export function hurtOf(o: Ordo, d: Deed, told = false): number {
   return (1 - safe) * (luckLeft(o) ? 0.25 : 1);
 }
 const luckLeft = (o: Ordo): boolean => !o.luck && gift(o, 'luck');
+const GIVES = 'They lean on the rank, and it gives ground';
 /** The rank gives a step this turn, whatever else happens, unless they are thrown back: a certain price, and it is shown. */
 export const givesStep = (o: Ordo, d: Deed): number => (!o.press || d === 'back' ? 0 : d === 'shove' || foeAt(d) >= 0 || d === 'gap' || d === 'standard' || d === 'lead' ? 1 - chanceOf(o, d) : 1);
 /** ...of a sound man who has gone where he is alone among them. */
@@ -234,7 +235,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   // a man on the ground can be reached for two turns, and then no longer
   if (downMan && !o.over && o[downMan].hp <= 0) { const m = o[downMan]; m.down = (m.down ?? 1) - 1; if (m.down <= 0) { o.lostMen++; o.gone.push(m.name); o.says.push(`Nobody can reach ${m.name} any more`); next(o, downMan); } }
   if (stdDown && o.standard === 'down') { o.standard = 'lost'; push--; o.says.push('Somebody else has the standard, and he is not one of yours'); }
-  if (o.press && !(ok && (i >= 0 || d === 'shove' || d === 'gap' || d === 'standard' || d === 'lead'))) { push--; o.says.push('They lean on the rank, and it gives a step'); }
+  if (o.press && !(ok && (i >= 0 || d === 'shove' || d === 'gap' || d === 'standard' || d === 'lead'))) { push--; o.says.push(GIVES); }
   if (!o.over && o.rival?.k === 'elephant' && o.rival.at !== undefined && !o.rival.down && !(ok && i >= 0 && o.foes[i].rival) && rand(s) < 0.4) { push--; o.says.push('The rank opens before the elephant'); }
   if (o.rival?.at !== undefined && o.foes[o.rival.at].hp <= 0) { push += 2; fell(o, o.rival.k); }
   // their line: a hole is there for a moment, and then it is not
@@ -245,6 +246,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   const drift = rand(s) - 0.5 + o.tide * 0.35;
   const was = o.line, far = o.war ? FAR : 3; o.line = clamp(o.line + push + (drift > 0.4 ? 1 : drift < -0.46 ? -1 : 0), -far, far);
   if (d === 'shove' && !ok && o.line > was) o.says = o.says.map((x) => (/like pushing a wall/.test(x) ? 'You cannot shift them, but on your left they go forward' : x));
+  if (o.line >= was) o.says = o.says.map((x) => (x === GIVES ? 'They lean on the rank, and it holds' : x));
   if (!o.over && o.was !== undefined && o.turn + 1 === o.was && o.standard === 'up') { o.standard = 'down'; o.says.push('The man with the standard is hit, and it goes over'); }
   if (!o.over) {
     if (o.line <= -far) { o.over = 'driven'; o.says.push('The rank goes back, all of it, and you with it'); } else if (o.line >= far) { o.over = 'broke'; o.says.push('They break, and run from in front of you'); } else if (o.turn >= o.of) { o.over = 'held'; o.says.push('The trumpet calls the second line up, and you can sit down'); } else { o.turn++; lift(s, o); }

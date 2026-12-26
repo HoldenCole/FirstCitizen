@@ -50,7 +50,7 @@ export function LookEditor({ s, p, change, head, name, seen }: { s: GameState; p
         <div class="look-face"><Face s={s} p={p} w={320} /></div>
         <div class="look-under">
           {name && <b>{name}</b>}
-          <button type="button" class="linkish" onClick={() => change({ ...BARE, dress: undefined })}>Leave it to fate</button>
+          <button type="button" class="linkish" disabled={!Object.values(p.look ?? {}).some((x) => x !== undefined)} onClick={() => change({ ...BARE, dress: undefined })}>Leave it to fate</button>
         </div>
       </div>
       <div class="look-main">

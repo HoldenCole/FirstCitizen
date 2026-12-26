@@ -34,7 +34,7 @@ import { holdElections, inaugurate, polled } from './elections';
 import { petitioMonthly } from './comitia';
 import { honosCalls, honosKeepsLot, honosMonthly, honosTurn, honosVotes } from './honos';
 import { certamenTurn } from './certamen';
-import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
+import { benchesAfterCannae, leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { EVENTS, heldScenesMonthly, pickRandomEvent, setAside } from './events';
@@ -660,6 +660,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   kinAmbitionsMonthly(s);
   flavianBeats(s);
   onTheDayMonthly(s); // before the dictatorship's dice: Fabius in 217 BC is history's
+  benchesAfterCannae(s);
   historyDaysMonthly(s); // the men, laws, deaths and news the tables date, before the dice (engine/historyDays.ts, R541)
   dictatorMonthly(s);
   householdMonthly(s);

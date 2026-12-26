@@ -39,7 +39,7 @@ export function Afield({ s, far }: { s: GameState; far: PlaceView }) {
   const pc = player(s), live = liveSpots(s), marks = (['staff', 'desk', 'men', 'altar', 'ground', 'gate'] as Spot[]).filter((x) => live.has(x)).map((spot): CityMark => ({ spot, name: spotName(s, spot) }));
   const people = [drawnAs(s, pc, '', true), ...withHim(s).map((p) => drawnAs(s, p))].filter((g): g is Guest => !!g);
   const key = `${JSON.stringify(far)}|${marks.map((m) => m.spot)}|${people.map((g) => g.id + (g.mark ?? ''))}|${age(s, pc)}|${rankOf(s, pc)}`;
-  const html = useMemo(() => farPlate(placePlate(far), marks, people, s.year), [key]), box = useMiddle(far.place);
+  const html = useMemo(() => farPlate(placePlate({ ...far, bare: 1 }), marks, people, s.year), [key]), box = useMiddle(far.place);
   return <div class={`ov-hall ${far.night && !INDOORS.has(far.place) ? 'pl-night' : ''}`} ref={box} data-scene={`away-${far.place}`} onClick={pressed} onKeyDown={byKey(pressed)} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

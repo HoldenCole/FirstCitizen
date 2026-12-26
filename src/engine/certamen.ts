@@ -202,18 +202,18 @@ export const strokes = (s: GameState, i = -1): Stroke[] => (certamenOf(s) ? [...
 function ways(s: GameState, i = -1): Stroke[] {
   const c = certamenOf(s);
   if (!c) return [];
-  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 && c.turn !== 'friend' ? 'No actions left this month.' : undefined;
+  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 && c.turn !== 'friend' ? 'No actions left this month.' : undefined, idle = c.turn === 'ill' ? 'He does nothing this month.' : undefined;
   const cash = (n: number) => none ?? (s.player.money < n ? 'You have not the money.' : undefined), inf = (n: number) => none ?? (s.player.influence < n ? `It takes ${n} influence.` : undefined);
   switch (b.t) {
     case 'props': {
-      const rest: Stroke[] = b.blow === 'mend' ? [] : [{ id: 'cover', name: 'Guard yourself', p: 1, does: 'his blow this month does nothing', why: none ?? (b.cover ? 'You are on your guard.' : undefined) }];
+      const rest: Stroke[] = b.blow === 'mend' ? [] : [{ id: 'cover', name: 'Guard yourself', p: 1, does: 'his blow this month does nothing', why: idle ?? none ?? (b.cover ? 'You are on your guard.' : undefined) }];
       if (i < 0) return rest;
       const [, st] = columnsOf(s, c)[i], pay = bought(s, b), gone = b.hp[i] <= 0 ? 'It is down.' : undefined;
       return [
         { id: 'saw', name: 'Work at it quietly', p: gift(s, st, 0.34), does: 'one crack', why: gone ?? none },
         { id: 'ram', name: 'Throw all you have at it', p: gift(s, st, 0.12), does: 'two cracks; if it fails, a blunder, and stress +3', why: gone ?? none },
         { id: 'buy', name: 'Buy the man who holds it up', p: 0.85, does: `one crack; ${n0(pay)} denarii`, why: gone ?? (b.paidAt === now(s) ? 'One in a month, or it will be talked about.' : cash(pay)) },
-        ...(b.blow === 'mend' && i === b.mend && !gone ? [{ id: 'hold', name: 'Keep his mason away', p: gift(s, 'intrigue', 0.5), does: 'it is not mended this month', why: none ?? (b.hold ? 'The mason has gone home.' : undefined) }] : []), ...rest];
+        ...(b.blow === 'mend' && i === b.mend && !gone ? [{ id: 'hold', name: 'Keep his mason away', p: gift(s, 'intrigue', 0.5), does: 'it is not mended this month', why: idle ?? none ?? (b.hold ? 'The mason has gone home.' : undefined) }] : []), ...rest];
     }
     case 'stair': {
       const shut = b.gates.find((g) => b.me === g && !b.open.includes(g)) !== undefined, stop = shut ? 'The porter bars the way.' : undefined, pay = priceNow(s, 0.05);
@@ -222,7 +222,7 @@ function ways(s: GameState, i = -1): Stroke[] {
         ...(shut ? [{ id: 'fee', name: 'Pay the porter', p: 1, does: `the way is open; ${n0(pay)} denarii`, why: cash(pay) }, { id: 'word', name: 'Use a friend’s name', p: 1, does: 'the way is open; influence −6', why: inf(6) }, { id: 'talk', name: 'Talk your way past him', p: gift(s, k, 0.16), does: 'the way is open', why: none }] : []),
         { id: 'climb', name: 'Go up a step', p: gift(s, k, 0.4), does: 'one step', why: stop ?? none },
         { id: 'leap', name: 'Take the stair at a run', p: gift(s, k, 0.12), does: 'three steps; if it fails, one step back', why: stop ?? none },
-        { id: 'bar', name: 'Get in his way', p: gift(s, 'intrigue', 0.42), does: `${says}: he does not`, why: none ?? (b.bar ? 'He is stopped already.' : undefined) },
+        { id: 'bar', name: 'Get in his way', p: gift(s, 'intrigue', 0.42), does: idle ? 'there is nothing to stop' : `${says}: he does not`, why: idle ?? none ?? (b.bar ? 'He is stopped already.' : undefined) },
       ];
     }
     case 'scales': {
@@ -255,7 +255,7 @@ function ways(s: GameState, i = -1): Stroke[] {
       return [
         { id: 'out', name: men ? 'Go round the fires tonight' : 'Go out among them tonight', p: 1, does: 'then on or home, as often as you dare', why: none },
         { id: 'feed', name: men ? 'Open the good wine' : 'Give them bread', p: 1, does: `3 voices are sure; ${n0(pay)} denarii`, why: none ?? (b.fed ? 'They have eaten this month.' : cash(pay)) },
-        { id: 'stand', name: men ? 'Stand by the men he is after' : 'Stand in the street he is after', p: 1, does: b.safe < 1 ? 'nobody is sure for you yet' : `he cannot draw your ${Math.min(b.safe, b.plan)} away`, why: none ?? (b.stand ? 'You are there.' : b.safe < 1 ? 'There is nobody for him to draw away yet.' : undefined) },
+        { id: 'stand', name: men ? 'Stand by the men he is after' : 'Stand in the street he is after', p: 1, does: b.safe < 1 ? 'nobody is sure for you yet' : `he cannot draw your ${Math.min(b.safe, b.plan)} away`, why: idle ?? none ?? (b.stand ? 'You are there.' : b.safe < 1 ? 'There is nobody for him to draw away yet.' : undefined) },
       ];
     }
     case 'doors': {

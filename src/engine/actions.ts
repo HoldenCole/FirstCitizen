@@ -1,4 +1,5 @@
 import { stillDone } from './malaTempora';
+import { honosMine, honosOf } from './honosState';
 import { greet } from './natura';
 import { bonded } from './bonds';
 import { tooYoung } from './heirAge';
@@ -709,7 +710,8 @@ export const ACTIONS: ActionDef[] = [
       kind: 'law', label: 'Which law will you propose?',
       options: (s) => [
         ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, lawEra(s))).map((l) => {
-          const a = lawAvailable(s, l.id);
+          const his = honosOf(s), before = !!his && his.phase === 'count' && his.bill === `l:${l.id}` && honosMine(s, his); // the one he goes round for himself is carried or lost there
+          const a = before ? { ok: false, why: 'You are going round for it already: see your Overview.' } : lawAvailable(s, l.id);
           const veto = vetoChance(s, l.id);
           const vetoNote = veto > 0 ? ` Some bloc hates it: ${Math.round(veto * 100)}% a tribune vetoes it, and if it passes, expect a backlash.` : '';
           return { value: l.id, label: `${l.name} — ${l.short}`, detail: (l.history ? `${l.effectsText} ${l.history}` : l.effectsText) + vetoNote, disabled: a.ok ? undefined : a.why };

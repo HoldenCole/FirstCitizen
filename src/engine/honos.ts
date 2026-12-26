@@ -189,6 +189,13 @@ export function dayChance(h: HonosState, after = false): number {
   const z = lead(h, after) * 0.28 / 0.035;
   return clamp(1 / (1 + Math.exp(-1.7 * z)), 0.04, 0.96);
 }
+/** The same, once the motion is before the House: as the House stands, with all that was said and done there since. */
+export function chanceNow(s: GameState, h: HonosState, after = false): number {
+  const m = s.senate.motion;
+  if (!m || m.id !== h.motion || m.route !== 'senate') return dayChance(h, after);
+  const [y, n] = projectedVotes(s, m), z = (y / Math.max(1, y + n) - 0.5 - (after ? (looming(h) / COUNT) * 0.28 : 0)) / 0.035;
+  return clamp(1 / (1 + Math.exp(-1.7 * z)), 0.04, 0.96);
+}
 /** The count goes into the motion before the House, or before the tribes: whatever the speeches add is added to it. */
 function sway(s: GameState, h: HonosState): void {
   const m = s.senate.motion;
@@ -272,12 +279,18 @@ export function honosMonthly(s: GameState): void {
   if (s.gameOver || !honosMine(s, h)) return;
   const at = now(s) + 1, t = words(s, h);
   if (foeGone(s, h)) {
-    log(s, `${t.F} is ${s.people[h.foe]?.alive ? 'in exile' : 'dead'}, and what there was between you is over.`, 'event');
+    log(s, `${t.F} is ${s.people[h.foe]?.alive ? 'in exile' : 'dead'}, and your quarrel with him is over.`, 'event');
     Object.assign(h, { phase: 'over', end: 'pax', mark: 'gone', left: 0 }); keepHonos(s, h); return;
   }
   h.left = h.phase === 'count' ? ERRANDS : 1; h.tried = []; h.held = []; h.last = '';
   if (h.phase === 'count') {
     if (!h.bill) { keepHonos(s, h); return; }
+    const [how, id] = h.bill.split(':'), law = how === 'l' ? s.laws.find((l) => l.id === id) : undefined;
+    if (law && !h.motion) { // it is law already
+      if (law.proposerId === s.playerId) decided(s, h, true);
+      else { log(s, `${billWords(h.bill).replace(/^the /, 'The ')} is law already, by another man's hand. There is nothing left to go round for.`, 'event'); Object.assign(h, { phase: 'over', end: 'pax', mark: 'gone', left: 0 }); }
+      keepHonos(s, h); return;
+    }
     if (h.kind === 'ludi') { if (at > h.day) push(s, 'honos_ludi', h); else mark(s, h); }
     else if (h.called && s.senate.motion?.id === h.motion) { callTribes(s, h); return; }
     else if (h.motion && s.senate.motion?.id !== h.motion) decided(s, h, !!(s.senate.history[0] && s.senate.history[0].passed));
@@ -395,15 +408,20 @@ function callTribes(s: GameState, h: HonosState): void {
   keepHonos(s, h);
   s.pending.push({ eventId: 'honos_vote', ctx: { pid: h.foe, end, order: order.join('.'), yes: yes.join('.'), k: h.kind, law: nameOf(h), bill: h.bill } });
 }
-function settleVote(s: GameState, carried: boolean, tribes: number): string {
+function settleVote(s: GameState, carried: boolean, tribes: number, against = 35 - tribes): string {
   const h = honosOf(s), m = s.senate.motion;
   if (!h || !m) return '';
-  (m.params ??= {}).tribes = tribes; h.called = undefined; keepHonos(s, h);
+  (m.params ??= {}).tribes = tribes; m.params.against = against; h.called = undefined; keepHonos(s, h);
   resolveMotion(s, 'for');
   decided(s, h, carried); h.gotAt = now(s); h.left = h.later ? 0 : 1; keepHonos(s, h);
   return h.got ?? '';
 }
-const yesOf = (c: Record<string, string | number>): number => String(c.yes).split('.').reduce((a, x) => a + Number(x), 0);
+/** For and against when the herald stops: the tribes after the eighteenth are not called. */
+const heard = (c: Record<string, string | number>): [number, number] => {
+  const list = parts(c.k as HonKind), yes = String(c.yes).split('.').map(Number); let y = 0, n = 0;
+  for (const i of String(c.order).split('.').map(Number)) { y += yes[i]; n += list[i][1] - yes[i]; if (y >= MOST || n >= MOST) break; }
+  return [y, n];
+};
 const OVER = 'The vote did not go that way.';
 const vote: EventDef = {
   id: 'honos_vote', image: '🗳',
@@ -415,10 +433,10 @@ const vote: EventDef = {
     { label: 'Call to them across the ropes.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'call') * 100)}%: the last tribe is yours, and the law`, effect: (s, c) => lastTribe(s, c, 'call', 'You use their fathers\' names') },
     { label: 'Send silver over the bridge.', hidden: (_s, c) => c.end !== 'hangs', blocked: (s, c) => (c.end !== 'hangs' ? OVER : s.player.money < silver(s) ? 'You have not the money.' : null), hint: (s) => `${Math.round(lastOdds(s, 'silver') * 100)}%: the last tribe is yours, and the law; −${silver(s).toLocaleString('en-US')} denarii, and your bribery may be remembered`, effect: (s, c) => { const paid = fx.money(s, -silver(s)); s.player.bribeRisk += 4; return fx.join(lastTribe(s, c, 'silver', 'It goes from hand to hand, down the line'), paid); } },
     { label: 'Stand still, and let them vote.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'still') * 100)}%: the last tribe is yours, and the law; dignitas +2 either way`, effect: (s, c) => fx.join(lastTribe(s, c, 'still', 'They look at you, and you look at nobody'), fx.dignitas(s, 2)) },
-    { label: 'Let them carry you home.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; stress −3', effect: (s, c) => fx.join('It is a long way round, by every tavern', settleVote(s, true, yesOf(c)), fx.stress(s, -3)) },
-    { label: 'Look at him until he looks away.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; influence +3', effect: (s, c) => fx.join('It takes him some time', settleVote(s, true, yesOf(c)), fx.influence(s, 3)) },
-    { label: 'Go across, and give him your hand.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; dignitas +2', effect: (s, c) => fx.join('He had not thought that you would', settleVote(s, false, yesOf(c)), fx.dignitas(s, 2)) },
-    { label: 'Go home by the back streets.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; stress −4', effect: (s, c) => fx.join('Nobody asks you how it went', settleVote(s, false, yesOf(c)), fx.stress(s, -4)) },
+    { label: 'Let them carry you home.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; stress −3', effect: (s, c) => fx.join('It is a long way round, by every tavern', settleVote(s, true, ...heard(c)), fx.stress(s, -3)) },
+    { label: 'Look at him until he looks away.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; influence +3', effect: (s, c) => fx.join('It takes him some time', settleVote(s, true, ...heard(c)), fx.influence(s, 3)) },
+    { label: 'Go across, and give him your hand.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; dignitas +2', effect: (s, c) => fx.join('He had not thought that you would', settleVote(s, false, ...heard(c)), fx.dignitas(s, 2)) },
+    { label: 'Go home by the back streets.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; stress −4', effect: (s, c) => fx.join('Nobody asks you how it went', settleVote(s, false, ...heard(c)), fx.stress(s, -4)) },
   ],
 };
 const silver = (s: GameState): number => Math.round(clamp(s.player.money * 0.08, 60, 6000));

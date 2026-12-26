@@ -107,7 +107,7 @@ export const COMMON: Fors[] = [
   { id: 'fo_beggar_envoy', p: 0, when: (s) => kept(s, 'half a kingdom in Thrace'), image: '📜', title: 'About the Kingdom', place: 'doorstep',
     text: () => 'Three men in fur caps ask for the owner of half a valley. The old king is dead, and his deed is good.',
     opts: [sure('Sell it to them.', (s, c) => j('In gold dust, weighed on your table', coin(s, c, 900))), risk('Claim the valley.', check('intrigue', 9), (s) => j('They bow. You have a tribe', dig(s, 10), cl(s, 6)), (s) => j('They keep the deed and the gold', str(s, 5)))] },
-  { id: 'fo_child_lost', p: 0.6, image: '👦', title: 'He Will Not Let Go of Your Hand', place: 'street',
+  { id: 'fo_child_lost', p: 0.6, when: (s) => inRome(s), image: '👦', title: 'He Will Not Let Go of Your Hand', place: 'street',
     text: () => 'A boy of four has taken your hand in the crowd and calls you uncle. He has a gold charm on. He does not know his street.',
     opts: [risk('Walk the streets until he knows a door.', 0.7, (s) => j('A great house, and a mother on her knees', inf(s, 6), pop(s, 2)), (s) => j('They take you for the thief', hp(s, -5), pop(s, -2))),
       risk('Stand on a barrel and shout.', check('oratory', 5), (s) => j('His nurse comes running', pop(s, 4)), (s) => j('Five mothers come. All of them say yes', str(s, 5)))] },

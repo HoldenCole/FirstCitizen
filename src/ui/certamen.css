@@ -36,7 +36,7 @@
 .hc-shut { padding: 0; } .hc-line { display: flex; width: 100%; gap: 14px; align-items: center; background: none; border: 0; padding: 6px 2px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; } .hc-line:hover b { color: var(--rubric); } .hc-line i { margin-left: auto; color: var(--ink-2); }
 /* while something is being fought out the hall is a strip, so that the board and all that can be done on it stand on one screen */
 .ov-top:has(+ .ov-under :is(.ce-run, .hc-run)) .ov-hall { aspect-ratio: auto; height: 104px; min-height: 0; max-height: none; } .ov-top:has(+ .ov-under :is(.ce-run, .hc-run)) .ov-hall svg { height: auto; min-height: 100%; transform: translateY(-65%); }
-.ov-top:has(+ .ov-under .ce-list) .ov-hall { aspect-ratio: auto; height: 236px; min-height: 0; } .ov-top:has(+ .ov-under .ce-list) .ov-hall svg { height: auto; min-height: 100%; transform: translateY(-37%); }
+.ov-top:has(+ .ov-under .ce-list) .ov-hall { aspect-ratio: auto; height: 236px; min-height: 0; } .ov-top:has(+ .ov-under .ce-list) .ov-hall svg { height: auto; min-height: 100%; transform: translateY(max(-37%, 236px - 100%)); }
 .ce ~ .ov-head .ov-face { margin-top: 0; }
 /* the count of a law, and what can be done there, on one screen as well */
 @media (min-width: 721px) { .hc-run { padding: 6px 0; } .hc-run .hc-parts { margin: 8px 0 4px; } .hc-run .hc-part { min-height: 68px; padding: 3px 2px; } .hc-run .hc-sel { margin: 2px 0 4px; } .hc-run .hc-sel :is(h4, p) { display: inline; margin-right: 10px; } .hc-run .hc-way { min-height: 34px; padding: 5px 2px; } .hc-run .hc-power { margin: 4px 0; } .hc-run .hc-foot { display: flex; align-items: center; gap: 24px; } .hc-run .hc-foot .linkish { margin: 0; white-space: nowrap; } }

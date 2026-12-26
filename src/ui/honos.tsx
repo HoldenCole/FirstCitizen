@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { honosMine, honosOf, type HonosState } from '../engine/honosState';
-import { billName, dayChance, errandsAtFoe, errandsFor, honosAuto, MOST, partsOf, runErrand, suitChance, suitRuns, tally, type Errand } from '../engine/honos';
+import { billName, chanceNow, errandsAtFoe, errandsFor, honosAuto, MOST, partsOf, runErrand, suitChance, suitRuns, tally, type Errand } from '../engine/honos';
 import { player, shortName } from '../engine/util';
 import { Face, facesShown } from './common';
 import { store } from './store';
@@ -59,7 +59,7 @@ export function HonosCount({ s }: { s: GameState }) {
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}<b>{mine}</b></div>
         <div class="hc-what"><h3>{billName(h).replace(/^the /, 'The ')}</h3>
           <div class="hc-tally" aria-hidden="true"><u class="a" style={{ flexGrow: mine }} /><u class="o" style={{ flexGrow: open }} /><u class="z" style={{ flexGrow: his }} /><em /></div>
-          <p>{MOST} of 35 carry it. {months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(dayChance(h, true))}</b>.</p></div>
+          <p>{MOST} of 35 carry it. {months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(chanceNow(s, h, true))}</b>.</p></div>
         <button class="hc-foe" onClick={() => store.showPerson(foe.id)} aria-label={f}><b>{his}</b>{faces && <Face p={foe} s={s} w={52} close />}</button></div>
       <div class="hc-parts">{list.map(([name, n], i) => {
         const side = h.side[i], coming = h.marks.includes(i) && !h.held.includes(i) && side !== -1;

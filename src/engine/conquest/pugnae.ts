@@ -598,12 +598,15 @@ export const count = (n: number): string => (n < 1000 ? String(n) : `${Math.floo
 const PART: [number, string][] = [[0.05, 'one man in twenty'], [0.1, 'one man in ten'], [0.15, 'one man in seven'], [0.2, 'one man in five'], [0.25, 'one man in four'], [0.34, 'one man in three']];
 /** the dead: about a third of those who are out of the line at the end, the rest are hurt or have run */
 const part = (out: number): string => PART.slice().sort((p, q) => Math.abs(p[0] - out * 0.35) - Math.abs(q[0] - out * 0.35))[0][1];
+const FLEET: [number, string][] = [[0, 'no ships'], [0.05, 'about one ship in twenty'], [0.1, 'about one ship in ten'], [0.2, 'about one ship in five'], [0.33, 'about one ship in three'], [0.5, 'about half your ships'], [0.67, 'about two ships in three'], [0.8, 'about four ships in five'], [1, 'all your ships']];
+/** at sea what is out of the line is sunk or taken */
+const fleetPart = (out: number): string => FLEET.slice().sort((p, q) => Math.abs(p[0] - out) - Math.abs(q[0] - out))[0][1];
 /** Three lines, each beside what it was: how fast, what it cost you, what it cost him. */
 export function tellings(g: Great): string[] {
   const x = battleOf(g.id)!, a = accountOf(g), he = other(g.me), us = x.hosts[g.me], them = x.hosts[he], unit = x.unit === 'ships' ? ' ships' : '';
   return [
     a.settled ? 'The staff fought it for you.' : `Decided in ${a.turn} of ${a.of} ${x.kind === 'siege' ? 'rounds' : 'turns'}.`,
-    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `You lost about ${x.kind === 'sea' ? part(a.mine).replace('man', 'ship') : part(a.mine)}. ${us.cost}`,
+    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `You lost ${x.kind === 'sea' ? fleetPart(a.mine) : `about ${part(a.mine)}`}. ${us.cost}`,
     a.menFoe ? `In history: ${them.cost} Today it is ${count(a.menFoe)}${unit}.` : '',
   ].filter(Boolean);
 }

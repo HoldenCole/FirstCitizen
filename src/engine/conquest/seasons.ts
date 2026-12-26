@@ -30,7 +30,7 @@ export function dawn(c: Conquest, side: Who, say: (c: Conquest, n: News) => void
   const k = (s === 'Spring' || s === 'Autumn') && c.turn > 1 && newSeason(c) ? giver(c, side, 'recruits') : undefined;
   if (k) {
     const d = steps(c, k), a = armiesOf(c, side).filter((x) => x.units.length < CAP && f.has(x.at)).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0];
-    if (a) { a.units.push({ k: 'foot', men: 100, vet: 0 }); say(c, { at: k, by: side, kind: 'join', text: `The young men of ${placeOf(c, k).name} join ${me ? a.chief.name : sideOf(c, side).name}`, good: me }); }
+    if (a) { a.units.push({ k: 'foot', men: 100, vet: 0 }); say(c, { at: k, by: side, kind: 'join', text: `The young men of ${placeOf(c, k).name.replace(/^The /, 'the ')} join ${me ? a.chief.name : sideOf(c, side).name}`, good: me }); }
   }
 }
 /** Does the sea let them over? One ship and one man in seven are the price of a storm. */

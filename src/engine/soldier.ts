@@ -720,7 +720,7 @@ ACTIONS.push(
     },
   },
   {
-    id: 'legion_tentmates', name: 'Share the Fire', category: 'camp', desc: `Bread, sour wine and stories with your tentmates. They will cover your back, and later canvass for you. Bond +6, stress −6; ${Math.round(TENT_LEARN * 100)}% a comrade teaches you a point of intrigue or oratory.`,
+    id: 'legion_tentmates', name: 'Share the Fire', category: 'camp', desc: `Bread, sour wine and stories with your tentmates. They will cover your back, and later canvass for you. Bond +6, stress −6; and a little intrigue or oratory from a comrade: ${Math.round(TENT_LEARN * 100)}% of a point.`,
     visible: inService,
     run: (s) => {
       const sol = s.player.soldier!;

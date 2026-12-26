@@ -7,6 +7,7 @@
 // them: a court's benches are the chance turned into men (seat), and the men are turned back into the chance (standing).
 // No play can carry the room as a whole more than REACH from where it began, so a near thing can be turned and a hopeless
 // one cannot. Pure: no window, no words longer than a label. The words are in data/oratioWords.ts.
+import { honosOf } from './honosState';
 import { dirtW, spendHold } from './indicia';
 import type { Faction, GameState, Oratio, OrBench, OrMan, OrSetting, Person } from './types';
 import { clamp, shuffle } from './rng';
@@ -127,7 +128,8 @@ export const cannotRise = (s: GameState): string | null => {
 export function openCuria(s: GameState, side: 'for' | 'against'): Oratio | undefined {
   const m = s.senate.motion;
   if (!m || cannotRise(s)) return undefined;
-  const foe = opponentFor(s, side, motionStance(m), m.proposerId) ?? faces(s, { foe: '' })[0];
+  const his = side === 'for' ? honosOf(s) : undefined, against = his?.motion === m.id ? s.people[his.foe] : undefined; // the man who has gone round against it (engine/honos.ts)
+  const foe = (against?.alive && against.senator && !against.exiled && inRomeNow(s, against) ? against : undefined) ?? opponentFor(s, side, motionStance(m), m.proposerId) ?? faces(s, { foe: '' })[0];
   if (!foe) return undefined;
   const all = s.senate.seats.optimates + s.senate.seats.moderates + s.senate.seats.populares, here = m.day?.present ?? all;
   const sizes = (['populares', 'moderates', 'optimates'] as Faction[]).flatMap((f) => [0, 1].map((i) => ({ name: f + i, n: Math.max(1, Math.round((s.senate.seats[f] / all) * here / 2)), f })));
@@ -168,7 +170,7 @@ export function sitDown(s: GameState): void {
 }
 
 // ————— what came of it —————
-export interface Ended { k: OrSetting; won: boolean; /** what is told: a verdict, or how the House or the crowd took it */ text: string; yours: number; all: number; /** who remembers what, in a few words */ after: string[]; /** he brought the case: the trial itself is gone once it is judged, and the tablets would turn round */ accuser?: true }
+export interface Ended { k: OrSetting; won: boolean; /** the House: more of it, or less, is with him than when he rose */ up?: 1 | -1; /** what is told: a verdict, or how the House or the crowd took it */ text: string; yours: number; all: number; /** who remembers what, in a few words */ after: string[]; /** he brought the case: the trial itself is gone once it is judged, and the tablets would turn round */ accuser?: true }
 /** What the two of you, and the men who were asked, take home. */
 function aftermath(s: GameState, o: Oratio): string[] {
   const out: string[] = [], foe = theFoe(s, o);
@@ -227,7 +229,7 @@ function closeCuria(s: GameState, o: Oratio): Ended {
   const foe = theFoe(s, o);
   if (foe) { addOpinion(foe, -4, `You spoke against him in the House over "${m.title}"`); s.sflags.curiaClash = `${foe.id}|${s.year}|${d > 0 ? 1 : 0}|${m.title.replace(/\|/g, ' ')}`; }
   const [yes, no] = inHouse(m, projectedVotes(s, m)), mine = o.side === 'for' ? yes : no; // of the men in the House today, as the line over the speech counts them
-  return { k: 'curia', won: o.side === 'for' ? yes > no : no >= yes, text: fx.join(HOW[how], dig ? fx.dignitas(s, dig) : '', inf ? fx.influence(s, inf) : ''), yours: mine, all: yes + no, after };
+  return { k: 'curia', won: o.side === 'for' ? yes > no : no >= yes, up: d > 0 ? 1 : -1, text: fx.join(HOW[how], dig ? fx.dignitas(s, dig) : '', inf ? fx.influence(s, inf) : ''), yours: mine, all: yes + no, after };
 }
 const HOW = { triumph: 'The benches roar when you sit down', success: 'Heads nod along the benches', mixed: 'Few minds have changed', failure: 'The House is colder than when you rose' };
 /** The support in each bloc as the benches stand. */

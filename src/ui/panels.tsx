@@ -1,4 +1,5 @@
 import { doorsNow } from '../engine/ianuae';
+import { dictatorNow } from '../engine/util';
 import { openContio } from '../engine/oratio';
 import { settleTold } from '../engine/race';
 import { toCircus } from './circusGame';
@@ -99,12 +100,16 @@ function foeLine(foe: { currentOffice?: string }, top: { office: string; year: n
 }
 /** The ladder of rank, with the first rung in the words that fit him: a man who is no citizen is no private citizen (R611). */
 export const ranksOf = (s: GameState): RankDef[] => (s.flags.peregrinus ? [FOREIGN_RANK[s.sflags.origin === 'socius' ? 'socius' : 'provincial'], ...RANKS.slice(1)] : RANKS);
+/** The office he has been elected to and has not entered yet. */
+const electedTo = (s: GameState): string | undefined => Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(s.playerId))?.[0];
+const entersIn = (s: GameState): string => monthsFor(s.year)[entryMonth(addYears(votedYear(s), 1))];
 /** The next office of the ladder he has not held and the first year he may stand for it; undefined when nothing is left. */
 export function nextOffice(s: GameState): { office: string; year: number } | undefined {
   const pc = player(s);
   if (s.flags.peregrinus || isFreedman(s)) return undefined; // no rung of Rome's is his: the citizenship comes first
   if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return undefined;
   const CURSUS = rungsNow(s);
+  if (electedTo(s)) return undefined; // he has won one, and has not sat in it yet
   if (threeHold(s)) return undefined; // the Three promise an office, and the year with it (engine/tresviri.ts)
   const top = Math.max(-1, ...CURSUS.map((o, i) => (hasHeld(pc, o) || pc.currentOffice === o ? i : -1)));
   /** the first year in which neither his age nor a wait bars him, as years from now */
@@ -144,11 +149,14 @@ function CursusRibbon({ s }: { s: GameState }) {
     }
     return undefined;
   };
+  const won = electedTo(s);
   const steps = rungsNow(s).map((o) => {
     const held = pc.offices.filter((x) => x.office === o).map((x) => x.year);
     if (pc.currentOffice === o) return { o, cls: 'now', note: `holding it now${held.length > 1 ? ` (and ${held.slice(0, -1).map(yearLabel).join(', ')})` : ''}` };
     if (held.length) return { o, cls: 'done', note: held.map(yearLabel).join(', ') };
+    if (won === o) return { o, cls: 'open', note: `elected: you take office in ${entersIn(s)}` };
     const el = eligibility(s, pc, o);
+    if (won) return { o, cls: '', note: '' };
     if (el.ok) return { o, cls: 'open', note: declareClosed(s) ? 'you may stand next year' : `you may stand this year: ${Math.round(winChance(s, o) * 100)}% as things are` };
     const y = standsIn(o);
     const aged = y !== undefined && y !== s.year && !listed(s, o) && !threeHold(s);
@@ -411,8 +419,8 @@ export function nextGoals(s: GameState): string[] {
   if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
   const curbBites = !!curb && !hasHeld(pc, 'tribune_plebs');
   if (p.candidacy?.office === 'tribune_plebs' && curbBites) out.push('Under the Lex de Tribunicia Potestate a former tribune is barred from every higher office. If you mean to rise, withdraw your candidacy on the Career page before the election.');
-  const elect = Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(pc.id))?.[0];
-  if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[entryMonth(addYears(votedYear(s), 1))]}.`);
+  const elect = electedTo(s);
+  if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${entersIn(s)}.`);
   const placeLine = praeturaLine(s) ?? tresviriLine(s);
   if (placeLine) out.push(placeLine);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[pollMonth(s)]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
@@ -437,7 +445,7 @@ export function nextGoals(s: GameState): string[] {
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !currentHeir(s) && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
   if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
-  else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
+  else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ladder(s).floor ? ', which men seek at about ' + quaestorAge(s) : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
     .sort((x, y) => (x.gender === y.gender ? x.birthYear - y.birthYear : x.gender === 'm' ? -1 : 1))[0];
@@ -690,6 +698,7 @@ export function Career({ s }: { s: GameState }) {
     : pc.exiled ? 'Exiles may not stand for office.'
     : s.player.command ? 'You cannot canvass while governing a province.'
     : praeturaLine(s) ?? tresviriLine(s) ? `${praeturaLine(s) ?? tresviriLine(s)}`
+    : electedTo(s) ? `You were elected ${OFFICES[electedTo(s)!]?.name ?? electedTo(s)}, and take office in ${entersIn(s)}.`
     : onward.length ? `You may declare your candidacy. Candidates must declare by the end of ${monthsFor(s.year)[declareMonths(s)[1]]}.`
     : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : back.length ? 'No higher office is open to you this year.' : 'No office is open to you this year.'}${kept ? ` ${kept} Otherwise you could stand for ${OFFICES[next!.office].name}.` : next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
   return (
@@ -733,6 +742,7 @@ export function Career({ s }: { s: GameState }) {
           <h3>Current Magistrates of Rome</h3>
           <table class="magistrates">
             <tbody>
+              {dictatorNow(s) && <tr><td><b>Dictator</b></td><td class="small"><Who s={s} p={dictatorNow(s)!} short={false} /></td></tr>}
               {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
                 <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}<Who s={s} p={p} short={false} />{o === 'consul' && suffects.has(p.id) ? ' (suffect)' : ''}</span>)}{o === 'consul' && suffects.size ? <div class="muted">The year is {yearConsuls(s).named}.</div> : null}</td></tr>
               ) : null))}
@@ -758,7 +768,7 @@ export function Career({ s }: { s: GameState }) {
                   <td>{leastAge(s, pc, o, undefined, true)}</td>
                   <td>{gone(o, addYears(pollYear(s), 1)) || (o === 'censor' && imperialNames(s)) ? 'none' : o === 'censor' ? '2 / 5 yrs' : seatsFor(s, o)}</td>
                   <td class="small">{needsLine(s, pc, o) || '—'}{d.plebeianOnly ? ' (plebeians only)' : ''}</td>
-                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? (declareClosed(s) ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
+                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : electedTo(s) === o ? <span class="tag gold">Elected</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : electedTo(s) ? <span class="muted">—</span> : el.ok ? (declareClosed(s) ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
                     <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => stand(o)}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>

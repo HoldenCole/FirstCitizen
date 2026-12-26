@@ -132,7 +132,7 @@ const TITLE: Record<Kind, string[]> = {
 function what(s: GameState, c: Ctx): string {
   const kind = c.kind as Kind; const t = n(c.tier);
   const nums = `Your health is ${n(c.h)} of 100, your stress ${n(c.st)} of 100.`;
-  const risk = `As you are, the chance you die in any month is ${pct(monthlyDeathChance(s))}.`;
+  const risk = `As you are, the chance you die in any month is ${monthlyDeathChance(s) > 0 && monthlyDeathChance(s) < 0.005 ? 'less than 1%' : pct(monthlyDeathChance(s))}.`;
   if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and ${afar(s) ? 'the men about you' : 'men in the Forum'} have begun to count your cups.`;
   if (kind === 'stress') return t >= 2
     ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday${afar(s) ? '' : ' in the Forum'} you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
@@ -301,7 +301,7 @@ const EV_END: Record<string, EventDef> = {
           if (sv) { sv.freed = true; sv.loyalty = 100; }
           return fx.join(`"${c.slaveName || 'They'} took care of me. Let ${c.slaveName ? 'him' : 'them'} go free." ${c.slaveName ? `${c.slaveName} will wear the cap of freedom at your funeral, and take your name` : 'They will wear the cap of freedom at your funeral, and take your name'}`, fx.money(s, -MANUMIT), fx.clients(s, 3));
         } },
-      { label: 'Say only: be worthy of the house.', hint: () => 'Your heir\'s stress −10; your last words go into the house\'s history',
+      { label: '"Be worthy of the house." Say only that.', hint: () => 'Your heir\'s stress −10; your last words go into the house\'s history',
         effect: (s, c) => { s.player.houseHistory.push(`${yearLabel(s.year)}: the last words of ${c.short} to his ${c.heirRel}: "Be worthy of the house."`); return fx.join(`You hold ${c.heirName}'s hand. "Be worthy of the house." Then you sleep, and do not wake`, fx.stress(s, -10)); } },
       { label: 'Take the ring from your finger, and put it on his.', hint: () => 'Influence +6 for your heir: your seal is his before the witnesses, and no letter of the house stops for a day',
         effect: (s, c) => fx.join(`It is loose on you now, and comes off without soap. You put it on ${c.heirName}'s hand and close the fingers over it, and he keeps them closed`, fx.influence(s, 6)) },

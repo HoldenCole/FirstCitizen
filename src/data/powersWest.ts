@@ -168,7 +168,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       { name: 'Carus', from: -153, to: -153, died: -153, note: 'a man of Segeda chosen general by the Celtiberians, who ambushed the consul Nobilior\'s army and killed six thousand Romans before he fell himself (Appian, Spanish Wars 45)' },
       // the Lusitanian war 147–139 BC; murdered in his sleep by three friends bought by Caepio (Appian, Iberica 61–75;
       // Livy, Periochae 54)
-      { name: 'Viriathus', from: -147, to: -139, died: -139, note: 'a shepherd who led the Lusitanians for eight years and beat praetor after praetor, until three of his friends, bought by Rome, cut his throat in his sleep (Appian, Iberica 61–74; Livy, Periochae 54)' },
+      { name: 'Viriathus', from: -147, to: -139, died: -139, gone: 7, note: 'a shepherd who led the Lusitanians for eight years and beat praetor after praetor, until three of his friends, bought by Rome, cut his throat in his sleep (Appian, Iberica 61–74; Livy, Periochae 54)' },
       // slipped through Scipio's siege lines to beg help for Numantia, 133 BC (Appian, Spanish Wars 94)
       { name: 'Rhetogenes', from: -133, to: -133, note: 'a Numantine of rank who climbed out over Scipio\'s siege walls by night with five friends to beg the Arevaci for help, in vain (Appian, Spanish Wars 94)' },
     ],

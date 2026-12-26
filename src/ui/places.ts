@@ -170,7 +170,7 @@ const BEAT: Record<string, PlaceId> = {
   'stage_stand Under the Wall': 'siege', 'lis_servus_6 What the Cook Remembers': 'study', 'lis_pax Eleven Paces of Lead': 'farm', 'inim_mater Look at the Onions': 'street', 'lis_pax Nineteen Times Paid': 'study', 'lis_pax A Third Cup': 'highway',
   'games_hitch A Flaw in the Rite': 'circus', 'games_hitch The Panthers Have Not Come': 'docks',
   'heres_novus A Man Comes to See What You Are': 'forum', 'heres_novus The Bottom Drawer': 'desk', 'heres_novus That Is Not How He Did It': 'study',
-  'office_day Before the Legion': 'camp', 'office_day The Aedile\'s First Morning': 'street', 'office_day The Tribune Takes His Bench': 'forum',
+  'office_day Before the Legion': 'campus', 'office_day The Aedile\'s First Morning': 'street', 'office_day The Tribune Takes His Bench': 'forum',
   'contubernalis Read It to Me': 'camp', 'contubernalis He Moves His Lips': 'camp', 'contubernalis In His Own Hand': 'camp', 'contubernalis His Father Comes': 'camp', 'contubernalis Yes, Optio': 'field',
   'arcanum A Key That Fits Nothing': 'desk', 'arcanum The Street of the Glue-Makers': 'street', 'arcanum What He Did There': 'study', 'arcanum A Boy in the Kitchen': 'dinner', 'arcanum He Asks You': 'study', 'arcanum The Last One': 'chamber',
   'arcanum Somebody Brings Flowers': 'tomb', 'arcanum The Woman from Ostia': 'tomb', 'arcanum Whose Dead They Are': 'tomb', 'arcanum Where the Ring Went': 'street', 'arcanum The Room Behind the Dyer\'s': 'tavern', 'tutor_lanx Three Denarii': 'desk', 'arcanum The Best Player in Rome': 'sickroom',

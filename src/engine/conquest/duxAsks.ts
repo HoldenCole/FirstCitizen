@@ -66,7 +66,7 @@ export const DUX: Record<string, Def & { when?: (c: Conquest) => boolean }> = {
     yes: (c, k) => { const b = c.armies.find((x) => x.id === k.army); if (b) { b.steps++; mine(c).steps = 0; } }, no: (c, k) => { const b = c.armies.find((x) => x.id === k.army); if (b) { b.steps = 0; mine(c).steps++; } }, wise: () => true },
   patron: { find: (c) => { const n = c.dux!.took.find((x) => Object.keys(c.towns).some((k) => placeOf(c, k).name === x && c.towns[k].owner === c.me && placeOf(c, k).rank === 'walls')), k = n && Object.keys(c.towns).find((x) => placeOf(c, x).name === n); return k ? { at: k } : undefined; },
     line: (c, k) => `${placeOf(c, k.at!).name} asks ${he(c)} to speak for it at home.`, a: () => ({ name: 'Speak for it', say: 'two bands more on its walls; it pays nothing for four turns' }), b: () => ({ name: 'Let it pay like the rest', say: '3 silver now' }),
-    yes: (c, k) => { const t = c.towns[k.at!]; t.garr = Math.min(6, t.garr + 2); t.poor = c.turn + 4; }, no: (c) => { c.silver[c.me] += 3; }, wise: () => false },
+    yes: (c, k) => { const t = c.towns[k.at!]; t.garr = Math.max(t.garr, Math.min(6, t.garr + 2)); t.poor = c.turn + 4; }, no: (c) => { c.silver[c.me] += 3; }, wise: () => false },
 };
 /** Who teaches a boy, and what he will be good at: two and two are set against each other. */
 const SCHOOL: [Gift, string, string][] = [['horse', 'An old rider', 'he will have better horse'], ['walls', 'A Greek with compasses', 'walls will count for little'], ['voice', 'A speaker', 'men will follow his voice'], ['foot', 'A drill master', 'he will have better foot'], ['march', 'A hunter', 'he will march two places'], ['store', 'A corn merchant', 'he will never be hungry']];

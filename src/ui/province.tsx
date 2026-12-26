@@ -7,7 +7,7 @@ import { Sign } from './signs';
 import { PROVINCES } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
-import { minus, shortName, signed, yearLabel } from '../engine/util';
+import { hasHeld, minus, player, shortName, signed, yearLabel } from '../engine/util';
 import { staffWord } from '../engine/station';
 import { taxFarmers } from '../engine/factionNames';
 import { CAMPAIGNS_FOR, promotionBlock, rankIn, RENOWN_FOR, SOLDIER_RANKS, unitWord } from '../engine/soldier';
@@ -138,7 +138,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
   const def = PROVINCES[cmd.province];
   const ps = provState(s, cmd.province);
   const war = s.world.wars.find((w) => w.id === cmd.war);
-  const title = cmd.imperial ? 'Legate of the Princeps' : cmd.extraordinary ? 'Extraordinary command' : cmd.legions >= 4 || s.year >= -27 ? 'Proconsul' : 'Propraetor';
+  const title = cmd.imperial ? 'Legate of the Princeps' : cmd.extraordinary ? 'Extraordinary command' : s.year >= -27 || (cmd.rank ? cmd.rank === 'consul' : hasHeld(player(s), 'consul')) ? 'Proconsul' : 'Propraetor';
   const staff = (cmd.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive);
   const c = cmd.campaign;
   const mod = armyModifier(s, cmd);

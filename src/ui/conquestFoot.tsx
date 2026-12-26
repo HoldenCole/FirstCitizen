@@ -21,8 +21,9 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     const gate = c.strat[c.me] === 'gate';
     const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), offer = a && (way === 'field' || way === 'sea') ? offerOf(c, a, aim, way === 'sea', way === 'sea' && gate ? ['gate'] : []) : undefined, odds = a && way === 'field' ? offer!.p : a && way === 'sea' ? oddsGoing(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
     const land = way === 'sea' ? offer?.p : undefined;
-    const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
-    const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined; if (met && (met.as.worst ?? met.p) < 0.75 && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${met.as.worst === undefined ? chanceSay(met.as) : `${pct(met.as.now)} for you, ${pct(met.as.worst)} at worst`}.`);
+    const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined, comes = !!met && (met.as.worst ?? met.p) < 0.75 && met.as.now !== undefined; // one man is spoken of once
+    const warn = [!comes && threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
+    if (met && comes && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${met.as.worst === undefined ? chanceSay(met.as) : `${pct(met.as.now)} for you, ${pct(met.as.worst)} at worst`}.`);
     // nothing is counted silently, and what is not counted is said (R789b)
     if (foe && offer?.with) warn.push(`${TRICKS[offer.with][0]} of his is counted in your chance.`); else if (offer?.lair !== undefined) warn.push(`If he has laid an ambush, your chance is ${pct(offer.lair)}.`);
     return <>
@@ -53,7 +54,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
       {c.strat[c.me] === 'night' && <Verb name="March by night" say="one step more, now" why={a.struck ? 'They have fought today' : a.steps > 1 ? 'He can still march twice' : undefined} onClick={() => act(() => { nightMarch(c, a); })} />}
       <ArmyDeeds c={c} a={a} act={act} /><DuxDeeds c={c} a={a} act={act} />
       {!c.column && <Verb name="Levy and buy" say={canLevy(c, a) ? `${missing(a) >= 20 ? 'fill the ranks, ' : ''}new bands, officers, stratagems` : 'stratagems, ships, another army'} onClick={levy} />}
-      <span class="cq-hint">{a.steps > 0 ? before && t.garr > 0 ? 'Storm, wait, or march on.' : `Choose a place to march to${a.steps > 1 ? ': two steps' : ''}.` : mayOrder(c).some((x) => x.steps > 0 || canStorm(c, x)) ? 'He has marched.' : ''}{c.strat[c.me] && ` You hold ${TRICKS[c.strat[c.me]!][0].toLowerCase()}.`}{c.strat[he] && trickSeen(c) && ` He holds ${TRICKS[c.strat[he]!][0].toLowerCase()}.`}</span>
+      <span class="cq-hint">{a.steps > 0 ? before && t.garr > 0 ? 'Storm, wait, or march on.' : `Choose a place to march to${a.steps > 1 ? ': two steps' : ''}.` : mayOrder(c).some((x) => x.steps > 0 || canStorm(c, x)) ? 'He marches no more this turn.' : ''}{c.strat[c.me] && ` You hold ${TRICKS[c.strat[c.me]!][0].toLowerCase()}.`}{c.strat[he] && trickSeen(c) && ` He holds ${TRICKS[c.strat[he]!][0].toLowerCase()}.`}</span>
     </div>
   </>;
 }

@@ -23,7 +23,7 @@ export const whyLine = (m: Mind | undefined): string => (m?.why ?? '').replace(/
 
 // —— the field ——
 export const FOOT: Record<FieldSign, string> = { close: 'closing up', stir: 'stirring', gaps: 'gaps', still: 'standing', column: 'column', loose: 'at ease' };
-const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'rode round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
+const DID: Record<FoeAct, string> = { stand: 'stood', press: 'came on', charge: 'charged', feign: 'drew back', shoot: 'shot', flank: 'went round', rest: 'drew breath', beasts: 'sent the elephants', close: 'closed in' };
 /** Mist, dust and night hide a part of their line, and its sign with it: only from close by is it seen (R804: until then the sign stood there all the same). */
 export const veiled = (a: Acies, i: number): boolean => !!a.blind && !!a.mind && a.foe[i].up && !near(a, i) && !seesPlan(a, i);
 export const veil = (a: Acies): string => (a.mist ? 'mist' : a.night ? 'dark' : 'unseen');

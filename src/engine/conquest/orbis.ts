@@ -177,7 +177,7 @@ export function go(o: Orbis, h: Host, to: string): boolean {
 export function evening(o: Orbis): void {
   const d = o.fight; if (!d || d.c.fight) return; const { c } = d; if (c.off) { delete o.fight; return; } /* he thought better of it: nothing has happened, and the army has had its turn */ overnight(c); if (c.fight) return;
   const h = o.hosts.find((x) => x.id === d.a)!, y = d.d === undefined || d.levy ? undefined : o.hosts.find((x) => x.id === d.d), a = c.armies.find((x) => x.id === d.a), b = d.d === undefined ? undefined : c.armies.find((x) => x.id === d.d), ra = o.realms[d.ap], rd = d.dp >= 0 ? o.realms[d.dp] : undefined;
-  ra.silver += c.silver[0]; ra.ships = c.ships[0]; ra.trick = c.strat[0]; if (!ra.trick) delete ra.trick; if (rd) { rd.silver += c.silver[1]; rd.ships = c.ships[1]; rd.trick = c.strat[1]; if (!rd.trick) delete rd.trick; }
+  ra.silver += c.silver[0]; ra.ships = c.ships[0]; ra.trick = c.strat[0]; if (!ra.trick) delete ra.trick; if (rd) { rd.silver = Math.max(0, rd.silver + c.silver[1]); rd.ships = c.ships[1]; rd.trick = c.strat[1]; if (!rd.trick) delete rd.trick; }
   const back = (x: Host, from: Army): void => { x.units = copy(from.units); const { name, gift, health, general, knows, wins } = from.chief; x.chief = { name, health, ...(gift ? { gift } : {}), ...(general ? { general } : {}), ...(knows ? { knows } : {}), ...(wins ? { wins } : {}) }; };
   const taken = c.towns.here.owner === 0 && o.owner[d.to] !== d.ap, l = land(o, d.to), mineIn = d.ap === o.me || d.dp === o.me, won = taken || a?.at === 'here', relief = o.owner[d.to] === d.ap;
   delete o.fight; o.tally.bands += mineIn ? c.tally.bands : 0;
@@ -185,12 +185,12 @@ export function evening(o: Orbis): void {
   if (y) { if (b) { back(y, b); if (b.at === 'rear') y.at = REAR(o, d.dp, d.to, d.from) ?? y.at; } else { o.hosts = o.hosts.filter((x) => x !== y); if (rd) rd.lost = o.turn; } }
   if (mineIn) o.tally[won === (d.ap === o.me) ? 'won' : 'lost']++;
   if (taken) seize(o, d.ap, d.to, d.from);
-  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : /* he came to relieve a town of his own, and could not: "Carthage holds against Carthage" (R789b) */ relief && y ? `${y.chief.name} still stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
+  else { o.garr[d.to] = d.levy ? Math.max(1, b?.units.length ?? 1) : Math.max(y ? 0 : 1, c.towns.here.garr); tell(o, { p: d.ap, at: d.to, from: d.from, kind: 'hold', text: won && relief ? `${h.chief.name} drives ${midOf(o, d.dp)} from ${townOf(l) === nameOf(o, d.dp) ? 'its own walls' : townOf(l)}` : won ? `${h.chief.name} stands before ${townOf(l)}` : /* he came to relieve a town of his own, and could not: "Carthage holds against Carthage" (R789b) */ relief && y ? `${y.chief.name} still stands before ${townOf(l)}` : `${l.name} holds against ${midOf(o, d.ap)}`, ...(mineIn ? { good: won === (d.ap === o.me) } : {}) }); }
 }
 /** A country has a new master; and with a seat goes all that obeyed it. */
 function seize(o: Orbis, p: number, k: string, from?: string): void {
   const was = o.owner[k]; o.owner[k] = p; o.garr[k] = 1; (o.raw ??= {})[k] = o.turn + 3; if (p === o.me) o.tally.taken++;
-  tell(o, { p, at: k, ...(from ? { from } : {}), kind: 'take', text: `${nameOf(o, p)} ${verb(o, p, 'take')} ${land(o, k).name.replace(/^The /, 'the ')}`, ...(p === o.me || was === o.me ? { good: p === o.me } : {}) });
+  tell(o, { p, at: k, ...(from ? { from } : {}), kind: 'take', text: `${nameOf(o, p)} ${verb(o, p, 'take')} ${land(o, k).name === nameOf(o, p) ? `back ${many(nameOf(o, p)) ? 'their' : 'its'} own country` : land(o, k).name.replace(/^The /, 'the ')}`, ...(p === o.me || was === o.me ? { good: p === o.me } : {}) });
   const s = o.realms.findIndex((q, i) => !q.fell && i !== p && seatOf(o, i) === k); if (s >= 0 && !flee(o, s, p)) fall(o, s, p);
   // who has his old home again rules from it
   if (o.realms[p].seat && power(o, p).seat === k) delete o.realms[p].seat;

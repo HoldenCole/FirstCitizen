@@ -76,7 +76,7 @@ export function Board({ w, h, core, art, children, label }: { w: number; h: numb
 export const place = (x: number, y: number, W: number, H: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 export const useTall = (q = '(max-aspect-ratio: 1/1)'): boolean => { const [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
 
-const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'riding round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
+const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'going round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
 const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? veil(a) : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
 const WAY: Record<Style, string> = {
   punic: 'Hired men of six peoples, and good horse.', host: 'Big men, loud, and soon out of breath.', riders: 'All of them ride, and all of them shoot.', mailed: 'Man and horse in mail, and archers with them.',
@@ -170,7 +170,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   /** a click on one of theirs asks what he is about: it chooses the place before him, and never gives an order (R744) */
   const at = (i: number) => { if (i !== pick) play('click'); setPick(i); };
   const art = <FieldPicture p={p} a={a} look={look} given={parts} sees={sees} home={home} show={show} beat={beat} far={far} bands={bands} own={own} open={open} />;
-  const says = beat?.b.says ?? [], first = !beat, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) || (few && a.foe[i].up && !a.over ? 'waiting' : '') : seenField(a, i)), how = (i: number) => (open || veiled(a, i) ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
+  const /* he may come back to a battle that has begun, out of the front rank or after a reload */ says = (beat?.b ?? a.last)?.says ?? [], first = !beat && !a.last && said === undefined, names = own?.names ?? (a.mine.length === 3 ? SHORT3 : SHORT5.map((x, i) => (x === 'Horse' && a.mine[i].deep !== undefined && !a.mine[i].horse ? i ? 'Far right' : 'Far left' : x))), does = (i: number) => own?.does?.(i) ?? (open ? foeWord(a, i) || (few && a.foe[i].up && !a.over ? 'waiting' : '') : seenField(a, i)), how = (i: number) => (open || veiled(a, i) ? '' : howField(a, i)), state = (i: number) => own?.state?.(i) ?? myWord(a, i);
   const great = !a.over && !first && isGreat(said); // it is said over the picture, and nowhere else (R788)
   const stands = useNews(a.turn, standing(a, odds), odds !== undefined && !a.over && !first && said === undefined && !says.length);
   const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });

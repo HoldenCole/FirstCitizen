@@ -587,7 +587,7 @@ export const PUERITIA: Day[] = [...FOE_HALL, ...FOE_STAIR, ...PAL_HALL, ...PAL_S
       { say: 'Say that you are looking for a lost dog.', then: '"What is it called?" she asks. You say the first name that comes, and it is your own. The three of you look for it all afternoon, up and down the street, shouting for you.', g: { stress: -5, health: 1 }, k: 'dog' },
       { say: 'Run.', then: 'You are quite a good runner. You run past your own door. You are at the river before it comes to you that nobody was following.', g: { health: 2, stress: 3 }, k: 'ran' },
     ] }) },
-  { id: 'cloak', th: 'day', ages: [13, 15], title: 'It Fits', image: '🧥', place: 'chamber', beat: (t) => ({
+  { id: 'cloak', th: 'day', ages: [13, 15], months: [10, 11, 0, 1], title: 'It Fits', image: '🧥', place: 'chamber', beat: (t) => ({
     text: `It is cold, and yours will not meet across the front any more. ${t.mo ? 'Your mother' : 'Somebody'} has got your father's cloak out of the chest. It smells of the bay leaves that they put in with it, and then, underneath, very faintly, it smells of him.\n\n"It'll be miles too big," says ${t.home}. "We'll have to take it up."\n\nYou put it on. It is not too big. It comes down to just where it came on him. ${t.home.charAt(0).toUpperCase() + t.home.slice(1)} has a pin ready, and does not do anything with it.`,
     opts: [
       { say: 'Wear it to go out.', then: 'Three people turn round in the street before you get to the corner. One of them, an old man, has gone quite white. "I beg your pardon," he says. "For a moment I thought." You walk about in it until dark, and take rather long steps.', g: { dignitas: 1, stress: -4 }, k: 'worn' },

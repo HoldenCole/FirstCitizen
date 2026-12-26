@@ -68,7 +68,7 @@ export const WARD: Fors[] = [
 
   // ————— the ape from the docks —————
   {
-    id: 'fo_simia_box', set: 'simia', p: 2, who: BOY, image: '🚪', title: 'There Is a Hand Coming Out of the Box', place: 'cloakroom', when: small,
+    id: 'fo_simia_box', set: 'simia', p: 2, who: BOY, image: '🚪', title: 'There Is a Hand Coming Out of the Box', place: 'doorstep', when: small,
     text: () => 'A sea captain owed your father a favour. This box is it. The box has holes, and a small black hand comes out and takes hold of your thumb.',
     opts: [
       { say: 'Open it.', good: (s) => J('An ape. It sits down in your guardian\'s chair', keep(s, 'an ape from Africa'), nerves(s, -8), guardian(s, -2)) },

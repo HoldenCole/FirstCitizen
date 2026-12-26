@@ -25,8 +25,8 @@ export const CLAUSES: Record<string, ClauseDef> = {
     id: 'commission', name: 'A commission, with yourself at its head',
     desc: 'Three commissioners will carry out the law. You will be one of them — with patronage over every beneficiary.',
     applies: cat('land', 'grain', 'public_works'),
-    stance: { optimates: -0.15, moderates: -0.05 },
-    effectsText: 'If it passes: +40 clients, +15 dignitas, +10 influence for you. Optimates suspect a would-be king.',
+    stance: { optimates: -0.15, moderates: -0.05 }, plebs: -0.2, // before the tribes nobody asks the Optimates
+    effectsText: 'If it passes: +40 clients, +15 dignitas, +10 influence for you. Men suspect a would-be king.',
     onEnact: (s, byPlayer) => {
       if (!byPlayer) return;
       s.player.clients += 40;

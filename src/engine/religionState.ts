@@ -34,7 +34,7 @@ export const CULTS: Record<string, CultDef> = {
 };
 
 export const FESTIVALS: Record<number, string> = {
-  1: 'Lupercalia and Parentalia', 3: 'Megalesia (the Great Mother)', 4: 'Floralia', 8: 'Ludi Romani', 9: 'October Horse', 10: 'Ludi Plebeii', 11: 'Saturnalia',
+  0: 'Compitalia', 1: 'Lupercalia and Parentalia', 3: 'Megalesia (the Great Mother)', 4: 'Floralia', 8: 'Ludi Romani', 9: 'October Horse', 10: 'Ludi Plebeii', 11: 'Saturnalia',
 };
 /** What the year still had in it once the temples were shut: the Lupercalia ran until 494 (Gelasius, Against Andromachus), the games of
  *  September and November are in Polemius Silvius' calendar of 448, and the rest are the martyrs' (Depositio Martyrum) and Easter. */

@@ -206,6 +206,8 @@ export interface RivalCandidate {
 export interface Command {
   province: string;
   legions: number; // number of legions
+  /** he went out as a praetor or as a consul (absent in old saves) */
+  rank?: 'praetor' | 'consul';
   loyalty: number; // 0-100 soldiers' loyalty to the player
   untilYear: number;
   war?: string; // war id being fought here

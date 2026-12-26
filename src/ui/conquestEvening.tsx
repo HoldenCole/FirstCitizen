@@ -11,7 +11,7 @@ import { play } from './sound';
 const NAME: Record<After, string> = { chase: 'Ride them down', hold: 'Hold your men', camp: 'Take his camp', cover: 'Your horse cover them', baggage: 'Leave him the baggage', walk: 'Get away as you can', watch: 'Leave men on the walls', rest: 'Rest the army here' };
 const cost = (x: After, o: Outcome): string => {
   switch (x) {
-    case 'chase': return `his −${-o.his} in a hundred, your horse −${-o.horse}; ${pct(o.risk ?? 0)} that they turn on you`;
+    case 'chase': return `his −${-o.his} in a hundred${o.horse ? `, your horse −${-o.horse}` : ''}; ${pct(o.risk ?? 0)} that they turn on you`;
     case 'hold': return `+${o.mine} in a hundred find their way back`;
     case 'camp': return `+${o.silver} silver, and he has 2 less`;
     case 'cover': return `your horse −${-o.horse} in a hundred, nobody else`;
@@ -23,7 +23,7 @@ const cost = (x: After, o: Outcome): string => {
 };
 const told = (x: After, o: Outcome & { bad?: true }): string => {
   switch (x) {
-    case 'chase': return o.bad ? `They turned at the first stream. Of your riders ${-o.horse} in a hundred stay there.` : `Your riders were on them till dark. ${-o.his} in a hundred of his are gone.`;
+    case 'chase': return o.bad ? `They turned at the first stream. ${o.horse ? `Of your riders ${-o.horse} in a hundred stay there.` : 'Yours came back out of breath.'}` : `Your ${o.horse ? 'riders' : 'men'} were on them till dark. ${-o.his} in a hundred of his are gone.`;
     case 'hold': return `Stragglers come in all night: ${o.mine} in every hundred.`;
     case 'camp': return `His chest was under his bed. ${o.silver} silver.`;
     case 'cover': return `Your horse held the road. ${-o.horse} riders in a hundred did not follow.`;
@@ -39,5 +39,5 @@ const fewer = (c: Conquest, r: Result, x: After): string => { const [n, of] = ba
 export function Evening({ c, r, commit, next, done }: { c: Conquest; r: Result; commit: () => void; next: ComponentChildren; /** what was chosen, for the picture */ done?: (x: After, bad: boolean) => void }) {
   const [said, setSaid] = useState<string>(), list = said ? [] : choicesAfter(c, r);
   if (!list.length) return <>{said && <p class="cq-night" role="status">{said}</p>}{next}</>;
-  return <div class="cq-verbs cq-evening" role="group" aria-label="This evening">{list.map((x) => <Verb key={x} name={NAME[x]} say={`${cost(x, outcome(c, r, x))}${fewer(c, r, x)}`} onClick={() => { const o = aftermath(c, r, x); sweep(c); setSaid(told(x, o)); done?.(x, !!o.bad); play(o.bad ? 'bad' : 'click'); commit(); }} />)}</div>;
+  return <div class="cq-verbs cq-evening" role="group" aria-label="This evening">{list.map((x) => <Verb key={x} name={x === 'chase' && !outcome(c, r, x).horse ? 'Run after them' : NAME[x]} say={`${cost(x, outcome(c, r, x))}${fewer(c, r, x)}`} onClick={() => { const o = aftermath(c, r, x); sweep(c); setSaid(told(x, o)); done?.(x, !!o.bad); play(o.bad ? 'bad' : 'click'); commit(); }} />)}</div>;
 }

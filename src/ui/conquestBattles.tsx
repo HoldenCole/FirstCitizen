@@ -127,7 +127,7 @@ export function Battles({ first, fresh, onBack, leave }: { first?: BattleId; /**
               </button>); })}
           </div>
           {/* the plan of the day is told to whoever learns; to the others when they have fought it (R787) */}
-          <div class="pb-did">{level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1) ? <button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button> : <p>What was done then is told when you have won it, or on Easy.</p>}{shown && (level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1)) && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
+          <div class="pb-did">{level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1) ? <button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button> : <p>What was done then is told when the day is over, or on Easy.</p>}{shown && (level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1)) && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
           <div class="cq-begin">
             <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{how()[l][0]}</b><span>{how()[l][1]}</span></button>)}</div>
             <button class="btn primary cq-go" onClick={() => begin(id, me, level)}>Fight it</button>
