@@ -370,7 +370,7 @@ export function finishWar(s: GameState): string | undefined {
     // who had a part in it is named in the dispatch; who only marched is not
     const part = won && k.won + k.kept > 0, got = part ? fx.join(fx.dignitas(s, STAFF.won), k.won >= 2 ? fx.improve(s, 'martial') : '') : ''; if (won && g?.alive) addOpinion(g, STAFF.thanks, 'you served him well in his war');
     const t = won ? `${name.charAt(0).toUpperCase() + name.slice(1)} has beaten ${w.name} out of the field${part ? `, and your name stands in his dispatch. ${got}` : '.'}` : `${name.charAt(0).toUpperCase() + name.slice(1)}'s army is beaten out of the field by ${w.name}.`;
-    if (!v.staff.free) { const u = won ? `The season is Rome's${part ? `, and your name stands in ${name}'s dispatch. ${got}.` : '.'} The war goes on.` : `The season is lost, and ${name} takes the army back into winter camp. The war goes on.`; log(s, u, won ? 'good' : 'bad'); return u; }
+    if (!v.staff.free) { const u = won ? `The season is Rome's${part ? `, and your name stands in ${name}'s dispatch. ${got}.` : '.'} They ask for terms, and the Senate will not have them. The war goes on.` : `The season is lost, and ${name} takes the army back into winter camp. The war goes on.`; log(s, u, won ? 'good' : 'bad'); return u; }
     log(s, t, won ? 'good' : 'bad'); if (v.staff.free) endWar(s, w, won, true); return t;
   }
   if (!w || !s.world.wars.includes(w) || s.player.command?.war !== w.id) return undefined;
