@@ -15,7 +15,7 @@ import { fallen } from './warMen';
 import { chiefFace, ChiefFace, facesHere, rgbOf } from './warScene';
 import { duxFace } from './conquestDux';
 import { cue, useBed } from './warSound';
-import { deedsOf, fates, lineOf } from './warStory';
+import { beside, deedsOf, fates, lineOf } from './warStory';
 import { burning, gate, stretch, tower, town, wallKind } from './warWalls';
 
 const lookOf = (c: Conquest, sky: string): LookOf => { const w = war(c), he = sideOf(c, other(c.me)); return { ground: placeOf(c, seatOf(c, other(c.me))).dry ? 'desert' : 'open', foe: he.look, ...(he.folk ? { folk: he.folk } : {}), age: w.age, year: w.year, sky, set: 'forum', rite: 'plain', winter: false, elephants: he.look === 'punic', horse: false, woman: false, burns: false } as unknown as LookOf; };
@@ -65,4 +65,10 @@ export function Story({ c }: { c: Conquest }) {
     {l.length > 0 && <div><h2>Your battles</h2><ol>{l.slice(-9).map((d, i) => <li key={i} class={d.won ? 'won' : 'lost'} value={Math.max(0, l.length - 9) + i + 1}><b>{lineOf(c, d)}</b> <span>turn {d.turn}{d.lost[0] || d.lost[1] ? `, bands lost ${d.lost[0]} to ${d.lost[1]}` : ''}</span></li>)}</ol></div>}
     <div><h2>Those who led</h2><ul>{f.map((x) => <li key={x.name + x.mine} class={x.mine ? 'mine' : 'his'}><b>{x.name}</b> <span>{x.here}</span>{x.truth && <small>In truth he {x.truth}.</small>}</li>)}</ul></div>
   </div>;
+}
+/** The war as it was, and beside each place what was made of it here (R792). */
+export function AsItWas({ c }: { c: Conquest }) {
+  const r = beside(c), yr = (y: number): string => (y < 0 ? `${-y} BC` : `AD ${y}`); if (!r) return null;
+  return <div class="ws-real"><h2>The war as it was</h2><table><thead><tr><th scope="col">Then</th><th scope="col"><span class="sr-only">What happened</span></th><th scope="col">In your war</th></tr></thead>
+      <tbody>{r.days.map((x) => <tr key={x.say}><th scope="row">{yr(x.year)}</th><td>{x.at && <b>{placeOf(c, x.at).name}. </b>}{x.say}</td><td data-good={x.good === undefined ? undefined : x.good ? 'yes' : 'no'}>{x.yours}</td></tr>)}</tbody></table><p>From {r.from}.</p></div>;
 }

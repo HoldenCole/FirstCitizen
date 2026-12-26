@@ -228,3 +228,6 @@ The casual and the RPG buyer both asked for a fight by hand sooner in a life. A 
 - **The choice**: ask leave (the chance goes by the officers' regard, or the general's opinion), go without it (regard −8 whatever happens: Manlius' son, Livy 8.7), let a tentmate go, or look at your feet. All odds and what is at stake stand on the choice.
 - **The fight** is the single combat of Conquest (`duel.ts`), as a fifth kind in `pugna.ts` (`single`). It follows the setting for fights in the front rank: played, or settled at the odds that were told. By hand, reading him well is worth some ten points in a hundred more than the dice.
 - **What it is worth**: Dignitas +6, 250 denarii, renown +7 and the war +3; losing costs Health 20 and, 15 times in 100, his life.
+
+## R792: the war as it was
+The history buyer and the Conquest buyers asked for a page of history after a war. Under the end of each of the ten great wars stands a short table (`data/conquest/really.ts`, `beside` in `warStory.ts`): six or seven dated lines of what happened, each at a place on the map, and next to it what was made of the same place in this war ("You stormed it, autumn 214 BC", "Nobody attacked it"). The sources are named under it. A war that somebody made has none.

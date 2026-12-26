@@ -2,7 +2,9 @@
 // is saved (an older war simply has none), and what became of the men who led. Pure; the picture of it is ui/warEnd.tsx.
 import type { Fight, Conquest } from '../engine/conquest/state';
 import type { Result } from '../engine/conquest/rules';
-import { other, placeOf, sideOf, yearAt } from '../engine/conquest/state';
+import { other, placeOf, seasonAt, sideOf, war, yearAt } from '../engine/conquest/state';
+import { isMade } from '../engine/conquest/factum';
+import { REALLY, type Real } from '../data/conquest/really';
 
 export interface WarDeed { turn: number; at: string; kind: Fight['kind']; won: boolean; /** you came to him */ attack: boolean; me?: string; him?: string; /** bands in the field, and bands lost, yours and his */ in: [number, number]; lost: [number, number]; taken?: boolean; gone?: 'mine' | 'his'; fell?: string }
 export type Told = Conquest & { told?: WarDeed[] };
@@ -13,6 +15,19 @@ export function remember(c: Conquest, f: Fight, r: Result, turn: number, me: str
 }
 /** the battle as one line, twelve words at the most */
 export const lineOf = (c: Conquest, d: WarDeed): string => { const p = placeOf(c, d.at).name, he = d.him ?? (d.kind === 'sea' ? 'his ships' : 'the men of the place'); return d.kind === 'sea' ? `${d.won ? 'You beat his ships' : 'His ships beat you'} off ${p}` : d.kind === 'siege' ? (d.attack ? (d.won ? `You take ${p} by storm` : `You are thrown back from ${p}`) : d.won ? `You hold ${p} against ${he}` : `${d.him ?? 'He'} storms ${p}`) : `${d.won ? 'You beat' : 'You lose to'} ${he} at ${p}`; };
+
+/** The great wars as they were, each line with what was made of the same place here (data/conquest/really.ts, R792). */
+export function beside(c: Conquest): { from: string; days: (Real & { yours?: string; good?: boolean })[] } | undefined {
+  const r = isMade(c.war) ? undefined : REALLY[c.war]; if (!r) return undefined;
+  const told = deedsOf(c), mine = (at: string): { yours: string; good?: boolean } => {
+    const l = told.filter((d) => d.at === at), d = [...l].reverse().find((x) => x.taken) ?? l[l.length - 1], o = c.towns[at]?.owner;
+    // no battle there: how it stands now, against how it stood on the first day
+    if (!d) { const was = war(c).places[at]?.of; return { yours: o === c.me ? (was === c.me ? 'Nobody attacked it.' : 'Taken without a battle.') : was === c.me ? 'Lost, without a battle.' : 'You did not fight there.' }; }
+    const y = yearAt(c, d.turn), did = d.kind === 'sea' ? (d.won ? 'You won at sea' : 'You lost at sea') : d.kind === 'siege' ? (d.attack ? (d.won ? 'You stormed it' : 'You were thrown back') : d.won ? 'You held it' : 'It was stormed') : d.won ? 'You won' : 'You lost';
+    return { yours: `${did}, ${seasonAt(c, d.turn).toLowerCase()} ${y < 0 ? `${-y} BC` : `AD ${y}`}.`, good: d.won };
+  };
+  return { from: r.from, days: r.days.map((x) => ({ ...x, ...(x.at ? mine(x.at) : {}) })) };
+}
 
 /** How it went with the real men. Only what is known, and dated. */
 const TRUTH: Record<string, string> = {

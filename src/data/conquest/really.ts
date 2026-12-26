@@ -1,0 +1,90 @@
+// The war as it was (R792): a few dated lines for each of the great wars, to be read beside one's own when it is over.
+// Each is what a source says, and the sources are named under the table; a tale is told as a tale.
+import type { WarId } from './shape';
+
+export interface Real { year: number; /** the place on the map of the war, if it has one: yours is told beside it */ at?: string; /** twelve words at the most */ say: string }
+export const REALLY: Partial<Record<WarId, { from: string; days: Real[] }>> = {
+  sicily: { from: 'Polybius, book 1', days: [
+    { year: -260, at: 'lipara', say: 'Scipio Asina sails into the harbour, and is taken there.' },
+    { year: -260, at: 'messana', say: 'Off Mylae, Duilius drops the boarding bridge on them, and wins.' },
+    { year: -256, at: 'aspis', say: 'Regulus lands, takes it, and marches on Carthage.' },
+    { year: -255, at: 'carthago', say: 'Xanthippus, a Spartan, breaks Regulus with a hundred elephants.' },
+    { year: -254, at: 'panormus', say: 'Rome takes it from the sea, and never gives it back.' },
+    { year: -250, at: 'lilybaeum', say: 'Rome sits down before it for nine years. It never falls.' },
+    { year: -241, say: 'The last fleet is lost off the Aegates. Carthage gives up Sicily.' },
+  ] },
+  hannibal: { from: 'Polybius, books 3 to 15; Livy, books 21 to 30', days: [
+    { year: -219, at: 'saguntum', say: 'Hannibal takes it after eight months, and Rome has its war.' },
+    { year: -218, at: 'placentia', say: 'The Trebia, in the snow: two consular armies are broken there.' },
+    { year: -216, at: 'cannae', say: 'Eight legions are surrounded. Some fifty thousand men do not get out.' },
+    { year: -216, at: 'capua', say: 'It opens its gates to Hannibal. Rome starves it out in 211.' },
+    { year: -212, at: 'syracusae', say: 'Marcellus takes it, and a soldier kills Archimedes over his drawing.' },
+    { year: -209, at: 'carthago_nova', say: 'Young Scipio takes it in a day, across the lagoon.' },
+    { year: -202, at: 'carthago', say: 'Zama, five days off: Hannibal is beaten. Carthage asks for peace.' },
+  ] },
+  mithridates: { from: 'Appian, The Mithridatic Wars; Plutarch, Sulla', days: [
+    { year: -88, at: 'ephesus', say: 'In one day every Italian in Asia is killed: eighty thousand, they said.' },
+    { year: -88, at: 'rhodus', say: 'The king attacks it by sea, and has to go home again.' },
+    { year: -86, at: 'athenae', say: 'Sulla breaks in at midnight, on the first of March.' },
+    { year: -86, at: 'chaeronea', say: 'Sulla wins, and writes that he had missed fourteen men.' },
+    { year: -85, at: 'pergamum', say: 'Fimbria drives the king out. He gets away by sea.' },
+    { year: -85, say: 'Peace at Dardanus. He keeps his kingdom, and fights Rome twice more.' },
+  ] },
+  spartacus: { from: 'Plutarch, Crassus; Appian, The Civil Wars, book 1', days: [
+    { year: -73, at: 'capua', say: 'Some seventy gladiators break out with knives and spits from the kitchen.' },
+    { year: -73, at: 'vesuvius', say: 'They climb down the cliff on ladders of wild vine.' },
+    { year: -72, at: 'mutina', say: 'He beats the governor. The Alps are open, and he turns back.' },
+    { year: -71, at: 'rhegium', say: 'Crassus digs a ditch from sea to sea. Spartacus breaks through it.' },
+    { year: -71, at: 'lucania', say: 'He falls in the last battle. His body is never found.' },
+    { year: -71, at: 'roma', say: 'Six thousand crosses stand along the road to it from Capua.' },
+  ] },
+  gaul: { from: 'Caesar, The Gallic War, books 1 to 7', days: [
+    { year: -58, at: 'bibracte', say: 'The Helvetii are beaten near it, and are sent home again.' },
+    { year: -57, at: 'nervii', say: 'They are upon him before his men have their helmets on.' },
+    { year: -56, at: 'veneti', say: 'His sailors cut their rigging with hooks on long poles.' },
+    { year: -52, at: 'avaricum', say: 'It falls in the rain. Of forty thousand, eight hundred get out.' },
+    { year: -52, at: 'gergovia', say: 'He is thrown back from the wall, and loses forty-six centurions.' },
+    { year: -52, at: 'alesia', say: 'Walled in, and walled off from help, Vercingetorix gives himself up.' },
+  ] },
+  pharsalus: { from: 'Caesar, The Civil War; Plutarch, Caesar', days: [
+    { year: -49, at: 'roma', say: 'Pompey leaves it in such haste that the treasury stays behind.' },
+    { year: -49, at: 'ilerda', say: 'Caesar wins Spain by marching and by thirst, almost without a battle.' },
+    { year: -48, at: 'dyrrachium', say: 'Pompey breaks out through the siege lines, and does not follow.' },
+    { year: -48, at: 'pharsalus', say: 'His horse run on to hidden cohorts. By noon it is over.' },
+    { year: -48, at: 'alexandria', say: 'Caesar is shown Pompey\'s head here, and turns away.' },
+    { year: -46, at: 'utica', say: 'Cato will not owe Caesar his life, and ends it.' },
+    { year: -45, at: 'corduba', say: 'Munda, south of it: the last battle. He fought it for his life.' },
+  ] },
+  actium: { from: 'Plutarch, Antony; Cassius Dio, books 50 to 53', days: [
+    { year: -31, at: 'methone', say: 'Agrippa takes it first, and Antony\'s corn stops coming.' },
+    { year: -31, at: 'actium', say: 'Cleopatra sails out through the gap, and Antony goes after her.' },
+    { year: -31, say: 'His army waits for him seven days, and then goes over.' },
+    { year: -30, at: 'alexandria', say: 'His fleet salutes the enemy with its oars, and joins him.' },
+    { year: -30, say: 'Antony falls on his sword. She is dead before the month is out.' },
+    { year: -27, at: 'roma', say: 'Octavian gives everything back, and is given the name Augustus.' },
+  ] },
+  four: { from: 'Tacitus, Histories; Suetonius, Vitellius', days: [
+    { year: 69, say: 'On the first of July the legions of Egypt hail Vespasian.' },
+    { year: 69, at: 'aquileia', say: 'Antonius Primus comes over the Alps without waiting for orders.' },
+    { year: 69, at: 'ravenna', say: 'Its fleet goes over to Vespasian in a single night.' },
+    { year: 69, at: 'cremona', say: 'Primus wins by moonlight, and his men burn the town.' },
+    { year: 69, at: 'roma', say: 'The Capitol burns. Vitellius is found hiding in the empty palace.' },
+    { year: 70, at: 'vetera', say: 'Starved out by the Batavians, and killed on the road from it.' },
+  ] },
+  dacia: { from: 'Cassius Dio, book 68; Trajan\'s Column', days: [
+    { year: 101, at: 'tapae', say: 'Trajan wins, and tears up his own clothes for bandages.' },
+    { year: 101, at: 'durostorum', say: 'The Dacians cross the river behind him. The Column shows men drowning.' },
+    { year: 102, say: 'Decebalus kneels, gives up his forts, and keeps his throne.' },
+    { year: 105, at: 'drobeta', say: 'The bridge of Apollodorus stands here now, on twenty piers of stone.' },
+    { year: 106, at: 'sarmizegetusa', say: 'It falls. The king\'s gold is found under the bed of a river.' },
+    { year: 106, say: 'Decebalus kills himself as the horsemen come up with him.' },
+  ] },
+  aurelian: { from: 'Zosimus, book 1; the Augustan History, which likes a tale', days: [
+    { year: 271, at: 'roma', say: 'He begins a wall round it, twelve miles long. It still stands.' },
+    { year: 272, at: 'tyana', say: 'He had sworn to leave no dog alive. He killed the dogs.' },
+    { year: 272, at: 'antiochia', say: 'Her general leads a false Aurelian through the streets, and slips away.' },
+    { year: 272, at: 'emesa', say: 'Her mailed horse win their wing, and lose the battle.' },
+    { year: 272, at: 'palmyra', say: 'Zenobia is caught at the Euphrates, on a fast camel.' },
+    { year: 274, at: 'treveri', say: 'Tetricus of Gaul goes over to him in the middle of the battle.' },
+  ] },
+};
