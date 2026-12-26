@@ -2,6 +2,7 @@
 // lay seen from above, the two sides that can be taken; then the battle itself, on the screens that the whole game has for one
 // (ui/fieldGame.tsx, siegeGame.tsx, seaGame.tsx); and what it came to beside what it was. The rules are engine/conquest/pugnae.ts.
 import { gone, useBed } from './warSound';
+import { laurels } from './conquestKeep';
 import { Earned } from './conquestPraemia';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, FIRST_DAY, type Battle, type BattleId, type Host } from '../data/conquest/battles';
@@ -96,7 +97,7 @@ const HOW: Record<Level, [string, string]> = { easy: [LEVELS.easy[0], 'they figh
 export const fought = (): boolean => records().length > 0;
 export const battlesLine = (): string => { const l = records().length; return l ? `${l} of ${BATTLES.length * 2} sides won` : `${BATTLES.length} of them, from either side`; };
 
-export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: () => void; leave: () => void }) {
+export function Battles({ first, fresh, onBack, leave }: { first?: BattleId; /** he comes from the title and has never fought: this page is Conquest to him */ fresh?: boolean; onBack: () => void; leave: () => void }) {
   const [g, setG] = useState<Great | undefined>(), old = keptBattle(), won = records();
   const [shown, setShown] = useState(!!first && !won.length) /* the plan of a first battle is told without asking (R770) */, [id, setId] = useState<BattleId>(first ?? old?.id ?? FIRST_DAY.id), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? FIRST_DAY.winner), [level, setLevel] = useState<Level>(first && !won.length ? 'easy' : 'even') /* whoever only gives the plain answers wins Cannae 26 times in a hundred on Middle, and 61 on Easy (R770) */, [open, setOpen] = useState(!!first);
   const x = battleOf(id)!, sample = useMemo(() => newGreat(id, me, 'even', 7), [id, me]), top = useRef<HTMLDivElement>(null);
@@ -104,11 +105,11 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
   useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);
   const begin = (which: BattleId, side: Who, how: Level) => { const q = newGreat(which, side, how, luck()); keep(q); play('battle'); setId(which); setMe(side); setG(q); };
   useBed(g ? undefined : 'map', x.hosts[me].look);
-  if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(false); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
+  if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(false); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} war={laurels().length ? undefined : onBack} />;
   const take = (y: Battle) => { setShown(false); setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
   return (
     <div class="cq cq-choose pb" style={colours(x, me)} ref={top} data-open={open ? 'yes' : undefined}>
-      <div class="cq-top"><h1>Great battles</h1><span class="cq-say">One day by itself, from either side.</span>{open && <button class="linkish pb-all" onClick={() => setOpen(false)}>All battles</button>}<button class="linkish pb-war" data-back onClick={onBack}>A whole war</button><button class="linkish pb-out" onClick={leave}>Back to the title</button></div>
+      <div class="cq-top"><h1>{fresh ? 'Conquest' : 'Great battles'}</h1><span class="cq-say">{fresh ? 'One battle first. The wars come after it.' : 'One day by itself, from either side.'}</span>{open && <button class="linkish pb-all" onClick={() => setOpen(false)}>All battles</button>}<button class={`linkish pb-war ${fresh ? 'pb-new' : ''}`} data-back onClick={onBack}>{fresh ? 'The wars' : 'A whole war'}</button><button class="linkish pb-out" onClick={leave}>Back to the title</button></div>
       <div class="cq-pick">
         <div class="ng-list cq-wars pb-list" role="group" aria-label="The battle">
           {old && !overOf(old) && <button class="cq-old" onClick={() => { setLevel(old.level); setG(old); }}><b>Go on with {battleOf(old.id)!.name.replace(/^The /, 'the ')}</b><span>{hostOf(old).name}, {old.b ? 'round' : 'turn'} {partOf(old).turn}</span></button>}
@@ -149,7 +150,7 @@ function Fallen({ x, me, mine, foe }: { x: Battle; me: Who; mine?: number; foe?:
 /** what the last of them was told by: it is not said twice running */
 let lastTale: string | undefined;
 const ALONE = { war: '', me: 0, tally: { won: 0, lost: 0 } } as unknown as Conquest;
-function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side: Who) => void }) {
+function Great1({ g, leave, again, war }: { g: Great; leave: () => void; again: (side: Who) => void; /** to the wars, for whoever has won none yet */ war?: () => void }) {
   const x = battleOf(g.id)!, us = hostOf(g), them = hostOf(g, other(g.me)), look = useMemo(() => lookFor(x, g.me), [g]), view = useMemo(() => viewOf(x, g.me), [g]);
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
   useBed(end ? (overOf(g) === 'won' ? 'won' : 'lost') : x.kind, us.look, gone(at));
@@ -168,10 +169,11 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
       <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
       <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? overOf(g) === 'lost' ? ` This time ${them.chief} did the same, and won.` : ` This time ${them.chief} did the same.` : ` This time ${them.chief} had another plan.`)}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
       {a.won && <Earned />}
-      <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
+      <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button>{war && <button class="btn" onClick={war}>Now a whole war</button>}<button class="linkish" data-back onClick={leave}>All battles</button></div>
     </div></div>;
   }
-  const own = wordsOf(g, look), turn = g.o ?? at, dice = g as unknown as GameState;
+  /** his first battle of all, on Easy: how it was won then stands where he gives his first orders (R789) */
+  const learning = g.level === 'easy' && !fought() && x.winner === g.me, own = { ...wordsOf(g, look), ...(learning && { line: `Then: ${us.did}` }) }, turn = g.o ?? at, dice = g as unknown as GameState;
   return (
     <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}>
       <div class={cls}>

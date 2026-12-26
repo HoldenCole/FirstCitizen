@@ -59,9 +59,9 @@ import { Duo, twoAt } from './conquestDuo';
 // —— the page of choosing ——
 /** Two doors: a whole war, or one great battle by itself (ui/conquestBattles.tsx). */
 export function ConquestPage({ onBack, battles, onLive }: { onBack: () => void; battles?: boolean; /** "Live in this war" */ onLive: (w: War) => void }) {
-  const [door, setDoor] = useState<{ id?: BattleId } | undefined>(battles ? {} : undefined), [drill, setDrill] = useState(false);
+  const [door, setDoor] = useState<{ id?: BattleId; fresh?: true } | undefined>(battles ? {} : !fought() && !laurels().length && !keptWar() ? { id: FIRST_DAY.id, fresh: true } /* whoever has fought nothing yet stands before one battle, and not before a map with a war on it (R789: two buyers of three) */ : undefined), [drill, setDrill] = useState(false);
   if (drill) return <PracticePage back={() => setDrill(false)} war={() => setDrill(false)} />;
-  return door ? <Battles first={door.id} onBack={() => setDoor(undefined)} leave={onBack} /> : <WarPage onBack={onBack} onLive={onLive} go={(id) => setDoor({ id })} drill={() => setDrill(true)} />;
+  return door ? <Battles first={door.id} fresh={door.fresh} onBack={() => setDoor(undefined)} leave={onBack} /> : <WarPage onBack={onBack} onLive={onLive} go={(id) => setDoor({ id })} drill={() => setDrill(true)} />;
 }
 /** The small first war begins as it always does, for the sake of its lessons; no other begins twice alike. */
 const begin = (id: War['id'], me: Who, level: Level, seed: number): Conquest => (id === FIRST.id ? newConquest(id, me, 'easy', seed) : openWar(id, me, level, seed, habits()));
