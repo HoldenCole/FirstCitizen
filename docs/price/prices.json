@@ -619,5 +619,45 @@
    "too_dear": 27
   },
   "same_buyers_gave_it": 18.0
+ },
+ {
+  "build": "26 Dec, 6th",
+  "title": "the sixth version of 26 December",
+  "what": "Long contests end well, a lighter first year, money warnings, clean-up",
+  "before": "26 Dec, 5th",
+  "casual": {
+   "pay": 12.5,
+   "buy_at_10": 62,
+   "buy_at_15": 31,
+   "buy_at_20": 12,
+   "refund": 19,
+   "too_cheap": 5,
+   "bargain": 9,
+   "dear": 17,
+   "too_dear": 24
+  },
+  "rpg": {
+   "pay": 22,
+   "buy_at_10": 90,
+   "buy_at_15": 80,
+   "buy_at_20": 62,
+   "refund": 9,
+   "too_cheap": 7,
+   "bargain": 14,
+   "dear": 28,
+   "too_dear": 38
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 84,
+   "buy_at_15": 57,
+   "buy_at_20": 21,
+   "refund": 10,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 29
+  },
+  "same_buyers_gave_it": 15.6667
  }
 ]
