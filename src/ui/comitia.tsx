@@ -117,7 +117,8 @@ export function ComitiaWindow({ s }: { s: GameState }) {
 }
 
 /** on a phone there is no room for the first name */
-const bare = (name: string, phone: boolean): string => (phone ? name.replace(/^\S+\. /, '') : name);
+/** what stands under a man on the platform: on a phone, and where the whole of it has no room, without his first name */
+const bare = (name: string, phone: boolean): string => (phone || name.length > 19 ? name.replace(/^\S+\. /, '') : name);
 const pc100 = (x: number) => `${(x * 100).toFixed(2)}%`;
 /** a story-teller's order for the tablets: the strongest at the ends, you in the middle */
 function shownOf(s: GameState, g: Petitio, phone: boolean): number[] { let r = rivalsNear(s, g.day!, phone ? 4 : 7).filter((i) => i < g.day!.ids.length); const mine = heldIn(s, g).filter((i) => !r.includes(i)).slice(0, 2); r = [...r.slice(0, r.length - mine.length), ...mine]; const m = Math.ceil(r.length / 2); return [...r.slice(0, m), 0, ...r.slice(m)]; }

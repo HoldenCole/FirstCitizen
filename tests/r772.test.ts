@@ -9,7 +9,7 @@ import { pack, unpack } from '../src/engine/conquest/save';
 it('no new army for two turns, on either side, while there is another; and with none left at once', () => {
   for (const side of [0, 1] as const) {
     const c = newConquest('hannibal', side, 'even', 3); c.silver = [60, 60]; c.turn = 8; const at = musters(c, side)[0]; expect(at).toBeTruthy(); c.armies = c.armies.filter((a, i, l) => a.side !== side || l.findIndex((x) => x.side === side) === i); const b = { what: 'army', at: musters(c, side)[0] } as const;
-    expect(whyNot(c, side, b)).toBeUndefined(); armyFell(c, side); expect(whyNot(c, side, b)).toContain(`turn ${8 + MOURNS + 1}`); expect(whyNot(c, side, b)!.split(' ').length).toBeLessThanOrEqual(12); expect(buy(c, side, b)).toBe(false);
+    expect(whyNot(c, side, b)).toBeUndefined(); armyFell(c, side); expect(whyNot(c, side, b)).toContain(`no new one for ${MOURNS + 1} more turns`); expect(whyNot(c, side, b)!.split(' ').length).toBeLessThanOrEqual(12); expect(buy(c, side, b)).toBe(false);
     expect(unpack(pack(c))!.fallen).toEqual(c.fallen); expect(unpack(pack({ ...c, fallen: 'x' as never }))).toBeUndefined(); c.turn += MOURNS + 1; expect(whyNot(c, side, b)).toBeUndefined();
     c.turn -= 1; c.armies = c.armies.filter((a) => a.side !== side); expect(whyNot(c, side, b)).toBeUndefined();
   }

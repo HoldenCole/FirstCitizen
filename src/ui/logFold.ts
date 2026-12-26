@@ -103,3 +103,6 @@ export function foldSummary(kind: string, items: LogLine[]): string {
   if (kind === 'world') return `${capWord(countWord(n))} reports from beyond the frontier${when}.`;
   return '';
 }
+
+/** a line of the chronicle as it is printed: a line that ends in its numbers gets its full stop */
+export const stopped = (text: string): string => (!text || /[.!?…:]['"”’)]*$/.test(text) ? text : `${text}.`);

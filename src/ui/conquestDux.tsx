@@ -79,7 +79,7 @@ export function duxHere(c: Conquest, a: Army): string | undefined {
 export function DuxEve({ c, f, commit, byHand, was }: { c: Conquest; f: Fight; commit: () => void; /** he goes out himself, and it is not rolled (R786) */ byHand?: boolean; /** how that ended */ was?: string }) {
   const [word, setWord] = useState<string | undefined>(was);
   const man = champion(c, f), n = (p: number) => `${Math.round(p * 100)}%`;
-  return <>{man && <Verb name={`${man.name} calls one of you out`} say={`you win ${n(EVENLY)}: the battle then stands at ${n(man.won)}, else at ${n(man.lost)}`} onClick={() => { setWord(answer(c, f, !!byHand)); play('battle'); commit(); }} />}{ordersEve(c, f).map((o) => <Verb key={o.way} name={o.name} say={o.say} why={o.why} onClick={() => { if (o.way === 'duel' && byHand) goOut(c, f); else setWord(give(c, o.way)); play('battle'); commit(); }} />)}{word && <p class="dx-word" role="status">{word}.</p>}</>;
+  return <>{man && <Verb name={`${man.name} calls one of you out`} say={`you win ${n(EVENLY)}: ${n(man.won) === n(man.lost) ? `the battle stands at ${n(man.won)} either way` : `the battle then stands at ${n(man.won)}, else at ${n(man.lost)}`}`} onClick={() => { setWord(answer(c, f, !!byHand)); play('battle'); commit(); }} />}{ordersEve(c, f).map((o) => <Verb key={o.way} name={o.name} say={o.say} why={o.why} onClick={() => { if (o.way === 'duel' && byHand) goOut(c, f); else setWord(give(c, o.way)); play('battle'); commit(); }} />)}{word && <p class="dx-word" role="status">{word}.</p>}</>;
 }
 
 /** What a man can do when it is over (engine/conquest/duxWays.ts endDuel). */

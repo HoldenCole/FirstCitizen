@@ -419,7 +419,7 @@ const KIN_EV: EventDef = {
       hint: () => `Every living member of the house: opinion +${KIN.willOpinion}; stress ${KIN.willStress}`,
       hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'parent',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : null),
-      effect: (s) => { const fam = playerFamilyMembers(s).filter((x) => x.alive && x.id !== s.playerId); for (const x of fam) addOpinion(x, KIN.willOpinion); return fx.join('Nothing is changed, not the smallest legacy to a freedman. The family sees it', fam.length ? `the house: opinion +${KIN.willOpinion}` : '', fx.stress(s, KIN.willStress)); } },
+      effect: (s) => { const fam = playerFamilyMembers(s).filter((x) => x.alive && x.id !== s.playerId); for (const x of fam) addOpinion(x, KIN.willOpinion); return fx.join('Nothing is changed, not the smallest legacy to a freedman. The family sees it', fam.length ? `opinion of you at home +${KIN.willOpinion}` : '', fx.stress(s, KIN.willStress)); } },
     { label: 'Light the pyre yourself, with your face turned away.',
       labelFn: (s) => (burns(s) ? 'Light the pyre yourself, with your face turned away.' : 'Walk behind the bier yourself, bareheaded.'),
       hint: () => `Dignitas +${KIN.pyreDig}, stress ${KIN.pyreStress}`,

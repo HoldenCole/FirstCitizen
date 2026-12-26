@@ -1,5 +1,6 @@
 // The World tab: the map of the known world and the peoples beyond the frontier, each as the player meets it: a king
 // with a name and a reign, a court that knows (or does not know) his name, a guest-friend, the news from its borders.
+import { stopped } from './logFold';
 import { useEffect, useState } from 'preact/hooks';
 import { store } from './store';
 import type { GameState, LogEntry } from '../engine/types';
@@ -338,7 +339,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       )}
       <h4>News from {nameIn(def, s.year) === def.name && strip(def.name) === def.name ? def.name : def.people}</h4>
       {news.length ? news.map((l, i) => (
-        <div key={i} class={`log-entry ${l.kind}`}><span class="d">{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</span><Lexed text={l.text} year={l.year} seen={seen} /></div>
+        <div key={i} class={`log-entry ${l.kind}`}><span class="d">{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</span><Lexed text={stopped(l.text)} year={l.year} seen={seen} /></div>
       )) : <p class="small muted">No word of them has reached you lately.</p>}
     </div>
   );

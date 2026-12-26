@@ -12,7 +12,7 @@ button.pt-man { cursor: pointer; } button.pt-man:hover b, .pt-man.on b { color: 
 
 .pt .linkish { justify-self: start; align-self: flex-start; }
 /* the whole of it on one screen: the parts stand in a single row */
-@media (min-width: 1240px) { .hc.pt { max-width: 1130px; padding-top: 6px; } .pt .hc-parts { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px 6px; margin: 10px 0 6px; } .pt .hc-parts:has(> :nth-child(11):last-child) { grid-template-columns: repeat(11, minmax(0, 1fr)); } .pt .hc-part { justify-content: flex-start; } .pt .hc-men { height: 24px; flex: none; } .pt .hc-part span { font-size: .95rem; } .pt .hc-part small { line-height: 1.15; } .pt-line { margin: 8px 0 0; } .pt .hc-way { padding: 6px 2px; } }
+@media (min-width: 1240px) { .hc.pt { max-width: 1130px; padding-top: 6px; } .pt .hc-parts { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px 6px; margin: 10px 0 6px; } .pt .hc-parts:has(> :nth-child(11):last-child) { grid-template-columns: repeat(11, minmax(0, 1fr)); } .pt .hc-part { justify-content: flex-start; } .pt .hc-men { height: 24px; flex: none; } .pt .hc-part span { font-size: clamp(.82rem, 1.02vw, .95rem); } .pt .hc-part small { line-height: 1.15; } .pt-line { margin: 8px 0 0; } .pt .hc-way { padding: 6px 2px; } }
 
 .cm-tally { grid-template-columns: 1fr auto; } .or .cm-tally > span:first-child, .cm-tally > span:first-child { text-align: left; }
 .cm-hall { background: var(--ts-hill); } .cm-hall .or-man { color: inherit; transition: none; }
@@ -20,8 +20,8 @@ button.pt-man { cursor: pointer; } button.pt-man:hover b, .pt-man.on b { color: 
 .cm-fill { fill: var(--ts-edge); transition: transform 0.95s cubic-bezier(.3, 0, .3, 1); } .cm-tab.me .cm-fill { fill: var(--rubric); }
 .cm-half { fill: none; stroke: var(--ts-ink); stroke-width: 3; } .cm-tab.in .cm-half { stroke: var(--ts-gold); stroke-width: 7; }
 .cm-cand { position: absolute; padding: 0 2px; border: 0; background: none; font: inherit; color: var(--ink); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; }
-.cm-name { display: block; max-width: 100%; padding: 0 7px 1px; background: color-mix(in srgb, var(--paper-hi) 90%, transparent); text-align: center; line-height: 1.12; font-size: 0.98rem; font-variant-numeric: lining-nums; border-bottom: 2px solid transparent; }
-.cm-name > * { display: block; } .cm-name b { font-family: var(--head); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cm-name em { font-style: normal; color: var(--good); }
+.cm-name { display: block; max-width: 100%; padding: 0 4px 1px; background: color-mix(in srgb, var(--paper-hi) 90%, transparent); text-align: center; line-height: 1.12; font-size: 0.98rem; font-variant-numeric: lining-nums; border-bottom: 2px solid transparent; }
+.cm-name > * { display: block; } .cm-name b { font-family: var(--head); font-weight: 400; font-size: 0.92rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cm-name em { font-style: normal; color: var(--good); }
 .cm-cand.me b { color: var(--rubric); } .cm-cand.in .cm-name { border-bottom-color: var(--gold); } .cm-cand.can { cursor: pointer; } .cm-cand.can .cm-name { border-bottom-color: color-mix(in srgb, var(--rubric) 45%, transparent); } .cm-cand.no em { color: var(--ink-soft); font-size: 0.85rem; }
 .cm-part { position: absolute; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; }
 .cm-part .or-lab { font-size: 0.86rem; } .cm-part .or-lab i { color: var(--rubric); } .cm-was { color: var(--ink-soft); } .cm-was.good { color: var(--good); } .cm-hit { font-size: 0.86rem; line-height: 1.12; } .cm-hit::before { content: none !important; }

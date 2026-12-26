@@ -73,9 +73,8 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
 
   // the house, and what went wrong
   const near = lines.filter((l) => l.kind === 'family' && !work.includes(l)).slice(-3);
-  for (const l of near) say(`${inMonth(l)}${plainly(l.text)}`);
   const bad = lines.filter((l) => l.kind === 'bad' && !work.includes(l)).slice(-2);
-  for (const l of bad) say(`${inMonth(l)}${plainly(l.text)}`);
+  for (const l of lines.filter((x) => near.includes(x) || bad.includes(x))) say(`${inMonth(l)}${plainly(l.text)}`); // in the order in which they came
   if (s.player.money < 0 && was.money >= 0) say('Some time in all this the money ran out, and now it is other people\'s money.');
   else if (n >= 3 && s.player.money < was.money && !bad.length) say('More went out than came in. Your accounts say so, very politely.');
   else if (!bad.length && !near.length && n >= 3) say('Nobody of yours died, and nothing burned down.');

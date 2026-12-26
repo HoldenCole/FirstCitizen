@@ -24,7 +24,7 @@ export const HAIRS: Record<'m' | 'f' | 'b' | 'g', Options> = {
   b: [['short', 'Short'], ['curls', 'Curls']],
   g: [['knot', 'In a knot'], ['loose', 'Loose']],
 };
-export const BEARDS: Options = [['none', 'Shaven'], ['stubble', 'Stubble'], ['short', 'Short beard'], ['full', 'Full beard'], ['long', 'Philosopher\'s beard']];
+export const BEARDS: Options = [['none', 'Shaven'], ['stubble', 'Cropped beard'], ['short', 'Short beard'], ['full', 'Full beard'], ['long', 'Philosopher\'s beard']];
 export const DRESSES: Record<'m' | 'f', Options> = { m: [['toga', 'Toga'], ['tunic', 'Tunic'], ['cloak', 'Tunic and cloak']], f: [['stola', 'Stola'], ['palla', 'Stola and palla'], ['mantle', 'Palla over the head']] };
 export const JEWELS: Options = [['none', 'None'], ['glass', 'Blue glass earrings'], ['pearls', 'Pearls'], ['gold', 'Gold and emeralds']];
 

@@ -51,3 +51,5 @@ html[data-theme="dark"] .or-man.with { --sn-cloth: #f0dfba; } html[data-theme="d
 }
 html[data-still] :is(.or-man, .or-you, .or-foe, .or-known, .or-beam i) { transition: none; } html[data-still] .or-fly { animation: none; }
 @media (prefers-reduced-motion: reduce) { .or-man, .or-you, .or-foe, .or-known, .or-beam i { transition: none; } .or-fly { animation: none; } }
+/* with larger letters a contest grows by about a seventh and no more on a small screen: the picture, the names in it and the choices must all stay on it */
+@media (min-width: 721px) and (max-width: 1700px) { html[data-text="130"] .modal .or { zoom: 0.86; } html[data-text="150"] .modal .or { zoom: 0.76; } html:is([data-text="130"], [data-text="150"]) :is(.or-lab, .cm-name, .or-hit, .fl-lab) { zoom: 0.9; } }

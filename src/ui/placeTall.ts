@@ -534,8 +534,8 @@ const mess: Draw = (v) => {
   o += drawn('M 124 724 L 178 420 H 226 L 282 724 Z', v.night ? 'hole' : 'low', 1.8) + (v.night ? line('M 192 470 h .1 M 212 452 h .1 M 222 500 h .1', 3, 1, 'glint') : '') + tentAt(176, 664, 0.8) + tentAt(238, 666, 0.8) + fill('M 128 700 L 136 664 H 268 L 278 700 V 726 H 124 Z', 'hill') + drawn('M 124 724 L 178 420 L 194 420 C 186 540 172 640 146 724 Z M 282 724 L 226 420 L 212 420 C 218 540 236 640 260 724 Z', 'edge', 1.6);
   o += soil(720, { ...v, season: 'spring' }, 'hill', 3) + line('M 200 250 V 424 M 66 744 V 420 M 334 744 V 420 M 60 440 H 340', 11) + line('M 200 250 V 424 M 66 744 V 420 M 334 744 V 420 M 60 440 H 340', 6, 1, 'roof');
   o += big(swordOn(0, 0, 1), 100, 440, 1.7) + big(swordOn(0, 0, 1), 300, 440, 1.7) + big(shieldAt(0, 0, 1, v.year), 34, 764, 1.9) + big(shieldAt(0, 0, 1, v.year), 372, 760, 1.9) + big(helmet(0, 0, 1), 100, 752, 1.6);
-  o += big(asleep(0, 0, 1, 'near'), 130, 790, 1.15) + hand(318, 806, 'red', true) + sit({ cloth: 'toga2', head: 'hair', arm: 'out' }, 262, 846, true) + sit({ cloth: 'red', head: 'hair', arm: 'out' }, 116, 868);
-  return o + CUT + big(drawn('M -30 0 H 32 L 26 -14 H -24 Z', 'roof', 1.5) + line('M -10 -8 h .1 M 4 -7 h .1 M 16 -9 h .1', 4.4, 1, 'marble'), 196, 880, 1.5) + big(sack(0, 0, 1), 340, 884, 1.5) + (v.night ? light(28, 884, 190) : '');
+  o += big(asleep(0, 0, 1, 'near'), 130, 790, 1.15) + hand(318, 806, 'red', true);
+  return o + CUT + sit({ cloth: 'toga2', head: 'hair', arm: 'out' }, 262, 846, true) + sit({ cloth: 'red', head: 'hair', arm: 'out' }, 116, 868) + big(drawn('M -30 0 H 32 L 26 -14 H -24 Z', 'roof', 1.5) + line('M -10 -8 h .1 M 4 -7 h .1 M 16 -9 h .1', 4.4, 1, 'marble'), 196, 880, 1.5) + big(sack(0, 0, 1), 340, 884, 1.5) + (v.night ? light(28, 884, 190) : '');
 };
 /** a room of a barrack block, from the door */
 const barrack: Draw = (v) => {
