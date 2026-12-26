@@ -160,4 +160,14 @@ function Muster2({ c, side, name, units, cls }: { c: Conquest; side: 0 | 1; name
 }
 const hosts = (c: Conquest, f: FightState, names: { me?: unknown; him?: unknown; mineUnits: Unit[]; hisUnits: Unit[] }): [Host, Host] => ([[c.me, names.mineUnits, names.me], [other(c.me), names.hisUnits, names.him]] as const).map(([side, units, chief]): Host => ({ look: side === c.me ? sideOf(c, side).look : foeOf(c, f).look, ...(sideOf(c, side).folk ? { folk: sideOf(c, side).folk } : {}), bands: units, man: (k, n) => manArt(c, side, k, n), ...(chief ? { chief: () => chiefArt(c, side) } : {}) })) as [Host, Host];
 
+/** The field again, for a day whose evening is still to be used when the game is opened (R804): until then the page was words on bare paper. */
+export function FieldAfter({ c, r }: { c: Conquest; r: Result }) {
+  const m = useMemo(() => {
+    const f = { kind: r.kind, at: r.at, from: r.at, mine: r.mine ?? -1, foe: r.foe, attack: true, used: [], hisUsed: [], p: 0.5 } as unknown as FightState, me = c.armies.find((a) => a.id === r.mine), him = c.armies.find((a) => a.id === r.foe), l = lookOf(c, f), w = war(c);
+    const [us, them] = hosts(c, f, { me: me?.chief, him: him?.chief, mineUnits: me?.units ?? garrisonMen(2), hisUnits: him?.units ?? garrisonMen(2) }), sunk = r.sunk ?? 0;
+    return { look: { ground: l.ground === 'walls' ? 'plain' : l.ground, foe: l.foe, age: w.age, year: w.year, winter: !!l.winter, ...(l.dry ? { dry: true } : {}) } as never, us: { ...us, left: r.men }, them: { ...them, left: r.his }, town: placeOf(c, r.at).name, ...(r.kind === 'sea' ? { sea: { ships: [c.ships[c.me], c.ships[other(c.me)]] as [number, number], lost: [r.won ? 0 : sunk, r.won ? sunk : 0] as [number, number] } } : {}), end: r.won ? 'won' as const : 'lost' as const };
+  }, [r]);
+  return <Muster m={m} />;
+}
+
 export { surname };
