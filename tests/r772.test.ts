@@ -15,7 +15,7 @@ it('no new army for two turns, on either side, while there is another; and with 
   }
 });
 it('a battle that leaves nobody of his army is counted', () => {
-  let n = 0; for (let s = 0; s < 20; s++) { const c = newConquest('hannibal', 0, 'even', s * 13 + 2), he = c.armies.find((a) => a.side === 1)!, me = c.armies.find((a) => a.side === 0)!; c.turn = 9; me.steps = 2; he.units = he.units.slice(0, 1).map((u) => ({ ...u, men: 30 }));
+  let n = 0; for (let s = 0; s < 20; s++) { const c = newConquest('hannibal', 0, 'even', s * 13 + 2), he = c.armies.find((a) => a.side === 1 && !a.chief.general)!, /* Hannibal himself gets away in Italy (R820) */ me = c.armies.find((a) => a.side === 0)!; c.turn = 9; me.steps = 2; he.units = he.units.slice(0, 1).map((u) => ({ ...u, men: 30 }));
     const road = Object.keys(c.towns).filter((k) => k !== me.at); for (const k of road) { he.at = k; if (c.armies.some((a) => a !== he && a.at === k)) continue; c.towns[k].garr = 0; if (march(c, me, k)) break; me.steps = 2; } if (!c.fight) continue; const r = settleFight(c, 1)!; if (r.destroyed === 'his') { n++; expect(c.fallen?.[1]).toBe(9); expect(c.fallen?.[0]).toBe(0); } }
   expect(n).toBeGreaterThan(3);
 });
