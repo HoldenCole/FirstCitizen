@@ -209,11 +209,11 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           </select>
         </div>
       )}
-      {!me && a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p) && (
+      {!me && !p.spouseId && a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p) && (
         <div class="small row" style={{ marginTop: 6 }}>
           <span data-tip="The next course at school, paid monthly by the house.">Next course:</span>
           <select value={p.schoolPlan ?? 'auto'} onChange={(e) => { p.schoolPlan = (e.target as HTMLSelectElement).value; store.commit(); }}>
-            <option value="auto">The ladder (letters, grammar, rhetoric)</option>
+            <option value="auto">The usual: letters, grammar, rhetoric</option>
             <option value="none">No more schooling (save the fees)</option>
             {Object.values(COURSES).filter((c) => c.tier >= 3 && !childDiplomas(p).includes(c.id) && !(p.gender === 'f')).map((c) => {
               const why = childCourseBlocked(s, p, c.id);

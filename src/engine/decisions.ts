@@ -913,15 +913,15 @@ export function takeDecision(s: GameState, id: string, arg?: string): string {
   const why = decisionBlocked(s, d);
   if (why) return why;
   const c = d.cost?.(s) ?? {};
-  const takenBy = s.playerId;
-  const text = eraFactionWords(s, fx.tidy(withCause(d.name, () => d.run(s, arg))));
+  const takenBy = s.playerId, name = decisionName(s, d);
+  const text = eraFactionWords(s, fx.tidy(withCause(name, () => d.run(s, arg))));
   // influence and the treasury are charged here; each decision pays its own denarii (so its text can say so)
   if (c.influence) s.player.influence -= c.influence;
   if (c.treasury) s.world.treasury -= c.treasury;
   const done = DONE(s);
   done[d.id] = absMonth(s);
   done[`${takenBy}:${d.id}`] = absMonth(s);
-  log(s, `${d.name}: ${text}`, 'info');
+  log(s, `${name}: ${text}`, 'info');
   return text;
 }
 
@@ -982,7 +982,7 @@ export function decisionsMonthly(s: GameState): void {
   const seen = (s.player.decisionsOpen ??= []);
   for (const d of visibleDecisions(s).filter((x) => x.group === 'major')) {
     const open = !decisionReqs(s, d).some((r) => !r.ok);
-    if (open && !seen.includes(d.id)) { seen.push(d.id); log(s, `A great decision is open to you: ${d.name}. (Decisions)`, 'politics'); }
+    if (open && !seen.includes(d.id)) { seen.push(d.id); log(s, `A great decision is open to you: ${decisionName(s, d)}. (Decisions)`, 'politics'); }
     if (!open && seen.includes(d.id)) seen.splice(seen.indexOf(d.id), 1);
   }
 }

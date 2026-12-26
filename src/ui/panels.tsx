@@ -147,7 +147,7 @@ function CursusRibbon({ s }: { s: GameState }) {
     if (pc.currentOffice === o) return { o, cls: 'now', note: `holding it now${held.length > 1 ? ` (and ${held.slice(0, -1).map(yearLabel).join(', ')})` : ''}` };
     if (held.length) return { o, cls: 'done', note: held.map(yearLabel).join(', ') };
     const el = eligibility(s, pc, o);
-    if (el.ok) return { o, cls: 'open', note: declareClosed(s) ? 'you may stand next year' : 'you may stand this year' };
+    if (el.ok) return { o, cls: 'open', note: declareClosed(s) ? 'you may stand next year' : `you may stand this year: ${Math.round(winChance(s, o) * 100)}% as things are` };
     const y = standsIn(o);
     const aged = y !== undefined && y !== s.year && !listed(s, o) && !threeHold(s);
     return { o, cls: '', note: aged ? `from ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };

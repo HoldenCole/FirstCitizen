@@ -62,9 +62,9 @@ export function sumOf(f: Teller, now = false): Sum | undefined {
   return t?.sum ? { orders: t.sum[0], luck: t.sum[1], rest: t.sum[2], each: [] } : undefined;
 }
 /** Of a whole day: what his orders were worth in it, and his luck. Not told if a turn of it was never reckoned. */
-export function sumOfDay(f: Teller): { orders: number; luck: number } | undefined {
+export function sumOfDay(f: Teller): { orders: number; luck: number; rest: number } | undefined {
   const h = heldOf(f); if (h) finish(h); const l = f.told ?? []; if (!l.length || l.some((t) => !t.sum)) return undefined;
-  return { orders: l.reduce((n, t) => n + t.sum![0], 0), luck: l.reduce((n, t) => n + t.sum![1], 0) };
+  return { orders: l.reduce((n, t) => n + t.sum![0], 0), luck: l.reduce((n, t) => n + t.sum![1], 0), rest: l.reduce((n, t) => n + t.sum![2], 0) };
 }
 /** Would another order there have done more, and by how much? Told for the order that the table names, and only if there was a hand free for it, or else in the place of the
  *  weakest of his. Asked when he opens the table. */

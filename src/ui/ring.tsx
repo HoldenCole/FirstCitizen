@@ -147,6 +147,7 @@ function Ring({ s }: { s: GameState }) {
 
   const left = s.player.actionsLeft, open = deeds.filter((d) => !d.why), late = deeds.filter((d) => d.why), list: (Deed | Choice)[] = deed ? choices.filter((c) => !c.why) : open, lateNow = deed ? choices.filter((c) => c.why) : late;
   const many = list.length > AT_ONCE, step = AT_ONCE - 1, page = many ? list.slice(from, from + step) : list, rest = list.length - from - page.length;
+  const bare = !deed && !open.length && late.length > 0; // nothing open: why not, at once
   const spent = left <= 0 && late.some((d) => /^No actions left/.test(d.why ?? ''));
   const news = !p && !told ? cityNews(s).find((x) => x.spot === spot)?.line : undefined;
   const name = p ? (p.id === s.playerId ? 'You' : shortName(p)) : spotName(s, spot), tie = p ? circle(s, 12).find((x) => x.p.id === p.id)?.tie : undefined;
@@ -180,14 +181,14 @@ function Ring({ s }: { s: GameState }) {
           );
         })}
         {many && <button class="ring-do ring-more" onClick={() => { setFrom(rest > 0 ? from + step : 0); setTold(undefined); }}><span class="ring-name">{rest > 0 ? 'Show others' : 'Back to the first'}</span><span class="ring-terms">{rest > 0 ? `${rest} not shown yet` : ''}</span></button>}
-        {!page.length && <p class="ring-none">{spent ? 'Your month is spent.' : s.pending.length ? '' : 'Nothing to be done here now.'}</p>}
+        {!page.length && <p class="ring-none">{spent ? 'Your month is spent.' : s.pending.length ? '' : p ? 'Nothing to ask of them this month.' : bare ? 'Not yet:' : 'Nobody wants anything of you here this month.'}</p>}
       </div>
-      {closed && lateNow.length > 0 && <ul class="ring-late">{lateNow.map((x) => <li key={'kind' in x ? x.id : x.value}>{'kind' in x ? x.name : x.label}<span>{x.why}</span></li>)}</ul>}
+      {(closed || (bare && !spent)) && lateNow.length > 0 && <ul class="ring-late">{(closed ? lateNow : lateNow.slice(0, 3)).map((x) => <li key={'kind' in x ? x.id : x.value}>{'kind' in x ? x.name : x.label}<span>{x.why}</span></li>)}</ul>}
       <div class="ring-foot">
         <span class="ring-left">{deed ? '' : left > 0 ? `${left} action${left === 1 ? '' : 's'} left` : ''}</span>
         {deed && <button class="linkish" onClick={() => goBack.current()}>Back</button>}
         {!deed && spent && <button class="linkish ring-end" onClick={() => { close(); store.onEnd?.(); }}>End the month</button>}
-        {lateNow.length > 0 && !(spent && !deed) && <button class="linkish" aria-expanded={closed} onClick={() => setClosed(!closed)}>{closed ? 'Only what is open' : `${lateNow.length} not open now`}</button>}
+        {lateNow.length > (bare && !closed ? 3 : 0) && !(spent && !deed) && <button class="linkish" aria-expanded={closed} onClick={() => setClosed(!closed)}>{closed ? 'Only what is open' : `${lateNow.length} not open now`}</button>}
         {!deed && link && <button class="linkish" onClick={link.go}>{link.word}</button>}
         <button class="linkish" onClick={close}>Leave</button>
       </div>

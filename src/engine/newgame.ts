@@ -1,7 +1,7 @@
 import { entryMonth, marchYear } from './romanYear';
 import { birthChristianChance, setStatus } from './faithState';
 import type { Background, Faction, Family, GameRules, GameState, Person, Stats, Look } from './types';
-import { GENTES, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
+import { GENTES, gensOf, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
@@ -227,8 +227,19 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
       if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length); // without a die
     }
   }
+  if (p.gender === 'm' && p.praenomen !== opts.praenomen && !opts.hist) p.praenomen = usual(s, p); // a name that was given stays
   s.people[p.id] = p;
   return p;
+}
+
+const RARE = ['Aulus', 'Decimus', 'Servius', 'Tiberius', 'Manius', 'Spurius', 'Sextus'];
+/** A house gives its sons the few names it always gave: no Servius Porcius, no Publius Metellus. If living men bear all of these, one of the
+ *  common names does; without a die, so that no life goes otherwise by it. */
+function usual(s: GameState, p: Person): string {
+  const own = gensOf(p.nomen, s.year)?.praenomina; if (!own || own.includes(p.praenomen)) return p.praenomen;
+  const key = (x: string): string => `${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`, taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map((x) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`), ...famousNames(s.sflags.scenario)]);
+  const free = own.filter((x) => !taken.has(key(x))), common = PRAENOMINA_M.filter((x) => !RARE.includes(x) && !taken.has(key(x)));
+  return free.length ? evenly(free, p.birthYear + p.nomen.length) : common.length && RARE.includes(p.praenomen) ? evenly(common, p.birthYear + p.nomen.length) : p.praenomen;
 }
 
 /** One of a list by a number that may be below zero (a year BC), without a die. */

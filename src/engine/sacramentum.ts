@@ -23,10 +23,10 @@ const EV: Record<string, EventDef> = {
   sacramentum: {
     id: 'sacramentum', image: '✋', title: () => 'The Oath',
     valid: (s) => !!s.player.command,
-    text: (s) => `The new levies stand in their centuries on the parade ground, raw and sunburned, and the tribunes are ready to give them the oath. One man of each legion will speak the words, and the rest will step forward and say "Idem in me": the same for me. ${personal(s) ? 'Since Marius, the oath is the bond between a general and men who own nothing but what he gives them. Your senior tribune asks, very quietly, in whose name they are to swear.' : 'The words are old: to obey the consul, to follow where he leads, never to leave the ranks except to fetch a weapon or save a comrade.'}`,
+    text: (s) => `The new levies stand in their centuries on the parade ground, raw and sunburned, and the tribunes are ready to give them the oath. One man of each legion will speak the words, and the rest will step forward and say "Idem in me": the same for me. ${personal(s) ? 'Since Marius, the oath is the bond between a general and men who own nothing but what he gives them. Your senior tribune asks, very quietly, in whose name they are to swear.' : 'The words are old: to obey the man the People have sent, to follow where he leads, never to leave the ranks except to fetch a weapon or save a comrade.'}`,
     options: [
       { label: 'In the name of the Senate and People, as the old form says.', hint: () => 'Loyalty +3; the optimates +3',
-        effect: (s) => fx.join('They swear to the Senate and the Roman People and to the consul who leads them in the People\'s name. The old men in the Curia will hear of it, and approve.', loy(s, 3), fx.standing(s, 'optimates', 3)) },
+        effect: (s) => fx.join('They swear to the Senate and the Roman People and to you, who lead them in the People\'s name. The old men in the Curia will hear of it, and approve.', loy(s, 3), fx.standing(s, 'optimates', 3)) },
       { label: 'In your name: to follow you, wherever you lead.', hint: (s) => `Loyalty +12; the optimates −6, dignitas −2: the Senate sees ${s.year >= -88 ? 'a Sulla' : 'a king'} in the making`,
         blocked: (s) => (!personal(s) ? 'Before Marius, no Roman army swears to a man.' : null), hidden: (s) => !personal(s),
         effect: (s) => fx.join(`They swear by your name, and roar it after the oath. Somewhere in the ranks a centurion who was with ${s.year >= -88 ? 'Sulla' : 'Marius in Africa'} is grinning.`, loy(s, 12), fx.standing(s, 'optimates', -6), fx.dignitas(s, -2)) },

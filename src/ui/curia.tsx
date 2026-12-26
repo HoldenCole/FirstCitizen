@@ -161,7 +161,6 @@ export function SenateSeats({ s }: { s: GameState }) {
         {gone.length > 0 && <span class="muted">{gone.map((p) => `${shortName(p)}, consul, is ${awayFromRome(s, p)}`).join('; ')}</span>}
         {exiles && <span class="muted">The count is of the roll: some two hundred of these are with Pompey</span>}
         {per > 1 && <span class="muted">One man drawn for every {['', '', 'two', 'three', 'four', 'five'][per] ?? per}</span>}
-        {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye, {no} no</b>}
         {m && !m.vetoed && <button class="curia-do" onClick={() => setShowVote(!showVote)}>{showVote ? 'See them on their benches' : 'See how they would divide'}</button>}
         {canDivide && <button class="curia-do" data-tip="Pedibus ire in sententiam: senators voted by walking to one side of the house or the other." onClick={() => setDivided(!divided)}>{divided ? 'Send them back to their benches' : `See the last division again: ${last.title.length > 40 ? last.title.slice(0, 40) + '…' : last.title}`}</button>}
       </div>

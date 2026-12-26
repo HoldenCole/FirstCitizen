@@ -269,7 +269,7 @@ function ownChoices(s: GameState, d: Deed): Choice[] {
   if (d.id === 'match') return [...ownClassMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
     .sort((a, b) => Number(!!a.why) - Number(!!b.why) || worth(s, b) - worth(s, a));
   if (d.id === 'teach') return [...STAT_KEYS.map((k): Choice => ({ value: k, label: STAT_NAMES[k], detail: p.education === k ? 'As now' : '', why: null })), { value: '', label: 'A bit of everything', detail: '', why: null }];
-  if (d.id === 'school') return [{ value: 'auto', label: 'The usual ladder', detail: 'Letters, grammar, rhetoric', why: null }, { value: 'none', label: 'No more schooling', detail: 'The fees are saved', why: null },
+  if (d.id === 'school') return [{ value: 'auto', label: 'The usual lessons', detail: 'Letters, grammar, rhetoric', why: null }, { value: 'none', label: 'No more schooling', detail: 'The fees are saved', why: null },
     ...Object.values(COURSES).filter((c) => c.tier >= 3 && !childDiplomas(p).includes(c.id) && p.gender !== 'f').map((c): Choice => ({ value: c.id, label: c.name, detail: c.abroad ? `In ${c.abroad}` : '', cost: c.fee, why: childCourseBlocked(s, p, c.id) }))].sort((a, b) => Number(!!a.why) - Number(!!b.why));
   return [];
 }
@@ -294,7 +294,7 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
     const r = proposeMarriage(s, p.id, arg); log(s, r.text, 'family'); return r.text;
   }
   if (d.id === 'teach') { p.education = (arg || undefined) as StatKey | undefined; return arg ? `${shortName(p)} is to learn ${STAT_NAMES[arg as StatKey].toLowerCase()}.` : `${shortName(p)} learns a bit of everything.`; }
-  if (d.id === 'school') { if (arg) p.schoolPlan = arg; return arg === 'none' ? `${shortName(p)} stays at home.` : `${shortName(p)} goes to school: ${arg === 'auto' ? 'the usual ladder' : COURSES[arg ?? '']?.name ?? ''}.`; }
+  if (d.id === 'school') { if (arg) p.schoolPlan = arg; return arg === 'none' ? `${shortName(p)} stays at home.` : `${shortName(p)} goes to school: ${arg === 'auto' ? 'the usual lessons' : COURSES[arg ?? '']?.name ?? ''}.`; }
   if (d.id === 'heir') { s.player.heirId = p.id; return `${shortName(p)} is your heir.`; }
   return '';
 }
