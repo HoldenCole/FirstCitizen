@@ -60,7 +60,7 @@ Fourth round, after a long bug hunt (some 90 years of play, five lives) and thre
 - A double click on End Month passed two months. On a phone the heading of an election could not be read.
 - Short texts that spoke of clients to a man who has none, coins called by a later name in tables, and some thirty smaller slips.
 
-Fifth round, on the second hunter's report (46 faults; 42 mended). The worst of it: Checked: 5,900 tests (two asked for the old behaviour and were corrected), 156 whole lives without a crash (careerist: quaestor 100, praetor 92, consul 58).
+Fifth round, on the second hunter's report (46 faults; 42 mended). Checked: 5,900 tests (two asked for the old behaviour and were corrected), 156 whole lives without a crash (careerist: quaestor 100, praetor 92, consul 58). The worst of it:
 - A brother who fell in battle was told as dying at dinner. A usurper was still praised as Rome's own general. An emperor was asked by the Senate to write to himself, and could commend men for an election that was over.
 - The day-book, once full, was cut in the middle of a scene: consuls lost their years, and deaths were told twice.
 - An evening at home told two figures for one regard. The same mishap spoilt the games twice within a year.
