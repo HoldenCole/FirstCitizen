@@ -15,6 +15,7 @@ import { absMonth } from './courts';
 import * as fx from './effects';
 import { chain, inCity, scene, say, type Choice } from './hingeDays';
 import { kinOf, type Avitum } from './avitumState';
+import { freedHouse } from './libertusState';
 import { addOpinion, age, player, shortName, stat } from './util';
 
 const A = (s: GameState): Avitum => s.avitum!;
@@ -49,7 +50,8 @@ const his = (n: number, why: string): { hint: (s: GameState) => string; act: (s:
 const both = (a: NonNullable<Choice['also']>, b: NonNullable<Choice['also']>): Choice['also'] => ({ hint: (s, c) => [say(a.hint, s, c), say(b.hint, s, c)].filter(Boolean).join('; '), act: (s, c) => fx.join(a.act(s, c), b.act(s, c)) });
 
 chain('avitum', 'First Through the Gate', 'av_shield');
-const here = (n: number) => (s: GameState): boolean => !!s.avitum && s.avitum.next === n && inCity(s);
+/** only a noble house begins with such a war (HEIRS), and no man who was born a slave has a grandfather in it */
+const here = (n: number) => (s: GameState): boolean => !!s.avitum && s.avitum.next === n && inCity(s) && !freedHouse(s);
 const met = (n: number) => (s: GameState): boolean => here(n)(s) && !!rivalOf(s);
 /** Months from one scene to the next. */
 const WAITS = [2, 4, 4, 5, 4, 14];
@@ -63,7 +65,7 @@ S(1, 'av_shield', '🛡', 'A Shield Too Big for Him', here(1),
   (s) => { const a = A(s), g = gens(s), k = kinOf(s); return `${g <= 1 ? 'An old soldier' : 'An old man'} is at your door with a shield. He has carried it from Reate, and it is bigger than he is. There are two lines on the back of it, in nail holes: ${a.band}. ${a.place}.\n\n${g <= 1 ? `"I was the second man through that gate," he says. "Your father was the first, and he had no business to be."` : `"${g === 2 ? 'My father was the second man' : g === 3 ? 'My grandfather was the second man' : 'The second man'} through that gate${g > 3 ? ' was one of ours' : ''}," he says. "${g > 3 ? 'The first was one of yours' : 'Yours was the first'}. I was to bring it here if we ever ran out of sons, and we have."`}\n\nYour doorkeeper asks him whom he wishes to see. "Whoever's left," he says. ${a.fell ? `Your ${k} fell at ${a.fell}, and nobody else has come about him.` : `Nobody has come about your ${k} for years.`}`; },
   [
     { label: 'Give him a room, and a place at your table.', say: 'He eats like a man who may have to march in the night. By the end of the month the whole street can tell you how the gate was, and which way it opened', gain: { money: -60, pop: 2 }, also: keep((a) => { a.man = 2; }, 'a man who was told it by one who was there') },
-    { label: 'Buy the shield from him.', say: 'He will not say a price, so you say one, and he walks off faster than he came. It hangs in the atrium. It is a very plain shield', gain: { money: -120, dig: 1 }, also: keep((a) => { a.man = 1; }, 'the shield is yours') },
+    { label: 'Buy the shield from him.', say: 'He will not say a price, so you say one, and he walks off faster than he came. It hangs by the door. It is a very plain shield', gain: { money: -120, dig: 1 }, also: keep((a) => { a.man = 1; }, 'the shield is yours') },
     { label: 'Thank him, and tell him to keep it.', say: '"Where?" he says. He leaves it against your wall. Your doorkeeper uses it to keep the rain off the wood', gain: { stress: -2 } },
   ]);
 
@@ -79,7 +81,7 @@ S(2, 'av_picture', '👁', 'The Man in the Red Cloak', met(2),
 S(3, 'av_other', '🚪', 'The Other Side of the Gate', here(3),
   (s) => { const a = A(s), g = gens(s), [one, how] = PEOPLE[a.people]; return `${one} has asked the way to your house. His name is ${a.foe}, and he says it ${how}. ${g <= 1 ? `He kept the gate at ${a.place} himself, on the inside.` : `His people kept the gate at ${a.place}, on the inside. ${old(g)}`}\n\nHe has brought a ring, and it is a Roman one. "The man who came in first took it off, to have it safe, and put it on a ledge," he says. "Then he was busy. We have kept it for him. We thought that he would come back."`; },
   [
-    { label: 'Ask him to dinner, and ask him who came in first.', say: 'He describes a man with a broken nose, who swore the whole time. You look at the mask in your atrium, and he looks at it, and neither of you says anything for a while. He will tell it to anybody you like', gain: { money: -40, stress: -3 }, also: keep((a) => { a.foeSaw = 1; }, 'a man who will say what the other side saw') },
+    { label: 'Ask him to dinner, and ask him who came in first.', say: 'He describes a man with a broken nose, who swore the whole time. You look at the old mask on your wall, and he looks at it, and neither of you says anything for a while. He will tell it to anybody you like', gain: { money: -40, stress: -3 }, also: keep((a) => { a.foeSaw = 1; }, 'a man who will say what the other side saw') },
     { label: 'Buy the ring, and let him go.', say: 'It is too big for you. You have it made smaller, and the smith gives you back the piece that is left over', gain: { money: -90, dig: 1 } },
     { label: 'Send him to look at the picture in the Forum.', only: (s) => (rivalOf(s) ? null : 'There is no picture.'), say: 'He comes back laughing. He has never seen so red a cloak, he says. He says it in the street, and then he says it again for those who had not heard', gain: { pop: 3 }, also: his(-8, 'a stranger laughed at his picture') },
     { label: 'Your house has no dealings with his.', say: 'He puts the ring on your step, very carefully, and goes. In the morning it is not there', gain: { stress: 2 } },
@@ -124,7 +126,7 @@ S(6, 'av_after', '🎭', 'What Is Left of It', met(6),
 export const AVITUM_SCENES = ['av_shield', 'av_picture', 'av_other', 'av_book', 'av_answer', 'av_after'];
 /** Once a month: the next of the scenes, when its time has come and he is at home to see it. */
 export function avitumMonthly(s: GameState): void {
-  const a = s.avitum; if (!a || a.next > 6 || s.gameOver || s.pending.length || absMonth(s) < a.at || !inCity(s)) return;
+  const a = s.avitum; if (!a || a.next > 6 || s.gameOver || s.pending.length || absMonth(s) < a.at || !here(a.next)(s)) return;
   if (a.next !== 1 && a.next !== 3 && !rivalOf(s)) { a.next = 7; return; } // the other house has died out: there is nobody left to quarrel with
   if (a.next === 5 && a.end) { a.next = 6; a.at = absMonth(s) + WAITS[5]; return; }
   s.pending.push({ eventId: AVITUM_SCENES[a.next - 1], ctx: {} });

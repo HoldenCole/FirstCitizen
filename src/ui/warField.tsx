@@ -9,7 +9,7 @@ import { groundMore, prizeFlag } from './conquestGround';
 import { blowArt, ourArt, puffs, theirArt, type Plan } from './fieldArt';
 import { n, series } from './titleScene';
 import { fieldLand, snowfall, type Clime, type Scene } from './warLand';
-import { block, elephants, fallen, leader, type Kit, type Spot } from './warMen';
+import { block, elephants, fallen, falling, leader, type Kit, type Spot } from './warMen';
 import { signsField, told } from './foeSigns';
 import type { OwnWords } from './fieldGame';
 import { meeting, useOwn, type Before, type Show } from './warPlay';
@@ -79,7 +79,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
   const body = (i: number, foe: boolean) => {
     const now = (foe ? a.foe : a.mine)[i], old = w && (foe ? w.foe : w.mine)[i], from = early && old ? old : now, broke = !!old?.up && !now.up, round = foe ? undefined : meet?.via[i], at = !apart && meet ? (show.now === 'close' && round) || (foe ? meet.foe : meet.mine)[i] : rest(i, foe);
     if (!from.up && !broke) return null;
-    const runs = broke && show.now === 'part', of = bands?.[foe ? 1 : 0].lanes[i], many = of === undefined ? {} : { bands: of }, cls = `fg-body wm-body ${show.now === 'fight' || show.now === 'bleed' ? 'wm-fights' : ''} ${show.now ? `wm-${show.now}` : ''} ${from.nerve < 42 && !show.now ? 'wm-wavers' : ''} ${runs ? 'wm-runs' : ''}`;
+    const runs = broke && show.now === 'part', of = bands?.[foe ? 1 : 0].lanes[i], many = of === undefined ? {} : { bands: of }, cls = `fg-body wm-body ${foe ? 'theirs' : ''} ${show.now === 'fight' || show.now === 'bleed' ? 'wm-fights' : ''} ${show.now ? `wm-${show.now}` : ''} ${from.nerve < 42 && !show.now ? 'wm-wavers' : ''} ${runs ? 'wm-runs' : ''}`;
     return <g class={cls} key={`${foe ? 'f' : 'm'}${i}`} style={go(runs ? { x: at.x + (i % 2 ? 30 : -30), y: at.y + (foe ? -150 : 150) } : at)} dangerouslySetInnerHTML={{ __html: broke && !early ? bodyOf(p, look, old!, i, foe, { run: true }) : bodyOf(p, look, from, i, foe, many) }} />;
   };
   const spent = w && show.now !== 'part', tusks = spent ? w.tusks : a.tusks ?? 0, hasR = spent ? w.reserve : a.reserve, hasF = spent ? w.foeReserve : a.foeReserve, sent = w && !apart ? w.orders.find((o) => o.act === 'reserve') : undefined, second = w && !apart && w.foeReserve && !a.foeReserve ? w.second : undefined, loosed = w && !apart ? w.orders.find((o) => o.act === 'loose') : undefined;
@@ -103,6 +103,7 @@ export function FieldPicture({ p, a, look, given, sees, home, show, beat, far, b
       {shots && order.map((i) => { const his = shots.plan[i].act, foeShoots = his === 'shoot' || (his === 'flank' && look.foe === 'riders'), mine = shots.orders.some((o) => o.lane === i && o.act === 'volley'), both = shots.mine[i].up && shots.foe[i].up; if (!both) return null; const A = { x: p.cx(i, true), y: y(i, true) - 20 }, B = { x: p.cx(i), y: y(i, false) - 20 }, us = mine || (thrower(kitOf(look, false).look) && !shots.mine[i].horse && meet?.met[i]), him = foeShoots || (thrower(look.foe) && !shots.foe[i].horse && meet?.met[i]);
         return <g key={`s${i}`}>{us && <Flight from={B} to={A} w={p.bw} up seed={i + 3} late={i * 60} thick={mine ? 3 : 1} />}{him && <Flight from={A} to={B} w={p.bw} up={false} seed={i + 9} late={90 + i * 50} thick={foeShoots ? 3 : 1} />}</g>; })}
       {meet && !apart && order.map((i) => (meet.met[i] ? <g key={`d${i}`} transform={`translate(${n((meet.mine[i].x + meet.foe[i].x) / 2)} ${n(meet.mine[i].y - p.bh * 0.62)})`}>{(show.now === 'fight' || show.now === 'bleed') && <><g class="wm-spark" style={{ animationDelay: `${i * 70}ms` }} dangerouslySetInnerHTML={{ __html: sparks(p.bw * 0.9, i + 21) }} /></>}<g class={`wm-dust ${show.now}`} style={{ animationDelay: `${i * 60}ms` }} dangerouslySetInnerHTML={{ __html: puffs(0, 14, p.bw * 1.06, i + 4) }} /></g> : null))}
+      {meet && w && (show.now === 'fight' || show.now === 'bleed') && order.map((i) => (meet.met[i] ? <g key={`x${i}`} dangerouslySetInnerHTML={{ __html: [true, false].map((foe) => { const was = (foe ? w.foe : w.mine)[i], now = (foe ? a.foe : a.mine)[i], at = (foe ? meet.foe : meet.mine)[i]; return `<g transform="translate(${n(at.x)} ${n(at.y + (foe ? 1 : -1) * p.bh * 0.5)}) scale(${foe ? FAR : NEAR})">${falling(kitOf(look, foe), !foe, was.horse, p.bw, was.str - (now.up ? now.str : 0), (foe ? 700 : 800) + i * 7 + a.turn)}</g>`; }).join('') }} /> : null))}
       <g dangerouslySetInnerHTML={{ __html: land.front }} />
       {its.over && <g dangerouslySetInnerHTML={{ __html: its.over }} />}
       {snow && <g dangerouslySetInnerHTML={{ __html: snow }} />}

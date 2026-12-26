@@ -171,13 +171,21 @@ export function block(b: Block): string {
     const line = all.filter((m) => m.row === j && m.q <= cut).map((m) => ({ ...m, x: m.x + Math.cos(m.w) * (shake * 8 + (b.run ? 9 : 0)), y: m.y + Math.sin(m.w * 1.7) * (shake * 7 + (b.run ? 10 : 0)) + dir * shake * (m.w > 4.2 ? 9 : 0) })), front = b.back ? j === 0 : j === rows - 1;
     let s = '';
     const worn: Pose = b.run ? 0 : b.tired ?? 0, sink = worn === 2 ? ' scale(1 .7)' : worn ? ' scale(1 .88)' : '';
-    if (b.horse) s = rank(rider(b.kit, b.back, undefined, false, worn), line);
-    else { const by = kinds.map((): Spot[] => []); for (const m of line) by[m.v < 0.5 ? 0 : 1 + Math.floor((m.v - 0.5) * 2 * (kinds.length - 1)) % Math.max(1, kinds.length - 1)]?.push(m); s = kinds.map((k, i) => { const as = (pose: Pose) => man({ ...k, ...(b.run ? { shield: undefined } : {}), ...(b.bows && !front ? { arm: 'bow' as const, shield: undefined } : {}) }, side, b.back, !!b.level && (front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1), pose), down = worn === 2 ? line.filter((m) => by[i].includes(m) && m.w > 3.4) : []; return down.length ? rank(as(2), down) + rank(as(1), by[i].filter((m) => !down.includes(m as Place))) : rank(as(worn ? 1 : 0), by[i]); }).join(''); }
+    const drawn = (some: typeof line): string => { if (b.horse) return rank(rider(b.kit, b.back, undefined, false, worn), some); const by = kinds.map((): Spot[] => []); for (const m of some) by[m.v < 0.5 ? 0 : 1 + Math.floor((m.v - 0.5) * 2 * (kinds.length - 1)) % Math.max(1, kinds.length - 1)]?.push(m); return kinds.map((k, i) => { const as = (pose: Pose) => man({ ...k, ...(b.run ? { shield: undefined } : {}), ...(b.bows && !front ? { arm: 'bow' as const, shield: undefined } : {}) }, side, b.back, !!b.level && (front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1), pose), down = worn === 2 ? some.filter((m) => by[i].includes(m) && m.w > 3.4) : []; return down.length ? rank(as(2), down) + rank(as(1), by[i].filter((m) => !down.includes(m as Place))) : rank(as(worn ? 1 : 0), by[i]); }).join(''); };
+    // the men who can reach the enemy, and all who run, move each in his own time: a rank that moved as one strip was a wall and not men (R798)
+    const own = b.run ? 4 : front || Math.abs(j - (b.back ? 0 : rows - 1)) === 1 ? 3 : 0;
+    if (own) for (let q = 0; q < own; q++) { const some = line.filter((m) => Math.floor(m.w * 53) % own === q); if (some.length) s += `<g class="wm-man m${q}">${drawn(some)}</g>`; } else s = drawn(line);
     if (b.signs && !b.run && b.bands && j === Math.floor(rows / 2)) for (let q = 0; q < b.bands; q++) s += `<g transform="translate(${n((q - (b.bands - 1) / 2) * (b.w / b.bands))} ${n(8)}) rotate(${n(shake * 14 * (q % 2 ? -1 : 1))})${sink}">${sign(b.kit, 'flag')}</g>`;
     if (b.signs && !b.run && b.bands === undefined && j === Math.floor(rows / 2)) { const lean = shake * 16; s += `<g transform="translate(${n(-b.w * 0.16)} ${n(8)}) rotate(${n(lean)})${sink}">${sign(b.kit, 'chief')}</g><g transform="translate(${n(b.w * 0.2)} ${n(6)}) rotate(${n(-lean * 1.2)})${sink}">${sign(b.kit, 'flag')}</g>`; }
-    out.push(`<g class="wm-row${front ? ' front' : ''}" style="--r:${b.back ? j : rows - 1 - j}">${s}</g>`);
+    out.push(`<g class="wm-row${front ? ' front' : ''}${b.horse ? ' riders' : ''}" style="--r:${b.back ? j : rows - 1 - j}">${s}</g>`);
   }
   return out.join('');
+}
+/** the men who fall out of the front rank while a turn is fought (R798): one for every `each` parts in a hundred that the body lost in it, at most five */
+export function falling(kit: Kit, back: boolean, horse: boolean | undefined, w: number, lost: number, seed: number): string {
+  const r = series(seed), kinds = footOf(kit), count = lost <= 0 ? 0 : Math.min(5, 1 + Math.floor(lost / 6)); let o = '';
+  for (let i = 0; i < count; i++) { const x = ((i + 0.2 + r() * 0.6) / count - 0.5) * w * 0.94, left = r() < 0.5; o += `<g transform="translate(${n(x)} ${n((r() - 0.5) * 10)})"><g class="wm-fall ${left ? 'left' : ''}" style="animation-delay:${Math.round(r() * 380)}ms">${rank(horse ? rider(kit, back) : man(kinds[Math.floor(r() * kinds.length)], kit.side, back), [{ x: 0, y: 0, v: r() }])}</g></g>`; }
+  return o;
 }
 /** some elephants abreast */
 export const elephants = (side: 'our' | 'their', back: boolean, count: number, w: number): string => { let o = ''; for (let i = 0; i < count; i++) o += `<g class="wm-beast" style="--r:${i}"><g transform="translate(${n((i - (count - 1) / 2) * (w / Math.max(1, count)))} ${(i % 2) * 10})">${rank(elephant(side, back), [{ x: 0, y: 0, v: 0 }])}</g></g>`; return o; };

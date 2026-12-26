@@ -251,3 +251,6 @@ A siege had eight equal orders in a row, and the strategy buyer never saw that t
 
 ## R797: who tells of it
 - Under the page after a great battle stands who tells of that day, and in which book (`from` in `data/conquest/battles.ts`).
+
+## R798: men, not blocks
+Buyers asked for men who move, charge and clash. The turn has been played as a picture since R737, but a rank moved as one strip. Now (`block` in `ui/warMen.ts`, the last lines of `ui/war.css`) the two ranks that can reach the enemy move in three parts, each in its own time; horse gallops in; who breaks runs in four directions. `falling` lets men topple out of the front rank, one more for every 6 parts in a hundred that the body lost in this turn. Nothing of it decides anything, and "Keep still" turns it off.
