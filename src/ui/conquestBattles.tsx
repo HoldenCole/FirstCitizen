@@ -91,7 +91,8 @@ function Lie({ g }: { g: Great }) {
 
 // —— the page ——
 const AGES: [string, (y: number) => boolean][] = [['The Republic', (y) => y < -150], ['The great commanders', (y) => y >= -150 && y < 0], ['The emperors', (y) => y > 0]];
-const HOW: Record<Level, [string, string]> = { easy: [LEVELS.easy[0], 'they fight worse, and your officers think for themselves'], even: [LEVELS.even[0], 'as good as they were'], hard: [LEVELS.hard[0], 'better, and you see through no trick'] };
+/** asked for when it is drawn, since these pages load one another in a ring */
+const how = (): Record<Level, [string, string]> => ({ easy: [LEVELS.easy[0], 'they fight worse, and your officers think for themselves'], even: [LEVELS.even[0], 'as good as they were'], hard: [LEVELS.hard[0], 'better, and you see through no trick'] });
 /** What the first page of Conquest says beside this door. */
 /** a great battle was won by him already */
 export const fought = (): boolean => records().length > 0;
@@ -128,7 +129,7 @@ export function Battles({ first, fresh, onBack, leave }: { first?: BattleId; /**
           {/* the plan of the day is told to whoever learns; to the others when they have fought it (R787) */}
           <div class="pb-did">{level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1) ? <button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button> : <p>What was done then is told when you have won it, or on Easy.</p>}{shown && (level === 'easy' || bestOf(won, id, 0) || bestOf(won, id, 1)) && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
           <div class="cq-begin">
-            <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{HOW[l][0]}</b><span>{HOW[l][1]}</span></button>)}</div>
+            <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{how()[l][0]}</b><span>{how()[l][1]}</span></button>)}</div>
             <button class="btn primary cq-go" onClick={() => begin(id, me, level)}>Fight it</button>
           </div>
         </div>
