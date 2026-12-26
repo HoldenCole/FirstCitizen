@@ -58,7 +58,7 @@ function trialForum(v: StageView, c: Cast): string {
   // the tribunal, with the praetor in his ivory chair
   o += drawn(poly([560, 420], [590, 352], [1010, 352], [1040, 420]), 'wall', 1.5) + drawn(rect(560, 420, 480, 56), 'marble', 1.8) + hatch(rect(560, 420, 480, 56), 'h1', 0.7) + line('M 560 430 H 1040 M 560 466 H 1040', 1.2, 0.7) + drawn(`${rect(752, 440, 96, 12)} ${rect(738, 452, 124, 12)} ${rect(724, 464, 152, 14)}`, 'wall', 1.3);
   o += line('M 780 398 L 812 368 M 812 398 L 780 368', 6) + line('M 780 398 L 812 368 M 812 398 L 780 368', 3, 1, 'marble') + c.must('judge', () => F.seated({ border: true, arm: 'out' }), 794, 398, 1.12);
-  o += c.put('lic', F.lictor, 690, 400, 0.98) + c.put('lic', F.lictor, 730, 396, 0.98) + c.put('lic', F.lictor, 906, 398, 0.98, true) + drawn(rect(836, 366, 54, 6), 'roof', 1.3) + line('M 842 372 V 398 M 884 372 V 398', 4) + drawn('M 852 366 C 846 356 848 344 852 340 H 872 C 876 344 878 356 872 366 Z', 'gold', 1.4);
+  o += c.put('lic', () => F.lictor(), 690, 400, 0.98) + c.put('lic', () => F.lictor(), 730, 396, 0.98) + c.put('lic', () => F.lictor(), 906, 398, 0.98, true) + drawn(rect(836, 366, 54, 6), 'roof', 1.3) + line('M 842 372 V 398 M 884 372 V 398', 4) + drawn('M 852 366 C 846 356 848 344 852 340 H 872 C 876 344 878 356 872 366 Z', 'gold', 1.4);
   // the benches of the jury, three deep, or a single judge's friends
   // fifty of them, as many on each side: those you have won turn to you and hold up a hand (on the last day a tablet), and
   // they are counted from the left, so that the line between the two is seen at once
@@ -118,7 +118,7 @@ function verdict(v: StageView, c: Cast): string {
   }
   // it has gone against him: the noise is round the other man
   o += glad(1000, great ? 1420 : 1300, great ? 52 : 90, 500, 1.1, 5, 1210) + c.must('foe', () => F.citizen({ arm: 'up', cloth: accused ? 'toga' : 'edge' }), 1130, 552, 1.5) + glad(1190, 1360, 64, 550, 1.36, 8, 1000) + c.put('shake', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 1064, 556, 1.46);
-  if (accused && great) o += c.put('kin', () => F.woman({ cloth: 'edge', head: 'veil' }), 560, 562, 1.5) + c.put('lic', F.lictor, 836, 540, 1.36, true);
+  if (accused && great) o += c.put('kin', () => F.woman({ cloth: 'edge', head: 'veil' }), 560, 562, 1.5) + c.put('lic', () => F.lictor(), 836, 540, 1.36, true);
   return o + c.mine('youlost', (own, d) => F.citizen({ arm: 'down', ...(accused ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 680, 580, 1.66, true) + crowdFront(c, 652, 1.5, 70, -20, 400) + crowdFront(c, 652, 1.5, 70, 1150, 1640, 9);
 }
 /** the emperor's audience hall: an apse, a coffered half dome, columns, guards */
@@ -147,13 +147,13 @@ function hall(v: StageView, c: Cast): string {
 
 // ————— election —————
 /** the field with its lanes, `deep` ranks of voters waiting in them */
-export function pens(c: Cast, deep: number): string {
+export function pens(c: Cast, deep: number, paved = false): string {
   const r = series(12);
   let o = sky(250, [1080, 122, 50]) + cloud(260, 90, 300, 24) + cloud(820, 60, 220, 16);
   const hill = 'M 560 262 C 590 200 640 178 700 170 L 960 166 C 1010 172 1040 210 1060 262 Z';
   o += hills(258, 28, 8, 'far', 0.3) + drawn(hill, 'hill', 1.2) + hatch(hill, 'h1', 0.8) + temple(660, 174, 84, 66, 6, 48) + tree(640, 180, 0.8) + tree(940, 176, 0.8);
   for (let x = 20; x < 1600;) { const w = 24 + r() * 24; if (x < 540 || x > 1050) { const b = house(x, 262 + r() * 6, w, 26 + r() * 30, r); o += b.still + fill(b.lamp || 'M 0 0', 'hole'); } x += w * 1.35; }
-  o += ground(262, 'hill', 4);
+  o += paved ? paving(262) : ground(262, 'hill', 4); // a law is voted on in the Forum, on its stones; an election out on the Campus
   // the pens: long lanes between ropes, each with its own bridge up to the basket
   const lanes = 7;
   const px = (i: number, k: number): number => 800 + (i - lanes / 2) * (92 + k * 170), py = (k: number): number => 344 + k * 270;
@@ -162,11 +162,11 @@ export function pens(c: Cast, deep: number): string {
   const ramp = (x: number): string => drawn(poly([x - 12, 356], [x + 12, 356], [x + 9, 318], [x - 9, 318]), 'roof', 1.2) + line(`M ${x - 11} 348 H ${x + 11} M ${x - 10} 339 H ${x + 10} M ${x - 9} 330 H ${x + 9}`, 1, 0.8);
   o += drawn(rect(440, 282, 720, 40), 'wall', 1.6) + hatch(rect(440, 282, 720, 40), 'brick', 0.6) + drawn(rect(432, 276, 736, 9), 'marble', 1.4);
   for (let i = 0; i < lanes; i++) { const x = px(i + 0.5, 0); o += ramp(x) + drawn(`M ${n(x + 13)} 276 L ${n(x + 10)} 256 H ${n(x + 28)} L ${n(x + 25)} 276 Z`, 'roof', 1.2) + hatch(`M ${n(x + 13)} 276 L ${n(x + 10)} 256 H ${n(x + 28)} L ${n(x + 25)} 276 Z`, 'tile') + c.put('tell', () => F.citizen({ arm: 'out' }), x - 6, 277, 0.56) + c.put('tell2', () => F.citizen({ arm: 'fold', cloth: 'toga2' }), x + 40, 277, 0.56, true); }
-  o += drawn(rect(740, 244, 120, 34), 'marble', 1.4) + c.put('mag', () => F.seated({ border: true, arm: 'out' }), 798, 246, 0.86) + c.put('lic', F.lictor, 756, 246, 0.7) + c.put('lic', F.lictor, 846, 246, 0.7, true) + F.g(F.banner(), 'translate(880 280) scale(.86)');
+  o += drawn(rect(740, 244, 120, 34), 'marble', 1.4) + c.put('mag', () => F.seated({ border: true, arm: 'out' }), 798, 246, 0.86) + (paved ? '' : c.put('lic', () => F.lictor(), 756, 246, 0.7) + c.put('lic', () => F.lictor(), 846, 246, 0.7, true) + F.g(F.banner(), 'translate(880 280) scale(.86)')); // a tribune has no lictors, and the flag flies only over the centuries
   return o;
 }
-function campus(c: Cast): string {
-  return pens(c, 9) + crowdFront(c, 650, 1.5, 74, -20, 700, 21) + crowdFront(c, 650, 1.5, 74, 910, W, 22) + c.mine('you', (own, d) => F.citizen({ arm: 'up', cloth: 'toga', ...d, ...own }), 800, 604, 1.6);
+function campus(c: Cast, forum: boolean): string {
+  return pens(c, 9, forum) + crowdFront(c, 650, 1.5, 74, -20, 700, 21) + crowdFront(c, 650, 1.5, 74, 910, W, 22) + c.mine('you', (own, d) => F.citizen({ arm: 'up', cloth: 'toga', ...d, ...own }), 800, 604, 1.6);
 }
 /** inside the Senate house: three steps of benches down each side, the doors, the president's chair */
 export function curia(v: StageView, c: Cast, bare: number | 'full' = 1): string {
@@ -185,7 +185,7 @@ export function curia(v: StageView, c: Cast, bare: number | 'full' = 1): string 
     o += drawn(poly(a, b, [b[0] + side * 200, b[1]], [next[1][0], next[1][1] - 30], next[0]), row % 2 ? 'marble' : 'wall', 1.4);
     for (let i = 0; i < 10; i++) { if (((side > 0 ? 30 : 0) + row * 10 + i) * 37 % 60 >= Math.ceil(sat * 60)) continue; const t = (i / 10) ** 1.35, x = a[0] + (b[0] - a[0]) * t + side * 14, y = a[1] + (b[1] - a[1]) * t + 6, id = (i * 3 + row) % 5; o += c.put(`q${id}`, () => F.seated({ border: true, arm: id === 2 ? 'out' : 'down', head: id === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && id !== 3 }), x, y, 0.62 + t * 0.95, side > 0); }
   }
-  if (bare === 'full' || v.poll) return o + c.put('pres', () => F.seated({ border: true, arm: 'out' }), 792, 404, 1.05) + c.put('lic', F.lictor, 736, 404, 0.94) + c.put('lic', F.lictor, 868, 404, 0.94, true);
+  if (bare === 'full' || v.poll) return o + c.put('pres', () => F.seated({ border: true, arm: 'out' }), 792, 404, 1.05) + c.put('lic', () => F.lictor(), 736, 404, 0.94) + c.put('lic', () => F.lictor(), 868, 404, 0.94, true);
   return o + c.mine('you', (own, d) => F.citizen({ border: true, arm: 'up', ...d, ...own }), 740, 560, 1.5) + c.must('riv', () => F.citizen({ border: true, arm: 'fold', beard: v.look.year > 117 }), 880, 556, 1.46, true) + c.put('riv2', () => F.citizen({ border: true, arm: 'down' }), 940, 566, 1.5, true);
 }
 const NOTICE: Record<string, string> = { quaestor: 'QVAESTOREM', aedile: 'AEDILEM', praetor: 'PRAETOREM', consul: 'CONSVLEM', censor: 'CENSOREM', tribune: 'TRIBVNVM PLEBIS', 'tribune of the plebs': 'TRIBVNVM PLEBIS', 'military tribune': 'TRIBVNVM MILITVM' };
@@ -292,7 +292,7 @@ function funeral(v: StageView, c: Cast): string {
   for (let i = 0; i < Math.round(12 + v.tide * 40); i++) { const x = 20 + ((i * 337) % 1560), id = i % 5; if (l.set === 'forum' && x > 940 && x < 1290) continue; o += c.put(`f${id}`, () => (id % 3 === 2 ? F.woman({ cloth: 'toga2' }) : F.citizen({ cloth: ['edge', 'toga', '', 'hill', 'toga2'][id], arm: 'fold' })), x, (l.set === 'forum' ? 330 : 404) + r() * 8, 0.7, x > 800); }
   // pipers, wailing women, the masks, the bier, the family
   p += c.put('pipe', () => F.citizen({ arm: 'pipe', cloth: 'toga2' }), noble ? 1340 : 1010, y, 1.2) + c.put('pipe', () => F.citizen({ arm: 'pipe', cloth: 'toga2' }), noble ? 1400 : 1070, y + 8, 1.2);
-  if (noble) { [0, 1, 2, 0].forEach((k, i) => { p += c.put('lic', F.lictor, 1262 - i * 98, y - 8, 1.12) + c.put(`an${k}`, () => F.ancestor(k), 1220 - i * 98, y + 6, 1.3); }); }
+  if (noble) { [0, 1, 2, 0].forEach((k, i) => { p += c.put('lic', () => F.lictor(), 1262 - i * 98, y - 8, 1.12) + c.put(`an${k}`, () => F.ancestor(k), 1220 - i * 98, y + 6, 1.3); }); }
   else p += c.put('wail', () => F.woman({ cloth: 'edge', head: 'long', arm: 'up' }), 940, y + 4, 1.2);
   const bx = noble ? 740 : 770;
   for (const d of [-68, 60]) p += c.put('bear', () => F.citizen({ cloth: 'edge', arm: 'carry' }), bx + d * 1.2, y - 14, 1.16);
@@ -358,7 +358,7 @@ export function stagePlate(v: StageView, key = 'st'): string {
   const c = new Cast(key, v.me, !!v.me?.child && !v.look.boy, v.look.pose), l = v.look, air = skyOf(v);
   if (v.kind === 'battle') return l.set === 'eve' ? evePlate(v) : battlePlate(v, key);
   const body = under(air, () => v.kind === 'death' ? deathPlate(v, c) : momentPlate(v, c) ?? (v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
-    : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c)));
+    : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c, v.place.startsWith('The Forum')) : l.set === 'night' ? night(v, c) : trialForum(v, c)));
   const dark = l.night || NIGHTLY.has(l.set) || (l.set === 'night' && v.kind === 'election' && !v.poll);
   return `<svg class="st-plate${dark ? ' st-dark' : ''}${air && air !== 'heat' ? ` st-sky-${air}` : ''}" data-box="${c.subject().join(' ')}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body + falling(air))}</svg>`;
 }

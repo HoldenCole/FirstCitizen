@@ -40,7 +40,7 @@ const sit = (o: Man, x: number, y: number, flip = false, k = at(y)): string => s
 const hand = (x: number, y: number, tunic = 'edge', flip = false, k = at(y)): string => set(F.warrior({ helm: 'hair', shield: 'none', tunic, arm: 'none', stride: 0.6 }) + look(), x, y, k, flip);
 const ages = (v: PlaceView): F.Look[] => F.romansOf(v.year < -107 ? 'manipular' : v.year < 200 ? 'cohort' : 'late', v.year);
 const soldier = (v: PlaceView, x: number, y: number, flip = false, k = at(y)): string => set(F.warrior({ ...ages(v)[0], arm: 'stand', stride: 0.4 }), x, y, k, flip);
-const lictor = (x: number, y: number, flip = false, k = at(y)): string => set(F.lictor(), x, y, k, flip);
+const lictor = (x: number, y: number, flip = false, k = at(y), axe = false): string => set(F.lictor(axe), x, y, k, flip);
 const bearded = (v: PlaceView): boolean => v.year > 117 && v.year < 312;
 /** the man of the house */
 const you = (v: PlaceView, x: number, y: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold', flip = false, k = at(y)): string => own({ border: v.border, arm, beard: bearded(v) }, x, y, flip, k);
@@ -386,7 +386,7 @@ const palace: Draw = (v) => {
 const folkOf = (v: PlaceView): Man => (v.land === 'north' ? { cloth: 'leaf', head: 'long', beard: true } : v.land === 'east' ? { cloth: 'toga2', head: 'covered', beard: true } : { cloth: 'toga2', head: 'bare', beard: v.land === 'greek' });
 const hall: Draw = (v) => {
   let o = sky(v, 590, 1) + trees(v, [[24, 650, 1.8], [380, 650, 1.7]]) + drawn(rect(-10, 420, 420, 280), v.land === 'greek' ? 'hole' : 'wall', 1.6) + tiled(-10, 420, 420, 60); for (const x of [16, 100, 300, 384]) o += pillar(x, 704, 26, 270); o += slabs(700, v.land === 'east' ? 'sand' : 'stone');
-  o += drawn(poly([50, 500], [100, 440], [300, 440], [350, 500], [338, 536], [62, 536]), 'red', 1.8) + line('M 130 444 L 104 532 M 200 444 V 532 M 270 444 L 296 532', 1.2, 0.7) + line('M 66 536 V 740 M 334 536 V 740', 8) + line('M 66 536 V 740 M 334 536 V 740', 4.4, 1, 'gold') + block(84, 722, 232, 50) + seatOfPower(202, 716, 2) + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 192, 718, false, 1.85) + lictor(112, 716, false, 1.45) + F.g(F.eagle(), 'translate(302 716) scale(1.35)') + lictor(276, 716, true, 1.4);
+  o += drawn(poly([50, 500], [100, 440], [300, 440], [350, 500], [338, 536], [62, 536]), 'red', 1.8) + line('M 130 444 L 104 532 M 200 444 V 532 M 270 444 L 296 532', 1.2, 0.7) + line('M 66 536 V 740 M 334 536 V 740', 8) + line('M 66 536 V 740 M 334 536 V 740', 4.4, 1, 'gold') + block(84, 722, 232, 50) + seatOfPower(202, 716, 2) + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 192, 718, false, 1.85) + lictor(112, 716, false, 1.45, true) + F.g(F.eagle(), 'translate(302 716) scale(1.35)') + lictor(276, 716, true, 1.4, true);
   return o + CUT + soldier(v, 26, 826) + soldier(v, 380, 826, true) + dame({ cloth: 'edge' }, 338, 868, true) + man({ ...folkOf(v), cloth: 'edge', arm: 'fold' }, 78, 872) + man({ ...folkOf(v), arm: 'out' }, 136, 886) + man({ ...folkOf(v), arm: 'up' }, 268, 884, true);
 };
 const farm: Draw = (v) => {
@@ -556,6 +556,8 @@ const TALL: Record<PlaceId, Draw> = {
 };
 /** Rooms whose company is part of them: diners, jurors, pupils, a squad about its fire. Whoever is told of comes in among them. */
 const KEEPS: ReadonlySet<PlaceId> = new Set<PlaceId>(['study', 'dinner', 'summer', 'nursery', 'library', 'desk', 'kitchen', 'sickroom', 'chamber', 'loom', 'tavern', 'school', 'portico', 'wedding', 'circus', 'arena', 'theatre', 'curia', 'court', 'basilica', 'comitium', 'cloakroom', 'watchfires', 'field', 'siege', 'mess', 'barrack']);
+/** he sits there himself already, in his chair or on the judge's seat, and his callers come to him: he is not drawn a second time */
+const SEATED: ReadonlySet<PlaceId> = new Set<PlaceId>(['morning', 'hall']);
 /** where a man of the player's own kind stands in for him: a boy, a man of the ranks */
 const TALK: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'basilica', 'comitium', 'rostra', 'circus', 'arena', 'theatre', 'church', 'baths', 'cloakroom', 'dinner', 'summer', 'ship', 'field', 'siege']);
 /** no sacks in the Senate, no oxen in a bedroom: beasts and loads stand where they could */
@@ -571,7 +573,7 @@ function company(v: PlaceView, c: Company): string {
   const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
   const thing = t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '', far = /^(horse|mule|ox)$/.test(t.thing ?? '');
-  return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', oneself(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
+  return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps || (SEATED.has(v.place) && (c.self ?? 'man') === 'man') ? '' : lifted(c.low && c.self === 'boy', oneself(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
 }
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */

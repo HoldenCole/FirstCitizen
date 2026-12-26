@@ -338,8 +338,9 @@ export function captive(k: FoeLook, i: number, leader = false, folk?: Folk): str
   const man = warrior({ ...look, shield: 'none', arm: 'none', stride: 0.7, coat: 'none', helm: leader ? 'diadem' : /monte|bronze|pointed|imperial|crested|spangen/.test(look.helm) ? 'hair' : look.helm, beard: true, tunic: leader ? 'red' : look.tunic, cloak: leader ? 'leaf' : undefined });
   return man + line('M -8 -52 h 7', 3, 1, 'near') + line('M -5 -80 C 0 -78 4 -78 6 -80', 2.4, 1, 'near') + line('M 6 -79 C 18 -62 30 -62 44 -79', 1.6, 1, 'near');
 }
-export function lictor(): string {
-  return warrior({ helm: 'bare', shield: 'none', tunic: 'red', arm: 'none', stride: 0.6 }) + limb([[4, -72], [12, -60], [8, -52]], 5, 'red') + g(drawn(rect(-3.5, -52, 7, 52), 'roof', 1.3) + line('M -1 -50 V -2 M 1.4 -50 V -2', 0.9, 0.8) + line('M -4 -44 H 4 M -4 -30 H 4 M -4 -14 H 4', 2, 1, 'red') + drawn('M 3 -50 C 12 -54 14 -44 12 -36 L 3 -40 Z', 'marble', 1.1), 'translate(8 -46) rotate(14)');
+/** The rods; the axe is bound into them only beyond the city: within Rome a citizen could appeal against it. */
+export function lictor(axe = false): string {
+  return warrior({ helm: 'bare', shield: 'none', tunic: 'red', arm: 'none', stride: 0.6 }) + limb([[4, -72], [12, -60], [8, -52]], 5, 'red') + g(drawn(rect(-3.5, -52, 7, 52), 'roof', 1.3) + line('M -1 -50 V -2 M 1.4 -50 V -2', 0.9, 0.8) + line('M -4 -44 H 4 M -4 -30 H 4 M -4 -14 H 4', 2, 1, 'red') + (axe ? drawn('M 3 -50 C 12 -54 14 -44 12 -36 L 3 -40 Z', 'marble', 1.1) : ''), 'translate(8 -46) rotate(14)');
 }
 export const eagle = (): string => line('M 0 0 V -150', 4) + line('M 0 0 V -150', 1.8, 1, 'roof') + drawn('M -8 -152 H 8 V -146 H -8 Z', 'gold', 1.2) + drawn('M 0 -153 C -5 -158 -6 -164 -3 -168 C -12 -166 -20 -172 -24 -184 C -14 -182 -6 -178 -2 -172 C -2 -176 2 -177 4 -175 L 7 -173 L 4 -172 C 10 -178 16 -182 25 -184 C 22 -172 14 -166 5 -168 C 7 -164 5 -158 0 -153 Z', 'gold', 1.3);
 export const standard = (c = 'red'): string => line('M 0 0 V -146', 3.8) + line('M 0 0 V -146', 1.6, 1, 'roof') + drawn('M -4 -146 C -8 -152 -4 -160 0 -162 C 5 -160 8 -152 4 -146 Z', 'gold', 1.2) + [-134, -118, -102].map((y) => drawn(`M 0 ${y - 7} a 7 7 0 1 0 .1 0 Z`, 'gold', 1.2) + line(`M -3 ${y} a 3 3 0 1 0 6 0`, 0.9)).join('') + drawn('M -11 -90 H 11 V -84 H -11 Z', c, 1.1);

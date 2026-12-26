@@ -456,7 +456,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (r.silver) r.silver = Math.max(r.silver, c.silver[c.me] - had); // the town's own silver comes with the town, and is told with it
   // an army that came out to meet him goes back to where it lay
   for (const a of [winner, loser]) if (a?.back) { if (a === winner && a.at === f.at && !armyAt(c, a.back)) a.at = a.back; delete a.back; }
-  const h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h; if (me && m0 && c.armies.includes(me)) r.men = menOf(me) / m0; /* whoever's wounds were bound the same night counts too */
+  const bands0 = me?.units.length, h = aftermath(c, f, winner, loser, was, say); if (Object.keys(h).length) r.honour = h; if (me && m0 && c.armies.includes(me) && me.units.length === bands0) r.men = Math.min(1, menOf(me) / m0); /* whoever's wounds were bound the same night counts too, but not a band that has joined them */
   duxAfter(c, f, r, me, foe);
   armiesGone(c, r.destroyed === 'his' ? loser?.chief.name : undefined);
   return r;

@@ -352,7 +352,7 @@ const roomy = (l: readonly { up: boolean; pos: number }[]): boolean => FOOT.filt
 /** the river is close behind until the foot has won a step in every place */
 export const drowns = (a: Acies, mine: boolean): boolean => !roomy(mine ? a.mine : a.foe);
 Field.OWN.milvius0 = {
-  plan(s, a) { a.plan.forEach((p, i) => { if (p.act === 'rest' || p.act === 'feign') plan(a, i, 'stand'); }); if (asThen(a) && a.turn <= 2) { const t = FOOT.filter((i) => up(a.foe, i)); if (t.length) plan(a, t[Math.floor(rand(s) * t.length)], 'press'); } },
+  plan(s, a) { a.plan.forEach((p, i) => { if (p.act === 'rest' || p.act === 'feign') plan(a, i, p.act === 'feign' && a.man?.seen !== undefined ? 'press' : 'stand'); /* there is no room to give before a general advance: they strike back */ }); if (asThen(a) && a.turn <= 2) { const t = FOOT.filter((i) => up(a.foe, i)); if (t.length) plan(a, t[Math.floor(rand(s) * t.length)], 'press'); } },
   after(_s, a, _l, says) { if (a.over) return; const f = fallen(a, 'foe'); if (!f.length || !drowns(a, false)) return; for (const i of f) for (const j of [i - 1, i + 1]) if (up(a.foe, j)) a.foe[j].nerve = Math.max(1, a.foe[j].nerve - 20); says.push('They run for the bridge of boats, over their own men'); },
 };
 Field.OWN.milvius1 = {

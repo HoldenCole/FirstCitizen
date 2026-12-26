@@ -49,11 +49,13 @@ function dayFolk(v: StageView, c: Cast): string {
   return `${o}${you(c, 800, 612, 1.66, 'down')}`;
 }
 
+/** a law is voted on in the Forum, on its stones */
+const inForum = (v: StageView): boolean => v.place.startsWith('The Forum');
 /** The count, on the Campus or on the floor of the House. */
 function count(v: StageView, c: Cast): string {
   c.box(500, 340, 1100, 600);
   if (v.look.set === 'curia') return `${curia(v, c, v.poll!.left ?? 1)}${sides(v, c)}${you(c, 800, 606, 1.6)}`;
-  return `${pens(c, 3)}${sides(v, c)}${v.poll!.near ? dayFolk(v, c) : you(c, 800, 612, 1.62)}`;
+  return `${pens(c, 3, inForum(v))}${sides(v, c)}${v.poll!.near ? dayFolk(v, c) : you(c, 800, 612, 1.62)}`;
 }
 /** A man on the shoulders of four, and everybody's arms up. */
 function shoulders(c: Cast, x: number, y: number, k: number, who: string): string {
@@ -74,15 +76,15 @@ function cheer(c: Cast, x0: number, x1: number, gap: number, y: number, k: numbe
 function ending(v: StageView, c: Cast): string {
   const end = v.poll!.phase, r = series(61), city = v.look.set === 'curia', back = city ? forum(286, r) + paving(286) : '';
   if (end === 'won') {
-    return `${city ? back : pens(c, 0)}${cheer(c, 60, 1560, 46, 424, 0.96, 5)}${cheer(c, 30, 620, 56, 500, 1.24, 6)}${cheer(c, 1000, 1590, 56, 500, 1.24, 7)}${cheer(c, 640, 980, 62, 470, 1.1, 11)}${shoulders(c, 800, 590, 1.6, 'hero')}${crowdFront(c, 650, 1.5, 70, -20, 640, 21)}${crowdFront(c, 650, 1.5, 70, 990, W, 9)}`;
+    return `${city ? back : pens(c, 0, inForum(v))}${cheer(c, 60, 1560, 46, 424, 0.96, 5)}${cheer(c, 30, 620, 56, 500, 1.24, 6)}${cheer(c, 1000, 1590, 56, 500, 1.24, 7)}${cheer(c, 640, 980, 62, 470, 1.1, 11)}${shoulders(c, 800, 590, 1.6, 'hero')}${crowdFront(c, 650, 1.5, 70, -20, 640, 21)}${crowdFront(c, 650, 1.5, 70, 990, W, 9)}`;
   }
   if (end === 'near') {
-    return `${city ? back : pens(c, 0)}${cheer(c, 860, 1560, 44, 420, 0.94, 5, 1080)}${cheer(c, 890, 1040, 54, 486, 1.18, 6, 1200)}${cheer(c, 1190, 1560, 54, 486, 1.18, 7, 1100)}${shoulders(c, 1110, 560, 1.36, 'riv')}`
+    return `${city ? back : pens(c, 0, inForum(v))}${cheer(c, 860, 1560, 44, 420, 0.94, 5, 1080)}${cheer(c, 890, 1040, 54, 486, 1.18, 6, 1200)}${cheer(c, 1190, 1560, 54, 486, 1.18, 7, 1100)}${shoulders(c, 1110, 560, 1.36, 'riv')}`
       + `${c.put('fr1', () => F.citizen({ arm: 'down', cloth: 'edge' }), 520, 560, 1.5)}${you(c, 610, 576, 1.62, 'fold', true)}${c.put('fr2', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 440, 582, 1.56)}${crowdFront(c, 654, 1.5, 74, 900, W, 9)}`;
   }
   // the ropes and the platform, tablets trodden into the grass, and three men going home
   let litter = ''; for (let i = 0; i < 26; i++) { const x = 200 + r() * 1200, y = 440 + r() * 150; litter += `M ${n(x)} ${n(y)} l ${n(12 + r() * 6)} ${n(-3 + r() * 6)} l 3 7 l ${n(-13)} 3 Z `; }
-  return `${city ? back : pens(c, 0)}${drawn(litter, 'marble', 1)}${cheer(c, 1240, 1480, 40, 392, 0.7, 5, 1360)}${c.put('sweep', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.4 }), 1080, 470, 0.96)}${line('M 1088 392 L 1122 474 M 1112 476 l 16 -4 M 1114 480 l 18 -4 M 1118 484 l 16 -4', 3.4, 1, 'roof')}`
+  return `${city ? back : pens(c, 0, inForum(v))}${drawn(litter, 'marble', 1)}${cheer(c, 1240, 1480, 40, 392, 0.7, 5, 1360)}${c.put('sweep', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.4 }), 1080, 470, 0.96)}${line('M 1088 392 L 1122 474 M 1112 476 l 16 -4 M 1114 480 l 18 -4 M 1118 484 l 16 -4', 3.4, 1, 'roof')}`
     + `${you(c, 640, 590, 1.66, 'down', true)}${c.put('fr1', () => F.citizen({ arm: 'down', cloth: 'edge' }), 540, 580, 1.54, true)}${c.put('boy', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.6 }) + drawn(rect(0, -66, 17, 22), 'marble', 1.4) + line('M 3 -60 h 10 M 3 -54 h 10', 1.2), 726, 596, 1.12, true)}`;
 }
 

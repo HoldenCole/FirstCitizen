@@ -45,7 +45,7 @@ describe('R528: warnings that are scenes', () => {
     expect(s.pending.map((p) => p.eventId)).toEqual(['valetudo']);
     const c = s.pending[0].ctx;
     expect(EVENTS.valetudo.title(s, c)).toBe('Your Health Is Failing');
-    expect(EVENTS.valetudo.text(s, c)).toMatch(/Your health is 45 of 100, your stress 10 of 100\..*chance you die in any month is \d+%/s);
+    expect(EVENTS.valetudo.text(s, c)).toMatch(/Your health is 45 of 100, your stress 10 of 100\..*chance you die in any month is (?:\d+|less than 1)%/s);
     s.pending = [];
     valetudoMonthly(s);
     expect(s.pending).toEqual([]);

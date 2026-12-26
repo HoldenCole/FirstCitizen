@@ -33,3 +33,14 @@ Commits are authored as HoldenCole (`git config author.name` / `author.email`, t
 | 7 | four testers (Republic, Empire, screens, rules): 1 fault that broke a life, 67 plain ones and 83 small ones; the first two kinds fixed before the ratings, most of the third too | RPG player 8.5, historian 8, interface 7.5 | $18.67, against $15.67 for cycle 6 by the same buyers (prices are now given unshifted, see docs/PRICE.md) | 1: the last day, the speeches at the bier and the heir's first morning; the home page as a hall; endings of battles, trials and elections drawn. 2: the West lost by provinces, its governors, gold solidi, the old rites ending. 3: Actium, January 27 BC and the summer of 23 BC; births, weddings, a wife's anger, servants who age, the family after fifty; Italian faces as the rule | the "Cycle 7" commit |
 
 **For Cycle 9's QA, from the history buyer of price check 9 (26 Dec):** lictors with axes beside a tribune; the board of Fifteen named in 140 BC (they were ten); "Cross the Rubicon" on a list of 140 BC; the vote in the Forum drawn on grass; a vote due in three months lost in November; the sacred chickens killing a law a month after it was lost; the Day for the Masks in every life. Fixed at once: "eighty years a lion" said of a man of 35, and the ready-made scenes of 87, 52 and 31 BC under the consuls of 140 BC among men of a hundred.
+
+## Clean-up (26 December): nothing added, only put right
+From here the game grows no further; what is there is checked and mended. Three testers played the whole of it (a senator's life, Conquest, and children, soldiers, heirs and the creator): some 85 faults, of which these were the worst.
+- A scene played from "Try a scene" about a plot led on into a broken life; it goes back to the title now.
+- The page where you draw up your line was squeezed to a strip on a laptop, because a rule meant for the phone had reached it.
+- A strongly held town could be left with fewer men on its walls after its land was burnt or more men were sent to it; plundering the enemy's camp cost him nothing in the known world; the wounded who came back, and a taken town's own silver, were not told.
+- With letters at 130 or 150% the trial, the election and the debate could not be read. They grow by a seventh at most on a small screen.
+- "All forward" at the Milvian Bridge won 51% on hard against 23% for sound play: his answer was to step back, and that day has no room for it. He strikes back now (44%).
+- Pictures: people of the city who stood in a camp, a man of the tent with a shield for a head, names cut off under the hall. Words: news out of its order, a siege lost to hunger that had not said so, chronicle lines without a full stop.
+
+`r736` and `r741` compare whole battles with recorded ones. They translate the new wording back before they compare, so they still prove that no blow has changed.

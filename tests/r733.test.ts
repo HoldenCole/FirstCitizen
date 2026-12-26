@@ -108,7 +108,7 @@ describe('the hand', () => {
     const ids = new Set([...seen.keys()].map((k) => k.split(' ')[0])); if (process.env.SHOW) console.log([...ids], [...seen.keys()].filter((k) => Number(k.split(' ')[1]) > 12), [...verbs], [...told.keys()].join('\n'));
     for (const x of ['march', 'end', 'take', 'levy', 'band', 'trick', 'aide', 'counsel', 'woo', 'meet', 'walls', 'ladders', 'storm', 'hold', 'why', 'orders', 'shield', 'works', 'signals', 'grapple', 'wind', 'alone', 'reach', 'staff', 'wing', 'did']) expect(ids.has(x as never), x).toBe(true);
     for (const l of seen.values()) expect(words(l), l).toBeLessThanOrEqual(12);
-    for (const v of verbs) expect(SCREENS.includes(v.replace(/^(Bridge to ).*/, '$1')), v).toBe(true);
+    for (const v of verbs) expect(SCREENS.includes(v.replace(/^(Bridge to |Shadow ).*/, '$1')), v).toBe(true);
     expect(told.size).toBeGreaterThan(40); for (const l of told.values()) expect(l).not.toMatch(/\b(choose|should|must|do not|don't|better|best|buy (a|men)|go in|hold off|strike him|use it|they charge here|means to)\b/i);
   }, 240_000);
 });
