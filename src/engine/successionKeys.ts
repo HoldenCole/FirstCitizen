@@ -59,6 +59,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'dinedLast', // who lay beside his guest of honour at the last dinner (engine/convivium.ts, R804)
   'salutAsk', // what the last man at his door came for (engine/salutatio.ts, R800)
   'ways', // how he fights, as his enemies tell it (engine/consuetudo.ts)
   'primigenia', // whether the last Vestal came to him, and was given a house (deorumFinis.ts, R715)

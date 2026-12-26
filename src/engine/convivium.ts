@@ -28,11 +28,13 @@ if (banquet) {
     const out = run(s, fid);
     if (fid && guest(s, fid) && !s.pending.some((e) => e.eventId === 'convivium')) {
       // the second guest: a rival of yours if you have one (enemies at one table), otherwise another great house
-      const rv = rivals(s).find((r) => r.famId !== fid && guest(s, r.famId) && !wearsPurple(s, guest(s, r.famId)!));
+      // (the same man does not lie on the second couch at two dinners running: a rival did, at every one of them)
+      const last = s.sflags.dinedLast, foes = rivals(s).map((r) => r.famId);
+      const rv = rivals(s).find((r) => r.famId !== fid && r.famId !== last && guest(s, r.famId) && !wearsPurple(s, guest(s, r.famId)!));
       // (the man on the throne is not placed beside another to see what the wine will do)
-      const others = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== fid && !!guest(s, f.id) && !wearsPurple(s, guest(s, f.id)!)).sort((a, b) => b.prestige - a.prestige).slice(0, 6);
+      const others = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== fid && f.id !== last && !foes.includes(f.id) && !!guest(s, f.id) && !wearsPurple(s, guest(s, f.id)!)).sort((a, b) => b.prestige - a.prestige).slice(0, 6);
       const second = rv?.famId ?? (others.length ? pick(s, others).id : undefined);
-      if (second) s.pending.push({ eventId: 'convivium', ctx: { fam: fid, second, rival: rv ? 1 : 0 } });
+      if (second) { s.sflags.dinedLast = second; s.pending.push({ eventId: 'convivium', ctx: { fam: fid, second, rival: rv ? 1 : 0 } }); } else delete s.sflags.dinedLast;
     }
     return out;
   };
