@@ -5,8 +5,7 @@ import type { Praise } from '../engine/conquest/save';
 import { NEXT, showsNext } from '../engine/conquest/first';
 import { comesAt, reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
-import { ownColumn } from '../engine/conquest/legatus';
-import { armyAt, green, sideOf, CAP, shortOf, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
+import { armyAt, green, hisOwn, sideOf, CAP, shortOf, type Army, type Conquest, type Level, type Strat, type Who } from '../engine/conquest/state';
 import { manArt } from './conquestArt';
 import { store } from './store';
 import { OLD } from '../engine/conquest/proelium';
@@ -47,7 +46,7 @@ export const chanceSay = (p: ReturnType<typeof comesAt>): string => { const know
 export const DONE_SAY = 'End it: as good as won';
 /** Where his next move is not shown: that he could be here next turn, and what it would come to. It is a danger, and not a plan. */
 function near(c: Conquest, at: string): string | undefined {
-  const ours = c.towns[at].owner === c.me || armyAt(c, at, c.me), by = ours ? reachOf(c, at) : undefined, a = by ?? (ours && !(green(c) && at === ownColumn(c)?.at) ? comes(c, at) : undefined); if (!a) return undefined; const p = comesAt(c, a, at);
+  const ours = c.towns[at].owner === c.me || armyAt(c, at, c.me), by = ours ? reachOf(c, at) : undefined, a = by ?? (ours && !(green(c) && at === hisOwn(c)?.at) ? comes(c, at) : undefined); if (!a) return undefined; const p = comesAt(c, a, at);
   return `${nameIn(c, a)} ${by ? 'is one march away' : 'can be here next turn'}: ${p.now === undefined ? 'nobody could stop him' : chanceSay(p)}.`;
 }
 /** What he is seen to be about, at a place, or with an army of his. */

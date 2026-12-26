@@ -275,7 +275,7 @@ In the same round: the challenge of R791 kills nobody in the first two years of 
 
 ## R805–R807: a gentler first fight, names from history, and Judaea
 
-- **A legate's first fight is small** (`Column.first`, `leaveRaiders` in `vita.ts`): two bands of raiders a day's march away, whom the general leaves to him. No greater army comes for him for four turns, and there is no drawing-up, champion or whole-army move in that fight. "Begin with an army" on the title starts this life.
+- **A legate's first fight is small** (`Column.first`, `leaveRaiders` in `vita.ts`): two bands of raiders a day's march away, whom the general leaves to him. No greater army comes for him for four turns, and there is no drawing-up, champion or whole-army move in that fight.
 - **The enemy is called by his name** where a source gives one (`data/conquest/duces.ts`: Viriathus, Megaravicus, Rhetogenes, Jugurtha, Tacfarinas, Arminius, Cniva and others, each for his own years, with the passage). Everywhere else he is still "the war leader".
 - **The first general is the man who had the war**: Q. Pompeius before Numantia in 140 BC, L. Apronius in Africa in AD 19, Vespasian in Judaea in AD 68, Trebonianus Gallus on the Danube in 250.
 - **A fourth start as a legate: Judaea, AD 68**, on a new small map (Caesarea to Masada, after Josephus). When Vespasian is made emperor, Titus takes the war over, and the column goes on.
@@ -288,3 +288,9 @@ The RPG buyer's first wish was for choices that come back by name, years later, 
 - No dice are rolled to begin it, and nothing changes in a life without such a war. It is his and not his house's: it ends with him.
 
 **Cannae as Hannibal, measured again** (200 battles each, 26 December): on Easy, which is how a newcomer meets it, five quite different plans win 79 to 96 times in 100, and only standing still loses (28). On Even whoever answers what he sees wins 94 in 100; a plan followed blindly wins 0 to 41. The earlier complaint that only one plan wins does not hold on Easy.
+
+## R809–R811: what the casual and the history buyer named (26 December)
+- **"Begin with an army" gives him his own four legions again** (R811). Both buyers liked their own war better than a column in another man's. What was wrong with it was the first fight, so a general's first war on the map now has a small one before it, as a legate's has (`Conquest.first`, `greenAt`, `hisOwn` in `state.ts`; `leaveRaiders` in `vita.ts`): two bands of raiders next to him, or four where the enemy's host is large. The start as a legate is under "New life".
+- **A law that history dates is his to win or lose** when he has it before the tribes himself (R810, `historyDays.ts laws`): the Lex Claudia of 218 BC used to be carried over his head by Q. Claudius, and his own vote on it then never came.
+- **In their year** (R810): nobody is home from Cannae before the battle, the country comes into Rome after Trasimene, the gold is given in 210 BC, the captives of Cannae are not voted on before their envoys come; `quadr.` for `den.` before 211 BC, no Epulones before 196, ten men for the Sibylline Books before Sulla, and nobody speaks of the Rubicon in 218.
+- **The city stays open while a scene waits** (R809): most of it was grey for the rest of the month. The death of a wife, a friend or a patron is always told as a scene.

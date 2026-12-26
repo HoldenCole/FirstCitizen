@@ -56,6 +56,7 @@ export interface Conquest { /** the last battle that was offered was called off 
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
+  /** a general's first war in a life has a small fight before it as well (R811): the open place where the raiders are */ first?: string;
   /** he leads one column of a greater army, and orders no other (R801, legatus.ts); and who he is, for the day when it is gone */ column?: import('./legatus').Column; captain?: Leader;
   /** two players, on one screen or by letter (R741, duo.ts) */ two?: Two;
   /** those of his who have shown what was not so, by name; and what the last battle was told by (R744, tale.ts) */ liars?: string[]; tale?: string;
@@ -135,4 +136,7 @@ export const shortOf = (n: string): string => (/^(The|A) /.test(n) ? n : /,| the
 /** Turns in which the raiders of a legate's first fight are nobody's but his, and nothing greater comes for him (R806, legatus.ts). */
 export const HIS_OWN = 4;
 /** His first fight is still before him. */
-export const green = (c: Conquest): boolean => !!c.column?.first && c.column.won + c.column.lost === 0;
+export const greenAt = (c: Conquest): string | undefined => (c.column ? c.column.first : c.first);
+export const green = (c: Conquest): boolean => { const t = c.column ?? c.tally; return !!greenAt(c) && t.won + t.lost === 0; };
+/** The army that he learns with: his column, or the one that the general leads himself. */
+export const hisOwn = (c: Conquest): Army | undefined => c.armies.find((a) => (c.column ? a.id === c.column.id : a.side === c.me && !!a.chief.general));

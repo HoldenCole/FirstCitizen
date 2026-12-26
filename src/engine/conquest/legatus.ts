@@ -5,7 +5,7 @@ import { rand } from '../rng';
 import { rethink } from './strategy';
 import { act, spendWell } from './foe';
 import { say, settleFight } from './rules';
-import { armiesOf, armyAt, dice, green, held, HIS_OWN, near, other, placeOf, shortOf, sideOf, type Army, type Conquest } from './state';
+import { armiesOf, armyAt, dice, green, greenAt, hisOwn, held, HIS_OWN, near, other, placeOf, shortOf, sideOf, type Army, type Conquest } from './state';
 
 export interface Column {
   /** the army that he leads, and the battles that it has fought */ id: number; won: number; lost: number;
@@ -24,9 +24,9 @@ export const general = (c: Conquest): string => shortOf(sideOf(c, c.me).general.
 
 /** ...and until it is fought the raiders wait for him, the general's men leave them to him, and no greater army goes for his column: added to what a step is worth (first.ts urge). */
 export function leaveHim(c: Conquest, a: Army, to: string | undefined): number {
-  const at = c.column?.first; if (!at || !green(c) || c.turn > HIS_OWN) return 0;
+  const at = greenAt(c); if (!at || !green(c) || c.turn > HIS_OWN) return 0;
   if (a.at === at && a.side !== c.me) return to ? -30 : 0;
-  const his = ownColumn(c); return to && (to === at || (a.side !== c.me && to === his?.at)) ? -30 : 0;
+  const his = hisOwn(c); return to && (to === at || (a.side !== c.me && to === his?.at)) ? -30 : 0;
 }
 /** A battle that is not his is fought without him. */
 export function theirs(c: Conquest): void { if (c.column && c.fight && c.fight.mine !== c.column.id) settleFight(c); }

@@ -35,7 +35,7 @@ const castra: EventDef = {
   text: (s) => { const c = s.player.command!, w = s.world.wars.find((x) => x.id === c.war); return `${CAMP[c.province] ?? `The war is with ${w?.name ?? 'the enemy'}, and it is yours.`}\n\nYou are ${commandTitle(s, 'praetor', c.province)}, with ${c.legions} legions, until the end of ${yearLabel(c.untilYear)}.`; },
   options: [
     { label: 'Unroll the map.', blocked: (s) => (terms(s) ? null : 'There is no map of this war'), hint: (s) => { const t = terms(s); return t ? `you fight this war yourself, on a map of ${t.places} places; a turn is ${PER} months, and you have ${t.months}. You can hand it to your officers on any day` : 'There is no map of this war'; },
-      effect: (s) => (openWar(s) ? 'They hold down the corners with a lamp, two daggers and a cup. Everybody looks at you.' : 'Nobody can find the map.') },
+      effect: (s) => { const v = openWar(s), q = v?.c.first; return v ? `They hold down the corners with a lamp, two daggers and a cup. Everybody looks at you.${q ? ` There are raiders out by ${v.map.places[q].name}, only a few bands of them. Begin there.` : ''}` : 'Nobody can find the map.'; } },
     { label: 'Sit down with the reports first.', hint: () => 'the war goes on month by month, and the map stays open to you until your first victory', effect: () => 'There are forty of them. The last is about mules.' },
   ],
 };
