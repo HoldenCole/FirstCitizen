@@ -40,7 +40,7 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
   let out = '';
   const mate = (k: 'left' | 'right'): string => {
     const p = spot(o, k), m = o[k], i = k === 'left' ? 1 : 2, hit = o.blows.some((b) => b.on === k && b.hit);
-    if (m.hp <= 0) return c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), p.x - 10, p.y, p.k, true);
+    if (m.hp <= 0) return c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, dye(l)), p.x - 10, p.y, p.k, true);
     return lean(p.x, p.y, m.hp === 1 ? -9 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`u${i}${m.hp}`, () => F.warrior({ ...us[i % us.length], arm: m.hp === 1 ? 'none' : 'sword' }), p.x, p.y, p.k)}</g>`);
   };
   /** the one who is worth it (R736): a head taller, or on something that is */
@@ -66,7 +66,7 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
     return lean(p.x, p.y, o.over === 'dead' ? -70 : 0, `<g${o.blows.some((b) => b.on === 'me' && b.hit) ? ' class="fg-hit"' : ''}>${body}</g>`);
   };
   if (o.standard === 'up') out += c.put('std', () => ours(l), STANDARD_AT.x, STANDARD_AT.y, 1.1) + c.put('bearer', () => F.warrior({ ...us[0], arm: 'none', stride: 0.4 }), STANDARD_AT.x + 6, STANDARD_AT.y, 1.1);
-  if (o.standard === 'down') out += `<g transform="rotate(74 ${STANDARD_AT.x} ${STANDARD_AT.y})">${c.put('std', () => ours(l), STANDARD_AT.x, STANDARD_AT.y, 1.1)}</g>` + c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), STANDARD_AT.x - 26, STANDARD_AT.y + 6, 1.05);
+  if (o.standard === 'down') out += `<g transform="rotate(74 ${STANDARD_AT.x} ${STANDARD_AT.y})">${c.put('std', () => ours(l), STANDARD_AT.x, STANDARD_AT.y, 1.1)}</g>` + c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, dye(l)), STANDARD_AT.x - 26, STANDARD_AT.y + 6, 1.05);
   // the second rank, close behind, and paler: nothing is asked of them
   out += '<g opacity=".5">';
   for (const [x, y, k, i] of [[560, 420, 1, 1], [530, 512, 1.24, 2], [492, 612, 1.5, 0]] as const) out += c.put(`w${i}`, () => F.warrior(posed(us[i % us.length], 'wait')), x + o.line * 14, y, k);

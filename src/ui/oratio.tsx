@@ -136,7 +136,7 @@ export function Someone({ s, p, x, y, k, flip, arm, cls }: { s: GameState; p: Pe
 
 /** the first sentences of what is told, thirty words of it at the most */
 function opening(t: string): string { let out = ''; for (const x of paragraphs(t).flatMap(sentences)) { if (out && `${out} ${x}`.split(/\s+/).length > 31) break; out += ` ${x}`; } return out.trim(); }
-const TITLE = { court: ['Acquitted', 'Condemned'], curia: ['They heard you', 'They did not listen'], contio: ['They liked you', 'They were not moved'] } as const;
+const TITLE = { court: ['Acquitted', 'Condemned'], curia: ['They come round to you', 'They do not come round'], contio: ['They liked you', 'They were not moved'] } as const;
 /** What came of it. */
 function Over({ s, end }: { s: GameState; end: OratioEnd }) {
   const { e, o, foe } = end, phone = usePhone(), room = useMemo(() => (o?.mine ? roomOf(o, end.year, phone) : undefined), [o, phone]), square = useMemo(() => (o?.crowd ? squareOf(phone) : undefined), [o, phone]), lanes = useMemo(() => (o?.floor ? floorOf(o, phone) : undefined), [o, phone]);

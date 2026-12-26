@@ -244,7 +244,7 @@ export const COMMON: Fors[] = [
     text: (_s, c) => `A man in a good cloak has lost all night. "One throw," he says. "${den(sum(c, 200))}." His hands are very steady.`,
     opts: [risk('One throw.', 0.48, (s, c) => j('Venus. He unpins his cloak as well', coin(s, c, 230)), (s, c) => j('Dogs. All of them dogs', coin(s, c, -200)), { block: (s) => (has$(s, 300) ? null : 'You have not got it.') }),
       risk('Ask to see his dice.', check('intrigue', 7), (s, c) => j('Lead in them. He pays you to be quiet', coin(s, c, 160)), (s) => j('They were honest. He was not nice about it', hp(s, -6)))] },
-  { id: 'fo_inherit_stranger', p: 0.45, when: (s) => !s.player.soldier, image: '📜', title: 'A Will You Know Nothing Of', place: 'study',
+  { id: 'fo_inherit_stranger', p: 0.45, when: (s) => !s.player.soldier && s.player.inRome, image: '📜', title: 'A Will You Know Nothing Of', place: 'study',
     text: () => 'A man called Spurius Oppius has left you everything. You never met. The lawyer asks if you accept, debts and all.',
     opts: [risk('Accept, sight unseen.', 0.55, (s, c) => { later(s, 'fo_oppius_house', 2); return j('More silver than debts', coin(s, c, 700)); }, (s, c) => j('More debts than silver', coin(s, c, -420))),
       risk('First find out who he was.', check('learning', 6), (s, c) => { later(s, 'fo_oppius_house', 2); return j('You once pulled him from a ditch', coin(s, c, 450), str(s, -3)); }, (s) => j('Meanwhile a cousin accepts', str(s, 4)))] },

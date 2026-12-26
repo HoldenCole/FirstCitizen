@@ -311,6 +311,7 @@ export function urbsCaptaMonthly(s: GameState): void {
     if (!godless(fell)) s.pending.push({ eventId: 'urbs_spolia', ctx: { town: fell, prov: cmd.province, how: 'siege' } });
     return;
   }
+  if (s.vita) return; // on the map the towns are places, and are taken there: none opens its gates that is not on it (R825)
   const v = recentVictory(s);
   if (!v || !chance(s, CAPTA_CHANCE)) return;
   s.flags.urbsAt = s.stats.monthsPlayed;

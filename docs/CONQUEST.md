@@ -319,3 +319,9 @@ The casual buyer lost twice at Cannae without learning why; the account of a tur
 
 ## R824: a light first year (26 December)
 The casual buyer's first wish: "a light view for the first year; the other pages open when I need them". `ui/pages.ts`: a newcomer's contents list has four pages (Overview, Actions, Family, Guide), and one more each month, with the word "new" beside it and one line at its head that says what it is for. A page opened by its key or a link, or called for (a motion before the Senate, a decision), comes at once and stays. "All pages" at the foot opens the rest, and Settings has it both ways. Whoever has started a game before sees no difference.
+
+## R825: smaller faults (26 December)
+- **A war on the map keeps its own clock**: the months that wait behind a letter from home are counted as gone, and no letter opens over a battle. No stronghold that is not on the map opens its gates while the war is fought there.
+- Sulla's war begins in the spring of 87, when he crossed; it stood at 88.
+- On election day the next class is always called one at a time; "let them all vote" is a link beside it.
+- Four sentences for broken oars; a fallen comrade carries the shield of his own side; a stranger's will is read at home, not in the camp.

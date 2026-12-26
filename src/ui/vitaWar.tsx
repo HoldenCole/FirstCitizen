@@ -28,7 +28,7 @@ let away: string | undefined;
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const count = (n: number): string => WORDS[n] ?? String(n);
 const Cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const left = (s: GameState): string => { const n = monthsLeft(s); return n > 0 ? `${n} months left` : s.vita?.staff ? 'your service ends' : 'your command ends'; };
+const left = (s: GameState): string => { const n = monthsLeft(s) - (s.vita?.owe ?? 0); /* those that wait behind a window have gone by on the map */ return n > 0 ? `${n} months left` : s.vita?.staff ? 'your service ends' : 'your command ends'; };
 /** The war that can be his on the map: his own, or the one that he serves in. */
 const warFor = (s: GameState) => warOfStaff(s) ?? warOfMine(s);
 
@@ -75,7 +75,7 @@ function Offer({ s, no }: { s: GameState; no: () => void }) {
 const month = (g: GameState): void => { endMonth(g, store.vote === 'unset' ? pledgeOf(g)?.stance ?? 'abstain' : store.vote); store.vote = 'unset'; };
 const last = { said: '' };
 function pass(s: GameState): void {
-  if (!s.vita || s.vita.owe <= 0 || s.pending.length || s.gameOver) return;
+  if (!s.vita || s.vita.owe <= 0 || s.vita.c.fight || s.pending.length || s.gameOver) return; // no letter from home is read in the middle of a battle
   const told = s.log[s.log.length - 1], n = passMonths(s, month); if (!n) return;
   const news = monthNews(s, told).filter((t) => t.length <= 96)[0];
   last.said = `${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}.${news ? ` ${news.replace(/([^.!?"])$/, '$1.')}` : ''}`;
@@ -87,7 +87,7 @@ export function VitaWar({ s }: { s: GameState }) {
   const now = !v && !!w && want !== 'months' && !s.pending.length && !store.lastResult && !s.sflags[`vita_${w.id}`] && offered(s) && asked.current !== w.id;
   useEffect(() => { if (now && want === 'map') begin(s); });
   // an answer given to a window over the map lets the rest of the turn's months go by
-  useEffect(() => { if (v && atMap(s) && v.owe > 0 && !s.pending.length && !store.lastResult) { pass(s); store.commit(); } });
+  useEffect(() => { if (v && atMap(s) && v.owe > 0 && !v.c.fight && !s.pending.length && !store.lastResult) { pass(s); store.commit(); } });
   if (now && want === 'ask') return <Offer s={s} no={() => { asked.current = w!.id; if (!s.vita) s.sflags[`vita_${w!.id}`] = 'no'; store.commit(); }} />;
   if (!v || !atMap(s)) return null;
   return <OnMap s={s} v={v} key={v.map.id} />;

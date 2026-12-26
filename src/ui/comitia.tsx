@@ -187,7 +187,7 @@ function Poll({ s, g }: { s: GameState; g: Petitio }) {
             <p class="or-next">
               {k && l ? <>{l.aim === 'all' ? <button type="button" class="btn primary" onClick={() => doIt(k)}>{DAY[k].name[room]}</button> : null}<span>{promise(k, l)}</span></>
                 : d.over ? <span>The herald is reading out the names.</span>
-                  : sure ? <><button type="button" class="btn primary cm-call" data-first aria-disabled={busy} onClick={all}>Let them all vote</button><button type="button" class="linkish" disabled={busy} onClick={call}>Call {part(next < 0 ? 0 : next)}</button></>
+                  : sure ? <><button type="button" class="btn primary cm-call" data-first aria-disabled={busy} onClick={call}>Call {part(next < 0 ? 0 : next)}</button><button type="button" class="linkish" disabled={busy} onClick={all}>It looks won: let them all vote</button></>
                   : <><button type="button" class="btn primary cm-call" data-first aria-disabled={busy} onClick={call}>Call {part(next < 0 ? 0 : next)}</button>
                     {d.at === 0 && !said ? <button type="button" class="linkish" onClick={() => finish(s, true)}>Settle it quickly</button> : <button type="button" class="linkish" disabled={busy} onClick={all}>Let them all vote</button>}</>}
             </p>

@@ -17,7 +17,7 @@ const POMPEY = (y: number): People => ({ from: 'pharsalus', side: 1, man: 'Pompe
 export const MADE_AGES: readonly Age[] = [
   { year: -260, season: 0, of: 'manipular', peoples: [{ from: 'sicily', side: 0, man: 'Duilius', roman: true, mix: LEGION }, { from: 'sicily', side: 1, man: 'Hamilcar', mix: PUNIC }] },
   { year: -218, season: 1, of: 'manipular', peoples: [{ from: 'hannibal', side: 0, man: 'Scipio', roman: true, mix: LEGION }, { from: 'hannibal', side: 1, man: 'Hannibal', mix: PUNIC }] },
-  { year: -88, season: 1, of: 'manipular', peoples: [{ from: 'mithridates', side: 0, man: 'Sulla', roman: true, mix: LEGION }, { from: 'mithridates', side: 1, man: 'Mithridates', mix: PONTIC }] },
+  { year: -87, season: 0, of: 'manipular', peoples: [{ from: 'mithridates', side: 0, man: 'Sulla', roman: true, mix: LEGION }, { from: 'mithridates', side: 1, man: 'Mithridates', mix: PONTIC }] },
   { year: -72, season: 0, of: 'cohort', peoples: [{ from: 'spartacus', side: 0, man: 'Crassus', roman: true, mix: LEGION }, { from: 'spartacus', side: 1, man: 'Spartacus', mix: [G, F, G, F, H, F, F, F] }, { from: 'mithridates', side: 1, man: 'Mithridates', only: ['Taxiles', 'Dorylaus', 'Metrophanes'], mix: PONTIC }] },
   { year: -52, season: 0, of: 'cohort', peoples: [{ from: 'gaul', side: 0, man: 'Caesar', roman: true, only: ['Labienus', 'Decimus Brutus', 'Quintus Cicero', 'Gaius Trebonius', 'Gaius Fabius', 'Mark Antony'], mix: LEGION }, { from: 'gaul', side: 1, man: 'Vercingetorix', general: 'Vercingetorix', only: ['Commius', 'Lucterius', 'Ambiorix', 'Viridovix'], mix: GALLIC }, POMPEY(-52)] },
   { year: -49, season: 0, of: 'cohort', peoples: [{ from: 'pharsalus', side: 0, man: 'Caesar', roman: true, mix: LEGION }, POMPEY(-49)] },

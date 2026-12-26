@@ -1,7 +1,7 @@
 import { c, type War } from './shape';
 
 export const MITHRIDATES: War = {
-  id: 'mithridates', name: 'Rome and Mithridates', year: -88, season: 1, of: 24, frame: [18.2, 34.6, 40.6, 44.2], age: 'manipular', weaker: 0, third: 'Rhodes, Bithynia, Galatia, Cappadocia and Boeotia',
+  id: 'mithridates', name: 'Rome and Mithridates', year: -87, season: 0, of: 24, frame: [18.2, 34.6, 40.6, 44.2], age: 'manipular', weaker: 0, third: 'Rhodes, Bithynia, Galatia, Cappadocia and Boeotia',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 14, ships: 3, general: c('Cornelius Sulla', 'walls'),
       chiefs: [c('Bruttius Sura', 'march'), c('Lucius Lucullus', 'store'), c('Licinius Murena', 'foot'), c('Lucius Hortensius', 'horse'), c('Servius Galba', 'foot'), c('Flavius Fimbria', 'voice', -86)],

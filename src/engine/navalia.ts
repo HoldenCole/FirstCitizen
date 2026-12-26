@@ -235,6 +235,8 @@ function join(n: Navalia, side: 0 | 1, i: number): void {
   if (b.up) { b.hull = Math.min(110, b.hull + FRESH.hull); b.men = Math.min(110, b.men + FRESH.men); b.oars = Math.min(100, b.oars + FRESH.oars); } else { Object.assign(b, { up: true, hull: 62, men: 70, oars: 90, pos: 0 }); delete b.taken; delete b.burning; }
 }
 
+/** a bank of their oars goes: not told in the same words turn after turn */
+export const SNAP = ['Their oars snap like straw', 'Their rowers are thrown from the benches', 'You go down their side, and the oars go with you', 'They have oars on one side only'];
 /** One turn: the signals are obeyed, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat {
   if (n.over && n.last) return n.last; // it is over: nobody answers a signal any more
@@ -254,7 +256,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
     if (x.lock[i] && n.locked[i]) says.push(`The grapples hold, ${n.shallows && i === 0 ? 'by the shore' : n.shallows && i === 4 ? 'to seaward' : `on ${laneName(n, i)}`}`);
     if (x.ashore[0][i]) says.push('Your big ships are on the rocks'); else if (x.ashore[1][i]) says.push('Their big ships are on the rocks');
     if (x.blaze[0][i] && given.some((o) => o.lane === i && o.act === 'fire')) once('The wind blows the fire back on you');
-    if (x.oars[1][i] > 25 && n.foe[i].up) once('Their oars snap like straw');
+    if (x.oars[1][i] > 25 && n.foe[i].up) once(SNAP[n.turn % SNAP.length]);
     if (x.oars[0][i] > 25 && n.mine[i].up) says.push(`${cap(laneName(n, i))} ${many(i) ? 'have' : 'has'} lost ${n.mine[i].oars < 35 ? '' : 'some of '}${many(i) ? 'their' : 'its'} oars`);
   }
   if (n.second !== undefined) { if (n.foeReserve) { join(n, 1, n.second); n.foeReserve = false; says.push('Their second line is in'); } n.second = undefined; }

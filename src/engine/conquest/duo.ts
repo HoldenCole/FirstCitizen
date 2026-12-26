@@ -2,7 +2,7 @@
 // rules.ts: `me` is whoever sits at the map, and when he has done, the other sits down, with his own eyes, his own promises and
 // his own tally. A battle between the two is a duel: both draw up unseen, both give their orders unseen, and the turn is played
 // when both have given them. By letter the other is not there: his general fights as the machine does, and he reads how it went.
-import { hulls, newNavalia, takeTurn as seaTurn, FRESH, laneName as shipName, type Navalia, type Signal } from '../navalia';
+import { hulls, newNavalia, takeTurn as seaTurn, FRESH, laneName as shipName, SNAP, type Navalia, type Signal } from '../navalia';
 import { movesFor, newObsidio, officers, takeTurn as wallTurn, treatOdds, type Move, type Obsidio } from '../obsidio';
 import { newAcies, type Acies, type Order } from '../acies';
 import { COMES, HOLDS } from '../pugna';
@@ -180,7 +180,7 @@ function sea(g: GameState, n: Navalia, mine: readonly Signal[], his: readonly Si
   n.plan = his.filter((x) => x.act !== 'reserve'); const b = seaTurn(g, n, mine); bare(n); delete n.second;
   const two: string[] = [], cap = (t: string) => t[0].toUpperCase() + t.slice(1), are = (i: number) => (n.shallows && (i === 0 || i === 4) ? 'are' : 'is');
   n.mine.forEach((q, i) => { if (up[0][i] && !q.up) two.push(q.taken ? `You have taken ships over against ${shipName(n, i)}` : `Their ships are sinking, over against ${shipName(n, i)}`); }); n.foe.forEach((q, i) => { if (up[1][i] && !q.up) two.push(`${cap(shipName(n, i))} ${are(i)} ${q.taken ? 'taken' : 'lost'}`); });
-  for (let i = 0; i < 5; i++) { if (b.foeOars[i] > 25 && n.foe[i].up) two.push(`${cap(shipName(n, i))} ${are(i) === 'are' ? 'have lost their' : 'has lost its'} oars`); if (b.mineOars[i] > 25 && n.mine[i].up) two.push('Their oars snap like straw'); }
+  for (let i = 0; i < 5; i++) { if (b.foeOars[i] > 25 && n.foe[i].up) two.push(`${cap(shipName(n, i))} ${are(i) === 'are' ? 'have lost their' : 'has lost its'} oars`); if (b.mineOars[i] > 25 && n.mine[i].up) two.push(SNAP[n.turn % SNAP.length]); }
   if (n.locked.some((x) => x) && b.says.some((t) => t.startsWith('The grapples'))) two.push(b.says.find((t) => t.startsWith('The grapples'))!); if (send) b.says.push('Their second line is in'); if (mine.some((x) => x.act === 'reserve')) two.push('Their second line is in');
   if (!n.over && n.wind !== wind) two.push(n.wind === 'still' ? 'The wind drops' : n.wind === 'ours' ? 'The wind goes round behind them' : 'The wind goes round behind you');
   return [b.says, two];
