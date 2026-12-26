@@ -38,7 +38,8 @@ const gens = (s: GameState): number => A(s).gens + s.player.generation - 1;
 export const believed = (s: GameState): number => { const a = A(s); return Math.min(0.9, 0.2 + (a.man === 2 ? 0.2 : a.man ? 0.1 : 0) + (a.foeSaw ? 0.2 : 0) + (a.picture ? 0.1 : 0) + Math.min(0.2, stat(player(s), 'oratory') * 0.012)); };
 const holds = (s: GameState): string => {
   const a = A(s), l = [a.man === 2 ? 'the old man at your table' : a.man ? 'the shield' : '', a.foeSaw ? 'a man from the other side of the gate' : '', a.picture ? 'your own picture' : ''].filter(Boolean);
-  return l.length ? `You have ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]}.` : 'You have nothing but the story, as you were told it.';
+  const rest = a.book === 'kept' ? ' The pay book is in its corner, you hope.' : '';
+  return (l.length ? `You have ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]}.` : 'You have nothing but the story, as you were told it.') + rest;
 };
 /** ...and where the pay book lies in its box, somebody may have found it. */
 export const SOLD = 0.2;
@@ -66,7 +67,7 @@ S(1, 'av_shield', '🛡', 'A Shield Too Big for Him', here(1),
     { label: 'Thank him, and tell him to keep it.', say: '"Where?" he says. He leaves it against your wall. Your doorkeeper uses it to keep the rain off the wood', gain: { stress: -2 } },
   ]);
 
-S(2, 'av_picture', '🖼', 'The Man in the Red Cloak', met(2),
+S(2, 'av_picture', '👁', 'The Man in the Red Cloak', met(2),
   (s) => { const a = A(s), k = kinOf(s); return `${R(s)} has had a picture painted, as high as three men, and has hung it in the Forum where everybody must walk round it. It is ${a.place}, with every tower on it. In the gate, by himself, is a man in a very red cloak. That is his ${k}. A slave with a stick explains it to the crowd, and has done so eleven times since breakfast.\n\nYour own ${k} is in it too. The slave has to look for him. "There," he says. "Holding the horse."`; },
   [
     { label: 'Climb up beside the slave, and tell it as you were told it.', check: { stat: 'oratory', dc: 7, say: 'You leave out a tower, and the slave corrects you, and they like the slave', gain: { pop: -2, stress: 4 } }, say: 'You tell them how heavy the gate was, and which way it opened, and there is not a sound. The slave with the stick has sat down to listen', gain: { pop: 4, dig: 2 } },
@@ -99,7 +100,7 @@ S(5, 'av_answer', '🗣', 'Say It to My Face', met(5),
     { label: 'Tell him that one does not shout at funerals.', say: 'The old women agree with you. The young men think that you were afraid', gain: { dig: 1, pop: -4, stress: 4 }, also: keep((a) => { a.end = 'let'; }, 'the board stays up') },
   ], {
     label: 'Answer him, with all that you have.',
-    hint: (s) => `${Math.round(carried(s) * 100)}% that they believe you${A(s).book === 'kept' ? ' (the pay book may be in other hands)' : ''}: Dignitas +8, Popularity +5, ${R(s)}'s opinion −10; otherwise Dignitas −8, Popularity −3, Stress +6`,
+    hint: (s) => `${Math.round(carried(s) * 100)}%: Dignitas +8, Popularity +5, ${R(s)}'s opinion −10; otherwise Dignitas −8, Popularity −3, Stress +6`,
     effect: (s) => {
       const a = A(s), r = rivalOf(s);
       if (fx.roll(s, carried(s))) { a.end = 'won'; if (r) addOpinion(r, -10, 'you shamed him at a funeral'); return fx.join('You take your time. When you come to which way the gate opened, an old man at the front says "Inwards," quite loudly, and it is over. The board goes home by a side street', fx.dignitas(s, 8), fx.popularity(s, 5), r ? `${shortName(r)}'s opinion −10` : ''); }

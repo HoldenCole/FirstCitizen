@@ -10,6 +10,8 @@ import { newConquest, seatOf } from '../src/engine/conquest/rules';
 import { WARS, type WarId } from '../src/data/conquest';
 import { absMonth } from '../src/engine/courts';
 import { scenarioOf } from '../src/data/scenarios';
+import { byHand } from '../src/engine/quies';
+import { wordCount } from '../src/engine/brevis';
 import type { GameState } from '../src/engine/types';
 
 const won = (war: WarId, me: 0 | 1 = 0) => { const c = newConquest(war, me, 'even', 5); c.towns[seatOf(c, me ? 0 : 1)].owner = me; if (war === 'four') c.towns.cremona.owner = me; c.phase = 'over'; c.won = me; c.turn = 12; return c; };
@@ -38,9 +40,13 @@ describe('the life after it', () => {
   it('ends with the pay book, if he takes it to the other house', () => { let done = 0; for (const seed of [3, 4, 5]) { const s = life(seed), seen = live(s, 60, (id) => (id === 'av_book' ? 2 : 0)); if (!seen.includes('av_book')) continue; expect(seen).not.toContain('av_answer'); if (seen.includes('av_after')) { done++; expect(s.avitum!.end).toBe('both'); } } expect(done).toBeGreaterThan(0); }, 60_000);
   it('gives him what he gathered on the day, and says how likely it is', () => {
     const s = life(), bare = believed(s); s.avitum!.man = 2; s.avitum!.foeSaw = 1; s.avitum!.picture = 1; expect(believed(s) - bare).toBeCloseTo(0.5, 5); expect(believed(s)).toBeLessThanOrEqual(0.9); s.avitum!.book = 'kept'; expect(carried(s)).toBeLessThan(believed(s)); s.avitum!.next = 5;
-    const o = EVENTS.av_answer.options[0]; expect(o.hint!(s, {})).toContain(`${Math.round(carried(s) * 100)}% that they believe you`); expect(EVENTS.av_answer.text(s, {})).toContain('the old man at your table, a man from the other side of the gate and your own picture');
+    const o = EVENTS.av_answer.options[0]; expect(o.hint!(s, {})).toContain(`${Math.round(carried(s) * 100)}%: Dignitas +8`); expect(EVENTS.av_answer.text(s, {})).toContain('the old man at your table, a man from the other side of the gate and your own picture');
   });
   it('is spoken of as the years make it: his father is his son\'s grandfather', () => { const s = life(); expect(kinOf(s)).toBe('grandfather'); s.player.generation = 2; expect(kinOf(s)).toBe('great-grandfather'); s.player.generation = 3; expect(kinOf(s)).toBe('ancestor'); });
+  it('is told in few words by hand, and loses nothing that matters', () => {
+    const s0 = life(); s0.avitum!.next = 4; expect(byHand('av_book', EVENTS.av_book.text(s0, {}))).toMatch(/pay book from the war in Spain\. On the day of New Carthage it says: "First in: \S+\. I was behind him with the horse\."/);
+    for (const w of WARS) { const d = homeDoor(won(w.id)); if (!d) continue; const s = life(3, d.scenario, d.avitum); AVITUM_SCENES.forEach((id, i) => { for (const end of i === 5 ? ['won', 'lost', 'both'] as const : [undefined]) for (const gens of [1, 2, 3, 6]) { s.avitum!.gens = gens; s.avitum!.next = i + 1; s.avitum!.end = end; const full = EVENTS[id].text(s, {}), t = byHand(id, full); expect(t, `${w.id} ${id} ${end} ${gens}\n${full}`).toBeDefined(); expect(t).not.toMatch(/undefined|\$|  |\.\.| ,/); expect(wordCount(t!), `${w.id} ${id} ${t}`).toBeLessThanOrEqual(75); expect(t!.length).toBeLessThan(full.length); } }); }
+  });
   it('reads well in every age and for every people', () => {
     for (const w of WARS) { const d = homeDoor(won(w.id)); if (!d) continue; const s = life(3, d.scenario, d.avitum); expect(rivalOf(s), w.id).toBeDefined(); AVITUM_SCENES.forEach((id, i) => { for (const end of i === 5 ? ['won', 'lost', 'both'] as const : [undefined]) { s.avitum!.next = i + 1; s.avitum!.end = end; const t = EVENTS[id].text(s, {}); expect(t, `${w.id} ${id}`).not.toMatch(/undefined|NaN|\bThe The\b|the The/); } }); }
   });

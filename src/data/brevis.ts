@@ -3,6 +3,27 @@
 // place; a scene whose words are not found here is shortened by the rule (engine/brevis.ts). 
 type Way = [RegExp, string];
 export const BREVIS: Record<string, Way[]> = {
+  // —— a war that the house won (R790) ——
+  av_shield: [
+    [/nail holes: (.+)\n\n(.+)\n/, 'An old man is at your door with a shield that is bigger than he is. On the back of it, in nail holes: $1\n\n$2'],
+  ],
+  av_picture: [
+    [/^(.+?) has had a picture[\s\S]*?It is (.+?), with every tower[\s\S]*Your own (\S+) is/, '$1 has hung a picture in the Forum, as high as three men. It is $2, and in the gate, by himself, is a man in a very red cloak: his $3. A slave with a stick explains it to the crowd.\n\nYour own $3 is in it too. "There," says the slave. "Holding the horse."'],
+  ],
+  av_other: [
+    [/^(.+?) has asked the way to your house\. (His name is .+?\.) (\S+(?: people)? kept the gate at .+?, on the inside\.)/, '$1 has asked the way to your house. $2 $3\n\nHe has brought a Roman ring. "The man who came in first put it on a ledge, to have it safe," he says. "Then he was busy. We thought that he would come back."'],
+  ],
+  av_book: [
+    [/It is your (\S+)'s pay book from (.+?)\. He was[\s\S]*?day of (.+?) he has[\s\S]*?"(First in: .+?)"/, 'Your steward has found your $1\'s pay book from $2. On the day of $3 it says: "$4" And under it, smaller: "Told the general it was both of us. He was tired."\n\nYour steward says that he cannot make out the hand. He says it before you have asked him.'],
+  ],
+  av_answer: [
+    [/funeral of (.+?)'s uncle[\s\S]*?"(His .+?)" he says to everybody\. "(.+?)"\n\nThe flute players stop\. (.+)$/, 'It is the funeral of $1\'s uncle, and half of Rome is in the Forum. "$2" he says to everybody, and looks at you. "$3"\n\nThe flute players stop. $4'],
+  ],
+  av_after: [
+    [/picture is for sale\. (.+?)'s steward/, '$1\'s picture is for sale. His steward has brought it to your side door on a cart, under a sheet, because yours is the only house in Rome that might want it. The rain has got at it, and the man in the gate is pink.'],
+    [/^(.+?) has written to you[\s\S]*your (\S+) and his, side/, '$1 has written to you, mostly about drains. At the end he comes to it. When either of you next has to bury somebody, might the two masks not walk together, your $2 and his? They would have to be the same height. He has measured his.'],
+    [/picture still hangs/, 'The picture still hangs in the Forum. The slave with the stick is nearly blind, and tells it from memory, and it has begun to change: the man in the red cloak is slower, and the other one has let go of the horse.\n\n"And who is that?" a child asks. The slave turns his face about.'],
+  ],
   // —— the first day, and the house ——
   intro: [
     [/You are ([^,]+), you are sixteen, and since he died you are the head of the house\.\s+He left you ([^.]+)\.[\s\S]*?The (\S+) hated your father for twenty years\./, 'You are $1, sixteen, and since your father died the head of the house. He left you $2.\n\nThe $3, who hated him for twenty years, have sent a present: a wooden sword with a ribbon on it. The man who brought it waits for your answer.'],
