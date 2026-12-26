@@ -53,11 +53,14 @@ describe('a storm that goes ill', () => {
 describe('what is said', () => {
   it('he lied: on the turn after it, and not until the evening', () => { const f: Teller = { told: [{ t: 2, a: 50, b: 40, lied: true }] } as Teller; expect(lieSay(f, { turn: 3 })).toMatch(/last turn/); expect(lieSay(f, { turn: 4 })).toBeUndefined(); expect(lieSay({} as Teller, { turn: 1 }, true)).toBeTruthy(); expect(lieSay({} as Teller, { turn: 2 }, true)).toBeUndefined(); });
   it('how far the chance went, when it went far', () => { const f = (a: number, b: number) => ({ told: [{ t: 2, a, b }] }) as Teller; expect(movedNow(f(62, 51), { turn: 3 })).toBe('Your chance was 62%, and is 51%.'); expect(movedNow(f(62, 60), { turn: 3 })).toBeUndefined(); expect(movedNow(f(62, 51), { turn: 4 })).toBeUndefined(); });
-  it('why it went so far: nearly every time, in the great battles', () => {
-    let down = 0, up = 0, why = 0, well = 0; for (const b of BATTLES) for (const me of [0, 1] as const) for (let k = 0; k < 3; k++) { const g = newGreat(b.id, me, 'even', 7 + k * 131), d = g as unknown as GameState, now = () => chanceOf(g);
+  /** every great battle from both sides, three times: one time to a test, for the three together were too long for a slow machine */
+  const told = { down: 0, up: 0, why: 0, well: 0, times: 0 };
+  it.each([0, 1, 2])('why it went so far: nearly every time, in the great battles (%i)', (k) => {
+    let { down, up, why, well } = told; for (const b of BATTLES) for (const me of [0, 1] as const) { const g = newGreat(b.id, me, 'even', 7 + k * 131), d = g as unknown as GameState, now = () => chanceOf(g);
       while (!overOf(g)) { if (g.a) { const o = plainOrders(g.a); playField(g, d, g.a, o, now, () => fieldTurn(g, o)); } else if (g.b) { const o = plainMoves(g.b); playWall(g, d, g.b, o, now, () => wallTurn(g, o)); } else { const o = plainSignals(g.n!); playSea(g, d, g.n!, o, now, () => seaTurn(g, o)); }
         const x = g.told!.at(-1)!; if (overOf(g) || Math.abs(x.a - x.b) < 5) continue; if (x.b < x.a) { down++; if (x.said) why++; } else { up++; if (x.said) well++; } } }
-    expect(down).toBeGreaterThan(100); expect(why / down).toBeGreaterThan(0.95); expect(up).toBeGreaterThan(50); expect(well / up).toBeGreaterThan(0.75);
+    Object.assign(told, { down, up, why, well, times: told.times + 1 });
+    if (k === 2) { expect(told.times).toBe(3); expect(down).toBeGreaterThan(100); expect(why / down).toBeGreaterThan(0.95); expect(up).toBeGreaterThan(50); expect(well / up).toBeGreaterThan(0.75); }
   }, 120_000);
   it('nobody is careful of his men who loses battle after battle', () => { const l = { v: 1, turns: 20, bands: 0, level: 'even', lost: 3 } as unknown as Laurel; expect(praises(l)).not.toContain('sparing'); expect(praises({ ...l, lost: 1 })).toContain('sparing'); });
 });
