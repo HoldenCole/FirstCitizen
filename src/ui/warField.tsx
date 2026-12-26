@@ -18,7 +18,7 @@ import { meeting, useOwn, type Before, type Show } from './warPlay';
 export const FAR = 0.92, NEAR = 1.05;
 export const kitOf = (look: Pugna['look'], foe: boolean): Kit => ({ look: foe ? look.foe : look.us ?? 'romans', year: look.year, side: foe ? 'their' : 'our' });
 export type Horizon = Pick<Scene, 'far'> & { clime?: Clime };
-export const sceneOf = (look: Pugna['look'], far?: Horizon): Scene => ({ ground: look.ground, clime: far?.clime ?? (look.dry || look.foe === 'mailed' || look.foe === 'riders' ? 'east' : look.foe === 'tribes' || look.foe === 'dacians' ? 'north' : 'south'), year: look.year, ...(look.winter ? { winter: true } : {}), ...(look.dry ? { dry: look.dry } : {}), ...(far?.far ? { far: far.far } : {}) });
+export const sceneOf = (look: Pugna['look'], far?: Horizon): Scene => ({ ground: look.ground, clime: far?.clime ?? (look.dry || [look.foe, look.us].some((k) => k === 'mailed' || k === 'riders') ? 'east' : [look.foe, look.us].some((k) => k === 'tribes' || k === 'dacians') ? 'north' : 'south'), year: look.year, ...(look.winter ? { winter: true } : {}), ...(look.dry ? { dry: look.dry } : {}), ...(far?.far ? { far: far.far } : {}) });
 
 const DRAWN = new Map<string, string>();
 /** the same body is drawn once */

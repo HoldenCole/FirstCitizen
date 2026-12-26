@@ -13,7 +13,7 @@ import { groundOf } from './siegeArt';
 import { camel } from './stageFigures';
 import { n } from './titleScene';
 import { bodyOf } from './warField';
-import { HORIZON } from './warLand';
+import { HORIZON, tree, type TreeKind } from './warLand';
 import { elephants } from './warMen';
 import { waiting } from './warSea';
 import { thrower } from './warSiege';
@@ -103,18 +103,18 @@ export function wordsOf(g: Great, look: Pugna['look']): OwnWords {
       under: (p) => [1, 2, 3].map((i) => hill(p, i)).join('') + wood(p, p.cx(1) - 40, p.ry + 26, p.bw * 2.3, 88, 41, m.wood && !now ? undefined : 'their'), over: (p) => (!now ? '' : told() ? arrow(p.cx(1), p.ry, p.cx(t), p.my + p.bh / 2 + 8, 'foe', 12) : puffs(p.cx(1) + 60, p.ry + 4, p.bw * 1.1, 5) + troop(p, p.cx(1) + 70, p.ry - 6, 0.5, true, look, 90)) }; }
     case 'carrhae0': return { ...w, note: () => [['Their arrows', m.camels ? 'as many as they like' : a.turn <= (m.dry ?? 0) ? 'for this turn only' : 'gone']], verb: (q) => (q === 'own' ? 'Send Publius for the camels' : undefined), cost: (q) => (q === 'own' ? `he gets there ${pct(publius(told() ? a : { ...a, plan: [] }))}${told() ? '' : ', more if their wing is away'}` : undefined),
       under: (p) => (m.camels ? [0, 1, 2, 3, 4].map((k) => small(camel(), p.cx(1) + k * 116 - 20, p.sy + 26 + (k % 2) * 10, 0.44, true)).join('') : ''), over: (p, l) => (ownAt(l) === 0 ? path(`M ${n(p.cx(0) - 20)} ${n(p.my - 60)} C ${n(p.cx(0) - p.bw * 0.7)} ${n(p.fy)} ${n(p.cx(0))} ${n(p.sy)} ${n(p.cx(1) - 70)} ${n(p.sy + 6)}`, 'us', 9) + area(tip(p.cx(1) - 56, p.sy + 6, 1, 0.1, 24), 'us') : '') };
-    case 'carrhae1': return { ...w, note: () => [['Flights of arrows', String(m.arrows ?? 0)], ['Camel trains', String(m.camels ?? 0)]], verb: (q) => (q === 'own' ? 'Bring up the camels' : !m.arrows ? undefined : q === 'hold' ? 'Shoot' : q === 'give' ? 'Ride off, shooting' : undefined), cost: (q) => (q === 'own' ? 'six flights of arrows' : undefined), state: (i) => (a.mine[i].up && !m.arrows && a.mine[i].tired <= 36 && a.mine[i].nerve >= 32 ? 'no arrows' : undefined),
+    case 'carrhae1': return { ...w, note: () => [['Flights of arrows', String(m.arrows ?? 0)], ['Camel trains', String(m.camels ?? 0)]], verb: (q) => (q === 'own' ? 'Bring up the camels' : !m.arrows ? undefined : q === 'hold' ? 'Shoot' : q === 'give' ? 'Parthian shot' : undefined), cost: (q) => (q === 'own' ? 'six flights of arrows' : undefined), state: (i) => (a.mine[i].up && !m.arrows && a.mine[i].tired <= 36 && a.mine[i].nerve >= 32 ? 'no arrows' : undefined),
       under: (p) => Array.from({ length: (m.camels ?? 0) * 3 }, (_, k) => small(camel(), p.cx(2) - 250 + k * 100, p.ry + 46 + (k % 2) * 10, 0.44)).join('') };
     case 'pharsalus0': return { ...w, verb: (q) => (q === 'own' ? 'Raise the fourth line' : undefined), cost: (q) => (q === 'own' ? (told() ? (a.plan[4]?.act === 'flank' ? 'their horse −62' : 'their horse −20: too soon') : 'good against horse that rides round, once') : undefined),
       under: (p) => beside(p, false, 60, 9) + (m.used ? '' : [0, 1, 2].map((k) => troop(p, p.cx(3) + 92 + k * 74, p.my + 134 - k * 13, 0.4, false, look, 100)).join('')), over: (p, l) => (ownAt(l) === 4 ? arrow(p.cx(4) - 40, p.my + 96, p.cx(4) + 6, p.my - 96, 'us', 13, 50) : '') };
     case 'pharsalus1': return { ...w, note: () => (m.cohorts ? [['Behind his horse', m.cohorts > 1 ? 'something stands' : 'a few still stand']] : []), verb: (q) => (q === 'own' ? 'Slingers behind his horse' : undefined), cost: (q) => (q === 'own' ? (m.cohorts > 1 ? 'half of what stands there' : 'the rest of them') : undefined),
       under: (p) => beside(p, true, 60, 9) + (m.cohorts ? `<g opacity=".62">${Array.from({ length: m.cohorts + 1 }, (_, k) => troop(p, p.cx(1) - 92 - k * 74, p.fy - 92 + k * 13, 0.4, true, look, 100)).join('')}</g>` : ''), over: (p, l) => (ownAt(l) === 0 ? path([-34, -12, 12, 34].map((k) => `M ${n(p.cx(0) + k)} ${n(p.my - 50)} Q ${n(p.cx(0) + k - 30)} ${n(p.fy)} ${n(p.cx(0) + 60 + k)} ${n(p.fy - 86)}`).join(' '), 'us', 2.6, 'fg-shot') : '') };
     case 'teutoburg0': return { ...w, note: () => [['Out of the wood', `${out3(a)} of 3`]], verb: (q) => (q === 'own' ? 'March on' : undefined), cost: (q, i) => (q === 'own' ? `${ROAD + a.mine[i].pos > 1 ? `${ROAD + a.mine[i].pos} stages to the open` : 'out of the wood'}` : undefined), state: (i) => (isOut(a, i) ? 'out of the wood' : undefined),
-      under: (p) => openLand(p, true), over: rain };
-    case 'teutoburg1': return { ...w, note: () => [['Got away', `${slipped(a)} of 3`]], verb: (q, i) => (q === 'press' && m[`hid${i}`] ? 'Strike out of the trees' : q === 'give' ? 'Back into the trees' : q === 'hold' && m[`hid${i}`] ? 'Keep still' : undefined), state: (i) => (a.mine[i].up && m[`hid${i}`] ? 'in the trees' : undefined), does: (i) => (a.foe[i].up ? ((m[`r${i}`] ?? 0) >= SLIP ? 'got away' : (m[`r${i}`] ?? 0) > 1 ? ['', '', 'a third of the way', 'half of the way', 'nearly out'][m[`r${i}`]] : undefined) : undefined),
-      under: (p) => openLand(p, false), over: rain };
+      under: (p) => openLand(p, true) + forest(p, true), over: rain };
+    case 'teutoburg1': return { ...w, note: () => [['Got away', `${slipped(a)} of 3`]], verb: (q, i) => (q === 'press' && m[`hid${i}`] ? 'Break cover' : q === 'give' ? 'Back into the trees' : q === 'hold' && m[`hid${i}`] ? 'Keep still' : undefined), state: (i) => (a.mine[i].up && m[`hid${i}`] ? 'in the trees' : undefined), does: (i) => (a.foe[i].up ? ((m[`r${i}`] ?? 0) >= SLIP ? 'got away' : (m[`r${i}`] ?? 0) > 1 ? ['', '', 'a third of the way', 'half of the way', 'nearly out'][m[`r${i}`]] : undefined) : undefined),
+      under: (p) => openLand(p, false) + forest(p, false), over: rain };
     case 'cremona0': case 'cremona1': { const up = a.turn >= MOON, wait = MOON - a.turn, at = (p: Plan) => (me ? [p.cx(2) + p.bw * 0.72, p.my + 74, 1] : [p.cx(2) + p.bw * 0.72, p.fy - 76, -1]) as [number, number, 1 | -1]; return { ...w, note: () => [['Moon', up ? (me ? 'in your eyes' : 'behind you') : `in ${times(wait)}`], ['Great engine', m.engine ? (me ? 'ready' : 'shooting at the middle') : 'dead']],
-      verb: (q) => (q === 'own' ? (me ? 'Aim the great engine here' : 'Cut the ropes of the engine') : undefined), cost: (q) => (q === 'own' ? (me ? 'they −15' : 'two men, 60%') : undefined), does: (i) => (a.foe[i].up && !seesPlan(a, i) ? 'in the dark' : undefined),
+      verb: (q) => (q === 'own' ? (me ? 'Aim the engine here' : 'Cut the engine’s ropes') : undefined), cost: (q) => (q === 'own' ? (me ? 'they −15' : 'two men, 60%') : undefined), does: (i) => (a.foe[i].up && !seesPlan(a, i) ? 'in the dark' : undefined),
       over: (p, l) => (m.engine ? engine(...at(p)) : '') + night(p, up, me === 0) + (me && ownAt(l) >= 0 && m.engine ? arrow(at(p)[0], at(p)[1] - 40, p.cx(ownAt(l)), p.fy + p.bh / 2 + 10, 'us', 7) : m.engine && !me ? arrow(at(p)[0], at(p)[1] + 40, p.cx(2) + 40, p.my - p.bh / 2 - 12, 'foe', 7) : '') }; }
     case 'immae0': return { ...w, verb: (q, i) => (q === 'give' && (i === 0 || i === 4) ? 'Run from them' : undefined), over: heat };
     case 'immae1': return { ...w, does: (i) => (a.foe[i].up && a.mine[i].up && (i === 0 || i === 4) ? (a.foe[i].pos <= -3 ? 'can run no farther' : undefined) : undefined), state: (i) => ((i === 0 || i === 4) && a.mine[i].up && a.mine[i].tired >= SPENT ? 'spent in the heat' : undefined), over: heat };
@@ -138,8 +138,27 @@ export function wordsOf(g: Great, look: Pugna['look']): OwnWords {
 }
 /** the end of the wood, and the light on the other side of it */
 function openLand(p: Plan, low: boolean): string {
-  const r = series(13), y = low ? p.my + 62 : p.fy - 66, s = low ? 1 : -1, l = Array.from({ length: 13 }, (_, i) => `${n(-30 + (p.W + 60) * i / 12)} ${n(y + (i % 2 ? 9 : -9))}`), far = low ? p.H + 10 : skyline(p);
-  return area(`M ${l.join(' L ')} L ${p.W + 40} ${far} L -40 ${far} Z`, 'rise') + path(`M ${l.join(' L ')}`, 'line', 1.6) + `<path d="M ${n(p.W / 2 - 46)} ${n(p.fy + 40)} C ${n(p.W / 2 - 70)} ${n((p.fy + y) / 2)} ${n(p.W / 2 + 30)} ${n(y - s * 30)} ${n(p.W / 2 - 24)} ${far} H ${n(p.W / 2 + 40)} C ${n(p.W / 2 + 84)} ${n(y - s * 30)} ${n(p.W / 2 - 14)} ${n((p.fy + y) / 2)} ${n(p.W / 2 + 6)} ${n(p.fy + 40)} Z" fill="var(--fg-dust)" opacity=".6"/>` + Array.from({ length: Math.round(p.W / 60) }, (_, i) => treeTop(i * 60 + r() * 34, y - s * (8 + r() * 16), 0.9 + r() * 0.4)).join('');
+  const r = series(13), y = low ? p.my + 108 : p.fy - 66, s = low ? 1 : -1, l = Array.from({ length: 13 }, (_, i) => `${n(-30 + (p.W + 60) * i / 12)} ${n(y + (i % 2 ? 9 : -9))}`), far = low ? p.H + 10 : skyline(p);
+  return area(`M ${l.join(' L ')} L ${p.W + 40} ${far} L -40 ${far} Z`, 'rise') + path(`M ${l.join(' L ')}`, 'line', 1.6) + Array.from({ length: Math.round(p.W / 60) }, (_, i) => treeTop(i * 60 + r() * 34, y - s * (8 + r() * 16), 0.9 + r() * 0.4)).join('');
+}
+/** One of the army's wagons, its mule on the right, the foot of the wheels at 0,0; `over`: it lies on its side. Cassius Dio 56.20: the train was long, and mixed up with the men. */
+const wagon = (x: number, y: number, k: number, over = false): string => {
+  const box = (d: string, c: string): string => `<path d="${d}" fill="var(--fg-${c})" stroke="var(--fg-line)" stroke-width="2.4" stroke-linejoin="round"/>`, wheel = (a: number): string => `<circle cx="${a}" cy="-14" r="14" fill="var(--fg-rock)" stroke="var(--fg-line)" stroke-width="3"/>${path(`M ${a - 14} -14 H ${a + 14} M ${a} -28 V 0`, 'line', 1.8)}`;
+  const cart = box('M -58 -58 C -50 -88 14 -88 22 -58 Z', 'dust') + path('M -38 -60 C -36 -72 -34 -78 -30 -80 M -10 -60 C -10 -72 -8 -78 -6 -80', 'line', 1.6) + box('M -62 -58 H 26 L 22 -30 H -58 Z', 'rock') + wheel(-40) + wheel(6);
+  const mule = path('M 24 -40 H 56', 'line', 3) + box('M 50 -54 C 58 -60 82 -58 92 -56 L 102 -76 L 104 -88 L 110 -78 L 124 -66 L 120 -58 L 110 -60 L 102 -40 L 102 0 H 95 L 93 -32 H 66 L 62 0 H 55 L 52 -36 Z', 'fold');
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(k)})">${area('M-66 2c0 -9 190 -9 196 0c0 8 -190 9 -196 0z', 'shade', 0.5)}${over ? `<g transform="translate(-10 -8) rotate(-68 -20 -20)">${cart}</g>` : cart + mule}</g>`;
+};
+/** The army on the march (Dio 56.20; Velleius 2.119): one road between woods and marsh, its wagons between the bodies, and trees close on both sides. `low`: the Romans are the nearer line. */
+function forest(p: Plan, low: boolean): string {
+  const r = series(41), tall = p.W < 1500, y = (low ? p.my - (p.W < 1500 ? 22 : 18) : p.fy) + p.bh / 2 + 4, top = (x: number) => y - 26 + Math.sin(x / 170) * 7, wide = tall ? 44 : 50, xs = Array.from({ length: 25 }, (_, i) => -30 + ((p.W + 60) * i) / 24), kinds: TreeKind[] = ['fir', 'round', 'fir', 'bare'];
+  const edge = (l: number[], h: number): string => l.map((x) => `${n(x)} ${n(top(x) + h)}`).join(' L '), rut = (h: number): string => `M ${edge(xs, h)}`;
+  let o = area(`M ${edge(xs, 0)} L ${edge([...xs].reverse(), wide)} Z`, 'dust', 0.85) + path(rut(wide * 0.36) + rut(wide * 0.72), 'fold', 2.4) + path(rut(0) + rut(wide), 'line', 1.2);
+  const wood: [number, number, number, TreeKind][] = [], step = tall ? 30 : 38, mid = (p.fy + p.my) / 2;
+  // close behind the road, and close before the men who wait: what is left between them is a clearing no wider than a spear's throw
+  for (let x = -20; x < p.W + 30; x += step) { wood.push([x + r() * step, p.fy - (tall ? 104 : 96) - r() * 24, (tall ? 0.62 : 0.78) + r() * 0.3, kinds[Math.floor(r() * 4)]]); if (r() < 0.62) wood.push([x + r() * step, low ? mid - 26 - r() * 22 : p.my - 42 - r() * 18, (tall ? 0.42 : 0.56) + r() * 0.2, kinds[Math.floor(r() * 4)]]); }
+  o += wood.sort((a, b) => a[1] - b[1]).map((t) => tree(...t)).join('');
+  for (let i = 0; i < 4; i++) o += wagon((p.cx(i, !low) + p.cx(i + 1, !low)) / 2 - (tall ? 6 : 10), y + (tall ? 20 : 16), tall ? 0.3 : 0.46, i === 2);
+  return o;
 }
 const heat = (p: Plan): string => { const r = series(8); let d = ''; for (let k = 0; k < 16; k++) { const x = r() * p.W, y = 120 + r() * (p.H - 200); d += `M ${n(x)} ${n(y)} q 10 -8 20 0 t 20 0 t 20 0 `; } return path(d, 'dust', 2.2).replace('/>', ' opacity=".7"/>'); };
 const gusts = (p: Plan, full: boolean): string => { const r = series(21); let d = ''; for (let k = 0; k < (full ? 26 : 8); k++) { const x = p.core[0] - 60 + r() * (p.core[2] + 120), y = 150 + r() * 420; d += `M ${n(x)} ${n(y)} c 16 26 -14 44 4 76 `; } return `<g class="fg-wind theirs">${path(d, 'glint', full ? 4 : 2.6)}</g>`; };
