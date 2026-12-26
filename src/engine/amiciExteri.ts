@@ -31,6 +31,7 @@ import { hostTown } from './hospites';
 import { refugeCourt } from './abroadState';
 import { failingHeir } from './regisMors';
 import { tongueLevel, tongueName, tongueOf } from './linguae';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -63,7 +64,6 @@ const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const num = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const r2 = (p: number): number => Math.round(p * 100) / 100;
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const stands = (s: GameState, id: string): boolean => powersNow(s).some((d) => d.id === id);
 const peopleOf = (x: Exterus): string => POWER_DEFS[x.power]?.people ?? 'his people';
 const townOf = (s: GameState, x: Exterus): string => hostTown(x.power, x.name, s.year);

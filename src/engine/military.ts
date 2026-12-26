@@ -25,6 +25,7 @@ import { LIMES_RECORD, RECORD_BY_ID, recordEnd, recordStart, recordStrength, typ
 import { FOREIGN_NEWS } from '../data/foreignNews';
 import { POWER_DEFS } from '../data/powers';
 import { provinceFoe, provinceWarHeld } from './historyLock';
+import { whose as poss } from '../data/whose';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -234,8 +235,6 @@ const RECORD_HOLD = 85;
 const RECORD_WIN = 20, RECORD_LOSS = -40;
 
 const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-/** "the Dacians'", "the Iazyges'" */
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 
 /** One of the emperors a line names holds the throne: he reigns, alive, and is not the player (as data/foreignNews.ts
  *  reignsNow reads a line's `reigns`). */

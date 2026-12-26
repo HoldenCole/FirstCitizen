@@ -45,6 +45,7 @@ import { HIST_BY_ID } from '../data/histwars';
 import { EXTRA, captiveDoor, leavesChain, lifeScene } from './captivi'; // the man at the other end of the chain (R593)
 import { spanWords } from './linguae';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): where he was held
+import { whose as captorOwn } from '../data/whose';
 
 export type CaptSeat = 'ranks' | 'staff';
 /** How a captivity ends: the man's own escape, his house's ransom, a friend at the captor's court, the war's peace,
@@ -138,8 +139,6 @@ const ANY: Captor = { who: 'the enemy', camp: 'the enemy\'s camp', ransom: 'hous
 /** A captor who is many (the Gauls, Cniva's Goths, Civilis' Batavians), not one man or "the enemy": "Cniva's Goths hold
  *  you", not "holds" (consultant review 37). */
 export const captorMany = (who: string): boolean => /^(?:the (?!King\b|slave king\b|enemy\b)|\S+'s? )/.test(who);
-/** "the Gauls'", "Hannibal's", "King Mithridates'". */
-const captorOwn = (who: string): string => (/s$/.test(who) ? `${who}'` : `${who}'s`);
 export const captorOf = (hw: string | undefined): Captor => (hw && CAPTORS[hw]) || ANY;
 
 /** The chapters lost in which a man may be caught in the rout: the battles and the sieges, not the marches, the

@@ -78,6 +78,7 @@ import { chance, clamp } from './rng';
 import { triumphPending } from './triumphState';
 import * as fx from './effects';
 import { postedAway } from './exsiliumState';
+import { whose as poss } from '../data/whose';
 
 // Where Rome won Carrhae in this game (Round 495, data/histwars.ts dayStands), the standards Phraates gave back in 20 BC
 // are those Decidius Saxa lost in 40 BC and those of Antony's legions in Media in 36 BC (Augustus, Res Gestae 29; Dio
@@ -197,7 +198,6 @@ const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
 const cap = (t: string): string => t.replace(/^./, (x) => x.toUpperCase());
 const joinHint = (...parts: string[]): string => cap(parts.filter(Boolean).join('; ')) || 'Nothing changes';
-const poss = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 const now = (s: GameState): number => s.stats.monthsPlayed;
 const tNow = (s: GameState): number => ymIndex(s.year, s.month);
 /** "March 62 BC", with the month's name as the year knew it (Quintilis before 44 BC, Sextilis before 8 BC). */

@@ -56,6 +56,7 @@ import { chance, clamp } from './rng';
 import { cannotGive } from './house';
 import { ofStanding } from './station';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
@@ -275,7 +276,6 @@ function caesarOf(s: GameState): { pr?: Person; name: string } {
   const name = pr?.hist === 'constantine' ? 'Constantine' : pr?.hist === 'diocletian' || pr?.hist === 'diocletian_r' ? 'Diocletian' : caesarName(s, pr);
   return { pr, name };
 }
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 function caesarOp(s: GameState, d: number): string {
   const { pr, name } = caesarOf(s);
   if (!pr || d === 0) return '';

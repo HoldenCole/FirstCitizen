@@ -36,11 +36,11 @@ import { addOpinion, age, fmtMoney, log, player, shortName, yearLabel } from './
 import { clamp } from './rng';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
+import { whose as poss } from '../data/whose';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 export interface LegateDay {

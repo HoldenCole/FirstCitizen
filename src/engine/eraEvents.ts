@@ -24,6 +24,7 @@ import { age, rankOf } from './util';
 import { caesarInRome } from './presence';
 import { sharedWith } from './una';
 import { streetMan } from './ownClass';
+import { whose as poss } from '../data/whose';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -185,8 +186,6 @@ const risingMan = (s: GameState, c: Record<string, unknown>): Person | undefined
   const p = r?.hist ? figure(s, r.hist) : undefined;
   return p?.alive ? p : undefined;
 };
-/** A name's possessive: "Vespasianus'", "Galba's". */
-const poss = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 const risingName = (s: GameState, c: Record<string, unknown>): string => (c.kind === 'cw' ? shortName(s.people[String(c.rebel)]) : risingWho(s, String(c.id)));
 function risingHint(s: GameState, c: Record<string, unknown>, a: 'with' | 'rome' | 'out'): string {
   const who = risingName(s, c);

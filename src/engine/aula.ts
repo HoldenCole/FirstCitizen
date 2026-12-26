@@ -28,6 +28,7 @@ import { chance, clamp } from './rng';
 import { log, player } from './util';
 import { caesarLost, caesarsWar } from './timeline';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -85,7 +86,6 @@ const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 const den = (n: number) => `${n.toLocaleString('en-US')} denarii`;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const he = (m: Aulicus) => (m.she ? 'she' : 'he');
 const his = (m: Aulicus) => (m.she ? 'her' : 'his');
 

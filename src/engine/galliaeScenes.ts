@@ -11,6 +11,7 @@ import { endCommand } from './military';
 import { onThrone } from './timeline';
 import type { GameState, Person } from './types';
 import { addOpinion, age, log, player, rankOf, shortName } from './util';
+import { whose as poss } from '../data/whose';
 
 const at = (y: number, m: number) => y * 12 + m;
 /** Gallienus' answer to the men who had sworn to Postumus, when they came home. */
@@ -21,7 +22,6 @@ export const HOUSE = { dig: 6, opinion: -8, quietInf: 2, council: 0.5, councilOp
 
 const reigning = (s: GameState): Person | undefined => { const p = s.princepsId ? s.people[s.princepsId] : undefined; return p?.alive && p.id !== s.playerId ? p : undefined; };
 const councilOdds = (s: GameState) => Math.min(0.85, HOUSE.council + Math.max(-20, Math.min(40, reigning(s)?.opinion ?? 0)) / 200);
-const poss = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 /** A man of Rome who was in a province when it changed hands, and got away: he does not go on serving there. */

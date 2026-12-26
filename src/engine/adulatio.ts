@@ -33,6 +33,7 @@ import { reigningPrinceps } from './court';
 import { temperOf, type Temper } from './maiestas';
 import { factionName } from './factionNames';
 import { provState } from './provstate';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -85,8 +86,6 @@ const NAMES: Record<string, string> = {
   trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus', commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', severus_a: 'Alexander', gordian: 'Gordian', philip_e: 'Philip', elagabal: 'Antoninus',
 };
 const nameOf = (p?: Person): string => (!p ? 'Caesar' : NAMES[p.hist ?? ''] ?? (isNero(p) ? 'Nero' : 'Caesar'));
-/** "Claudius'", "Nero's". */
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
 /** Freedmen who ran the palace offices, by emperor, with the last year each held his place (Pallas has his own scene). */
 const FREEDMEN_OF: Record<string, [name: string, post: string, until: number][]> = {

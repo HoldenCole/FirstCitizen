@@ -52,6 +52,7 @@ import { caesarName } from './convivaCaesar';
 import { addOpinion, age, log, player, shortName, yearLabel } from './util';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
@@ -168,7 +169,6 @@ const caesarCalled = (s: GameState): string => {
   const pr = reigningPrinceps(s);
   return CAESAR_NAME[pr?.hist ?? ''] ?? caesarName(s, pr);
 };
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 /** "Trajan's opinion of you", "Augustus' opinion of you". */
 const caesarLabel = (s: GameState): string => `${poss(caesarCalled(s))} opinion of you`;
 function caesar(s: GameState, d: number): string {

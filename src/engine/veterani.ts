@@ -55,6 +55,7 @@ import { senateChooses, winChance } from './elections';
 import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
 import { ancestorsMasked } from './station';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 export type ColonyKind = 'law' | 'bought' | 'taken' | 'great';
@@ -223,8 +224,6 @@ export function rulerName(s: GameState, p: Person | undefined): string {
 }
 const caesarName = (s: GameState) => rulerName(s, reigningPrinceps(s));
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-/** "Augustus'", "Agricola's". */
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 /** "Augustus' opinion of you −8", for an effect's result (a sentence of its own). */
 const opinionText = (name: string, d: number) => `${cap(poss(name))} opinion of you ${sgn(d)}`;
 

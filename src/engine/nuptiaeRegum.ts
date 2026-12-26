@@ -43,6 +43,7 @@ import { kmFromRome } from './amiciExteri';
 import { seaSeason } from './iter';
 import { crossingHint } from './praedones';
 import { factionName, imperialNames } from './factionNames';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -113,7 +114,6 @@ const den = (n: number): string => `${Math.round(n).toLocaleString('en-US')} den
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const num = (n: number): string => (n < 0 ? `−${-Math.round(n)}` : `${Math.round(n)}`);
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const stands = (s: GameState, id: string): boolean => powersNow(s).some((d) => d.id === id);
 /** At war with Rome: a war in the field, or history's footing of war. */
 const atWar = (s: GameState, id: string): boolean => atWarWithRome(s, id) || (!!POWER_DEFS[id] && footingIn(POWER_DEFS[id], s.year) === 'war');

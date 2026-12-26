@@ -44,6 +44,7 @@ import { isAmicus } from './amicusCaesaris';
 import { factionName } from './factionNames';
 import { household } from './householdState';
 import { LATE_COURT, caesarInRome } from './presence';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 type Kind = 'crystal' | 'gold' | 'fare';
@@ -128,7 +129,6 @@ export function caesarName(s: GameState, pr?: Person): string {
   if (h === 'octavian') return s.year >= -27 ? 'Augustus' : 'Caesar';
   return (h && NAMES[h]) || shortName(pr);
 }
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
 const MANNER_OF: Record<string, Manner> = { octavian: 'augustus', tiberius_c: 'closed', hadrian: 'closed', caligula: 'cruel', vitellius: 'cruel', trajan_f: 'humane', titus: 'humane' };
 export function mannerOf(pr?: Person): Manner {

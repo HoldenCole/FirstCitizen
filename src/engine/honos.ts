@@ -19,11 +19,11 @@ import { assignCommand } from './military';
 import { fieldBar } from './oldAgeState';
 import type { Tally } from './tally';
 import * as fx from './effects';
+import { whose as roman } from '../data/whose';
 
 export const ERRANDS = 3, COUNT = 35, MOST = 18, DAY = 2;
 const FACTIONS = ['optimates', 'populares', 'moderates'] as const;
 const now = (s: GameState): number => s.stats.monthsPlayed;
-const roman = (x: string): string => (/s$/.test(x) ? `${x}'` : `${x}'s`);
 
 // ——— who and what ———
 function kindOf(s: GameState): HonKind | undefined {

@@ -32,6 +32,7 @@ import { addOpinion, log, sgn, shortName, vary } from './util';
 import { staffWord } from './station';
 import * as fx from './effects';
 import { exterKey, exterus, knowExterus, moveRegard, noteExterus, regardOf, regardWordOf } from './exteri';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -423,7 +424,6 @@ export const seasonOf = (am: number): number => Math.floor((am + 1) / 3);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const den = (n: number): string => `${Math.abs(n).toLocaleString('en-US')} denarii`;
 const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 const dated = (list: Dated[], y: number, id?: string): string | undefined => list.find((d) => y >= d.from && y <= d.to && (!d.who || !id || d.who.includes(id)))?.t;
 /** A people's standing grievance on a frontier this year: a dated one of theirs, their own, or the frontier's. */
 const grievanceFor = (f: Front, y: number, id: string | undefined): string => dated(f.grievance, y, id) ?? (id ? f.grievanceBy?.[id] : undefined) ?? f.grievanceElse;

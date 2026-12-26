@@ -42,6 +42,7 @@ import { startAthens } from './athens';
 import { favour } from './faith';
 import { christianStatus } from './faithState';
 import { factionName, imperialNames } from './factionNames';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 export type Art = 'comic' | 'tragic' | 'pantomime' | 'actress';
@@ -140,8 +141,6 @@ export function starById(id: string): Star | undefined {
 const STAR = (c: Ctx): Star => starById(String(c.star ?? '')) ?? FALLBACK;
 const she = (st: Star) => st.art === 'actress';
 const his = (st: Star) => (she(st) ? 'her' : 'his');
-/** Pylades', Paris', Septentrio's. */
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const fmt = (n: number) => n.toLocaleString('en-US');

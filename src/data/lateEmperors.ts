@@ -1,3 +1,4 @@
+import { whose as of } from './whose';
 // The emperors after Valentinian (R556): how each came to rule Rome, for the annals (LATE_NOTICE, one line) and for the
 // scene of the new man (LATE_WAY, engine/eraEvents.ts). Texts only. After Carus no emperor waited for the Senate: the army
 // or the dead man's court made him, and the Senate was told (Aurelius Victor 37.5).
@@ -7,7 +8,6 @@
 
 type Way = { after: string[]; text: (dead: string, nm: string, rec: string) => string };
 type Notice = { after: string[]; text: (dead: string, next: string) => string };
-const of = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 
 /** What he had been. */
 export const LATE_STOOD: Record<string, string> = {

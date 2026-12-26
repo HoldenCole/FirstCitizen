@@ -22,6 +22,7 @@ import { atWarWithRome, choiceKey, foreignOf, foreignView, rulerNow, warAgainst 
 import { chance, clamp } from './rng';
 import { log } from './util';
 import { knownToRome } from '../data/firstContact';
+import { whose as poss } from '../data/whose';
 
 /** the chance each January that a partner comes into a losing partner's war with a third power */
 export const JOIN_CHANCE = 0.4;
@@ -35,7 +36,6 @@ export const SEND_ATT = 5;
 
 const RIV = Object.fromEntries(RIVALRIES.map((r) => [r.id, r]));
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const name = (id: string): string => POWER_DEFS[id]?.name ?? id;
 const people = (id: string): string => POWER_DEFS[id]?.people ?? id;
 /** "Tigranes II of Armenia", or the people when no one rules them alone ("the Gauls") */

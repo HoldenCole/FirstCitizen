@@ -69,6 +69,7 @@ import { commandTitle } from './military';
 import { clamp } from './rng';
 import { liveMen } from './institorState';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -260,7 +261,6 @@ function caesarOf(s: GameState): { pr?: Person; name: string } {
   const pr = reigningPrinceps(s);
   return { pr, name: (pr?.hist && LATER[pr.hist]) || caesarName(s, pr) };
 }
-const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 /** A count with the minus sign: "(0 → −3)". */
 const num = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
 /** Osroes' daughter at Hadrian's meeting of the kings (Historia Augusta, Hadrian 13.8): back to her father with a promise

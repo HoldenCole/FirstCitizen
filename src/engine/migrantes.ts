@@ -23,6 +23,7 @@ import { factionName, imperialNames } from './factionNames';
 import { clamp, rand } from './rng';
 import { addOpinion, addYears, fmtMoney, log, player, sgn, shortName, yearsBetween } from './util';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -132,7 +133,6 @@ function house(s: GameState, d: number): string {
 }
 const houseHint = (s: GameState, d: number): string => (caesarOf(s) ? `Caesar's opinion ${sgn(d)}` : `standing with the ${factionName(s, 'optimates')} ${sgn(d)}`);
 const peopleOf = (id: string): string => POWER_DEFS[id]?.people ?? id;
-const poss = (people: string): string => (people.endsWith('s') ? `${people}'` : `${people}'s`);
 /** "the legions' loyalty +5", the change that really happened; at its limit, that it can move no further that way. */
 const moved = (name: string, real: number, d: number): string => (real === 0 && d !== 0 ? `${name} can ${d < 0 ? 'fall no lower' : 'rise no higher'}` : `${name} ${sgn(real)}`);
 const stands = (s: GameState, id: string | undefined): id is string => !!id && !!POWER_DEFS[id] && powerExists(POWER_DEFS[id], s.year) && !s.foreign?.[id]?.gone;

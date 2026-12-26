@@ -41,6 +41,7 @@ import { backedWriter } from './aulaState';
 import { chance, clamp } from './rng';
 import { addOpinion, age, player } from './util';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -48,7 +49,6 @@ const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 const den = (n: number) => `${n.toLocaleString('en-US')} denarii`;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 
 /** What the letter and the new reign do. `wait`: months the letter waits for a quiet month (never past its window). A
  *  gift is a fifteenth of the purse, rounded to 100, between giftMin and giftMax; standing with a side costs the same. */

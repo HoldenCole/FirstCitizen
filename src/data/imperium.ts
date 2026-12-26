@@ -3,6 +3,7 @@
 // galliae.ts reads the provinces and engine/eraEvents.ts and era.ts the accessions.
 
 import { LATE_NOTICE, LATE_STOOD, LATE_WAY } from './lateEmperors';
+import { whose as of } from './whose';
 
 type When = [year: number, month: number];
 
@@ -52,7 +53,6 @@ export const GALLIC_NEWS: { id: string; at: When; until: When; throne: string[];
     text: 'Aurelian has made Tetricus governor of Lucania. He walked in the triumph in the spring, in his Gallic trousers, and is a senator again. The emperor told him, it is said, that it was finer to rule a piece of Italy than to be king beyond the Alps.' },
 ];
 
-const of = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 // ————— how each man came to the purple —————
 
 /** What Rome called the emperor once he was emperor. The full style stays in the notice of his accession. */

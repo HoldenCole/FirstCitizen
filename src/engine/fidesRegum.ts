@@ -46,6 +46,7 @@ import { bondsOf, partnerOf } from './foreignBonds';
 import { clamp, rand } from './rng';
 import { log, player } from './util';
 import * as fx from './effects';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 export type Choice = 'keep' | 'still' | 'over';
@@ -55,7 +56,6 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const poss = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const name = (id: string) => POWER_DEFS[id]?.name ?? id;
 const people = (id: string) => POWER_DEFS[id]?.people ?? id;
 /** "Tigranes II of Armenia", or the people when no one rules them alone */

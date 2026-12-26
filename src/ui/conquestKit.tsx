@@ -21,7 +21,9 @@ export const LEVELS: Record<Level, [string, string]> = { easy: ['Easy', 'he is s
 export const KINDS: Record<Kind, string> = { foot: 'holds the middle of the line', guard: 'the best foot there is', horse: 'the two ends of the line', light: 'one volley a battle', beasts: 'one charge a battle, at a risk' };
 export const surname = (n: string): string => shortOf(n);
 /** ...and by his first name where a brother of his has an army as well: there were three Barcas. */
-export const nameIn = (c: Conquest, a: Army): string => { const n = surname(a.chief.name); return c.armies.some((b) => b !== a && b.side === a.side && surname(b.chief.name) === n) ? a.chief.name.split(/,? /)[0] : n; };
+export const nameIn = (c: Conquest, a: Army): string => { const n = surname(a.chief.name), same = c.armies.filter((b) => b !== a && b.side === a.side && surname(b.chief.name) === n).map((b) => b.chief.name); if (!same.length) return n;
+  // the shortest of his names that no other of his family there has: "Hasdrubal", "M. Metellus", or all three
+  const first = (x: string): string => { const w = x.split(/,? /)[0]; return w.endsWith('.') ? `${w} ${surname(x)}` : w; }; return same.some((x) => first(x) === first(a.chief.name)) ? a.chief.name : first(a.chief.name); };
 export const PRAISE: Record<Praise, string> = { swift: 'swiftly', sparing: 'at small cost', weaker: 'as the weaker side' };
 
 /** A figure in a frame of its own size. */

@@ -33,12 +33,12 @@ import { clamp } from './rng';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
 import { postedAway } from './exsiliumState';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const poss = (n: string) => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const now = (s: GameState) => s.stats.monthsPlayed;
 
 /** The odds and effects (the hints read these). */

@@ -55,6 +55,7 @@ import * as fx from './effects';
 import { DEATH_LINE, bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, guestRole, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
 import { placeOf } from './place';
 import { TONGUE_MARKET, levelWith, tongueName, tongueOf } from './linguae';
+import { whose as poss } from '../data/whose';
 
 type Ctx = Record<string, string | number>;
 
@@ -511,8 +512,6 @@ const fatherHalf = (s: GameState, c: Ctx): boolean => { const x = backRec(s, c);
 const inherited = (s: GameState, c: Ctx): boolean => { const x = backRec(s, c); return !!x && !!tokenFrom(x); };
 /** He broke the token with your house himself (a man, not the boy it raised, nor an heir who took up his half). */
 const brokeIt = (s: GameState, c: Ctx): boolean => !isBoy(s, c) && !inherited(s, c);
-/** "Sosibius'" or "Antigonus'" or "Hanno's". */
-const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 /** The friend whose half he took up, and the year. */
 const fromOf = (s: GameState, c: Ctx): string => { const x = backRec(s, c); return (x && tokenFrom(x)) || 'his kinsman'; };
 const tokenYearOf = (s: GameState, c: Ctx): number => { const x = backRec(s, c); return x ? tokenYear(x) : s.year; };

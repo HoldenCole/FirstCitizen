@@ -25,6 +25,7 @@ import { reigningPrinceps } from './court';
 import { atWarWithRome, rulerNow } from './foreignState';
 import * as fx from './effects';
 import { caesarsWar, premise, ruler } from './timeline';
+import { whose as poss } from '../data/whose';
 
 // ————— the numbers the hints state —————
 
@@ -110,7 +111,6 @@ const sg = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
 const cap = (t: string): string => t.replace(/^./, (x) => x.toUpperCase());
-const poss = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 const joinHint = (...parts: string[]): string => cap(parts.filter(Boolean).join('; ')) || 'Nothing changes';
 type Stat = 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning';
 const check = (s: GameState, k: Stat, dc: number): string => `${cap(k)} check (${pct(fx.checkChance(s, k, dc))})`;
