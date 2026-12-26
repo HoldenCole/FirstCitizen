@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FloorAct, GameState, Oratio, Person } from '../engine/types';
 import { close, foeOf, friend, menFor, sitDown, type Ended } from '../engine/oratio';
-import { duskAfter, envoy, hisFloor, hoursOf, lookFloor, shut, step as walk, sumOf } from '../engine/curiaFloor';
+import { duskAfter, envoy, hisFloor, hoursOf, lookFloor, shut, step as walk, sumOf, wonAlready } from '../engine/curiaFloor';
 import { benchName, benchSaid } from '../engine/oratioNames';
-import { COSTS, DO, ENDS, GIVE, HELP, heWalked, HOME, VOTE, WANTS, willWalk, youWalked } from '../data/curiaFloorWords';
+import { COSTS, DO, ENDS, GIVE, HELP, heWalked, HOME, VOTE, WITH_YOU, WANTS, willWalk, youWalked } from '../data/curiaFloorWords';
 import { SETTLE } from '../data/oratioWords';
 import { player, shortName } from '../engine/util';
 import { floorOf, floorBack, MEN_DEFS, standingMan, type FloorRoom } from './curiaFloorArt';
@@ -113,10 +113,10 @@ export function CuriaFloor({ s, o, settle, finish }: { s: GameState; o: Oratio; 
             </div>
           </div>
           <div class="or-mid">
-            <p class="or-tell" aria-live="polite">{last && step >= 1 ? <><span class={last.ok ? 'good' : 'bad'}>{line1}.</span> {step === 2 && last.his.map((h, i) => <span key={i}>{heWalked(h, h.will.at === undefined ? '' : lead(h.will.at))}. </span>)}{step === 2 && f.home && <b>{HOME}.</b>}</> : HELP.map((h) => <span key={h}>{h} </span>)}</p>
+            <p class="or-tell" aria-live="polite">{last && step >= 1 ? <><span class={last.ok ? 'good' : 'bad'}>{line1}.</span> {step === 2 && last.his.map((h, i) => <span key={i}>{heWalked(h, h.will.at === undefined ? '' : lead(h.will.at))}. </span>)}{step === 2 && f.home && <b>{HOME}.</b>}</> : wonAlready(o) ? WITH_YOU : HELP.map((h) => <span key={h}>{h} </span>)}</p>
             <div class="fl-does" aria-label={`With ${lead(at)}`}>{DEEDS.map(button)}</div>
             <div class="fl-does all">{VIA.map((k, i) => button(k, i + DEEDS.length))}
-              <button type="button" class="btn opt fl-do fl-vote" disabled={!!o.over || busy} onClick={vote}><kbd class="key">9</kbd><span class="or-name">{o.turn === 1 ? SETTLE : VOTE}</span><span class="or-use">{o.turn === 1 ? 'one speech, and the old odds' : 'they walk as they stand now'}</span></button></div>
+              <button type="button" class="btn opt fl-do fl-vote" disabled={!!o.over || busy} onClick={vote}><kbd class="key">9</kbd><span class="or-name">{o.turn === 1 && !wonAlready(o) ? SETTLE : VOTE}</span><span class="or-use">{wonAlready(o) ? 'one speech, and they walk' : o.turn === 1 ? 'one speech, and the old odds' : 'they walk as they stand now'}</span></button></div>
           </div>
           <div class="or-side or-him">
             <Portrait p={foe} s={s} />

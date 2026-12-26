@@ -2,10 +2,15 @@
 // it stood the chance, which often went the other way: a good order may be worth twelve on a turn that loses thirty. The leaf by a body
 // says the same of the order that it was given. It is said of the turn that is over; of the next nothing is told.
 import { useEffect, useState } from 'preact/hooks';
-import { sumOf, sumOfDay, workOn, type Sum } from '../engine/conquest/worth';
+import { laneName as fieldPlace } from '../engine/acies';
+import { missOf, missOfDay, sumOf, sumOfDay, workOn, type Sum } from '../engine/conquest/worth';
+import { laneName as seaPlace, type Navalia } from '../engine/navalia';
+import { nameOf as wallPlace, type Obsidio } from '../engine/obsidio';
+import type { Acies } from '../engine/acies';
 import type { Signed } from '../engine/conquest/drill';
 import type { Teller } from '../engine/conquest/tale';
 import { HowWent, type Went } from './howWent';
+import { verbFor } from './practiceSigns';
 export const Leaf = ({ is, cls = 'pr-leaf' }: { is: 'good' | 'bad' | 'now' | 'yet'; cls?: string }) => <svg class={`${cls} ${is}`} viewBox="-9 -24 18 27" aria-hidden="true"><path d="M0 1C8 -6 8 -15 0 -22C-8 -15 -8 -6 0 1Z" /><path d="M0 2V-14" /></svg>;
 /** below this it is not told apart from chance */
 export const TELLS = 3;
@@ -22,10 +27,18 @@ export function sumParts(s: Sum | undefined, k?: Signed): [say: string, n: numbe
 /** The reckoning goes on a little at a time, while the lines move. */
 export function useSum(went: Went | undefined): Sum | undefined {
   const [, tick] = useState(0), f = went?.of, t = went?.t;
-  useEffect(() => { if (!f || sumOf(f)) return; let id = 0; const go = (): void => { const end = performance.now() + 7; while (performance.now() < end) if (workOn(f)) { tick((n) => n + 1); return; } id = window.setTimeout(go, 9); }; id = window.setTimeout(go, 40); return () => clearTimeout(id); }, [f, t]);
+  useEffect(() => { if (!f) return; let id = 0, said = !!sumOf(f); const go = (): void => { const end = performance.now() + 7; while (performance.now() < end) { const done = workOn(f); if (done || (!said && sumOf(f))) { said = true; tick((n) => n + 1); } if (done) return; } id = window.setTimeout(go, 9); }; id = window.setTimeout(go, 40); return () => clearTimeout(id); }, [f, t]);
   return f && sumOf(f);
 }
 /** The line of the turn that is over, and "What they did" for whoever wants to know why (howWent.tsx). */
-export const SumLine = ({ sum, went, names }: { sum?: Sum; went?: Went; names: readonly string[] }) => { const l = sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}<HowWent went={went} names={names} /></small> : null; };
+export const SumLine = ({ sum, went, names }: { sum?: Sum; went?: Went; names: readonly string[] }) => { const l = sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}<Missed went={went} names={names} /><HowWent went={went} names={names} /></small> : null; };
+/** What would have done more, on the turn that is over, where it was much (R823). It stood only in the table, and two buyers of three never opened that. */
+const Missed = ({ went, names }: { went: Went; names: readonly string[] }) => { const m = went.of && missOf(went.of); return m ? <span class="fg-missed">{cap(names[m[0]] ?? '')}: <b>{verbFor(went.k, m[1])}</b> would have done <b class="up">+{m[2]}</b>. </span> : null; };
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** After a lost day: the dearest order that was not given. */
+export function missedLine(f: Teller, x: { a?: unknown; x?: unknown }): string | undefined {
+  const t = missOfDay(f), k = f.rows?.k, b = x.a ?? x.x; if (!t || !k || !b) return undefined; const [at, act, n] = t.miss!, where = k === 'field' ? fieldPlace(b as Acies, at) : k === 'sea' ? seaPlace(b as Navalia, at) : wallPlace(b as Obsidio, at);
+  return `${k === 'field' || k === 'sea' ? 'Turn' : 'Round'} ${t.t}, ${where}: ${verbFor(k, act)} would have done +${n}.`;
+}
 /** ...and of the whole day, for the evening */
 export const dayLine = (f: Teller): string | undefined => { const d = sumOfDay(f); return d && Math.max(Math.abs(d.orders), Math.abs(d.luck)) >= TELLS ? `Your orders: ${points(d.orders)} over the day. Luck: ${points(d.luck)}.` : undefined; };

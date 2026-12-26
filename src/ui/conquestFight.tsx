@@ -17,7 +17,7 @@ import { fightHelp } from '../engine/conquest/facts';
 import { asSeen, noteTurn } from '../engine/conquest/read';
 import { firstDay, learning } from '../engine/conquest/firstDay';
 import { sumOfDay } from '../engine/conquest/worth';
-import { points, TELLS } from './readMark';
+import { missedLine, points, TELLS } from './readMark';
 import { aboutOf, atDusk, causeLine, lieSay, playField, movedNow, wentNow, taleOf } from '../engine/conquest/tale';
 import { liar } from '../engine/conquest/wits';
 import { fightOpinion } from '../engine/conquest/staff';
@@ -97,9 +97,9 @@ function Day({ c, f, commit, close, menu, life, pair }: FightIn) {
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   /** the line of the page after it, and what it was about: the next one is about something else */
   const why = (won: boolean, left?: number) => { const t = taleOf(f, won, f.p, left, c.tale, f.kind === 'siege'), it = aboutOf(t); if (it) c.tale = it; return t; };
-  const settle = () => { if (pair) { pair.settle(); return; } const sure = dayDone(c), p = f.a || f.x ? chanceNow(c) : undefined, lost = p === undefined ? whyLost(whyFight(c, f), f.p) : undefined, also = p === undefined ? alsoLost(whyFight(c, f), f.p) : undefined; quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p !== undefined && sure ? 1 : p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) ?? (r.won ? undefined : lost), ...(r.won || !also ? {} : { also }) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
+  const settle = () => { if (pair) { pair.settle(); return; } const sure = dayDone(c), p = f.a || f.x ? chanceNow(c) : undefined, lost = p === undefined ? whyLost(whyFight(c, f), f.p) : undefined, also = p === undefined ? alsoLost(whyFight(c, f), f.p) : missedLine(f, f); quitRank(c, f); const told = adviser(c, f), r = settleFight(c, p !== undefined && sure ? 1 : p); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won, p) ?? (r.won ? undefined : lost), ...(r.won || !also ? {} : { also }) }); play(r.won ? 'victory' : 'defeat'); } commit(); };
   const leaveWall = () => { quitRank(c, f); const told = adviser(c, f), r = lift(c); if (r) { tell(r); setEnd({ ...r, say: told(false), tale: 'You broke off, and led your men down again.' }); play('defeat'); } commit(); };
-  const finish = () => { if (pair) { pair.finish(); return; } const told = adviser(c, f), r = closeFight(c); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won) }); } commit(); };
+  const finish = () => { if (pair) { pair.finish(); return; } const told = adviser(c, f), also = missedLine(f, f), r = closeFight(c); if (r) { tell(r); setEnd({ ...r, say: told(r.won), tale: why(r.won), ...(r.won || !also ? {} : { also }) }); } commit(); };
   const begin = () => { if (f.line && !f.a && !firstDay(c) && !isFirst(c)) { setLining(true); play('click'); } else if (pair) pair.ready(); else { openFight(c); redraw(); } };
   const leave = () => close();
   // whoever settles his fights in the front rank, in a life, is not sent down there

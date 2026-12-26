@@ -21,7 +21,6 @@ import { floorOf } from './curiaFloorArt';
 import { CrowdSheet, Rostra } from './turba';
 import { squareOf } from './turbaArt';
 import { RIOT } from '../data/turbaWords';
-import { wonAlready } from '../engine/curiaFloor';
 import { Facts } from './factList';
 import { readResult } from './facts';
 import { play } from './sound';
@@ -47,7 +46,6 @@ export function onFloor(s: GameState): boolean {
 export function OratioWindow({ s }: { s: GameState }) {
   // a trial opens by itself when its day comes; whoever wants it settled has it settled
   useEffect(() => {
-    if (!store.oratioEnd && s.oratio && wonAlready(s.oratio) && !store.sample) { picture(s); return; }
     if (store.oratioEnd || s.oratio || !playable(s)) return;
     if (!plays('court')) settle(s); else if (foregone(s)) picture(s); else { openCourt(s); play('event'); }
     store.commit();

@@ -11,7 +11,8 @@
 .fg-verbs .fg-verb.fg-own:not(.on) { border-bottom: 4px double var(--ink); }
 /* the button that ends the turn is held by the bottom of the window: what is said about the orders left stands over it, and grows upward */
 .fg-play:not(.fg-rank) .fg-go { justify-content: flex-end; align-self: end; } .fg-play:not(.fg-rank) .fg-go > .fg-trumpet { width: 100%; margin: 0; padding-inline: 4px; } .fg-play:not(.fg-rank) .fg-go > .fg-left { order: -1; line-height: 1.25; }
-@media (max-width: 1400px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr) 11rem; } }
+/* what came of the turn runs over the orders, not in a narrow column beside them (R823) */
+@media (min-width: 1301px) { .fg-play:not(.fg-rank, .vv) .fg-foot { grid-template-columns: minmax(0, 1fr) 12rem; row-gap: 2px; } .fg-play:not(.fg-rank, .vv) .fg-line { grid-column: 1 / -1; min-height: 2.6em; max-width: 74rem; } }
 @media (max-width: 1300px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 1fr) 11rem; } .fg-play:not(.fg-rank) .fg-line { grid-column: 1 / -1; min-height: 1.3em; } }
 @media (max-width: 900px) { .fg-play:not(.fg-rank) .fg-foot { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
@@ -52,7 +53,7 @@ html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe)
 }
 /* how a sign was read, told when the turn is over (R764, ui/readMark.tsx) */
 .fg-mark { width: 11px; height: 16px; margin: 0 1px 0 5px; vertical-align: -3px; overflow: visible; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; } .fg-mark.good { fill: #7f9560; stroke: #43552f; } .fg-mark.bad { stroke: var(--rubric); stroke-dasharray: 3 2.4; }
-.fg-reads { color: var(--ink-2); font-size: 1em; } .fg-reads b { font-weight: 600; font-variant-numeric: tabular-nums; } .fg-reads b.up { color: var(--good); } .fg-reads b.down { color: var(--red); }
+.fg-reads { color: var(--ink-2); font-size: 1em; } .fg-reads b { font-weight: 600; font-variant-numeric: tabular-nums; } .fg-reads b.up { color: var(--good); } .fg-reads b.down { color: var(--red); } .fg-missed { white-space: normal; }
 .hw .hw-sum th, .hw .hw-sum td { font-weight: 600; }
 html[data-theme="dark"] .fg-mark.good { fill: #9db57c; stroke: #cfe0b2; }
 .hw { border-collapse: collapse; margin: 4px 0 20px; font-size: 1.05rem; } .hw th, .hw td { text-align: left; font-weight: 400; padding: 7px 22px 7px 0; vertical-align: baseline; } .hw thead th { color: var(--ink-2); font-size: .95rem; padding-bottom: 3px; } .hw tbody tr { border-top: 1px solid var(--line); } .hw tbody th::first-letter { text-transform: uppercase; } .hw i, .hw .hw-ok { color: var(--ink-2); font-style: normal; } .hw b { color: var(--rubric); font-weight: 600; }

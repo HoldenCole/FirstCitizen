@@ -7,6 +7,8 @@ export const DO: Record<FloorAct['do'], string> = { ask: 'Ask what he wants', ar
 export const GIVE: Record<OrMan['way'], string> = { debt: 'Remind him what he owes', fear: 'Say what you know', point: 'Only argument moves him', proud: 'Ask his pardon first', price: 'Promise him a favour', clause: 'Change a clause for him', hush: 'Leave his brother out of it' };
 export const WANTS: Record<OrMan['way'], string> = { debt: 'owes you a favour', fear: 'has a secret', point: 'hears only argument', proud: 'must be flattered', price: 'wants a favour', clause: 'wants a clause changed', hush: 'wants something left unsaid' };
 export const COSTS: Record<OrMan['way'], string> = { debt: 'the debt is paid', fear: 'he will hate you', point: '', proud: 'dignitas −2', price: 'you will owe him', clause: 'others mind it', hush: 'popularity −2' };
+/** Said when they are with him before he opens his mouth. */
+export const WITH_YOU = 'They are with you already. Call for the vote, or make sure of it.';
 export const VOTE = 'Call for the vote';
 /** What he is about to do; `at` is the group, by the man who leads it. */
 export function willWalk(w: FloorWill, at: string, theirs: boolean): string {

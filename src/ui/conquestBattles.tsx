@@ -18,7 +18,7 @@ import { dayOpinion } from '../engine/conquest/staff';
 import { DONE_SAY, Fig, LEVELS, pct } from './conquestKit';
 import { Staff } from './conquestStaff';
 import { Ask, AskKey } from './conquestAsk';
-import { dayLine } from './readMark';
+import { dayLine, missedLine } from './readMark';
 import { aboutOf, causeLine, lieSay, playField, playSea, playWall, movedNow, wentNow, taleOf } from '../engine/conquest/tale';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
@@ -156,7 +156,7 @@ function Great1({ g, leave, again, war }: { g: Great; leave: () => void; again: 
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
   useBed(end ? (overOf(g) === 'won' ? 'won' : 'lost') : x.kind, us.look, gone(at));
   const redraw = () => { keep(g); tick(0); };
-  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale: [tale, dayLine(g)].filter(Boolean).join(' ') || undefined }); };
+  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale: [tale, (won ? undefined : missedLine(g, { a: g.a, x: g.b ?? g.n })) ?? dayLine(g)].filter(Boolean).join(' ') || undefined }); };
   const settle = () => { const left = chanceOf(g); settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join(''), left); };
   const finish = () => close([...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((y) => y.outerHTML).join(''));
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);

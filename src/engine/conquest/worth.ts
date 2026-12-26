@@ -9,7 +9,7 @@ import { signalsFor, signalsLeft, takeTurn as seaTurn, type Navalia, type Signal
 import { movesFor, movesLeft, takeTurn as wallTurn, type Move, type Obsidio } from '../obsidio';
 import type { GameState } from '../types';
 import { roughly } from './augur';
-import type { Teller } from './tale';
+import type { Teller, Told } from './tale';
 
 type Ground = Acies | Obsidio | Navalia;
 type Given = Order | Move | Signal;
@@ -18,7 +18,7 @@ export type Place = 'field' | 'wall' | 'sea';
 export interface Sum { orders: number; luck: number; rest: number; none?: true; each: [at: number, n: number][] }
 /** how often the turn is played again, and how often the day is then thought to its end */
 const AGAIN = 16, ENDS = 16;
-interface Held { f: Teller; k: Place; t: number; x: Ground; was: string; l: readonly Given[]; chance: () => number; sets: { l: readonly Given[]; got: number; n: number }[]; sum?: Sum }
+interface Held { f: Teller; k: Place; t: number; x: Ground; was: string; l: readonly Given[]; chance: () => number; sets: { l: readonly Given[]; got: number; n: number }[]; sum?: Sum; seek?: Generator<void, void> }
 let held: Held | undefined, asking = false;
 /** the turn is only being tried: whoever keeps the chance of the turn in his head reckons it anew */
 export const trying = (): boolean => asking;
@@ -55,7 +55,7 @@ function step(h: Held): boolean {
 const finish = (h: Held): void => { while (!step(h)); };
 const heldOf = (f: Teller): Held | undefined => (held?.f === f && held.t === f.told?.[f.told.length - 1]?.t ? held : undefined);
 /** for the page, which does a little at a time while the lines still move */
-export const workOn = (f: Teller): boolean => { const h = heldOf(f); return !h || step(h); };
+export const workOn = (f: Teller): boolean => { const h = heldOf(f); return !h || (step(h) && seek(h)); };
 /** What the turn that is over was worth. `now`: it is reckoned to the end if it has not been. After a reload only the three figures are left. */
 export function sumOf(f: Teller, now = false): Sum | undefined {
   const h = heldOf(f), t = f.told?.[f.told.length - 1]; if (h) { if (now) finish(h); if (h.sum) return h.sum; return undefined; }
@@ -66,11 +66,27 @@ export function sumOfDay(f: Teller): { orders: number; luck: number; rest: numbe
   const h = heldOf(f); if (h) finish(h); const l = f.told ?? []; if (!l.length || l.some((t) => !t.sum)) return undefined;
   return { orders: l.reduce((n, t) => n + t.sum![0], 0), luck: l.reduce((n, t) => n + t.sum![1], 0), rest: l.reduce((n, t) => n + t.sum![2], 0) };
 }
-/** Would another order there have done more, and by how much? Told for the order that the table names, and only if there was a hand free for it, or else in the place of the
- *  weakest of his. Asked when he opens the table. */
-export function moreBy(f: Teller, place: number, act: string): number | undefined {
-  const h = heldOf(f); if (!h) return undefined; finish(h); const own = h.sets[0].got / AGAIN, rest = h.l.filter((o) => at(o) !== place);
+/** The orders of that turn with this one among them: only if there was a hand free for it, or else in the place of the weakest of his. */
+function tries(h: Held, place: number, act: string): Given[][] {
+  const rest = h.l.filter((o) => at(o) !== place);
   const [can, free] = then(h, () => (h.k === 'field' ? [ordersFor(h.x as Acies, place), ordersLeft(h.x as Acies, rest as Order[])] : h.k === 'sea' ? [signalsFor(h.x as Navalia, place), signalsLeft(rest as Signal[])] : [movesFor(h.x as Obsidio, place), movesLeft(rest as Move[])]) as [Given[], number]);
-  const weak = free > 0 ? undefined : [...rest].sort((p, q) => (h.sum!.each.find(([i]) => i === at(p))?.[1] ?? 0) - (h.sum!.each.find(([i]) => i === at(q))?.[1] ?? 0))[0], base = rest.filter((o) => o !== weak), l = can.filter((o) => o.act === act && at(o) === place); if (!l.length) return undefined;
-  return Math.round(Math.max(...l.map((o) => { let n = 0; for (let i = 0; i < AGAIN; i++) n += once(h, [...base, o], i); return n / AGAIN; })) - own);
+  const weak = free > 0 ? undefined : [...rest].sort((p, q) => (h.sum!.each.find(([i]) => i === at(p))?.[1] ?? 0) - (h.sum!.each.find(([i]) => i === at(q))?.[1] ?? 0))[0], base = rest.filter((o) => o !== weak);
+  return can.filter((o) => o.act === act && at(o) === place).map((o) => [...base, o]);
 }
+/** Would another order there have done more, and by how much? Told for the order that the table names. Asked when he opens the table. */
+export function moreBy(f: Teller, place: number, act: string): number | undefined {
+  const h = heldOf(f); if (!h) return undefined; finish(h); const own = h.sets[0].got / AGAIN, l = tries(h, place, act); if (!l.length) return undefined;
+  return Math.round(Math.max(...l.map((o) => { let n = 0; for (let i = 0; i < AGAIN; i++) n += once(h, o, i); return n / AGAIN; })) - own);
+}
+/** from here on an order that was not given is spoken of */
+export const MISSED = 8;
+/** The order that would have done most more in the turn that is over (R823), a small step at a time. It is kept with the turn, for the evening. */
+function* missing(h: Held): Generator<void, void> {
+  const t = toldOf(h), rows = h.f.rows?.t === h.t ? h.f.rows.l : []; if (!t) return; const own = h.sets[0].got / AGAIN; let best: Told['miss'];
+  for (const [place, , , act] of rows) { if (!act) continue; for (const o of tries(h, place, act)) { let n = 0; for (let i = 0; i < AGAIN; i++) { n += once(h, o, i); yield; } const more = Math.round(n / AGAIN - own); if (more >= MISSED && more > (best?.[2] ?? 0)) best = [place, act, more]; } }
+  if (best) t.miss = best;
+}
+const seek = (h: Held): boolean => { h.seek ??= missing(h); return !!h.seek.next().done; };
+/** What he let slip in the turn that is over; and the dearest of the whole day. */
+export const missOf = (f: Teller): Told['miss'] => (heldOf(f) ? f.told?.[f.told.length - 1]?.miss : undefined);
+export function missOfDay(f: Teller): Told | undefined { const h = heldOf(f); if (h) { finish(h); while (!seek(h)); } return (f.told ?? []).filter((t) => t.miss).sort((p, q) => q.miss![2] - p.miss![2])[0]; }

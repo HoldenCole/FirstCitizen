@@ -248,13 +248,15 @@ function lastSeen(s: GameState, p: Person): number {
   }
   return last;
 }
+/** What a death waits for, and the year it came in: until then nobody can say that it will not, and he lives (Gabinius died in his bed before he could go to Syria, R823). */
+const BEGINS: Record<string, number> = { caesars_war: -49, ides: -44 };
 /** The death clock of a man of history on his rails: 0 while the tables have him alive, undefined when they are silent. */
 export function lockedMortality(s: GameState, p: Person): number | undefined {
   if (!realMan(s, p)) return undefined;
   const f = figureOf(p);
   if (f?.dies !== undefined) return s.year <= f.dies && !(f.diesIn && s.sflags[`hwc_${f.diesIn}`]) ? 0 : undefined; // his year itself is engine/contemporaries.ts's
   const d = deathOf(s, p);
-  if (d && s.year <= d.dies && happens(s, d)) return 0;
+  if (d && s.year <= d.dies && (happens(s, d) || s.year < (BEGINS[d.after ?? ''] ?? -9999))) return 0;
   return lastSeen(s, p) >= s.year ? 0 : undefined;
 }
 // ————— the men history still needs (R708) —————

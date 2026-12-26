@@ -154,7 +154,7 @@ export function step(s: GameState, a: FloorAct): boolean {
 }
 /** They sleep on it: half of what was won or lost is gone. */
 function sendHome(o: Oratio): void { o.floor!.home = 1; o.over = 1; for (const b of o.benches) b.x = b.x0 + (b.x - b.x0) / 2; }
-/** They are with you already, and no afternoon could turn them: it is settled, and seen once. */
+/** They are with you already, and no afternoon could turn them: the floor says so, and the vote is there to be asked for. */
 export const wonAlready = (o: Oratio): boolean => !!o.floor && o.turn === 1 && shareOf(o) >= 0.5 + REACH.curia + 0.03;
 /** You ask for the vote, and they walk. */
 export function callVote(s: GameState): boolean { const o = s.oratio, f = o?.floor; if (!o || !f || o.over) return false; o.over = 1; delete f.will; delete f.last; return true; }
