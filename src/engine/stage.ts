@@ -138,7 +138,7 @@ const STEPS: Record<string, [StageKind, number, number]> = {
   battle: ['battle', 1, 3], battle_deploy: ['battle', 2, 3], battle_crisis: ['battle', 3, 3], battle_price: ['battle', 3, 3],
   soldier_fight: ['battle', 2, 2], soldier_battle: ['battle', 3, 3], staff_battle: ['battle', 2, 2], ambush: ['battle', 2, 2],
   tribune_skirmish: ['battle', 2, 2], post_ambush: ['battle', 2, 2], cw_battle: ['battle', 2, 2], purple_battle: ['battle', 2, 2],
-  capt_rout: ['battle', 1, 1], town_falls: ['battle', 1, 1],
+  prov_single: ['battle', 1, 1], capt_rout: ['battle', 1, 1], town_falls: ['battle', 1, 1],
   trial_day: ['trial', 1, 3], trial_speech: ['trial', 2, 3], trial_verdict: ['trial', 3, 3], trial_turn: ['trial', 2, 4], ftrial_charge: ['trial', 1, 2], ftrial_speech: ['trial', 2, 2],
   election_eve: ['election', 1, 3], senate_eve: ['election', 1, 2], polling_day: ['election', 2, 3], polling_baskets: ['election', 2, 3],
   prima_linea: ['election', 3, 6], prima_funis: ['election', 4, 6], prima_extrema: ['election', 5, 6],

@@ -14,7 +14,7 @@ import { cap, FRESH, giveOrder, laneName, ordersFor, ordersLeft, rideRisk, ROUND
 import { GIFT } from '../data/papilio';
 import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
 import { midTurn } from '../engine/ordo';
-import { battleKind, beginPugna, begunPugna, deedPugna, endPugna, foregone, groundsNow, movePugna, orderPugna, pugnaNow, pugnaOver, restOdds, settlePugna, signalPugna, type Pugna, type PugnaEnd } from '../engine/pugna';
+import { battleKind, beginPugna, begunPugna, deedPugna, endPugna, foregone, groundsNow, movePugna, orderPugna, pugnaNow, pugnaOver, restOdds, settlePugna, signalPugna, singlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
@@ -48,6 +48,7 @@ import { withMe } from './stageMe';
 import { lastOf, steady, useNews } from './steady';
 import { WAVERS } from '../engine/conquest/firstDay';
 import { plays, type BattleKind } from './playing';
+import { Duel } from './duel';
 
 /** A battle that is over, until it is read. */
 export interface FieldEnd extends PugnaEnd { game: GameState; art?: string; cls?: string }
@@ -305,7 +306,7 @@ export function inOneLine(e: PugnaEnd): string {
   return `${e.head ?? (e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled')}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
 }
 export function FieldWindow({ s }: { s: GameState }) {
-  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' ? 'field' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
+  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' ? 'field' : kind === 'single' ? 'ranks' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
   const settle = (line: boolean) => { const e = settlePugna(s); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
   useEffect(() => { if (quick) settle(foregone(s)); }, [pe]);
   const ask = pe && !quick && groundsNow(s).length > 1, g = pe && !quick && !ask ? beginPugna(s) : undefined;
@@ -320,7 +321,7 @@ export function FieldWindow({ s }: { s: GameState }) {
   }
   /** the field as it was left stays over what it cost */
   const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = endPugna(s); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
-  const a = g?.a, o = g?.o, turn = a ?? o ?? g?.b ?? g?.n, look = stageView(s, pe!), rest = g && !pugnaOver(g) ? restOdds(s) : undefined;
+  const a = g?.a, o = g?.o, turn = a ?? o ?? g?.b ?? g?.n ?? g?.d, look = stageView(s, pe!), rest = g && !pugnaOver(g) ? restOdds(s) : undefined;
   return (
     <Modal size="stage">
       <div class={`fg fg-on-${g?.look.ground ?? 'plain'} foe-${g?.look.foe ?? look?.look.foe ?? 'tribes'} ${look?.look.winter ? 'fg-winter' : ''} ${look?.look.dry || look?.look.ground === 'desert' ? 'fg-dry' : ''}`} ref={top}>
@@ -329,7 +330,7 @@ export function FieldWindow({ s }: { s: GameState }) {
           {turn && <span class="fg-turns" aria-label={`${g?.b ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? `last ${g?.b ? 'round' : 'turn'}` : `${g?.b ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>}
           {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>{rest === undefined ? (begunPugna(s) ? 'Leave the rest' : 'Settle it quickly') : `Settle it, ${pct(rest)}`}</button>}
         </div>
-        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
+        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.d ? <Duel d={g.d} v={look!} send={(m) => { singlePugna(s, m); store.commit(); }} end={<button class="btn primary" data-first onClick={done}>What it came to</button>} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
       </div>
     </Modal>
   );

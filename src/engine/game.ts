@@ -171,6 +171,7 @@ import './damnatio';
 import './antoninePlague';
 import './imagines';
 import './avitum';
+import './provocatio';
 import './hospitium';
 import './tutela';
 import './ingratus';

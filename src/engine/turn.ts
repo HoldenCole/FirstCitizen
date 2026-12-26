@@ -296,6 +296,7 @@ import { damnatioMonthly } from './damnatio';
 import { antoninePlagueMonthly } from './antoninePlague';
 import { imaginesMonthly } from './imagines';
 import { avitumMonthly } from './avitum';
+import { provocatioMonthly } from './provocatio';
 import { hospitiumMonthly } from './hospitium';
 import { tutelaMonthly } from './tutela';
 import { ingratusMonthly } from './ingratus';
@@ -684,6 +685,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   queue.sweep();
   praeturaMonthly(s); // from AD 320: the offices the Senate lays on him, each in its year (no dice before)
   tresviriMonthly(s); // 43 to 30 BC: what one of the Three has promised him (no dice outside those years)
+  provocatioMonthly(s); // a man comes out before the enemy's line (R791): once soon after his war begins, and seldom again
   avitumMonthly(s); // a war that his house won in Conquest (R790): nothing in any other life, and no dice
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   nearMonthly(s); // what your wife, children and sworn friend carry about you: a wish, a promise fallen due (no scene, no dice)

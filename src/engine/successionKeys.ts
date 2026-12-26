@@ -7,6 +7,7 @@ import type { GameState, Person, PlayerState } from './types';
 /** His own, by flag. */
 export const HIS_FLAGS = [
   'heresMane', // (heresMane.ts, R710)
+  'provN', 'provAt', // the men who came out before the line, and when the last of them did (provocatio.ts, R791)
   'pugnaAt', // when he last fought on the field (pugna.ts, R719)
   'classisWon', // how his last sea battle ended, for its window (imperial.ts, R732)
   'feudPeace', // the month in which he ended a feud (houses.ts, R715d)

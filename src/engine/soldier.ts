@@ -125,7 +125,7 @@ export function promotionBlock(s: GameState): string | null {
   return null;
 }
 
-const atWar = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.province === sol.province);
+export const atWar = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.province === sol.province);
 const winter = (m: number) => m >= 10 || m <= 1;
 
 export function soldierMonthly(s: GameState): void {
@@ -251,7 +251,7 @@ function wound(s: GameState, min: number, max: number): string {
   return fx.join(`You are wounded (−${before - pc.health} Health)`, scar);
 }
 
-function noticed(s: GameState, sol: Soldier, renown: number, regard: number): string {
+export function noticed(s: GameState, sol: Soldier, renown: number, regard: number): string {
   sol.renown += renown;
   sol.regard = clamp(sol.regard + regard, 0, 100);
   const gov = governorOf(s, sol.province);

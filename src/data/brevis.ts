@@ -3,6 +3,10 @@
 // place; a scene whose words are not found here is shortened by the rule (engine/brevis.ts). 
 type Way = [RegExp, string];
 export const BREVIS: Record<string, Way[]> = {
+  // —— a man comes out before their line (R791) ——
+  prov_call: [
+    [/Then a man comes out of theirs, (.+?)\. He walks[\s\S]*?He is called (.+?), says[\s\S]*?He wears (.+?)\. ([\s\S]+?) He laughs/, 'A man comes out of their line, $1, and shouts something. He is called $2, and he would like to know whether Rome has anybody. He wears $3.\n\n$4 He laughs, and puts his tongue out.'],
+  ],
   // —— a war that the house won (R790) ——
   av_shield: [
     [/nail holes: (.+)\n\n(.+)\n/, 'An old man is at your door with a shield that is bigger than he is. On the back of it, in nail holes: $1\n\n$2'],
