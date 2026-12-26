@@ -288,7 +288,7 @@ function GameScreen({ s }: { s: GameState }) {
       )}
       {s.gameOver && !staged && !field && <HouseEnd s={s} />}
       <MonthTurn />
-      <Tutorial s={s} />
+      {!atMap(s) && <Tutorial s={s} />}
     </div>
   );
 }

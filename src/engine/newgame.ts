@@ -28,7 +28,7 @@ import { inheritTie } from './tieAbroad';
 import { beginAvitum, HEIRS } from './avitumState';
 import { newTongues } from './linguae';
 import { freedAge, makePatron, SERVILE } from './libertusState';
-import { IN_OFFICE, makeCenturion, officeStart, seatOfficer } from './inOffice';
+import { army, commandStart, IN_COMMAND, IN_OFFICE, makeCenturion, officeStart, seatOfficer } from './inOffice';
 
 export const SAVE_VERSION = 18;
 
@@ -45,7 +45,7 @@ export interface NewGameOptions {
   /** the faith you were raised in (the Empire only): chosen, or left to the odds of your birth */
   faith?: 'pagan' | 'christian' | 'fate';
   /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only; or at
-   *  IN_OFFICE (30), a man already in office (engine/inOffice.ts), where the birth and the year allow it */
+   *  IN_OFFICE (30), a man already in office (engine/inOffice.ts), where the birth and the year allow it; IN_COMMAND (40), a general with a war (engine/inCastris.ts) */
   startAge?: number;
   /** the face made on the new-game screen (ui/lookEditor.tsx); none: left to blood and fashion */
   look?: Look;
@@ -407,7 +407,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
   const freed = opts.background === 'libertus';
   // a man in office at about thirty (R716): the dice of the other starts stay as they were
-  const office = !freed && opts.startAge === IN_OFFICE ? officeStart(sc.year, opts.background) : undefined, older = office ? office.age - 16 : 0;
+  const office = !freed && opts.startAge === IN_OFFICE ? officeStart(sc.year, opts.background) : !freed && opts.startAge === IN_COMMAND ? commandStart(sc.year, opts.background) : undefined, older = office ? office.age - 16 : 0;
   const startAge = office ? office.age : freed ? freedAge(sc.era === 'principate', opts.startAge) : opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
@@ -569,7 +569,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
   if (office) {
     seatOfficer(s, office, makePerson);
-    s.pending.push({ eventId: 'intro_honos', ctx: {} });
+    if (office.office === 'army') army.take?.(s); else s.pending.push({ eventId: 'intro_honos', ctx: {} });
     for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p);
     return s;
   }

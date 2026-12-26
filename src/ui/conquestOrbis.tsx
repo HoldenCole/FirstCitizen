@@ -132,7 +132,7 @@ function Mine({ o, h, act, levy, march, undo }: { o: Orbis; h: Host; act: (b: Bu
   const out = o.owner[h.at] !== o.me, fill: Buy = { what: 'fill' }, thin = h.units.some((u) => u.men < 85), foot: Buy = { what: 'band', kind: 'foot' }, n = o.garr[h.at], way = wayTo(o, h, h.at);
   return <><div class="cq-about"><h2>{h.chief.name}</h2><Men o={o} h={h} /></div>
     <div class="cq-verbs" role="group" aria-label={`What ${h.chief.name} can do`}>
-      <b class="fg-whom">{h.chief.gift ? `His gift: ${GIFTS[h.chief.gift]}.` : ''}{h.chief.health < 100 ? ` Hurt, health ${Math.round(h.chief.health)}.` : ''}{out ? ` ${townOf(land(o, h.at))} starves in ${n} ${n === 1 ? 'turn' : 'turns'}.` : ''}</b>
+      <b class="fg-whom">{h.chief.gift ? `His gift: ${GIFTS[h.chief.gift]}.` : ''}{h.chief.health < 85 ? ` Hurt, health ${Math.round(h.chief.health)}.` : ''}{out ? ` ${townOf(land(o, h.at))} starves in ${n} ${n === 1 ? 'turn' : 'turns'}.` : ''}</b>
       {out && <Verb name="Storm the walls" say={`your chance ${pct(oddsOf(o, { ...h, done: undefined }, h.at) ?? 0)}`} why={way === 'storm' ? undefined : 'Next turn: ladders are being made'} onClick={() => march(h.at)} />}
       {undo && <Verb name="Take the march back" say={`${surname(h.chief.name)} goes back to where he was`} onClick={undo} />}
       {!out && thin && <Verb name="Fill the ranks" say={`${priceOf(o, o.me, fill, h)} silver`} why={whyNot(o, o.me, fill, h)} onClick={() => act(fill)} />}

@@ -2,7 +2,7 @@
 // be lived, with a birth and an office from which a man comes to command. A leaf: it reads the lists and nothing else.
 import { SCENARIOS, type Scenario } from '../../data/scenarios';
 import type { Background } from '../types';
-import { IN_OFFICE, officeStart } from '../inOffice';
+import { commandStart, IN_COMMAND, IN_OFFICE, officeStart } from '../inOffice';
 import type { War } from '../../data/conquest';
 import { yearLabel } from '../util';
 
@@ -19,5 +19,7 @@ const ROADS: readonly Background[] = ['nobilis', 'patrician', 'novus', 'miles'];
 export function doorOf(w: War): Door {
   const s = startFor(w.year), background = ROADS.find((b) => s.backgrounds.includes(b) && officeStart(s.year, b)) ?? s.backgrounds[0], d = between(s.year, w.year);
   const when = d === 0 ? `${w.name}: it begins in this year` : `${w.name}: ${Math.abs(d)} ${Math.abs(d) === 1 ? 'year' : 'years'} ${d > 0 ? 'from now' : 'ago'}, in ${yearLabel(w.year)}`;
+  // the war is burning when that life begins: he has an army in it on the first day (R799)
+  if (d === 0 && commandStart(s.year, background)) return { scenario: s.id, background, startAge: IN_COMMAND, say: `${when}. You have four legions in it from the first day.` };
   return { scenario: s.id, background, startAge: officeStart(s.year, background) ? IN_OFFICE : 16, say: `${when}. A praetor commands armies: win that office.`, ...(d < 0 ? { past: true as const } : {}) };
 }
