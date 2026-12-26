@@ -8,8 +8,16 @@ import { plotNow, quickOdds, waysNow } from '../src/engine/machinae';
 import { before, lapWith } from '../src/engine/quadrigae';
 import { callNext, dayChance, strike } from '../src/engine/comitia';
 import { SAMPLES, sampleGame } from '../src/engine/samples';
+import { consulship } from '../src/engine/fasti';
 
 describe('R721: a scene by itself, from the title', () => {
+  it('stands under its own year\'s consuls, among men of a likely age', () => {
+    for (const [id, names] of [['siege', /Octavius.*Cinna|Cinna.*Octavius/], ['wall', /Pompe/], ['sea', /Caesar and M. Valerius Messalla/]] as const) for (let k = 0; k < 6; k++) {
+      const s = sampleGame(id, 77 + k * 7919)!;
+      expect(consulship(s, true), id).toMatch(names);
+      expect(Math.max(...Object.values(s.people).filter((p) => p.alive).map((p) => s.year - p.birthYear)), id).toBeLessThan(90);
+    }
+  });
   for (const x of SAMPLES) it(`${x.name} begins at once, evenly enough, for any luck`, () => {
     for (let seed = 1; seed <= 12; seed++) {
       const s = sampleGame(x.id, seed * 7919);

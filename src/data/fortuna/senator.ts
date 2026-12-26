@@ -196,7 +196,7 @@ export const SENATOR: Fors[] = [
       opts: [sure('Take the list.', (s) => { keep(s, 'the list of nine names'); return j('One of the nine is your friend', inf(s, 12), str(s, 5)); }),
         sure('Burn it in front of him.', (s, c) => j('"So there is one," he says', likes(s, who(s, c), 25), dig(s, 5)))] },
     { id: 'fo_sm_chair', p: 0.7, cast: man(0, 100), image: '🗣', title: 'He Has Lost the Thread', place: 'curia', after: ['fo_sm_last'],
-      text: (s, c) => `${nm(s, c)}, eighty years a lion, has stopped in the middle of a sentence. The young men begin to smile. Nobody helps.`,
+      text: (s, c) => `${nm(s, c)}, the lion of the House, has stopped in the middle of a sentence. The young men begin to smile. Nobody helps.`,
       opts: [risk('Finish it for him, as if by plan.', check('oratory', 6), (s, c) => j('He bows, as if by plan', likes(s, who(s, c), 25), dig(s, 5)), (s, c) => j('You finish another sentence altogether', likes(s, who(s, c), 5), dig(s, -2))),
         sure('Applaud until all do.', (s, c) => j('He sits down in a storm of it', likes(s, who(s, c), 15), inf(s, 3)))] },
     { id: 'fo_sm_last', p: 0.4, cast: man(20, 100), image: '🕯', title: 'His Last Joke', place: 'sickroom', when: (s) => been(s, 'fo_sm_first') || been(s, 'fo_sm_chair'),
