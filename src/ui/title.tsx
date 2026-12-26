@@ -55,7 +55,7 @@ export function TitleScreen() {
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
       <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
       {mode === 'new' ? <NewGame first={name} door={door} onBack={() => { setDoor(undefined); setMode('menu'); }} /> : (
-        <div class="title-words">
+        <div class={`title-words ${mode === 'try' ? 'brief' : ''}`}>
           <h1><span>First</span> <span>Citizen</span></h1>
           <p class="title-hook">One family. Five centuries of Rome.</p>
           {mode === 'try' ? (
@@ -67,14 +67,13 @@ export function TitleScreen() {
           ) : <nav class="title-menu" aria-label="Title" ref={menu}>
             {saved && life && <button onClick={() => store.setGame(loadFromStorage() ?? saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
-            {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, thirty-two, tribune of the plebs. A vote to win in three months.`}</span></button>}
-            {!saved && <button onClick={() => begin({ ...plainLife(name), startAge: IN_COMMAND })}><b>Begin with an army</b><span>The same man at forty: four legions in Spain, and a town that beats everybody.</span></button>}
+            {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, tribune: a vote to win in three months`}</span></button>}
+            {!saved && <button onClick={() => begin({ ...plainLife(name), startAge: IN_COMMAND })}><b>Begin with an army</b><span>the same man at forty, with four legions in Spain</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
             <button onClick={() => setMode('war')}><b>Conquest</b><span>{warLine()}</span></button>
             <button onClick={() => setMode('drill')}><b>Practice</b><span>learn to read a battle, a siege, a fight at sea</span></button>
             <button onClick={() => setMode('try')}><b>Try a scene</b><span>a battle, a trial or a debate, at once</span></button>
-            <button onClick={() => setWin('saves')}><b>Saved games</b></button>
-            <button onClick={() => setWin('settings')}><b>Settings</b></button>
+            <div class="title-foot"><button onClick={() => setWin('saves')}><b>Saved games</b></button><button onClick={() => setWin('settings')}><b>Settings</b></button></div>
           </nav>}
         </div>
       )}
