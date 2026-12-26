@@ -123,7 +123,9 @@ export function heartOf(text: string, choices: string[] = [], known?: Set<string
   const folded = paragraphs(text).filter((p) => FOLDED.test(p)); // figures the window keeps under their own heading
   if (folded.length) return [heartOf(paragraphs(text).filter((p) => !FOLDED.test(p)).join('\n\n'), choices, known, limit), ...folded].join('\n\n');
   const units: { t: string; n: number; par: number; first: boolean; needs: boolean; old: boolean }[] = [];
-  paragraphs(text).forEach((p, par) => sentences(p).forEach((t, k) => {
+  // a speech that runs on into the next paragraph has no closing mark: it gets one, since the two may be parted here
+  const shut = (p: string): string => ((p.match(/"/g) ?? []).length % 2 ? `${p}"` : p);
+  paragraphs(text).forEach((p, par) => sentences(shut(p)).forEach((t, k) => {
     const before = units[units.length - 1];
         const key = keyOf(t);
     units.push({ t, n: wordCount(t), par, first: k === 0, needs: !!before && (LEANS.test(t) || JOINS.test(t) || orphan(t) || SPEECH_ONLY.test(t)), old: !!key && !!known?.has(key) });

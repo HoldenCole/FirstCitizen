@@ -143,9 +143,10 @@ function queueSenateEve(s: GameState, office: string): void {
     log(s, lines[k](office, pct(p)), 'politics');
     return;
   }
-  const open = SENATE_OPENINGS.map((_, i) => i).filter((i) => i !== s.flags.senateEveLast && SENATE_OPENINGS[i].when(s, office));
+  // each opening once before any comes again (the years that he has seen are bits of one number)
+  const fit = SENATE_OPENINGS.map((_, i) => i).filter((i) => i !== s.flags.senateEveLast && SENATE_OPENINGS[i].when(s, office)), seen = s.flags.senateEveSeen ?? 0, fresh = fit.filter((i) => !(seen & (1 << i))), open = fresh.length ? fresh : fit;
   const v = open.length ? pick(s, open) : 0;
-  s.flags.senateEveLast = v;
+  s.flags.senateEveLast = v; s.flags.senateEveSeen = (fresh.length ? seen : 0) | (1 << v);
   const presider = (s.magistrates.consul ?? []).find((id) => s.people[id]?.alive && id !== s.playerId) ?? '';
   s.pending.push({ eventId: 'senate_eve', ctx: { v, stake, names: projectRace(s, office).length, seats: seatsFor(s, office), presider, war: s.world.wars[0]?.name ?? '' } });
 }
@@ -176,14 +177,14 @@ function closing(p: number, stake: string): string {
   return `Your friends put your chance at ${pct(p)}.`;
 }
 /** What is at stake, after the opening. */
-function stakeLine(s: GameState, office: string, stake: string, p: number): string {
+function stakeLine(s: GameState, office: string, stake: string, p: number, v = 0): string {
   const r = liveRival(s);
   const lost = s.flags[`repulsaYear_${office}`];
   switch (stake) {
     // his good will is known, and he has not lent it to this vote: no word from above beside a chance of one in fifty
     case 'caesar': if (p <= 0.1) return 'The emperor is known to think well of you. Nobody has heard him say that he is thinking of you for this, and the fathers have asked.'; if (p <= 0.3) return 'Word has come down from the Palatine that the emperor would be glad to see your name carried. He has let the same be said, it seems, of several of the others.'; return 'Word has come down from the Palatine that the emperor would be glad to see your name carried, and the fathers have heard it too.';
     case 'cold': return 'The emperor has not said your name all year, and the fathers know how to read a silence on the Palatine.';
-    case 'rival': if (r) return `${shortName(s.people[r.id])} is going round the same doors, and the same old men are promising him the same nothing.`; break;
+    case 'rival': if (r) { const n = shortName(s.people[r.id]); return [`${n} is going round the same doors, and the same old men are promising him the same nothing.`, `${n} wants it as well, and has been at every dinner that you were at, one couch higher.`, `${n} has let it be known that he is not worried about you. He has let it be known three times.`][v % 3]; } break;
     case 'defeat': if (lost !== undefined) return `${lost === s.year - 1 ? 'Last year' : 'Not long ago'} they passed you over for the ${officeship(office)}. Nobody mentions it; everybody remembers it.`; break;
     case 'close': return 'Your friends have counted the Senate twice and cannot agree: it will be close.';
   }
@@ -253,7 +254,7 @@ const EV: Record<string, EventDef> = {
       const open = SENATE_OPENINGS[Number(ctx.v ?? 0)] ?? SENATE_OPENINGS[0];
       const stake = String(ctx.stake ?? 'plain');
       if (emperorNames(s, c.office)) return `The emperors name the consuls, and the Senate only hears the names. The letter is expected any day now. The great men who have the ear of the court are still in Rome, and what they write tonight may yet arrive before the list is closed. ${closing(winChance(s, c.office), stake)}`;
-      return `${open.text(s, c.office, ctx)} ${stakeLine(s, c.office, stake, winChance(s, c.office))} ${closing(winChance(s, c.office), stake)}`;
+      return `${open.text(s, c.office, ctx)} ${stakeLine(s, c.office, stake, winChance(s, c.office), Number(ctx.v) || 0)} ${closing(winChance(s, c.office), stake)}`;
     },
     options: [
       { label: 'Sleep. You have done what you can.', hint: (s) => `Stress +2; your chance stays at ${pct(winChance(s, s.player.candidacy!.office))}`, effect: (s) => fx.join('You sleep badly, and rise before dawn', fx.stress(s, 2)) },

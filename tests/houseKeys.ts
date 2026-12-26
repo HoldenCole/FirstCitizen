@@ -62,7 +62,7 @@ riteHome_* rt_* seatedYear riteL_* riteLaterAt_* riteLaterAt_lupercalia riteV_* 
 romeFriendAt romeLetter_1 romeLetter_2 rrLoan_* rrLoan_antiochus rulingAt salonMonth salutatioAt salutatioMonth salutatioSeen sawMartyrs sb_* scaenaAt
 scaenaBanSeen scaenaLaberius scaenaSon_* sceneMonth scuYear seaLoanAt seaLoanDue seaLoanSingle seaStorm seasonBack cometoAt seasonDone seasonFrom seasonMonths
 seated_* secAsked secAt secFever secFreed secLoyal secOffered secSince secWill secularSeen sejFall sejOffer sellaAt sellaDied sellaDiedAt
-senateEnrolled senateEveLast senateEveLineLast senateFavour senexAt seq_dinner_invitation seq_poet shockUntil_* shock_* sibylAt silanianSeen skimmed
+senateEnrolled senateEveLast senateEveLineLast senateEveSeen senateFavour senexAt seq_dinner_invitation seq_poet shockUntil_* shock_* sibylAt silanianSeen skimmed
 sodalSeen sonDebtBarred_* sonDebtK_1 sonDebtK_2 sonDebtN_* sorKeepAt_* sorKeep_* sororAt spoilsDedicated staffBattleYear staffSkirmish standardYear
 sterilAt suffCanvassAt suffLobbied suffTabellaSeen suffTertiaYear suitAny suit_* sumptuaryYear tabulaeAt templeAt templeMonth templeNatalis templeQ
 templeStage templeYear termsTaken_* tetrarchy theatreSeen theatreVerdictAt tieAskLast tieDoorDone tieDoorMet tieGuestAway tieGuestHome tieLetterDone
