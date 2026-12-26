@@ -5,9 +5,10 @@
 import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
-import { canGo, oddsAt, oddsGoing } from './rules';
-import { sees } from './sight';
-import { armyAt, other, placeOf, shortOf, type Army, type Conquest, type Fight } from './state';
+import { usable } from './proelium';
+import { ashore, canGo, grown, oddsAt, oddsGoing } from './rules';
+import { seenAt, sees, trickSeen } from './sight';
+import { armyAt, other, placeOf, shortOf, type Army, type Conquest, type Fight, type Strat } from './state';
 
 const WHOLE = Symbol('whole');
 /** The thing without the cover: for the picture of a turn that is being played, when the orders of both sides have been given. */
@@ -38,10 +39,22 @@ export const LOOKS: Record<Field.Style, string> = {
 export const short = (n: string): string => shortOf(n); // not the thing itself: the files load in a ring, and it could be empty here
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */
 export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
+/** What he has up his sleeve for a battle in the open, where it is known: on the easy level, and to riders. It is counted then, and said; where it is not known, the offer says what it could cost (R789b). */
+export const trickOf = (c: Conquest, comes = false): Strat[] => { const s = trickSeen(c) ? c.strat[other(c.me)] : undefined; return s && s !== 'night' && usable(s, 'field', comes) ? [s] : []; };
+/** The offer of a march to a battle, and what is not in it. The number on the map was right but for one thing, his stratagem, and nobody said so: 60 became 44 on the field. `sea`: he has to win on the water first, and the number is that of the land. */
+export function offerOf(c: Conquest, a: Army, to: string, sea = false, used: readonly Strat[] = []): { p?: number; /** counted in it */ with?: Strat; /** his chance if they have an ambush ready, which he cannot know */ lair?: number } {
+  const foe = seenAt(c, to), his = foe ? trickOf(c) : [], go = (h: readonly Strat[]): number | undefined => (sea ? ashore(c, a, to, foe, used, h) : oddsGoing(c, a, to, used, h)), p = go(his), lair = foe && !trickSeen(c) ? go(['ambush']) : undefined;
+  return { p, ...(his.length ? { with: his[0] } : {}), ...(lair !== undefined && p !== undefined && p - lair >= 0.03 ? { lair } : {}) };
+}
+/** The chance of yours if this army of his comes there: as it stands, and at the worst, with the men that it can raise first and an ambush, where nobody has seen that he has none. */
+export function comesAt(c: Conquest, a: Army, at: string, /** of yours, when it stands there already */ d: Conquest = c): { now?: number; worst?: number; men?: true; lair?: true; with?: Strat } {
+  const his = armyAt(d, at, c.me) ? trickOf(c, true) : [], blind = !trickSeen(c) && !!armyAt(d, at, c.me), go = (x: Army, h: readonly Strat[]): number | undefined => { const p = oddsGoing(d, x, at, h); return p === undefined ? undefined : 1 - p; }, now = go(a, his), more = grown(c, a), men = more && go(more, his), up = now !== undefined && men !== undefined && now - men >= 0.05;
+  const worst = go(up ? more! : a, blind ? ['ambush'] : his); return { now, ...(his.length && now !== go(a, []) ? { with: his[0] } : {}), ...(now !== undefined && worst !== undefined && now - worst >= 0.03 ? { worst, ...(up ? { men: true as const } : {}), ...(blind ? { lair: true as const } : {}) } : {}) };
+}
 /** Before he marches there: whoever of theirs could stand against him at that place next turn, and his chance then. The offer named the walls and said nothing of the army next door (R785). */
-export function meets(c: Conquest, a: Army, at: string): { who: Army; p: number } | undefined {
+export function meets(c: Conquest, a: Army, at: string): { who: Army; p: number; as: ReturnType<typeof comesAt> } | undefined {
   if (armyAt(c, at, other(a.side))) return undefined; const d: Conquest = { ...c, armies: c.armies.map((x) => (x === a ? { ...a, at, steps: 0 } : x)) };
-  return c.armies.filter((x) => x.side !== a.side && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)).map((who) => ({ who, p: 1 - (oddsGoing(d, who, at) ?? 0) })).sort((x, y) => x.p - y.p)[0];
+  return c.armies.filter((x) => x.side !== a.side && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)).map((who) => { const as = comesAt(c, who, at, d); return { who, as, p: as.now ?? 1 }; }).sort((x, y) => x.p - y.p)[0];
 }
 /** the places that he can reach in one march, yours first */
 export const reaches = (c: Conquest, x: Army): { name: string; yours: boolean }[] => canGo(c, { ...x, steps: 1 }).map((w) => ({ name: placeOf(c, w.to).name, yours: c.towns[w.to].owner === c.me })).sort((p, q) => +q.yours - +p.yours);

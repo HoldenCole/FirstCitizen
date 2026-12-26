@@ -4,8 +4,8 @@
 // whoever sees the odds follow every man he moves has only to look for the highest number. What stands here is what fights.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setField } from '../engine/conquest/proelium';
-import { byNight, canNight, evenly, playStrat, weigh } from '../engine/conquest/rules';
-import { drawFor, helper, kinOf, menOf, moveBand, REAR, SHAPE, shapeLine, SHAPES, siteOf, type FoeLine, type Shape } from '../engine/conquest/line';
+import { byNight, canNight, evenly, lineWorth, playStrat, weigh } from '../engine/conquest/rules';
+import { arrange, drawFor, helper, kinOf, menOf, moveBand, REAR, SHAPE, shapeLine, SHAPES, siteOf, type FoeLine, type Shape } from '../engine/conquest/line';
 import { usable, garrisonMen } from '../engine/conquest/proelium';
 import { other, type Conquest, type Fight, type Unit } from '../engine/conquest/state';
 import type { Kin } from '../engine/consilia';
@@ -45,6 +45,8 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open
   const a = useMemo(() => { const x = JSON.parse(JSON.stringify(c)) as Conquest, g = x.fight!; if (g.his?.or) g.his = drawFor(x, g, 'line'); return setField(x, g); }, [key]);
   const land = useMemo(() => { const l = fieldLand(p, a.land, sceneOf(look, far)); return { back: l.back + groundMore(p, a.land, siteOf(c, f.at, f.attack).prize), front: l.front }; }, [p, look, dust]), prize = a.prize;
   const said = open ? f.p : evenly(c, f).p, own = !open && line.shape !== 'even';
+  // what each way of standing could cost and bring, by what is seen of him: the staff's number is for an even line, and does not move (R789b)
+  const worth = useMemo(() => ({ of: Object.fromEntries(SHAPES.map((s) => [s, lineWorth(c, f, arrange(units, s))])) as Record<Shape, [number, number] | undefined>, own: lineWorth(c, f, line.at) }), [key, f.used.length]), signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'), span = (w?: [number, number]) => (!w || (!w[0] && !w[1]) ? '' : w[0] === w[1] ? signed(w[0]) : `${signed(w[0])} to ${signed(w[1])}`);
   const y = (foes: boolean) => (foes ? p.fy : p.my);
   const set = (i: number, to: number) => { moveBand(c, f, i, to); weigh(c, f); play('click'); commit(); };
   const lane = (i: number) => { if (hand === undefined) return; if (line.at[hand] !== i) set(hand, i); else play('click'); setHand(undefined); };
@@ -106,12 +108,12 @@ export function Lineup({ c, f, look, far, commit, fight, settle, back, say, open
         {!dust && [0, 1, 2, 3, 4].map((i) => <span class="cq-toks his" key={`h${i}`} aria-hidden="true" style={{ ...place(p.cx(i, true), rows.his, p.W, p.H), width: `${(p.cx(1) - p.cx(0)) / p.W * 100}%` }}>{row(i, true).map(({ u, k }) => <Man key={k} c={c} side={f.foe === undefined ? c.me : he} u={f.foe === undefined ? { k: 'foot' } : u} />)}</span>)}
         {[0, 1, 2, 3, 4].map((i) => <span class="cq-toks" key={`t${i}`} style={{ ...place(p.cx(i), rows.mine, p.W, p.H), width: `${(p.cx(1) - p.cx(0)) / p.W * 100}%` }}>{bands(i)}</span>)}
         <span class="cq-toks" style={{ ...place(p.W / 2, rows.rear, p.W, p.H), width: `${((tall ? 330 : 700) / p.W) * 100}%` }}>{bands(REAR)}{!row(REAR, false).length && <em class="cq-none">nobody is kept back</em>}</span>
-        {prize && <span class="fg-tag fg-prize" data-tip={PRIZE[prize.k][1]} style={place(...prizeAt(p, prize), p.W, p.H)}><b>{PRIZE[prize.k][0]}</b></span>}
+        {prize && <span class="fg-tag fg-prize" onClick={() => lane(prize.lane)} data-tip={PRIZE[prize.k][1]} style={place(...prizeAt(p, prize), p.W, p.H)}><b>{PRIZE[prize.k][0]}</b></span>}
       </Board>
       <div class="fg-foot">
-        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(said)}</b> <span>{open ? 'your chance' : 'in an even line'}</span></p><p class="fg-line">{line1}</p>{/* a phone has no room for it on six buttons: it stands here for the one that is chosen */ tall && <p class="cq-good">{line.shape === 'own' ? 'A line of your own.' : `${SHAPE[line.shape][0]}: ${SHAPE[line.shape][1]}.`}</p>}</div>
+        <div class="cq-odds-foot" role="status"><p class="cq-odds"><b>{pct(said)}</b> <span>{open ? 'your chance' : 'in an even line'}{own && span(worth.own) && <>; as you stand <b class="cq-worth">{span(worth.own)}</b></>}</span></p><p class="fg-line">{line1}</p>{/* a phone has no room for it on six buttons: it stands here for the one that is chosen */ tall && <p class="cq-good">{line.shape === 'own' ? 'A line of your own.' : `${SHAPE[line.shape][0]}: ${SHAPE[line.shape][1]}.`}</p>}</div>
         <div class="cq-verbs">
-          {SHAPES.map((s) => <Verb key={s} on={line.shape === s} name={SHAPE[s][0]} say={SHAPE[s][1]} onClick={() => { shapeLine(c, f, s); weigh(c, f); setHand(undefined); play('click'); commit(); }} />)}
+          {SHAPES.map((s) => <Verb key={s} on={line.shape === s} name={<>{SHAPE[s][0]}{span(worth.of[s]) && <i class="cq-worth"> {span(worth.of[s])}</i>}</>} say={SHAPE[s][1]} onClick={() => { shapeLine(c, f, s); weigh(c, f); setHand(undefined); play('click'); commit(); }} />)}
           {canNight(c) && <Verb on={f.night} name="Go in by night" say="no arrows, no plan, nobody sees" onClick={() => { byNight(c); play('click'); commit(); }} />}
           {trick && usable(trick, 'field', f.attack) && <Verb on={f.used.length > 0} name={`Use ${TRICKS[trick][0].toLowerCase()}`} say={TRICKS[trick][1]} onClick={() => { playStrat(c); play('click'); commit(); }} />}
           {(mh || fh) && <p class="cq-hint">{[mh && `${mh.chief.name} comes to you on the fourth turn.`, fh && `${fh.chief.name} comes to him on the fourth turn.`].filter(Boolean).join(' ')}</p>}

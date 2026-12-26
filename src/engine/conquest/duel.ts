@@ -92,6 +92,13 @@ export function chanceIn(d: Certamen, n = 160): number {
   for (let i = 0; i < n; i++) { const s = { rng: (i + 1) * 2654435 + d.turn * 977 + d.me.hp * 31 + d.he.hp * 7 } as GameState, x = JSON.parse(JSON.stringify(d)) as Certamen; x.nature = (['rash', 'wary', 'sly', 'strong'] as const)[i % 4]; sets(s, x); x.sign = d.sign; /* the sign is seen; what is behind it is drawn anew */ x.plan = rand(s) < SHOWN ? OF[d.sign] : HIS[Math.floor(rand(s) * 5)]; while (!x.over) strike(s, x, sound(x)); w += x.over === 'won' ? 1 : x.over === 'drawn' ? 0.5 : 0; }
   return w / n;
 }
+/** Who had the better of it, and what follows: ten exchanges could be over with three wounds against two, and nobody said who had won (R789b). */
+export function verdict(d: Certamen): string[] {
+  if (d.over === 'won') return ['You have won: he is down.']; if (d.over === 'lost') return ['He has won: you are down.']; if (d.over === 'fled') return ['You went back to your men: he has won.']; if (d.over !== 'drawn') return [];
+  return ['The horns call you both back.', d.me.hp === d.he.hp ? 'Neither had the better of it.' : d.me.hp > d.he.hp ? 'You had the better of it: he is worse hurt.' : 'He had the better of it: you are worse hurt.', 'Nobody is carried off, and the battle is as it was.'];
+}
+/** ...and before the last of them, that it will end. */
+export const nearEnd = (d: Certamen): string | undefined => { const n = d.of - d.turn + 1; return d.over || n > 3 ? undefined : n === 1 ? 'This is the last exchange: then the horns call you back.' : `${n} more, and the horns call you both back.`; };
 /** What he turned out to be: told when it is over, never before. */
 export const WAS: Record<Nature, string> = { rash: 'He was rash: he struck first and thought after', wary: 'He was wary: he waited behind his shield', sly: 'He was sly: half of what he showed was a lie', strong: 'He was strong: he meant to throw you down' };
 export const SEEN: Record<Sign, string> = { arm: 'His arm is up', crouch: 'He bends his knees', forward: 'His weight is forward', hidden: 'He is all shield', slack: 'His point drops' };

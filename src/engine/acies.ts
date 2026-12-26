@@ -11,7 +11,7 @@
 import type { GameState } from './types';
 import { clamp, rand } from './rng';
 import { backs, farOff, fieldAfter, fromHill, kinAtk, kinTire, kinVul, type Aid, type Design, type Kin, type Prize } from './consilia';
-import { answer, aroundEnd, beside, doneWith, drawnIn, inside, shape, under, whole, word, type Ductus, type Figure } from './ductus';
+import { answer, aroundEnd, beside, doneWith, drawnIn, inside, overSay, shape, under, walkedIn, whole, word, type Ductus, type Figure } from './ductus';
 import { dawn, noted, report, show, think, turnOf, type Mind, type Wits } from './mens';
 
 export type Act = 'stand' | 'hold' | 'press' | 'give' | 'wheel';
@@ -367,8 +367,8 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   a.last = { mine: x.mine, foe: x.foe, says };
   settle(a);
   if (a.rule) OWN[a.rule]?.after?.(s, a, orders, says);
-  if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; says.unshift('They have walked into the hollow'); }
-  if (a.man && doneWith(a)) delete a.man;
+  if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; if (m) walkedIn(m); says.unshift('They have walked into the hollow'); }
+  if (a.man && doneWith(a)) { if (!a.over) says.unshift(overSay(a)); delete a.man; }
   if (!a.over) { a.turn++; planFoe(s, a); if (a.man?.seen === a.turn) says.unshift('They have seen what your line is about'); if (m) { delete m.hear; if (m.look && orders.some((o) => o.act === 'scout')) says.unshift(m.hear = report(a, m, (i) => laneName(a, i))); } }
   return a.last;
 }

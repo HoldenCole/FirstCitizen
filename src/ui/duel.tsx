@@ -3,7 +3,7 @@
 // like cannot. Used before a battle in Conquest (conquestFight.tsx) and by itself in Practice (practice.tsx).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { MINE, odds, OFTEN, SEEN, SIGNS, WAS, type Certamen, type Mine } from '../engine/conquest/duel';
+import { MINE, nearEnd, odds, OFTEN, SEEN, SIGNS, verdict, WAS, type Certamen, type Mine } from '../engine/conquest/duel';
 import type { StageView } from '../engine/stage';
 import { duelArt } from './duelArt';
 import { pct } from './conquestKit';
@@ -31,7 +31,7 @@ export function Duel({ d, v, me = 'You', send, end, asks = true }: { d: Certamen
     {!d.over && !beat && <b class="vv-sign">{SEEN[d.sign]}</b>}
     <div class="fg-foot">
       <div class="vv-two"><p><b>{me}</b><Wounds n={d.me.hp} who={me} /><span>breath <b class={d.me.breath < 2 ? 'bad' : ''}>{BREATH[d.me.breath]}</b>{d.me.off && !d.over && <em>, off your feet</em>}</span></p><p><b>{d.name}</b><Wounds n={d.he.hp} who={d.name} /><span>breath <b>{BREATH[d.he.breath]}</b>{d.he.off && !d.over && <em>, off his feet</em>}</span></p></div>
-      <p class="fg-line" aria-live="polite">{said}{d.over && d.over !== 'fled' && <span class="vv-was"> {WAS[d.nature]}.</span>}</p>
+      <p class="fg-line" aria-live="polite">{said}{d.over ? <b class="vv-who"> {verdict(d).join(' ')}</b> : nearEnd(d) && <span class="vv-was"> {nearEnd(d)}</span>}{d.over && d.over !== 'fled' && <span class="vv-was"> {WAS[d.nature]}.</span>}</p>
       {d.over ? <div class="vv-end">{end}</div> : <div class="fg-verbs" role="group" aria-label="What you can do">{MINE.map((m, i) => { const o = odds(d, m), out = m === 'back' && d.room <= 0; return <button key={m} class="fg-verb" data-act={m} data-first={i ? undefined : true} onClick={() => act(m)}><span class="v"><kbd class="key">{i + 1}</kbd>{out ? 'Back to your men' : DO[m][0]}{o.hit > 0 ? <b> {pct(o.hit)}</b> : o.push > 0 ? <b> {pct(o.push)}</b> : null}</span><span class="n">{out ? 'it is over, and they all see it' : `${m === 'back' ? `${d.room} ${d.room === 1 ? 'step' : 'steps'} left` : DO[m][1]}; you are hit ${pct(o.hurt)}`}</span></button>; })}</div>}
       {asks && !d.over && <button class="linkish vv-ask" aria-expanded={help} onClick={() => setHelp((x) => !x)}>What is this?</button>}
       {help && !d.over && <p class="vv-help">{SIGNS.map((s) => <span key={s}><b>{SEEN[s]}</b>: {OFTEN[s]}</span>)}<span>Some men lie more than others. Whatever you do over and over, he learns.</span></p>}
