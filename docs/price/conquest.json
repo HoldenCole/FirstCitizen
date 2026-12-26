@@ -1,0 +1,137 @@
+[
+ {
+  "check": "Check 1",
+  "when": "24 Dec",
+  "what": "Ten wars, sixteen great battles, generals who plan by dice",
+  "buyers": "A",
+  "action": {
+   "alone": 7,
+   "buy_at_10": 35,
+   "refund": 30,
+   "adds": 5,
+   "whole": 6.5
+  },
+  "history": {
+   "alone": 6,
+   "buy_at_10": 27,
+   "refund": 25,
+   "adds": 4,
+   "whole": 6
+  },
+  "strategist": {
+   "alone": 12,
+   "buy_at_10": 50,
+   "refund": 35,
+   "adds": 4,
+   "whole": 6
+  }
+ },
+ {
+  "check": "Check 2",
+  "when": "24 Dec",
+  "what": "Practice lessons, your own commander, make your own war, two players",
+  "buyers": "A",
+  "action": {
+   "alone": 10,
+   "buy_at_10": 55,
+   "refund": 18,
+   "adds": 7,
+   "whole": 7.5
+  },
+  "history": {
+   "alone": 11,
+   "buy_at_10": 58,
+   "refund": 12,
+   "adds": 7,
+   "whole": 7.5
+  },
+  "strategist": {
+   "alone": 18,
+   "buy_at_10": 75,
+   "refund": 18,
+   "adds": 7,
+   "whole": 7.5
+  }
+ },
+ {
+  "check": "Check 3",
+  "when": "24 Dec",
+  "what": "War after war, orders drawn on the field, music",
+  "buyers": "B",
+  "action": {
+   "alone": 6,
+   "buy_at_10": 35,
+   "refund": 40,
+   "adds": 4,
+   "whole": 6
+  },
+  "history": {
+   "alone": 8,
+   "buy_at_10": 35,
+   "refund": 25,
+   "adds": 5,
+   "whole": 6
+  },
+  "strategist": {
+   "alone": 9,
+   "buy_at_10": 45,
+   "refund": 35,
+   "adds": 6,
+   "whole": 6.5
+  }
+ },
+ {
+  "check": "Check 4",
+  "when": "25 Dec",
+  "what": "The known world, fairer odds when you fight by hand",
+  "buyers": "C",
+  "action": {
+   "alone": 8,
+   "buy_at_10": 40,
+   "refund": 25,
+   "adds": 5,
+   "whole": 6.5
+  },
+  "history": {
+   "alone": 12,
+   "buy_at_10": 55,
+   "refund": 25,
+   "adds": 6,
+   "whole": 6.5
+  },
+  "strategist": {
+   "alone": 12,
+   "buy_at_10": 55,
+   "refund": 25,
+   "adds": 5,
+   "whole": 7
+  }
+ },
+ {
+  "check": "Check 5",
+  "when": "25 Dec",
+  "what": "A rival who comes back, letters, drawn siege orders",
+  "buyers": "D",
+  "action": {
+   "alone": 8,
+   "buy_at_10": 42,
+   "refund": 22,
+   "adds": 5,
+   "whole": 7
+  },
+  "history": {
+   "alone": 9,
+   "buy_at_10": 45,
+   "refund": 22,
+   "adds": 6,
+   "whole": 6.5
+  },
+  "strategist": {
+   "alone": 9,
+   "buy_at_10": 40,
+   "refund": 35,
+   "adds": 5,
+   "whole": 6
+  }
+ }
+]

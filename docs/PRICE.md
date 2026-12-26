@@ -1,6 +1,6 @@
 # What would people pay?
 
-A price test, run every cycle beside the ratings (the user's idea, 23 December 2026). **The buyers are AI raters playing a part, not customers.** Trust the direction and the gaps between versions; do not set the Steam price from the dollar figure alone.
+A price test, run after every larger update (the user asked on 26 December for more frequent points; before that once a cycle) (the user's idea, 23 December 2026). **The buyers are AI raters playing a part, not customers.** Trust the direction and the gaps between versions; do not set the Steam price from the dollar figure alone.
 
 ## How it is done
 
@@ -23,7 +23,22 @@ The builds carry letters in a random order, and the raters are not told which is
 | Cycle 5 | $9.00 | $24.00 | $20.00 | $17.67 | +$2.00 | **$17.33** | 73% | 56% | 38% | 11% |
 | Cycle 6 | $17.00 | $20.00 | $19.00 | $18.67 | +$3.17 | **$20.50** | 86% | 69% | 39% | 8% |
 | Cycle 7 | $13.00 | $25.00 | $18.00 | $18.67 | +$3.00 | **$23.50** | 79% | 57% | 34% | 9% |
+| Cycle 8 (unfinished) | $14.00 | $28.00 | $22.00 | $21.33 | +$5.33 | **$28.83** | 86% | 71% | 51% | 11% |
 <!-- end -->
+
+## Conquest on its own
+
+An action player, a history fan and a strategy player say what they would pay for the military mode alone. Checks 1 and 2 had the same buyers; checks 3 to 5 had new buyers and no yardstick, so their ups and downs say little. From check 6 on the buyers price the version before as well.
+
+<!-- conquest -->
+| Check | What was new | Action | History | Strategy | Average | Buy at $9.99 | Refund | Adds to a $20 game |
+|---|---|---|---|---|---|---|---|---|
+| Check 1, 24 Dec | Ten wars, sixteen great battles, generals who plan by dice | $7.00 | $6.00 | $12.00 | **$8.33** | 37% | 30% | $4.33 |
+| Check 2, 24 Dec | Practice lessons, your own commander, make your own war, two players | $10.00 | $11.00 | $18.00 | **$13.00** | 63% | 16% | $7.00 |
+| Check 3, 24 Dec | War after war, orders drawn on the field, music | $6.00 | $8.00 | $9.00 | **$7.67** | 38% | 33% | $5.00 |
+| Check 4, 25 Dec | The known world, fairer odds when you fight by hand | $8.00 | $12.00 | $12.00 | **$10.67** | 50% | 25% | $5.33 |
+| Check 5, 25 Dec | A rival who comes back, letters, drawn siege orders | $8.00 | $9.00 | $9.00 | **$8.67** | 42% | 26% | $5.33 |
+<!-- end conquest -->
 
 ## Prices to measure against
 
