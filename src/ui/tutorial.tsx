@@ -6,6 +6,7 @@ import { age, gentes, player } from '../engine/util';
 import { motherNow } from '../engine/intima';
 import { store, type Tab } from './store';
 import { useHeightVar } from './common';
+import { pagesShown } from './pages';
 import { touch } from './pointing';
 import { Sign } from './signs';
 import { beganInOffice } from '../engine/honosState';
@@ -18,6 +19,8 @@ interface TutState { step: number; base: number; held?: 1 }
 
 interface Step {
   title: string;
+  /** the page it speaks of: passed over while that is not in the list of a newcomer (ui/pages.ts), who is told when it opens */
+  page?: Tab;
   text: (s: GameState) => string;
   /** CSS selectors of the element to highlight, tried in order; the first visible match is used */
   target?: string | string[] | ((s: GameState) => string[]);
@@ -68,11 +71,13 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Decisions',
+    page: 'decisions',
     target: 'nav [data-tab="decisions"]',
     text: (s) => `The big steps: ${motherNow(s) && !boy(s) && !s.people[s.playerId].spouseId ? 'the marriage your mother is already thinking about' : 'a marriage'}, a vow, crossing the Rubicon.${boy(s) ? ' Most open once you come of age.' : ''}`,
   },
   {
     title: 'Your career',
+    page: 'career',
     target: 'nav [data-tab="career"]',
     text: (s) => `The ladder of offices. You stand for election here, once a year.${boy(s) ? ' You are too young yet.' : ` ${enemy(s) ? `The ${enemy(s)} will vote against you; ${clientsWord(s)} will vote for you.` : `Here ${clientsWord(s)} count for you.`}`}`,
   },
@@ -120,7 +125,9 @@ export function startTutorial(): void {
   store.setTab('overview');
 }
 
-function go(s: GameState, step: number, held = false): void {
+const speaks = (s: GameState, x: Step): boolean => !x.page || pagesShown(s, store.prefs).includes(x.page);
+function go(s: GameState, to: number, held = false): void {
+  let step = to; while (step > 0 && step < STEPS.length && !speaks(s, STEPS[step])) step += held ? -1 : 1;
   if (step >= STEPS.length) write('done');
   else write({ step, base: STEPS[step].base?.(s) ?? 0, ...(held ? { held: 1 } : {}) });
   store.emit();
@@ -168,7 +175,7 @@ export function Tutorial({ s }: { s: GameState }) {
     <div class="tutorial" role="dialog" aria-label="Tour" ref={card}>
       <div class="tut-head">
         <b>{step.title}</b>
-        <span class="small muted">{t.step + 1} / {STEPS.length}</span>
+        <span class="small muted">{STEPS.slice(0, t.step + 1).filter((x) => speaks(s, x)).length} / {STEPS.filter((x) => speaks(s, x)).length}</span>
         <button class="tut-shut" onClick={closeTutorial} aria-label="Leave the tour" title="Leave the tour"><Sign name="cross" size={16} /></button>
       </div>
       <div class="small tut-text" key={t.step} style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>

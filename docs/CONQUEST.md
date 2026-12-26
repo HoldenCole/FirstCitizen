@@ -316,3 +316,6 @@ The casual buyer lost twice at Cannae without learning why; the account of a tur
 - An order has one name everywhere: where a battle calls it something of its own (`OwnWords.verb`), so do the account and the evening.
 - **A debate in the Senate always opens**, also when the house is with him already: he can call for the vote at once, or make sure of it.
 - A man whose recorded death waits for Caesar's war cannot die before that war could have come (Gabinius, who then never went to Syria).
+
+## R824: a light first year (26 December)
+The casual buyer's first wish: "a light view for the first year; the other pages open when I need them". `ui/pages.ts`: a newcomer's contents list has four pages (Overview, Actions, Family, Guide), and one more each month, with the word "new" beside it and one line at its head that says what it is for. A page opened by its key or a link, or called for (a motion before the Senate, a decision), comes at once and stays. "All pages" at the foot opens the rest, and Settings has it both ways. Whoever has started a game before sees no difference.

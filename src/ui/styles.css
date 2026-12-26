@@ -1881,3 +1881,9 @@ html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
 @media (min-width: 1100px) { .world-grid > div:first-child { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow-y: auto; } }
 .act-cost:empty { display: none; }
 .about { margin: 0 0 8px; } .about summary { cursor: pointer; font-style: italic; width: fit-content; } .about p { margin: 4px 0 0; max-width: 46rem; }
+
+/* ————— a newcomer's contents list (ui/pages.ts) ————— */
+.nav .nav-new { color: var(--ink-2); font-size: 0.78rem; }
+.nav button.nav-more { margin-top: 14px; color: var(--ink-2); font-style: italic; }
+.first-look { margin: 14px 0 4px; font-size: 1.06rem; font-style: italic; color: var(--ink-2); }
+@media (max-width: 720px) { .nav button.nav-more { margin-top: 0; } .first-look { margin: 10px 0 2px; } }

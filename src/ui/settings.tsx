@@ -130,6 +130,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.fewWindows ? 1 : 0} opts={[{ v: 1, label: 'Few' }, { v: 0, label: 'As they come' }]} onPick={(v) => set({ fewWindows: v === 1 })} /></td>
           </tr>
           <tr>
+            <th>Pages in the list<div class="small muted">A few: four to begin with, and one more each month of a first life.</div></th>
+            <td><Seg value={p.pages === 'few' ? 1 : 0} opts={[{ v: 1, label: 'A few' }, { v: 0, label: 'All' }]} onPick={(v) => set({ pages: v === 1 ? 'few' : 'all' })} /></td>
+          </tr>
+          <tr>
             <th>Long tellings<div class="small muted">Every window with all its words. Otherwise the rest stands behind “More”.</div></th>
             <td><Seg value={p.longTellings ? 1 : 0} opts={[{ v: 0, label: 'Off' }, { v: 1, label: 'On' }]} onPick={(v) => set({ longTellings: v === 1 })} /></td>
           </tr>

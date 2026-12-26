@@ -1,3 +1,4 @@
+import { WHAT_FOR } from './pages';
 import { newArtes, whereOf } from '../engine/artes';
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
@@ -88,6 +89,12 @@ export interface Prefs {
   eachWar?: Partial<Record<string, 'play' | 'settle'>>;
   /** a war he commands: month by month as it always was, or on the map of Conquest, asked or at once (ui/vitaWar.tsx) */
   wars?: 'months' | 'ask' | 'map';
+  /** the contents list: a newcomer's four pages and one more each month, or all of them (ui/pages.ts) */
+  pages?: 'few' | 'all';
+  /** those a newcomer has looked at */
+  opened?: Tab[];
+  /** those that something called for before their month */
+  called?: Tab[];
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
@@ -166,6 +173,8 @@ class Store {
   onEnd?: () => void;
   onMenu?: () => void;
   tab: Tab = 'overview';
+  /** the page a newcomer sees for the first time: it says what it is for */
+  firstLook?: Tab;
   toasts: Toast[] = [];
   prefs: Prefs = loadPrefs();
   lastResult?: Shown;
@@ -322,8 +331,10 @@ class Store {
   }
   setTab(t: Tab) {
     if (t !== this.tab && !this.notesWait && typeof innerWidth === 'number' && innerWidth <= 720) this.toasts = []; // on a phone a note covers the page: another page puts it away
+    const first = this.prefs.pages === 'few' && !!WHAT_FOR[t] && !this.prefs.opened?.includes(t);
+    if (t !== this.tab) this.firstLook = first ? t : undefined;
     this.tab = t; this.ring = undefined;
-    this.emit();
+    if (first) this.setPrefs({ opened: [...(this.prefs.opened ?? []), t] }); else this.emit();
     document.querySelector('.main')?.scrollTo(0, 0);
   }
   setPrefs(p: Partial<Prefs>) {

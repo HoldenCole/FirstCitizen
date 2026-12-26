@@ -14,7 +14,8 @@ import { World } from './world';
 import { noteTime, store, useStore, type Tab, type Toast } from './store';
 import type { GameState } from '../engine/game';
 import { TitleScreen } from './title';
-import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
+import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_ORDER } from './keys';
+import { calledFor, headsGroup, isNew, pagesShown, stepPage, WHAT_FOR } from './pages';
 import { watchPad } from './pad';
 import { atMap, VitaWar } from './vitaWar';
 import { purseTip } from './purse';
@@ -56,6 +57,8 @@ import { SoundToggle } from './soundToggle';
 import { rulesLine, rulesTip } from './rulesText';
 import { plays } from './playing';
 
+/** the contents list as it stands, for the keys and the controller that step through it */
+const pagesNow = (s: GameState): readonly Tab[] => pagesShown(s, store.prefs, [store.tab]);
 const NAMES: Record<Tab, string> = { overview: 'Overview', actions: 'Actions', decisions: 'Decisions', career: 'Career', senate: 'Senate', family: 'Family', estates: 'Estates', people: 'Houses', republic: 'Republic', world: 'World', gods: 'Gods', chronicle: 'Chronicle', annals: 'Annals', help: 'Guide' };
 
 export function App() {
@@ -103,7 +106,7 @@ function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
   else if (shut) return;
   else if (!store.game) { if (a === 'prev') press('[data-back]'); if (a === 'next') press('.ng-next'); if (a === 'end') store.onEnd?.(); }
   else if (a === 'end') store.onEnd?.();
-  else { store.setTab(tabForKey(a === 'next' ? ']' : '[', store.tab)!); requestAnimationFrame(() => { const n = document.querySelector<HTMLElement>('.nav .active'); n?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
+  else { store.setTab(stepPage(pagesNow(store.game), store.tab, a === 'next' ? 1 : -1)); requestAnimationFrame(() => { const n = document.querySelector<HTMLElement>('.nav .active'); n?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
 }
 
 /** The notes in their corner. They wait while a window needs an answer, and stand above the tour's card. */
@@ -207,7 +210,7 @@ function GameScreen({ s }: { s: GameState }) {
         const all = [...document.querySelectorAll<HTMLElement>('.main .drow')], next = all[all.indexOf(document.activeElement as HTMLElement) + step];
         e.preventDefault(); if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); } return;
       }
-      const to = tabForKey(e.key, st.tab);
+      const to = e.key === ']' || e.key === '[' ? stepPage(pagesNow(st.game!), st.tab, e.key === ']' ? 1 : -1) : tabForKey(e.key, st.tab);
       if (to) { e.preventDefault(); st.setTab(to); }
     };
     document.addEventListener('keydown', key);
@@ -220,6 +223,8 @@ function GameScreen({ s }: { s: GameState }) {
     actions: p.actionsLeft,
     decisions: newDecisions(s),
   };
+  const asks = [st.tab, ...(['senate', 'decisions'] as const).filter((t) => badges[t])], pages = pagesShown(s, st.prefs, asks), calls = calledFor(s, st.prefs, asks).join(' ');
+  useEffect(() => { if (calls) st.setPrefs({ called: [...(st.prefs.called ?? []), ...calls.split(' ') as Tab[]] }); }, [calls]);
   return (
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
@@ -240,15 +245,17 @@ function GameScreen({ s }: { s: GameState }) {
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
         <nav class="nav">
-          {TAB_ORDER.map((id) => (
-            <button class={`${st.tab === id ? 'active' : ''} ${TAB_GROUPS.some((g, i) => i > 0 && g[0] === id) ? 'nav-first' : ''}`} aria-current={st.tab === id ? 'page' : undefined} data-tab={id} data-key={tabKey(id)} onClick={() => st.setTab(id)} key={id}>
+          {pages.map((id) => (
+            <button class={`${st.tab === id ? 'active' : ''} ${headsGroup(pages, id) ? 'nav-first' : ''}`} aria-current={st.tab === id ? 'page' : undefined} data-tab={id} data-key={tabKey(id)} onClick={() => st.setTab(id)} key={id}>
               <span class="nav-name">{id === 'republic' && imperialNames(s) ? 'Empire' : NAMES[id]}</span>
-              {badges[id] ? <span class="badge">{badges[id]}</span> : null}
+              {badges[id] ? <span class="badge">{badges[id]}</span> : isNew(st.prefs, id) ? <span class="badge nav-new">new</span> : null}
             </button>
           ))}
+          {pages.length < TAB_ORDER.length && <button class="nav-more" onClick={() => st.setPrefs({ pages: 'all' })} data-tip="One more opens each month. This opens them all now."><span class="nav-name">All pages</span></button>}
         </nav>
         <main class="main" tabIndex={-1}>
           {!OWN_ROOM.has(st.tab) && st.tab !== 'overview' && st.tab !== 'actions' && <PageBand s={s} tab={st.tab} />}
+          {st.firstLook === st.tab && <p class="first-look">{WHAT_FOR[st.tab]}</p>}
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
           {st.tab === 'decisions' && <Decisions s={s} />}

@@ -92,7 +92,7 @@ function begin(life: Life) {
   const firstGame = !tutorialSeen();
   overAutosave('Begin a new life?', 'Begin', () => {
     store.setGame(createNewGame({ ...life, heard: loadHeard() }));
-    if (firstGame) startTutorial();
+    if (firstGame) { store.setPrefs({ pages: 'few', opened: [], called: [] }); startTutorial(); }
   });
 }
 
