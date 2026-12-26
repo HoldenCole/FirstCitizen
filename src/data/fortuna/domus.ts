@@ -16,7 +16,7 @@ const brother = (s: GameState): Ctx | undefined => { const k = one(s, kin(s, 'm'
 export const DOMUS: Fors[] = [
   // ————— a bad neighbour —————
   ...group('do_neighbour', house, [
-    { id: 'fo_dn_music', p: 1.1, image: '🎶', title: 'He Has Bought a Water Organ', place: 'chamber', when: (s) => years(s, -240), after: ['fo_dn_tree', 'fo_dn_pig', 'fo_dn_dinner'],
+    { id: 'fo_dn_music', p: 1.1, image: '🎶', title: 'He Has Bought a Water Organ', place: 'hall', when: (s) => years(s, -240), after: ['fo_dn_tree', 'fo_dn_pig', 'fo_dn_dinner'],
       text: () => 'Your new neighbour plays it at night. He knows one tune, and he does not know the end of it. The wall shakes.',
       opts: [risk('Go round and ask him to stop.', check('oratory', 6), (s) => j('He stops. He had thought you liked it', str(s, -3), pop(s, 1)), (s) => j('He is touched, and plays it for you', str(s, 6))),
         risk('Put a cat in the pipes.', check('intrigue', 6), (s) => j('It learns the end of the tune', str(s, -7)), (s) => { keep(s, 'a neighbour at war with you'); return j('He finds the cat, and your name on it', str(s, 4)); }),

@@ -50,3 +50,12 @@ Third round, after the last of three price buyers (fifth version of the day):
 - A lost case says so at once. A death is told by its own scene, not first by a line. What was spent in a passed time is told in money. The line that nothing had burned down is gone.
 - A creditor who has signed is not threatened with a broken seal. Nobody is sent to win an emperor's ear by way of a pedlar's contest.
 - The picture after a battle gives way, so that the button under it stays on the page.
+
+Fourth round, after a long bug hunt (some 90 years of play, five lives) and three fresh buyers. The worst of it:
+- Great days settled while time was passed over were written down as the player's own deeds, and paid. They are heard of now, and nothing is won or lost by them.
+- A long result kept its first sentences and lost the last, which is where the verdict stands. The end is always told.
+- A loan did not say beforehand that it was one; a dead lender came back; a carried law did not tell what it gave; a verdict's figures stood under the wrong house.
+- The account of the month left out the interest on a debt. School fees went on for grown men.
+- In the training war the enemy threw himself at a player who sat still, some six times a war. After two defeats he waits to be attacked.
+- A double click on End Month passed two months. On a phone the heading of an election could not be read.
+- Short texts that spoke of clients to a man who has none, coins called by a later name in tables, and some thirty smaller slips.

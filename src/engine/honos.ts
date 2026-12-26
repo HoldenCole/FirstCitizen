@@ -427,7 +427,7 @@ const vote: EventDef = {
   id: 'honos_vote', image: '🗳',
   valid: (s) => { const h = honosOf(s); return !!h && !!h.called && s.senate.motion?.id === h.motion; },
   stage: (_s, c) => ({ kind: 'election', step: 1, of: 1, title: String(c.law).replace(/^the /, 'The '), them: [String(c.pid)], set: 'campus', place: 'The Forum' }),
-  title: (_s, c) => (c.end === 'hangs' ? 'Seventeen, and Seventeen' : c.end === 'yes' ? 'It Is Carried' : 'It Is Lost'),
+  title: (_s, c) => (c.end === 'hangs' ? 'The Last Tribe' : c.end === 'yes' ? 'It Is Carried' : 'It Is Lost'),
   text: (s, c) => { const f = s.people[String(c.pid)], n = f ? shortName(f) : 'Your enemy'; return c.end === 'hangs' ? `One tribe is left. ${n} is already on the ropes, talking to them. You have time for one thing.` : c.end === 'yes' ? `Eighteen. The rest are not called. ${n} pulls his toga over his head and looks for the way out.` : `Eighteen against you. The rest are not called. ${n} bows to you, very low, and all his friends laugh.`; },
   options: [
     { label: 'Call to them across the ropes.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'call') * 100)}%: the last tribe is yours, and the law`, effect: (s, c) => lastTribe(s, c, 'call', 'You use their fathers\' names') },

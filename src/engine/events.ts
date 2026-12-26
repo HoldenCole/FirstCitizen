@@ -830,7 +830,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
         effect: (s) => { const t = s.player.trial!; { const d = s.people[t.defendantId]; if (d) spendHold(s, d); } if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly, with the dates. His advocate gets up, and asks to see the seal, and looks at it, and sits down again. He has moved his stool a little way off from his client'); } },
       { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before ${deciders(s)}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
-        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : benchWords(s, 'a juror')} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
+        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.some((id) => s.people[id]?.alive) ? `${kidsBeside(s)} in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : benchWords(s, 'a juror')} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
     ],
   },
   trial_speech: {
@@ -1584,6 +1584,13 @@ const witnessOdds = (s: GameState) => Math.min(0.9, 0.4 + (s.player.trial?.prepa
 /** letters bought against the man you accuse (an informer's dirt, a witness turned) */
 const lettersFor = (s: GameState) => { const t = s.player.trial; if (!t || t.playerRole !== 'prosecutor') return false; return dirtW(s, s.people[t.defendantId]) > 0 || s.sflags.witnessAgainst === t.defendantId; };
 const pityFor = (s: GameState) => s.player.trial?.playerRole === 'defendant' && (player(s).childrenIds.some((id) => s.people[id]?.alive) || (s.player.decorations?.length ?? 0) > 0 || player(s).traits.includes('scarred'));
+/** Who stands there: as many as he has living, and one who cannot walk yet is held (R831). */
+const kidsBeside = (s: GameState): string => {
+  const l = player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive), old = l.filter((p) => age(s, p) >= 5);
+  if (old.length > 1) return 'Your children stand by you';
+  const one = old[0] ?? l[0]; if (!one) return '';
+  return `Your ${age(s, one) < 18 ? 'small ' : ''}${one.gender === 'f' ? 'daughter' : 'son'}${old.length ? ' stands' : ', on the nurse\'s arm,'}${old.length ? ' by you' : ' is held up beside you'}`;
+};
 const CROSS_WON = 0.1, CROSS_LOST = -0.07;
 function moveEdge(s: GameState, d: number): string {
   const t = s.player.trial!;

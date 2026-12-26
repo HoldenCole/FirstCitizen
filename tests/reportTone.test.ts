@@ -13,6 +13,6 @@ describe('the month report colours each line by what it says', () => {
     expect(reportTone('Disaster strikes your farm: fire. Condition now 40%.')).toBe('bad');
   });
   it('the market is just news', () => {
-    expect(reportTone('Market: a fine harvest across Italy. Grain will be cheap for a year.')).toBe('info');
+    expect(reportTone('Market: there is corn enough and more. Grain will be cheap for a year.')).toBe('info');
   });
 });

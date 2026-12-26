@@ -416,7 +416,7 @@ const KIN_EV: EventDef = {
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : s.player.money < KIN.freedCost ? `You need ${KIN.freedCost} denarii.` : null),
       effect: (s) => fx.join('The old nurse and the steward walk behind the bier in the felt caps of freedmen, and weep louder than anyone', fx.money(s, -KIN.freedCost), fx.clients(s, KIN.freedClients)) },
     { label: 'Read the will before the family, and keep every word.', labelFn: (s) => (present(s) ? 'Read the will before the family, and keep every word.' : 'Write home that every word of the will is to be kept.'),
-      hint: () => `Every living member of the house: opinion +${KIN.willOpinion}; stress ${KIN.willStress}`,
+      hint: () => `opinion +${KIN.willOpinion} from every living member of the house; stress ${KIN.willStress}`,
       hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'parent',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : null),
       effect: (s) => { const fam = playerFamilyMembers(s).filter((x) => x.alive && x.id !== s.playerId); for (const x of fam) addOpinion(x, KIN.willOpinion); return fx.join('Nothing is changed, not the smallest legacy to a freedman. The family sees it', fam.length ? `opinion of you at home +${KIN.willOpinion}` : '', fx.stress(s, KIN.willStress)); } },

@@ -59,7 +59,7 @@ export function marketMonthly(s: GameState, lines: string[] = []): void {
     const h = r < 0.2 ? 25 : r < 0.45 ? -18 : 0;
     s.flags.harvest = h;
     s.flags.harvestUntil = absMonth(s) + 12;
-    if (h) lines.push(h > 0 ? 'Market: the harvest is poor across Italy. Grain will be dear for a year: good for your fields, bad for a bakery.' : 'Market: a fine harvest across Italy. Grain will be cheap for a year.');
+    if (h) lines.push(h > 0 ? 'Market: the harvest is poor across Italy. Grain will be dear for a year: good for your fields, bad for a bakery.' : 'Market: there is corn enough and more. Grain will be cheap for a year.');
   }
   for (const c of COMMODITIES) {
     if (absMonth(s) >= (s.flags[`shockUntil_${c}`] ?? -Infinity) && chance(s, 0.015)) {

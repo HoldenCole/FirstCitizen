@@ -409,6 +409,7 @@ export function nextGoals(s: GameState): string[] {
   if (inExileCamp(s)) out.push(`You left Rome for the war of your own will${s.flags.exileUntil !== undefined ? `, and will not be home before ${yearLabel(s.flags.exileUntil)} unless it is decided sooner` : ''}: no office, no Senate, no Forum until then. The Decisions tab has what a man may still settle from a camp.`);
   else if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
+    : s.flags.withdrawn ? `You have left Rome of your own will${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)}` : ''}: no office, no Senate, no Forum until you are home.`
     : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
   const caesar = onThrone(s); // nothing here is advice for a man with an election before him
   // the road leads upward: an office below the highest you have held is not advice (a former aedile does not need the military tribunate)
@@ -888,7 +889,7 @@ export function Estates({ s }: { s: GameState }) {
         <div class="card">
           <h3>Your Calling</h3>
           {!cl || !cdef ? (
-            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. <PageLink t="Choose one (Actions: Trade & Business)." /></p>
+            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. Choose one under <PageLink t="Actions: Trade & Business" />.</p>
           ) : (
             <div>
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>

@@ -45,7 +45,7 @@ const OF_THE_HALL = new Set(['h_callers_lists', 'h_callers_levy', 'h_callers_sla
   'h2_callers_refugee', 'e2_callers_dole', 'e2_callers_poet', 't2_callers_tenant', 'c2_callers_widow', 'c2_callers_deacon']);
 /** A journey to wish an emperor joy, and another man in his place: only when the throne has just changed hands. */
 const OF_AN_ACCESSION = new Set(['t2_mentor_envoy']);
-const suits = (s: GameState, id: string): boolean => (!OF_AN_ACCESSION.has(id) || newlyCrowned(s, 3)) && (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s));
+const suits = (s: GameState, id: string): boolean => (!OF_AN_ACCESSION.has(id) || newlyCrowned(s, 3)) && (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s)) && !(id === 'h_baths_small' && !!s.magistrates.aedile?.includes(s.playerId)); // the aedile is not told of the aedile
 /** The days of this place that belong to the year and to the man, and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
   const y = dayYear(s);

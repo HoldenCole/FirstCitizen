@@ -55,7 +55,7 @@ function mine(s: GameState): State | undefined {
 }
 
 /** May it happen to him today? */
-export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (!f.when || f.when(s)); }
+export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (f.place !== 'farm' || s.player.inRome) && (!f.when || f.when(s)); }
 const heardBefore = (s: GameState, id: string): number => [1, 0.3, 0.15][Math.min(2, s.heard?.[`fo:${id}`] ?? 0)];
 /** a number of this life's own, the same in every month of it */
 const ofLife = (s: GameState, ...what: string[]): number => lot({ seed: s.seed, playerId: s.playerId, stats: { monthsPlayed: 0 } } as GameState, ...what);

@@ -109,7 +109,7 @@ export function CuriaFloor({ s, o, settle, finish }: { s: GameState; o: Oratio; 
             <Portrait p={pc} s={s} />
             <div><b>You</b>
               <div class="or-voice" role="img" aria-label={`Voice ${o.voice} of ${o.full}`}><span>Voice</span><Strokes n={o.voice} of={o.full} /></div>
-              <div class="fl-sun"><Sun gone={f.hours} of={o.of + 3} /><span>{sun > 0 ? `${pct(sun)} they go home` : `Hour ${f.hours + 1}`}</span></div>
+              <div class="fl-sun"><Sun gone={f.hours} of={o.of + 3} /><span>{sun > 0 ? `${pct(sun)} the day ends` : `Hour ${f.hours + 1}`}</span></div>
             </div>
           </div>
           <div class="or-mid">

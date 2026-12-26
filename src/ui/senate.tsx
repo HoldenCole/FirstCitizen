@@ -225,7 +225,7 @@ export function Senate({ s }: { s: GameState }) {
                     Filibuster · {pct(filibusterChance(s))} · 1 action
                   </button>
                 )}
-                {canVeto(s) && (
+                {canVeto(s) && m.proposerId !== s.playerId && (
                   <button class="btn small primary" disabled={!!m.vetoed} onClick={() => {
                     const t = veto(s);
                     say('speech', 'Intercessio', t);

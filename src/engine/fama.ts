@@ -20,7 +20,7 @@ export const NAMES: Name[] = [
   { trait: 'deceitful', when: (s) => s.player.bribeRisk >= 30, talk: 'The bankers on the Sacred Way say your votes were bought by the tribe, and that your word is worth what you paid for it' },
   { trait: 'pious', when: (s) => rel(s).pietas >= 85, talk: 'Old women touch your toga for luck; the priests say no man in Rome keeps the gods\' days more faithfully', christian: 'The poor wait for you at the church door; the deacons say no man in Rome keeps the fasts and vigils more faithfully' },
   { trait: 'cynical', when: (s) => rel(s).pietas <= 10, talk: 'They say you laugh at the auspices and sleep through the sacrifices', christian: 'They say you were baptised for the emperor\'s favour and sleep through the sermons' },
-  { trait: 'honest', when: (s) => age(s, player(s)) >= 40 && s.player.bribeRisk === 0 && s.player.repetundaeRisk === 0, talk: 'Men say that your account books could be read aloud in the Forum, and nobody would blush' },
+  { trait: 'honest', when: (s) => age(s, player(s)) >= 40 && s.player.bribeRisk === 0 && s.player.repetundaeRisk === 0 && s.player.money >= 0 && !s.player.debts?.length, talk: 'Men say that your account books could be read aloud in the Forum, and nobody would blush' },
 ];
 /** Bad names can be fought; good ones can be declined with modesty. */
 /** A living wife at home, to bring you the gossip. */

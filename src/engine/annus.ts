@@ -9,7 +9,7 @@ import { FOCI } from './focus';
 import { inWords } from './house';
 import { patron } from './tiroPatronus';
 import { onThrone } from './whoNow';
-import { fmtMoney, hasWife, player, shortName } from './util';
+import { hasWife, player, shortName } from './util';
 
 export interface Before { at?: LogEntry; money: number; patron?: { id: string; op: number }; wifeOp?: number; health: number; stress: number }
 export function before(s: GameState): Before {
@@ -80,7 +80,6 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
   const bad = lines.filter((l) => l.kind === 'bad' && !work.includes(l)).slice(-2);
   for (const l of lines.filter((x) => near.includes(x) || bad.includes(x))) say(`${inMonth(l)}${plainly(l.text)}`); // in the order in which they came
   if (s.player.money < 0 && was.money >= 0) say('Some time in all this the money ran out, and now it is other people\'s money.');
-  else if (n >= 3 && s.player.money < was.money && !bad.length) say(`You have ${fmtMoney(was.money - s.player.money)} denarii less than when it began.`);
   if (player(s).health < was.health - 8) say('You are thinner than you were, and the stairs are steeper.');
 
   // Rome, last

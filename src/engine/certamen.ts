@@ -212,7 +212,7 @@ function ways(s: GameState, i = -1): Stroke[] {
       return [
         { id: 'saw', name: 'Work at it quietly', p: gift(s, st, 0.34), does: 'one crack', why: gone ?? none },
         { id: 'ram', name: 'Throw all you have at it', p: gift(s, st, 0.12), does: 'two cracks; if it fails, a blunder, and stress +3', why: gone ?? none },
-        { id: 'buy', name: 'Buy the man who holds it up', p: 0.85, does: `one crack; ${n0(pay)} denarii`, why: gone ?? (b.paidAt === now(s) ? 'One in a month, or it will be talked about.' : cash(pay)) },
+        { id: 'buy', name: 'Buy the man who holds it up', p: 0.85, does: `one crack; ${n0(pay)} denarii${b.paid ? ', twice the last, for he knows that you will pay' : ''}`, why: gone ?? (b.paidAt === now(s) ? 'One in a month, or it will be talked about.' : cash(pay)) },
         ...(b.blow === 'mend' && i === b.mend && !gone ? [{ id: 'hold', name: 'Keep his mason away', p: gift(s, 'intrigue', 0.5), does: 'it is not mended this month', why: idle ?? none ?? (b.hold ? 'The mason has gone home.' : undefined) }] : []), ...rest];
     }
     case 'stair': {

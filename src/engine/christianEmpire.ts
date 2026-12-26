@@ -221,7 +221,7 @@ function tetrarchyBeats(s: GameState): void {
       dio.currentOffice = undefined;
       s.sflags.retiredPrinceps = dio.id;
       const next = find('galerius') ?? find('constantius');
-      if (next) { crown(next.id); s.sflags.toldPrinceps = next.id; } // the line below says it: engine/senate.ts does not say it again
+      if (next) { crown(next.id); s.sflags.toldPrinceps = next.id; if (s.magistrates.pontifex_maximus?.[0] === dio.id) { s.magistrates.pontifex_maximus = [next.id]; next.offices.push({ office: 'pontifex_maximus', year: s.year }); } } // the line below says it: engine/senate.ts does not say it again
       log(s, `On the first of May, before the army on a hill outside Nicomedia, Diocletian takes off the purple and goes home to his palace at Spalatum, by the sea in Dalmatia. ${next ? `${shortName(next)} is Augustus now.` : 'His Caesars rule in his place.'}`, 'politics');
     }
   }

@@ -73,7 +73,7 @@ const chronicle = (s: GameState, t: string): void => { s.player.houseHistory.pus
 type Kin = 'mater' | 'uxor' | 'filia';
 const KIN: Record<Kin, { is: string; short: string; names: readonly string[]; price: number }> = {
   mater: { is: 'your mother', short: 'Your mother', names: ['Chreste', 'Prima', 'Helena'], price: 400 },
-  uxor: { is: 'the woman you call your wife', short: 'Your wife', names: ['Eutychis', 'Thallusa', 'Fortunata'], price: 600 },
+  uxor: { is: 'the woman you call your wife', short: 'Your wife', names: ['Arethusa', 'Thallusa', 'Fortunata'], price: 600 },
   filia: { is: 'your little girl', short: 'Your daughter', names: ['Spes', 'Successa', 'Nebris'], price: 300 },
 };
 const kin = (s: GameState): Kin | undefined => (s.sflags.libKin && s.sflags.libKin in KIN ? (s.sflags.libKin as Kin) : undefined);

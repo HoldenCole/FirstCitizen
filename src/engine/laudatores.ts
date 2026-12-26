@@ -39,7 +39,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (!city(s) ? 'No city has taken you as its patron.' : null), hidden: (s) => !city(s),
         effect: (s) => fx.join(`The envoys of ${city(s)} arrive with their hair unkempt and their clothes torn, and stand behind your bench through the whole trial. Their spokesman weeps when he speaks of you.`, edge(s, 0.1), fx.dignitas(s, 2)) },
       { label: `Hire praisers: there are always respectable men short of money (${HIRE}).`, hint: () => `−${HIRE}; chance at trial +4%; if the prosecution learns of it (30%), −8% instead`,
-        blocked: (s) => (s.player.money < HIRE ? `You need ${HIRE} denarii.` : null),
+        blocked: (s) => (s.player.money < HIRE ? `You need ${HIRE.toLocaleString('en-US')} denarii.` : null),
         effect: (s) => {
           if (fx.roll(s, 0.3)) return fx.join('One of your praisers, cross-examined, cannot say where your house is. The prosecutor does not need to say anything more.', fx.money(s, -HIRE), edge(s, -0.08));
           return fx.join('Ten men of decent family and doubtful income swear to your virtue with every sign of conviction.', fx.money(s, -HIRE), edge(s, 0.04));

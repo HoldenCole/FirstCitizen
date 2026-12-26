@@ -126,7 +126,7 @@ EVENTS.verna_next = told({ id: 'verna_next', image: '🗝', title: () => 'Two Me
 });
 
 // ——— the nurse who brought him up ———
-const NURSES = ['Hilara', 'Eutychis', 'Philematium', 'Arbuscula'];
+const NURSES = ['Hilara', 'Tyche', 'Philematium', 'Arbuscula'];
 function nurse(s: GameState, c: Ctx): Beat | undefined {
   const n = String(c.n), small = player(s).praenomen;
   return { text: `There is an old woman in the kitchen, and she has made the cook cry. "He was a sickly child," she is telling them. "I had him from the hour. He'd only sleep on this side. Look at the size of him now, and not a word to anybody, I walked, I walked all the way from the Porta Capena on these feet." It is ${n}, your nurse. She must be near seventy. She takes you by the ear.\n\nThe woman she had lodged with is dead, and the room is let. She does not say so for an hour. She tells you about your teeth first, and about a dog, and what your mother said to the fishmonger, and whom you bit. Then she says, "${small}, I've got nowhere to go. I thought that I'd better come and mention it. I'm not asking."`, opts: [
