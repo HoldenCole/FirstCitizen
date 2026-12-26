@@ -14,11 +14,13 @@ describe('told once', () => {
     let met = 0;
     for (let seed = 1; seed < 12; seed++) {
       const s = life(seed), mum = player(s).motherId; if (!mum || !s.people[mum]?.alive) continue;
-      const n = s.log.length, out = performAction(s, 'near_talk', mum);
+      const n = s.log.length, was = s.people[mum].opinion, out = performAction(s, 'near_talk', mum);
       if (s.pending[0]?.eventId !== 'sessio') continue;
       met++; expect(s.log.slice(n)).toHaveLength(0); expect(String(s.pending[0].ctx.tail)).toMatch(/opinion \+3/); expect(out).toMatch(/opinion \+3/);
       resolveEvent(s, 0);
-      expect(s.log.slice(n).filter((l) => /opinion \+3/.test(l.text))).toHaveLength(1);
+      // one figure for the talk and the answer together, and it is the true one (R832)
+      const told = s.log.slice(n).flatMap((l) => l.text.match(/[Hh]er opinion [+−]\d+/g) ?? []); expect(told).toHaveLength(1);
+      expect(Number(told[0].replace('−', '-').split(' ')[2])).toBe(Math.round(s.people[mum].opinion - was));
     }
     expect(met).toBeGreaterThan(3);
   });
