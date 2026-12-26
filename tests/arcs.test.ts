@@ -113,7 +113,7 @@ function playArc(scenario: string, seed: number, until: number, pick: number | R
 
 it('Gaius Gracchus: six scenes from 123 to 120, he dies on the Aventine in 121, and the tax share pays or is lost', () => {
   for (const pick of [0, 1, 2, 3]) {
-    const { s, seen } = playArc('gracchi', 3, -120, { gg_grain: 2, gg_aventine: pick === 0 ? 3 : pick });
+    const { s, seen } = playArc('gracchi', 4, -120, { gg_grain: 2, gg_aventine: pick === 0 ? 3 : pick }); // (the man of seed 3 dies of a sudden illness in 123)
     if (!s.arcs?.gracchi_echo) continue; // he died before his time in this game
     const gg = Object.values(s.people).find((p) => p.hist === 'gaius_g')!;
     expect(gg.alive).toBe(false);

@@ -101,7 +101,7 @@ describe('what came of it', () => {
       const s = structuredClone(from), o = EVENTS[id].options[i], c = s.pending[0].ctx;
       let t = ''; try { if (o.hidden?.(s, c) || o.blocked?.(s, c)) continue; t = resolveEvent(s, i); } catch { continue; }
       if (!t) continue; told++;
-      const r = readResult(t), have = figures(`${r.prose} ${r.facts.map(line).join(' ')}`);
+      const r = readResult(t), up = (f: Fact): string => (/^\([+−][\d,]+, [+−][\d,]+\)$/.test(f.note ?? '') ? `${f.label} ${f.note}` : line(f)) /* what went up and down again is one line, with both figures behind it (R819) */, have = figures(`${r.prose} ${r.facts.map(up).join(' ')}`);
       const gone: string[] = []; for (const n of figures(t)) { const k = have.indexOf(n); if (k < 0) gone.push(n); else have.splice(k, 1); }
       // the same thing changed twice is told as one sum (R813): the figures that are gone must be in it, to the last one
       const sum = (l: string[]): number => l.reduce((a, n) => a + Number(n.replace(/[^\d.]/g, '')), 0); if (gone.length === 1 || sum(gone) !== sum(have.slice(0, gone.length ? undefined : 0))) lost.push(`${id}: ${gone.join(', ')} of "${t}"`);

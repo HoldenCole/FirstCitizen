@@ -309,3 +309,10 @@ These are for the life rather than the war, and stand here because the same buye
 - **Money is spoken of before it is gone** (R822, `ui/purse.ts`): the month in which it runs out at this rate, nine months ahead, and what is owed within the year, first under "What next?" and on the figure at the top.
 - **The men of the small scenes remember** what was done to them (R817), and a man's first name is one his house gave (R818). `Person.thrown` keeps the name the dice gave, so that later throws fall as they did. An emperor seated by his name keeps it (R819: he was renamed as one of the famous, and the true consuls of AD 19 and 68 were lost with him).
 - Smaller (R816, R819): a sure poll is still his to watch; a creditor can be paid in full; the Senate is a quarter empty after Cannae; a man without land hears no news of his farms; fewer races and older names in the Circus of the Republic; what goes up and down in one answer is one line; the herald's lines change in one vote.
+
+## R823: the order that was not given (26 December)
+The casual buyer lost twice at Cannae without learning why; the account of a turn said that his orders had cost him, but not what else he could have done.
+- **After each turn the one order that would have done most more is named**, with its worth, once the turn is over ("The Gauls in the middle: Draw them in would have done +12."). It is reckoned the way the account is (`worth.ts` `missing`, `missOf`), in small steps between two frames, and only told from 8 points on: about one turn in three. Under a lost battle, siege or sea fight stands the dearest of them all (`missOfDay`). It speaks of the turn that is over, never of what the enemy will do next.
+- An order has one name everywhere: where a battle calls it something of its own (`OwnWords.verb`), so do the account and the evening.
+- **A debate in the Senate always opens**, also when the house is with him already: he can call for the vote at once, or make sure of it.
+- A man whose recorded death waits for Caesar's war cannot die before that war could have come (Gabinius, who then never went to Syria).

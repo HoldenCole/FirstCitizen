@@ -12,6 +12,8 @@ import type { Teller } from '../engine/conquest/tale';
 import { HowWent, type Went } from './howWent';
 import { verbFor } from './practiceSigns';
 export const Leaf = ({ is, cls = 'pr-leaf' }: { is: 'good' | 'bad' | 'now' | 'yet'; cls?: string }) => <svg class={`${cls} ${is}`} viewBox="-9 -24 18 27" aria-hidden="true"><path d="M0 1C8 -6 8 -15 0 -22C-8 -15 -8 -6 0 1Z" /><path d="M0 2V-14" /></svg>;
+/** what this battle calls an order, where it has a name of its own for it (ui/conquestBattlesArt.ts) */
+export type Verb = (act: string, at: number) => string | undefined;
 /** below this it is not told apart from chance */
 export const TELLS = 3;
 /** the leaf beside the name of a body: green, red, or empty where the order made little difference */
@@ -31,14 +33,14 @@ export function useSum(went: Went | undefined): Sum | undefined {
   return f && sumOf(f);
 }
 /** The line of the turn that is over, and "What they did" for whoever wants to know why (howWent.tsx). */
-export const SumLine = ({ sum, went, names }: { sum?: Sum; went?: Went; names: readonly string[] }) => { const l = sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}<Missed went={went} names={names} /><HowWent went={went} names={names} /></small> : null; };
+export const SumLine = ({ sum, went, names, verb }: { sum?: Sum; went?: Went; names: readonly string[]; verb?: Verb }) => { const l = sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}<Missed went={went} names={names} verb={verb} /><HowWent went={went} names={names} verb={verb} /></small> : null; };
 /** What would have done more, on the turn that is over, where it was much (R823). It stood only in the table, and two buyers of three never opened that. */
-const Missed = ({ went, names }: { went: Went; names: readonly string[] }) => { const m = went.of && missOf(went.of); return m ? <span class="fg-missed">{cap(names[m[0]] ?? '')}: <b>{verbFor(went.k, m[1])}</b> would have done <b class="up">+{m[2]}</b>. </span> : null; };
+const Missed = ({ went, names, verb }: { went: Went; names: readonly string[]; verb?: Verb }) => { const m = went.of && missOf(went.of); return m ? <span class="fg-missed">{cap(names[m[0]] ?? '')}: <b>{verb?.(m[1], m[0]) ?? verbFor(went.k, m[1])}</b> would have done <b class="up">+{m[2]}</b>. </span> : null; };
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** After a lost day: the dearest order that was not given. */
-export function missedLine(f: Teller, x: { a?: unknown; x?: unknown }): string | undefined {
+export function missedLine(f: Teller, x: { a?: unknown; x?: unknown }, verb?: Verb): string | undefined {
   const t = missOfDay(f), k = f.rows?.k, b = x.a ?? x.x; if (!t || !k || !b) return undefined; const [at, act, n] = t.miss!, where = k === 'field' ? fieldPlace(b as Acies, at) : k === 'sea' ? seaPlace(b as Navalia, at) : wallPlace(b as Obsidio, at);
-  return `${k === 'field' || k === 'sea' ? 'Turn' : 'Round'} ${t.t}, ${where}: ${verbFor(k, act)} would have done +${n}.`;
+  return `${k === 'field' || k === 'sea' ? 'Turn' : 'Round'} ${t.t}, ${where}: ${verb?.(act, at) ?? verbFor(k, act)} would have done +${n}.`;
 }
 /** ...and of the whole day, for the evening */
 export const dayLine = (f: Teller): string | undefined => { const d = sumOfDay(f); return d && Math.max(Math.abs(d.orders), Math.abs(d.luck)) >= TELLS ? `Your orders: ${points(d.orders)} over the day. Luck: ${points(d.luck)}.` : undefined; };

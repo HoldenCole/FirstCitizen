@@ -16,13 +16,15 @@ import type { GameState } from '../src/engine/types';
 const game = (o: Partial<Parameters<typeof createNewGame>[0]> = {}): GameState => { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', seed: 4242, scenario: 'gracchi', ...o }); s.pending = []; setQuiet(s, true); return s; };
 
 describe('what a player reads', () => {
+  const quiet: number[] = [];
   for (const l of [LIVES[0], LIVES[1], LIVES[4], LIVES[5]]) it(`${l.name}: few windows, short, and none twice`, () => {
     const r = readLife(l, 10, (s, pe, full) => shortText(s, pe, full), (s) => setQuiet(s, true)), m = measure(r);
     expect(m.windows).toBeLessThanOrEqual(9);
     expect(m.words).toBeLessThanOrEqual(700);
     expect(m.median).toBeLessThanOrEqual(50);
     expect(again(r)).toEqual([]);
-    expect(m.quiet).toBeGreaterThanOrEqual(45); // the whole of a month without one, as often as not
+    quiet.push(m.quiet); expect(m.quiet).toBeGreaterThanOrEqual(42); // the whole of a month without one, as often as not: held for the four together, for one life of ten years is one throw of the dice
+    if (quiet.length === 4) expect(quiet.reduce((x, y) => x + y) / 4).toBeGreaterThanOrEqual(48);
     expect(r.seen.filter((x) => words(x.text) > 62).length).toBeLessThanOrEqual(r.seen.length * 0.05);
     // no half of a quotation, nothing empty, no gap left by a name
     for (const x of r.seen) { expect(x.text, x.id).not.toMatch(/undefined|\$\d/); expect((x.text.match(/"/g) ?? []).length % 2, `${x.id}: ${x.text}`).toBe(0); expect(words(x.text), x.id).toBeGreaterThan(4); }
