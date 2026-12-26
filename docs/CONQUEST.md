@@ -330,3 +330,9 @@ The casual buyer's first wish: "a light view for the first year; the other pages
 The history buyer wished to follow Hannibal as Fabius did.
 - A Roman army beside Hannibal in Italy can **shadow him**: no battle, and each of his bands loses nine men to hunger and cut-off foragers, down to 45. It takes the army's march and two silver, and one silver more for each turn running, so it buys time and wins nothing by itself. Rome's officers do it too when they are the weaker (`twists.ts` `DOG`).
 - Measured over 60 wars each way: a Rome that shadows whenever it can wins 14, one that fights wins 19; Hannibal against a Rome that sometimes shadows wins 49, else 45. It decides nothing alone.
+
+## R827, R828: a life that does not begin and end like the last one (26 December)
+Counted over twenty lives in five ages: what the player read in his first three years was much the same in every one of them.
+- **The first screen names its age again.** Its short telling (the usual one) had dropped what the men in the hall talk about, and always said that the enemy had sent a wooden sword, though the answers spoke of a bill, a mirror or a jar of pap (`data/brevis.ts` `intro`).
+- **A feud ends according to what it was about** (`data/lisPost.ts` `PAX`): over the pipe, over nineteen burnt papers, at her stone, at a table with a list, or at dinner. The stakes are the same.
+- **His mother has three ways** of telling him who the enemy is (`inimicitiae.ts` `MATER`).

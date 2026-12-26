@@ -12,7 +12,7 @@ import { told, type Pick } from './scenae';
 import { absMonth } from './courts';
 import { isWard } from './childState';
 import { age, fullName, gentes, highestOffice, player, shortName, yearLabel } from './util';
-import { motherNow } from './intima';
+import { motherNow, steady } from './intima';
 import { OFFICES } from '../data/offices';
 import { clamp } from './rng';
 import * as fx from './effects';
@@ -107,7 +107,15 @@ Object.assign(EVENTS, Object.fromEntries(INIM.map((x) => [`inim_${x.id}`, told({
 
 /** The month after the toga (R616): who they are, from the one person in the house who has watched them for twenty years. What
  *  it was about she does not know: that is the old freedman's (inim_causa). */
-EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What the Women Know', valid: (s) => home(s) && !!theirs(s) }, {
+/** Every first month of a life with an enemy had the same mother folding the same toga (R828): she has three ways of coming to it, and what may be answered is the same. */
+const matersWay = (s: GameState): 0 | 1 | 2 => (motherNow(s) ? (Math.floor(steady(s.seed, s.playerId, 'mater') * 3) as 0 | 1 | 2) : 0);
+const MATER: Record<1 | 2, { text: (them: string, head: string, who: string) => string; then: [asked: string, stops: string, names: string] }> = {
+  1: { text: (them, head, who) => `Your mother has the list of those who came to the funeral, and is going down it with a pin. "And these did not," she says. The head of the ${them} is ${head}, and it is ${who} who asks about you. "They won't come with sticks. They'll wait until there is something that you want."`,
+    then: ['She puts the pin down. "I should have asked them to it," she says. "Then they would have had to say no." She looks at you, to see if you are laughing. You find out afterwards that she did ask them', '"He said that," she says. "At his own father\'s funeral." She puts the pin through their name, and then she thinks again and takes it out', 'She does not need the list for it. She has them by houses: who married whom, and with how much, and who has never forgiven it. It goes on until the lamps are lit. You had thought that all this time she had been talking about weddings'] },
+  2: { text: (them, head, who) => `In the market your mother takes your arm, and turns you round to look at some onions. "That was ${who}," she says. "They hated your father. The head of the ${them} is ${head}. They won't come with sticks. They'll wait until there is something that you want."`,
+    then: ['She weighs an onion in her hand. "Smile at them," she says. "Every time. They cannot bear it." You find out afterwards that she has done it for twenty years, to all of them, by name', '"He said that," she says. "Just here. He was nineteen, and he had bought me a melon." She puts the onion back, and then she thinks again and buys it', 'She tells you all the way home, hardly moving her lips: who married whom, and with how much, and who has never forgiven it. People greet her, and she greets them in the middle of it. You had thought that all this time she had been talking about weddings'] },
+};
+EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: (s) => ['What the Women Know', 'Those Who Did Not Come', 'Look at the Onions'][matersWay(s)], valid: (s) => home(s) && !!theirs(s) }, {
   who: (s) => motherNow(s), acts: 1,
   beat: (s) => {
     const f = foe(s), e = (f && headOf(s, f)) ?? elder(s), t = theirs(s), y = youth(s), m = motherNow(s); // the head is the man whom the Overview names (R711)
@@ -116,6 +124,11 @@ EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What t
     const young = y.id === e.id ? 'He has nobody to come after him yet, so he has time for you.' : `Then there is ${shortName(y)}, who is ${age(s, y)}. ${t.same ? 'Whatever you stand for, he will stand for, and in the same year if they can manage it.' : 'He does what he is told in that house, and has been told about you.'}`;
     // the one whom he will have to deal with (engine/lis.ts), if it is neither of these
     const l = lisOf(s), third = l && s.people[l.foe], look = third?.alive && third.familyId === e.familyId && !l!.end ? ` ${third.id === e.id || third.id === y.id ? `It is ${shortName(third)}` : `And there is ${fullName(third)}, who is ${age(s, third)}. It is ${third.gender === 'f' ? 'she' : 'he'}`} who has been asking about you.` : '';
+    const way = matersWay(s), other = way ? MATER[way] : undefined;
+    if (other) { const who = third?.alive && third.familyId === e.familyId && !l!.end ? third : y, x = other.then; return { text: other.text(t.G, fullName(e), who.id === e.id && way === 1 ? 'he' : fullName(who)), opts: [
+      { say: 'Ask her what she would do.', then: x[0], g: { op: 8, said: 'You asked her what she would do', influence: 2 }, k: 'asked' },
+      { say: 'Say that it stops with you.', then: x[1], g: { op: 4, said: 'You said that the old feud would stop with you', stress: -2 }, k: 'stops' },
+      { say: 'Learn them all by heart, and whom they owe.', then: x[2], g: { influence: 5, stress: 3 }, k: 'names' } ] }; }
     return {
       text: `The house is quiet by the ninth hour. ${She} is folding your father's other toga, the one that he was not carried out in, and it is taking her a long time.\n\n"You had better know who they are," she says. The head of the ${t.G} is ${him}. He laughs in court, before the other man has finished. ${young}${look}\n\n"They will not come with sticks," says ${she}. "It is not that. They will wait until there is something that you want." You ask her what it was about. She says that she had asked your father that every year, and that he used to go red, and look for his shoes.`,
       opts: [

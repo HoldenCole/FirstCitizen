@@ -203,6 +203,12 @@ function sameNews(a: Set<string>, b: Set<string>): boolean {
   return both / (a.size + b.size - both) >= 0.6;
 }
 
+/** the side that he took in a great matter is a line of its own; the choice that says it again is not another ("Cheered Varro when he promised …", "Eight Legions: Marcus cheered Varro when he spoke.") (R828) */
+function saysAgain(line: string, sides: string[], head: string[]): boolean {
+  const stems = (t: string) => new Set([...wordsOf(t, head)].filter((w) => w !== 'headofhouse').map((w) => w.slice(0, 4))), a = stems(line.replace(/^.*?: /, ''));
+  return a.size > 1 && sides.some((x) => { const b = stems(x), both = [...a].filter((w) => b.has(w)).length; return both > 1 && both / Math.min(a.size, b.size) >= 0.6; });
+}
+
 /** a kinsman's death in the log: "Valeria Tertia has died of a fever.", "Valeria dies giving birth to a son, …" */
 const KIN_DIES = /^(.+?) (has died\b|dies giving birth)/;
 
@@ -284,7 +290,8 @@ export function digestYear(s: GameState, year: number): string[] {
   // a law is told once in its year, by what became of it: what the chronicle has already, else the last that was heard of it (R815)
   const lexOf = (t: string): string | undefined => t.match(/\b[Ll]ex [A-Z]\w+(?: [A-Z]\w+)*/)?.[0].toLowerCase();
   const lexTold = new Set(out.map(lexOf)), lexLast = new Map<string, Item>(); for (const it of items) { const l = lexOf(it.t); if (l) lexLast.set(l, it); }
-  const scored = items.filter((it) => { const l = lexOf(it.t); return !(l && (lexTold.has(l) || lexLast.get(l) !== it)) && !seenBefore(it.t); });
+  const sides = Object.values(s.arcs ?? {}).flatMap((a) => a.stances).filter((x) => x.endsWith(`, ${yearLabel(year)}`)).map((x) => x.slice(0, x.lastIndexOf(',')));
+  const scored = items.filter((it) => { const l = lexOf(it.t); return !(l && (lexTold.has(l) || lexLast.get(l) !== it)) && !(it.scene && saysAgain(it.t, sides, v.names)) && !seenBefore(it.t); });
   const room = ANNAL_LINES - out.length;
   if (room > 0) {
     // the weightiest lines (the house before the world, and no more than two of the world's), then told in the order they happened

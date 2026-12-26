@@ -11,13 +11,13 @@ import { gentes, player, yearLabel } from './util';
 /** What they are talking about, that January: one matter, as a man in a hall would put it. */
 export const TALK: Record<string, string> = {
   hannibal: 'about a young man called Hannibal, who means to come to Italy on foot, with elephants. They have all had a good laugh about it',
-  gracchi: 'about land. Carthage has been ash for six years; and many of the men who went and burned it came home to find that a rich neighbour had their farm',
+  gracchi: 'about land: many of the men who went and burned Carthage came home to find that a rich neighbour had their farm. That was six years ago, and he has it still',
   social: 'about the Italians, who have fought in every Roman war for longer than anyone can remember, and would now like a vote',
   catiline: 'about debt, which most of them are in, and about a patrician called Catiline, who might do away with it',
   tiberius: 'about the emperor\'s nephew, whom everybody loves. When a man comes in whom they do not know, they talk about the price of oil',
-  nero: 'about nothing much. It is the way that they are talking about nothing. The emperor is on his way home from Greece, with eighteen hundred crowns, for singing',
-  trajan: 'about the new emperor. His name is Trajan, he is a soldier, and he has not yet come to Rome to be looked at. They have made up their minds to like him',
-  decius: 'about the emperor\'s order. Everybody is to sacrifice to the gods, and be given a paper that says so. They all think it very sensible, except for two at the back, who are looking at the floor',
+  nero: 'about nothing much, because the emperor is on his way home from Greece, with eighteen hundred crowns, for singing. It is the way that they are talking about nothing',
+  trajan: 'about the new emperor, Trajan, a soldier, who has not yet come to Rome to be looked at. They have made up their minds to like him',
+  decius: 'about the emperor\'s order, that everybody is to sacrifice to the gods, and be given a paper that says so. They all think it very sensible, except for two at the back, who are looking at the floor',
   diocletian: 'about the Christians, who have been put out of the army. There is more to come, they say, before the spring. One of them has remembered something that he has to do at home',
   constantine: 'about Constantine, who is said to be coming over the Alps with an army, and about Maxentius, who holds Rome. They speak of both of them with the greatest respect',
 };
@@ -42,7 +42,7 @@ const DRESSING: Record<string, { first: (who: string) => string; busy: string }>
   hannibal: { first: (who) => `The toga is your father's, and it is as heavy as a wet sheep. ${who} wove it. It takes two to put it on you, and she is one of them, and she will not be hurried.`, busy: 'pulling the last fold straight' },
   gracchi: { first: (who) => `The toga is your father's. It has been taken up by the width of a hand, and ${who} is still at the hem, on her knees, with the needle.`, busy: 'biting off the thread' },
   social: { first: (who) => `Your boy's toga is on a nail by the hearth, with the purple edge that you will not wear again until they give you a chair to go with it. The white one is your father's. ${who} has chalked it twice, and there is chalk on everything.`, busy: 'wiping the chalk off her hands' },
-  catiline: { first: (who) => `There is a wine stain on your father's toga, and it has been folded so that nobody will see it. Only ${who} knows where it is. You are not to lift your left arm.`, busy: 'looking at your left arm' },
+  catiline: { first: (who) => `There is a wine stain on your father's toga, and it has been folded so that nobody will see it. Only ${who} knows where it is. You are to keep that arm down.`, busy: 'looking at the arm' },
   tiberius: { first: (who) => `Nobody wears a toga any more if he can help it, except to be looked at. This one is your father's. There are eighteen feet of it, and ${who} has gone round you with it twice, and has some over.`, busy: 'from somewhere behind you' },
   nero: { first: (who) => `Your father's toga came back from the fuller this morning, and it smells of the fuller. ${who} has hung a bag of lavender inside it, where it will not show. You can feel it when you breathe.`, busy: 'sniffing at your shoulder' },
   trajan: { first: (who) => `The slave who folds the togas began last night, with boards and tongs, as he always did for your father. He has made all the folds the wrong way round for you, since your father was left-handed, and ${who} is putting it right with her thumbs.`, busy: 'with her thumbs in the folds' },
