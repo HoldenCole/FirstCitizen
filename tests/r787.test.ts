@@ -5,10 +5,11 @@ import { cheaper } from '../src/engine/conquest/boons';
 import { plainOrders, plainMoves, plainSignals } from '../src/engine/conquest/augur';
 import { takeTurn } from '../src/engine/acies';
 import { battleOf } from '../src/data/conquest/battles';
-import { chanceOf, fieldTurn, newGreat, overOf, partOf, seaTurn, wallTurn } from '../src/engine/conquest/pugnae';
+import { chanceOf, fieldTurn, newGreat, overOf, seaTurn, wallTurn } from '../src/engine/conquest/pugnae';
 import { armyFell, canLevy, chanceNow, musters, newConquest, march, noLevy, openFight, seaToll, seatOf, settleFight, take, whyNot, type Result } from '../src/engine/conquest/rules';
 import { armiesOf, exiled, fed, homeOf, placeOf, type Conquest, type Unit } from '../src/engine/conquest/state';
-import { playField, playSea, playWall, rowsNow, worthOfTurn } from '../src/engine/conquest/tale';
+import { playField, playSea, playWall } from '../src/engine/conquest/tale';
+import { sumOf, sumOfDay } from '../src/engine/conquest/worth';
 import type { GameState } from '../src/engine/types';
 import { truthOf } from '../src/ui/warStory';
 
@@ -63,16 +64,16 @@ describe('what each place was worth', () => {
       while (!overOf(g)) {
         const c = () => chanceOf(g);
         if (g.a) { const o = plainOrders(g.a); playField(g, s, g.a, o, c, () => { fieldTurn(g, o); }); } else if (g.b) { const o = plainMoves(g.b); playWall(g, s, g.b, o, c, () => { wallTurn(g, o); }); } else { const o = plainSignals(g.n!); playSea(g, s, g.n!, o, c, () => { seaTurn(g, o); }); }
-        if (overOf(g)) break; const before = JSON.stringify(g), chance = c(), w = rowsNow(g, partOf(g))?.worth?.() ?? worthOfTurn(g)!; turns++;
-        expect(JSON.stringify(g)).toBe(before); expect(c()).toBe(chance); const t = g.told![g.told!.length - 1]; expect(w.at.reduce((p, v) => p + v, w.rest)).toBe(t.b - t.a); if (w.at.some((v) => Math.abs(v) >= 3)) told++;
+        if (overOf(g)) break; const bare = () => JSON.stringify({ ...g, told: undefined }), before = bare(), chance = c(), w = sumOf(g, true)!; turns++;
+        expect(bare()).toBe(before); expect(c()).toBe(chance); const t = g.told![g.told!.length - 1]; expect(w.orders + w.luck + w.rest).toBe(t.b - t.a); expect(w.each.reduce((p, [, v]) => p + v, 0)).toBe(w.orders); expect(t.sum).toEqual([w.orders, w.luck, w.rest]); if (w.each.some(([, v]) => Math.abs(v) >= 3)) told++;
       }
-      expect(worthOfTurn(g)).toBeUndefined();
+      const day = sumOfDay(g)!; expect(day.orders).toBe(g.told!.reduce((p, q) => p + q.sum![0], 0));
     }
     expect(turns).toBeGreaterThan(25); expect(told / turns).toBeGreaterThan(0.5);
   }, 120_000);
   it('in a battle of a war as well, on its own scale', () => {
     const c = newConquest('sicily', 0, 'even', 4), a = armiesOf(c, 0)[0], h = armiesOf(c, 1)[0]; c.turn = 8; h.at = 'agrigentum'; c.towns.agrigentum.owner = 1; c.towns.agrigentum.garr = 0; a.at = 'syracusae'; c.towns.syracusae.owner = 0;
     c.phase = 'mine'; march(c, a, 'agrigentum'); expect(c.fight?.kind).toBe('field'); openFight(c); const f = c.fight!; expect(f.a).toBeDefined(); if (!f.a) return; const s = dice(12); let n = 0;
-    while (!f.a.over && n++ < 3) { const o = plainOrders(f.a); playField(f, s, f.a, o, () => chanceNow(c), () => { takeTurn(s, f.a!, o); }); if (f.a.over) break; const w = worthOfTurn(f)!, t = f.told![f.told!.length - 1]; expect(w.at.length).toBe(f.a.mine.length); expect(w.at.reduce((p, v) => p + v, w.rest)).toBe(t.b - t.a); }
+    while (!f.a.over && n++ < 3) { const o = plainOrders(f.a); playField(f, s, f.a, o, () => chanceNow(c), () => { takeTurn(s, f.a!, o); }); if (f.a.over) break; const w = sumOf(f, true)!, t = f.told![f.told!.length - 1]; expect(w.each.length).toBe(o.length); expect(w.orders + w.luck + w.rest).toBe(t.b - t.a); }
   });
 });

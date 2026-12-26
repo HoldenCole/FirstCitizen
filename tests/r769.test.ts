@@ -9,11 +9,10 @@ import { ageIn, canServe, newHouse, whoGoes } from '../src/engine/conquest/dux';
 import { endTurn, evening, go, goodOrbis, hostsOf, newOrbis, seatOf, stage, unmarch, waysOf, type Orbis } from '../src/engine/conquest/orbis';
 import { autoTurn } from '../src/engine/conquest/orbisMind';
 import { settleFight } from '../src/engine/conquest/rules';
-import { playField, readsNow, rowsNow, type Teller } from '../src/engine/conquest/tale';
+import { playField, rowsNow, type Teller } from '../src/engine/conquest/tale';
 import type { GameState } from '../src/engine/types';
 import '../src/ui/conquest';
 import { clueOf } from '../src/ui/conquestLineup';
-import { readsLine } from '../src/ui/readMark';
 
 const fight = (o: Orbis): void => { for (let i = 0; i < 6 && o.fight; i++) { if (o.fight.c.fight) settleFight(o.fight.c); evening(o); } };
 
@@ -40,14 +39,12 @@ it('a march at home is taken back, and no other', () => {
 it('nobody is offered to a war that he cannot have lived to see', () => {
   for (const a of WARS) for (const b of WARS) for (const me of [0, 1] as const) { const h = newHouse(77, a, me), can = canServe(h, b, me); if (!can) continue; const old = ageIn(whoGoes(h, b, me), b.year); expect(old, `${a.id} to ${b.id}`).toBeGreaterThanOrEqual(18); expect(old).toBeLessThanOrEqual(62); }
 });
-it('the usual answer is no misreading, and a turn is told place by place', () => {
-  expect(readsLine([[1, false, 'usual']])).toMatch(/usual answer/); expect(readsLine([[1, false, 'usual'], [2, false]])).toBe('You misread one of two signs.'); expect(readsLine([[1, false]])).toBe('You misread that sign.');
-  let rows = 0, bare = 0, usual = 0;
+it('a turn is told place by place', () => {
+  let rows = 0, bare = 0;
   for (let s = 0; s < 40; s++) {
     const g = { rng: s * 101 + 7 } as unknown as GameState, a = newAcies(g, { p: 0.5, style: 'punic', ground: 'plain' }), f: Teller = {};
     for (let i = 0; i < 6 && !a.over; i++) { const l = a.mine.flatMap((b, lane) => { const act = b.up && a.foe[lane].up && lane < 2 ? usualFor('field', a.mind!.sign[lane]) : ''; return act ? [{ lane, act } as Order] : []; }), t = a.turn; playField(f, g, a, l, () => 0.5); if (a.over) { expect(rowsNow(f, a)).toBeUndefined(); break; }
-      const r = rowsNow(f, a)!; expect(r.t).toBe(t); for (const [, act, mine, better] of r.l) { rows++; if (!mine && better) bare++; expect(better).not.toBe(mine || 'x'); expect(didWords('field', act).length).toBeGreaterThan(5); }
-      for (const [, ok, how] of readsNow(f, a) ?? []) if (!ok) { expect(how).toBe('usual'); usual++; } }
+      const r = rowsNow(f, a)!; expect(r.t).toBe(t); for (const [, act, mine, better] of r.l) { rows++; if (!mine && better) bare++; expect(better).not.toBe(mine || 'x'); expect(didWords('field', act).length).toBeGreaterThan(5); }}
   }
-  expect(rows).toBeGreaterThan(300); expect(bare).toBeGreaterThan(20); expect(usual).toBeGreaterThan(3);
+  expect(rows).toBeGreaterThan(300); expect(bare).toBeGreaterThan(20);
 });

@@ -30,36 +30,39 @@ function threat(c: Conquest, at: string, side: Who, me: Army | undefined): numbe
   for (const n of near(c, at)) { const e = armyAt(c, n.to, other(side)); if (!e) continue; const t = c.towns[at], own = t.owner === side; p = Math.max(p, me ? chanceFor(c, e, me, own ? Math.min(2, t.garr) : 0, at, 'field', [], [], sally(c, other(side), at)) : own && t.garr ? chanceFor(c, e, undefined, t.garr, at, 'siege') : 1); }
   return p;
 }
+/** From 0 to 1: how much he has to lose by waiting (R789). A side that is behind loses the war on its last day, and it knows: past the middle of the war it comes, at worse odds than it
+ *  would take otherwise and with less at its back. Until then whoever led by eight places could dig in and end his turns, and was given a triumph for it. */
+export const pressed = (c: Conquest, side: Who): number => { if (side === c.me || c.level === 'easy' || isFirst(c) || TWISTS[c.war]?.last) return 0; const gap = (held(c, other(side)).length - held(c, side).length) / Object.keys(c.towns).length; return Math.min(1, Math.max(0, gap * 2.5)) * Math.min(1, Math.max(0, (c.turn / c.of - 0.4) / 0.25)); };
 export interface Choice { to?: string; storm?: true; /** something else than a march (orders.ts) */ deed?: Deed; v: number; p?: number }
 /** Everything an army can do now, with what it is worth to him. */
 export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice[] {
-  const side = a.side, he = other(side), f = fed(c, side), itch = lvl === 'easy' || isFirst(c) ? 0 : Math.min(ITCH, Math.max(0, c.turn - (c.stirred?.[side] ?? 0) - 2)), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) + bentDare(c, side) - itch * 0.02 }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
+  const side = a.side, he = other(side), need = pressed(c, side), f = fed(c, side), itch = lvl === 'easy' || isFirst(c) ? 0 : Math.min(ITCH, Math.max(0, c.turn - (c.stirred?.[side] ?? 0) - 2)), late = c.turn > c.of * 0.6 && held(c, side).length <= held(c, he).length ? 0.1 : 0, h = { ...HEAD[lvl], dare: HEAD[lvl].dare - late + daring(c, a) + bentDare(c, side) - Math.max(itch * 0.02, need * 0.12) }, here = c.towns[a.at], out: Choice[] = [], S = strength(a), mySeat = Object.keys(c.towns).find((k) => placeOf(c, k).rank === 'seat' && placeOf(c, k).of === side && !placeOf(c, k).camp)!;
   // where the war is to be won from here: worth against the way to it
   /** a town of his own with an enemy before its walls: what it is worth to come to its help, and more when it is nearly over */
   const relief = (k: string): number => (c.towns[k].owner === side && armyAt(c, k, he) ? (k === mySeat ? 13 : placeOf(c, k).worth * 1.3 + 1) * (c.towns[k].garr <= 2 ? 1.25 : 1) * (lvl === 'easy' ? 0.5 : 1) : 0);
   const pull = (from: string): number => { const d = steps(c, from); let best = -9; for (const k of Object.keys(c.towns)) { const help = relief(k); if (c.towns[k].owner === side && !help && !(k === mySeat && threat(c, k, side, undefined) > 0.4)) continue; const e = armyAt(c, k, he); let v = (help || (k === mySeat ? 8 : c.towns[k].owner === 2 ? valueOf(c, k, side) * 0.5 : valueOf(c, k, side))) - (d[k] ?? 9) * 1.5; if (e) v -= Math.max(0, strength(e) - S) * 1.2 - (TWISTS[c.war]?.prey?.(c, side, e) ?? 0); if (armyAt(c, k, side) && armyAt(c, k, side) !== a) v -= 3; best = Math.max(best, v); } return best * 0.55; };
   const stake = TWISTS[c.war]?.stake?.(c, a) ?? 0;
-  const danger = (at: string): number => { const p = threat(c, at, side, a); return p > 0.5 ? (p - 0.5) * (2 + S * 0.7 + stake * 2) * (at === a.at ? 1 : 1 - itch * 0.12) : 0; };
+  const danger = (at: string): number => { const p = threat(c, at, side, a); return p > 0.5 ? (p - 0.5) * (2 + S * 0.7 + stake * 2) * (at === a.at ? 1 : 1 - Math.max(itch * 0.12, need * 0.6)) : 0; };
   const guard = (at: string, there: boolean): number => { if (c.towns[at].owner !== side) return 0; const p = threat(c, at, side, there ? a : undefined); return p * (at === mySeat ? 7 : placeOf(c, at).worth * 1.3 + 0.5); };
-  const home = guard(a.at, false) - guard(a.at, true);
+  const home = (guard(a.at, false) - guard(a.at, true)) * (1 - need * 0.45);
   const sick = missing(a) / 100;
   // stay
   const sits = here.owner !== side && here.garr > 0;
-  out.push({ v: pull(a.at) + home - danger(a.at) - (eats(c, a, a.at, f) ? 0 : 3) + (sits ? valueOf(c, a.at, side) * (here.garr <= 1 ? 1.4 : here.garr === 2 ? 1 : 0.7) + 1.5 : 0) + (canLevy(c, a) ? Math.min(2.5, sick * 1.1 + (a.units.length < 5 ? 1.2 : 0)) : 0) });
-  if (canStorm(c, a)) { const used = strat(c, side, 'siege', true), p = chanceFor(c, a, undefined, here.garr, a.at, 'siege', used, [], 0, aidFor(c, a, a.at, 'siege')); out.push({ storm: true, p, v: p >= h.dare ? pull(a.at) + home * 0.6 + p * valueOf(c, a.at, side) * 1.7 - (1 - p) * S * 0.5 + 1.5 : -20 }); }
+  out.push({ v: -need * 2.5 + pull(a.at) + home - danger(a.at) - (eats(c, a, a.at, f) ? 0 : 3) + (sits ? valueOf(c, a.at, side) * (here.garr <= 1 ? 1.4 : here.garr === 2 ? 1 : 0.7) + 1.5 : 0) + (canLevy(c, a) ? Math.min(2.5, sick * 1.1 + (a.units.length < 5 ? 1.2 : 0)) : 0) });
+  if (canStorm(c, a)) { const used = strat(c, side, 'siege', true), p = chanceFor(c, a, undefined, here.garr, a.at, 'siege', used, [], 0, aidFor(c, a, a.at, 'siege')); out.push({ storm: true, p, v: p >= h.dare ? pull(a.at) + home * 0.6 + p * valueOf(c, a.at, side) * 1.7 - (1 - p) * S * 0.5 * (1 - need * 0.6) + 1.5 : -20 }); }
   for (const { to, way } of canGo(c, a)) {
     const val = valueOf(c, to, side), at = pull(to);
     let v = -home * 0.95, p: number | undefined;
     if (way === 'move') v += at - danger(to) + guard(to, false) - guard(to, true);
     else if (way === 'take') v += at + val * 1.6 + 1.2 - danger(to);
     else if (way === 'sit') { const g = c.towns[to].garr, q = chanceFor(c, a, undefined, g, to, 'siege', strat(c, side, 'siege', true), [], 0, aidFor(c, a, to, 'siege')); v += (c.towns[to].owner === 2 ? 0.45 : 1) * val * (q > h.dare ? 1.5 * q : 1 / g + 0.25) + at * 0.6 - danger(to) - (S < g ? 3 : 0); }
-    else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + bentFight(c, side) + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
+    else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + bentFight(c, side) + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) * (1 - need * 0.6) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
     if (!eatsAt(c, a, to, f)) v -= 2.6;
     v -= tollOf(c, a, to) * S * 1.6 + stormOn(c, a.at, to) * (S * 0.3 + 2) + (way === 'field' || way === 'sea' ? 0 : wary(c, a, to, lvl) * S * 0.5);
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
-  for (const x of out) x.v += urge(c, a, x.to) + (itch && (x.storm || x.deed === 'raid' || (x.to && !x.deed && c.towns[x.to].owner !== side)) ? itch * 0.9 : 0);
+  for (const x of out) x.v += urge(c, a, x.to) + ((itch || need) && (x.storm || x.deed === 'raid' || (x.to && !x.deed && c.towns[x.to].owner !== side)) ? Math.max(itch * 0.9, x.deed === 'raid' ? 0 : need * 5) : 0);
   return out;
 }
 /** Where an army of the other side is likely to go: neither knows, and each puts himself in the other's place. */

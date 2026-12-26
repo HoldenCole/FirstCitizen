@@ -28,7 +28,7 @@ The builds carry letters in a random order, and the raters are not told which is
 
 ## What Conquest adds
 
-Conquest ships inside the main game and is not sold separately (the user, 26 December 2026). What counts is how many dollars it adds, for each buyer, to a $20 Roman life RPG. Checks 1 and 2 had the same buyers; checks 3 to 5 had new buyers and no yardstick, so their ups and downs say little. From check 6 on the buyers judge the version before as well. The buyers were also asked what they would pay for it alone; that stays in `conquest.json` as a second gauge and is not charted. From the next check of the whole game, the buyers play Conquest too, as part of what they price.
+Conquest ships inside the main game and is not sold separately (the user, 26 December 2026). What counts is how many dollars it adds, for each buyer, to a $20 Roman life RPG. Checks 1 and 2 had the same buyers; checks 3 to 5 had new buyers and no yardstick, so their ups and downs say little. From check 6 on the buyers judge the version before as well: at check 6 they gave the new version $6.00 and the one before it $6.17, so whole-army moves, single combat and the rest of that version did not raise the price. All three named the same reason, the account of why the chance moved, which contradicted itself; it is rebuilt in R789. The buyers were also asked what they would pay for it alone; that stays in `conquest.json` as a second gauge and is not charted. From the next check of the whole game, the buyers play Conquest too, as part of what they price.
 
 <!-- conquest -->
 | Check | What was new | Action | History | Strategy | Adds on average | Conquest, out of 10 |
@@ -38,6 +38,7 @@ Conquest ships inside the main game and is not sold separately (the user, 26 Dec
 | Check 3, 24 Dec | War after war, orders drawn on the field, music | $4.00 | $5.00 | $6.00 | **$5.00** | 6.2 |
 | Check 4, 25 Dec | The known world, fairer odds when you fight by hand | $5.00 | $6.00 | $5.00 | **$5.33** | 6.7 |
 | Check 5, 25 Dec | A rival who comes back, letters, drawn siege orders | $5.00 | $6.00 | $5.00 | **$5.33** | 6.5 |
+| Check 6, 26 Dec | A rival you can capture, whole-army moves, single combat, great moments | $5.00 | $8.00 | $5.00 | **$6.00** | 7.0 |
 <!-- end conquest -->
 
 ## Prices to measure against

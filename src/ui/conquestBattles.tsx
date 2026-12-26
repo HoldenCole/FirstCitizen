@@ -17,7 +17,8 @@ import { dayOpinion } from '../engine/conquest/staff';
 import { Fig, LEVELS, pct } from './conquestKit';
 import { Staff } from './conquestStaff';
 import { Ask, AskKey } from './conquestAsk';
-import { aboutOf, causeLine, lieSay, playField, playSea, playWall, movedNow, readsNow, rowsNow, taleOf } from '../engine/conquest/tale';
+import { dayLine } from './readMark';
+import { aboutOf, causeLine, lieSay, playField, playSea, playWall, movedNow, wentNow, taleOf } from '../engine/conquest/tale';
 import { planOf } from './fieldArt';
 import { Board, Field, Rank, useTall } from './fieldGame';
 import { moveFocus, typing } from './keys';
@@ -153,7 +154,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
   const [, tick] = useReducer((k: number) => k + 1, 0), [end, setEnd] = useState<{ art?: string; tale?: string }>(), top = useRef<HTMLDivElement>(null), at = partOf(g), step = end ? 'end' : g.o ? 'rank' : 'field';
   useBed(end ? (overOf(g) === 'won' ? 'won' : 'lost') : x.kind, us.look, gone(at));
   const redraw = () => { keep(g); tick(0); };
-  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale }); };
+  const close = (art?: string, left?: number) => { const won = overOf(g) === 'won', tale = taleOf(g, won, g.p, left, lastTale, !!g.b); if (tale) lastTale = aboutOf(tale); const r = recordOf(g); if (r) crown(r); keep(undefined); setEnd({ art, tale: [tale, dayLine(g)].filter(Boolean).join(' ') || undefined }); };
   const settle = () => { const left = chanceOf(g); settleGreat(g); play(overOf(g) === 'won' ? 'victory' : 'defeat'); close([...(top.current?.querySelectorAll('.fg-svg') ?? [])].map((y) => y.outerHTML).join(''), left); };
   const finish = () => close([...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((y) => y.outerHTML).join(''));
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
@@ -181,9 +182,9 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
           <AskKey />
         </div>
-        {step === 'field' && g.a && <Field key="field" a={g.a} army={!g.a.rule} look={look} own={own} him={nameIn(them)} odds={chanceOf(g)} send={(o) => { playField(g, dice, g.a!, o, () => chanceOf(g), () => fieldTurn(g, o)); redraw(); }} said={causeLine(g, g.a.last?.says ?? [])} reads={readsNow(g, g.a)} went={rowsNow(g, g.a)} moved={movedNow(g, g.a)} lied={lieSay(g, g.a)} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
-        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playWall(g, dice, g.b!, l, () => chanceOf(g), () => wallTurn(g, l)); redraw(); }} waits said={causeLine(g, g.b.last?.says ?? [])} reads={readsNow(g, g.b)} went={rowsNow(g, g.b)} moved={movedNow(g, g.b)} lied={lieSay(g, g.b)} done={finish} />}
-        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playSea(g, dice, g.n!, l, () => chanceOf(g), () => seaTurn(g, l)); redraw(); }} said={causeLine(g, g.n.last?.says ?? [])} reads={readsNow(g, g.n)} went={rowsNow(g, g.n)} moved={movedNow(g, g.n)} lied={lieSay(g, g.n)} done={finish} />}
+        {step === 'field' && g.a && <Field key="field" a={g.a} army={!g.a.rule} look={look} own={own} him={nameIn(them)} odds={chanceOf(g)} send={(o) => { playField(g, dice, g.a!, o, () => chanceOf(g), () => fieldTurn(g, o)); redraw(); }} said={causeLine(g, g.a.last?.says ?? [])} went={wentNow(g, g.a)} moved={movedNow(g, g.a)} lied={lieSay(g, g.a)} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playWall(g, dice, g.b!, l, () => chanceOf(g), () => wallTurn(g, l)); redraw(); }} waits said={causeLine(g, g.b.last?.says ?? [])} went={wentNow(g, g.b)} moved={movedNow(g, g.b)} lied={lieSay(g, g.b)} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} odds={chanceOf(g)} turn={(l) => { playSea(g, dice, g.n!, l, () => chanceOf(g), () => seaTurn(g, l)); redraw(); }} said={causeLine(g, g.n.last?.says ?? [])} went={wentNow(g, g.n)} moved={movedNow(g, g.n)} lied={lieSay(g, g.n)} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
       <Ask c={ALONE} now={chanceOf(g)} f={{ kind: x.kind, p: g.p, a: g.a, x: g.b ?? g.n, o: g.o } as Fight} />

@@ -19,6 +19,7 @@ page = open(D + '/page.html').read(); a, z = mean(R[0], 'pay'), mean(R[-1], 'pay
 page = page.replace('/*DATA*/', json.dumps(slim)).replace('{{FIRST}}', usd(a)).replace('{{LAST}}', usd(z)).replace('{{TREND}}', usd(trend[-1])).replace('{{WAS}}', usd(R[-1]['same_buyers_gave_it'])).replace('{{BEFORE}}', R[-1]['before']).replace('{{LASTNAME}}', R[-1]['build']).replace('{{FIRSTNAME}}', R[0]['build'])
 C = json.load(open(D + '/conquest.json')); W = ['action', 'history', 'strategist']; cm = lambda c, q: sum(c[b][q] for b in W) / 3
 page = page.replace('/*CONQUEST*/', json.dumps([{'n': c['check'], 'd': c['when'], 'w': c['what'], 'p': [c[b]['adds'] for b in W], 'm': round(cm(c, 'whole'), 1)} for c in C]))
+page = page.replace('{{CQWAS}}', usd(sum(C[-1][b].get('before', C[-1][b])['adds'] for b in W) / 3))
 page = page.replace('{{CQ}}', usd(cm(C[-1], 'adds'))).replace('{{CQUP}}', usd(cm(C[1], 'adds') - cm(C[0], 'adds')))
 page = page.replace('{{EARLIER}}', usd(mean(R[-2], 'pay'))).replace('{{UPDATED}}', datetime.datetime.now(datetime.timezone.utc).strftime('%-d %B %Y, %H:%M UTC')).replace('{{OPEN}}', 'They had played about three quarters of the test when it was paused, so this point can still move. ' if R[-1].get('unfinished') else '')
 crow = [f"| {c['check']}, {c['when']} | {c['what']} | {' | '.join(usd(c[b]['adds']) for b in W)} | **{usd(cm(c, 'adds'))}** | {cm(c, 'whole'):.1f} |" for c in C]

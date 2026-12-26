@@ -133,5 +133,53 @@
    "adds": 5,
    "whole": 6
   }
+ },
+ {
+  "check": "Check 6",
+  "when": "26 Dec",
+  "what": "A rival you can capture, whole-army moves, single combat, great moments",
+  "buyers": "E",
+  "action": {
+   "alone": 8,
+   "buy_at_10": 35,
+   "refund": 25,
+   "adds": 5,
+   "whole": 6,
+   "before": {
+    "alone": 7,
+    "buy_at_10": 32,
+    "refund": 27,
+    "adds": 5,
+    "whole": 6
+   }
+  },
+  "history": {
+   "alone": 15,
+   "buy_at_10": 72,
+   "refund": 12,
+   "adds": 8,
+   "whole": 7.5,
+   "before": {
+    "alone": 16,
+    "buy_at_10": 76,
+    "refund": 11,
+    "adds": 8.5,
+    "whole": 7.7
+   }
+  },
+  "strategist": {
+   "alone": 11,
+   "buy_at_10": 57,
+   "refund": 18,
+   "adds": 5,
+   "whole": 7.5,
+   "before": {
+    "alone": 10,
+    "buy_at_10": 53,
+    "refund": 20,
+    "adds": 5,
+    "whole": 7
+   }
+  }
  }
 ]

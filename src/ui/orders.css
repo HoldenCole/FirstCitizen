@@ -52,7 +52,8 @@ html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe)
 }
 /* how a sign was read, told when the turn is over (R764, ui/readMark.tsx) */
 .fg-mark { width: 11px; height: 16px; margin: 0 1px 0 5px; vertical-align: -3px; overflow: visible; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; } .fg-mark.good { fill: #7f9560; stroke: #43552f; } .fg-mark.bad { stroke: var(--rubric); stroke-dasharray: 3 2.4; }
-.fg-reads { color: var(--ink-2); font-size: 1em; }
+.fg-reads { color: var(--ink-2); font-size: 1em; } .fg-reads b { font-weight: 600; font-variant-numeric: tabular-nums; } .fg-reads b.up { color: var(--good); } .fg-reads b.down { color: var(--red); }
+.hw .hw-sum th, .hw .hw-sum td { font-weight: 600; }
 html[data-theme="dark"] .fg-mark.good { fill: #9db57c; stroke: #cfe0b2; }
 .hw { border-collapse: collapse; margin: 4px 0 20px; font-size: 1.05rem; } .hw th, .hw td { text-align: left; font-weight: 400; padding: 7px 22px 7px 0; vertical-align: baseline; } .hw thead th { color: var(--ink-2); font-size: .95rem; padding-bottom: 3px; } .hw tbody tr { border-top: 1px solid var(--line); } .hw tbody th::first-letter { text-transform: uppercase; } .hw i, .hw .hw-ok { color: var(--ink-2); font-style: normal; } .hw b { color: var(--rubric); font-weight: 600; }
 .hw-up, .hw-down { font-variant-numeric: tabular-nums; } .hw .hw-up { color: var(--good); } .hw .hw-down { color: var(--red); } .hw .hw-rest th { color: var(--ink-2); } .hw .hw-sum th, .hw .hw-sum td { font-weight: 600; }

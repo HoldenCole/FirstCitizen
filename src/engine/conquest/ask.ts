@@ -127,7 +127,7 @@ export function morning(c: Conquest): void {
     const long = c.turn - from, lead = 0.34 - 0.012 * long, men = 1.7 - 0.045 * long, enough = toWin(c) - (long > 4 ? 3 : 2);
     const m = held(c, c.me).length, h = held(c, other(c.me)).length;
     // held down for long enough, a side gives in, whoever won the last battle (R785): twelve places of fifteen used to be ten more turns of nothing
-    c.grip = m >= Object.keys(c.towns).length * 0.75 && x > 0 ? (c.grip ?? 0) + 1 : 0; const he = sideOf(c, other(c.me)).name, many = /^The /.test(he);
+    c.grip = (m >= Object.keys(c.towns).length * 0.75 || m >= toWin(c) - 1 && m >= h * 3 /* eleven to three (R789) */) && x > 0 ? (c.grip ?? 0) + 1 : 0; const he = sideOf(c, other(c.me)).name, many = /^The /.test(he);
     if (c.grip === GRIP - 2) say(c, { at: held(c, other(c.me))[0] ?? held(c, c.me)[0], by: c.me, kind: 'word', text: `Two turns more, and ${he.replace(/^The /, 'the ')} ${many ? 'ask' : 'asks'} for peace`, good: true });
     if (c.grip >= GRIP) { (c.asks ??= []).push({ id: 'peace' }); return; }
     if (x > lead && m >= enough && might(c, c.me) > men * might(c, other(c.me)) && c.fresh !== undefined && c.turn - c.fresh <= 2 /* nobody asks for peace of a man whom he has just beaten (R777) */) {

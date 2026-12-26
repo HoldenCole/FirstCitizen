@@ -1,22 +1,31 @@
-// "What they did" (R769): the turn that is over, place by place: what each body of theirs did, what he had ordered there, and the order
-// that would have been worth much more, if there was one. For whoever asks. The places without an order are in it too, for it is
-// mostly these that lose a day. Of the turn that comes it tells nothing: his next move is his own (R743).
-import { useMemo, useState } from 'preact/hooks';
-import type { Worth } from '../engine/conquest/tale';
+// "What they did" (R769): the turn that is over, place by place: what each body of theirs did, what he had ordered there, what that order was
+// worth, and the order that would have done more, if there was one, and by how much (worth.ts, R789). For whoever asks. The places without an
+// order are in it too, for it is mostly these that lose a day. Of the turn that comes it tells nothing: his next move is his own (R743).
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { didWords, type Row, type Signed } from '../engine/conquest/drill';
+import type { Teller } from '../engine/conquest/tale';
+import { moreBy, sumOf } from '../engine/conquest/worth';
 import { Modal } from './common';
 import { verbFor } from './practiceSigns';
+import { points, TELLS } from './readMark';
 
-export interface Went { k: Signed; l: readonly Row[]; /** the chance fell in it */ fell?: true; /** what each place was worth, in points of the chance: reckoned when it is asked for (tale.ts worthOfTurn, R787) */ worth?: () => Worth | undefined }
+export interface Went { t: number; k: Signed; l: readonly Row[]; /** whose turn it was */ of?: Teller }
 const ELSE: Record<string, string> = { reserve: 'the reserve', ride: 'rode there himself', scout: 'rode to look', volley: 'shot', loose: 'let the beasts go', own: 'as they thought best' };
 const ordered = (k: Signed, t: string): string => t.split('+').map((a) => (k === 'field' || k === 'sea' ? ELSE[a] : undefined) ?? verbFor(k, a)).join(', ');
+const Points = ({ n }: { n?: number }) => <td class={n === undefined ? undefined : n > 0 ? 'hw-up' : n < 0 ? 'hw-down' : undefined}>{n === undefined ? '' : points(n)}</td>;
+function Table({ went, names }: { went: Went; names: readonly string[] }) {
+  const { k, l, of } = went, s = useMemo(() => of && sumOf(of, true), []), [more, setMore] = useState<Record<number, number | undefined>>({}), ask = l.filter(([, , , better]) => better);
+  // each is played through some scores of times: one after another, so that the page stands at once
+  useEffect(() => { if (!of) return; let id = 0; const go = (i: number): void => { if (i >= ask.length) return; const [at, , , better] = ask[i], n = moreBy(of, at, better); setMore((m) => ({ ...m, [at]: n ?? 0 })); id = window.setTimeout(() => go(i + 1), 15); }; id = window.setTimeout(() => go(0), 60); return () => clearTimeout(id); }, []);
+  const each = (at: number): number | undefined => { const q = s?.each.filter(([i]) => i === at); return q?.length ? q.reduce((p, [, n]) => p + n, 0) : undefined; }, whole = each(-1), known = !!s?.each.length || !!s?.none;
+  return <table class="hw"><thead><tr><th /><th>They</th><th>You</th>{known && <th>Worth</th>}<th>Better</th></tr></thead><tbody>
+    {l.map(([at, act, mine, better]) => { const n = more[at]; return <tr key={at}><th scope="row">{names[at]}</th><td>{didWords(k, act).replace(/^they /, '')}</td><td>{mine ? ordered(k, mine) : <i>no order</i>}</td>{known && <Points n={each(at)} />}<td>{!better || (known && n !== undefined && n < TELLS) ? <span class="hw-ok">little in it</span> : known && n === undefined ? <span class="hw-ok">{'\u2026'}</span> : <b>{verbFor(k, better)}{known && ` ${points(n!)}`}</b>}</td></tr>; })}
+    {whole !== undefined && <tr class="hw-rest"><th scope="row" colSpan={3}>What the whole line did</th><Points n={whole} /><td /></tr>}
+    {s && known && <>{!s.none && <tr class="hw-rest"><th scope="row" colSpan={3}>Your orders together</th><Points n={s.orders} /><td /></tr>}<tr class="hw-rest"><th scope="row" colSpan={3}>The enemy, had you given no order</th><Points n={s.rest} /><td /></tr><tr class="hw-rest"><th scope="row" colSpan={3}>Luck</th><Points n={s.luck} /><td /></tr><tr class="hw-sum"><th scope="row" colSpan={3}>Your chance</th><Points n={s.rest + s.orders + s.luck} /><td /></tr></>}
+  </tbody></table>;
+}
 export function HowWent({ went, names }: { went: Went; names: readonly string[] }) {
-  const [on, setOn] = useState(false), { k, l } = went, w = useMemo(() => (on ? went.worth?.() : undefined), [on]);
-  // a place where nobody did anything, or where one of the two lay beaten, stands in it too if it moved the chance
-  const more = (w?.at ?? []).flatMap((v, i) => (Math.abs(v) >= 1 && !l.some(([at]) => at === i) ? [i] : [])), all: (Row | number)[] = [...l, ...more].sort((a, b) => (typeof a === 'number' ? a : a[0]) - (typeof b === 'number' ? b : b[0]));
-  const points = (v: number) => <td class={v > 0 ? 'hw-up' : v < 0 ? 'hw-down' : undefined}>{v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'}</td>, head = w ? w.at.reduce((p, v) => p + v, w.rest) : 0;
-  return <> <button type="button" class="linkish fg-ask" onClick={() => setOn(true)}>What they did</button>{on && <Modal onClose={() => setOn(false)}><h2>The turn that is over</h2>
-    <table class="hw"><thead><tr><th /><th>They</th><th>You</th><th>Better</th>{w && <th>Your chance</th>}</tr></thead><tbody>{all.map((r) => { if (typeof r === 'number') return <tr key={r}><th scope="row">{names[r]}</th><td colSpan={3} />{points(w!.at[r])}</tr>; const [at, act, mine, better] = r; return <tr key={at}><th scope="row">{names[at]}</th><td>{didWords(k, act).replace(/^they /, '')}</td><td>{mine ? ordered(k, mine) : <i>no order</i>}</td><td>{better ? <b>{verbFor(k, better)}</b> : <span class="hw-ok">little in it</span>}</td>{w && points(w.at[at])}</tr>; })}
-      {w && <tr class="hw-rest"><th scope="row" colSpan={4}>The hour, and how they stand now</th>{points(w.rest)}</tr>}{w && <tr class="hw-sum"><th scope="row" colSpan={4}>All together</th>{points(head)}</tr>}</tbody></table>
+  const [on, setOn] = useState(false);
+  return <> <button type="button" class="linkish fg-ask" onClick={() => setOn(true)}>What they did</button>{on && <Modal onClose={() => setOn(false)}><h2>The turn that is over</h2><Table went={went} names={names} />
     <div class="row"><button class="btn primary" data-first onClick={() => setOn(false)}>Back to the battle</button></div></Modal>}</>;
 }

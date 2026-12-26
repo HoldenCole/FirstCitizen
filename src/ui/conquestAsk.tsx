@@ -60,13 +60,13 @@ export const DOING: readonly [string, string][] = [
 ];
 export const doing = (line: string): Answer | undefined => { const l = DOING.filter(([w]) => line.includes(w)).sort((a, b) => line.indexOf(a[0]) - line.indexOf(b[0])); return l.length ? { head: l[0][1], ...(l[1] ? { more: `${l[1][1]}.` } : {}) } : undefined; };
 /** the leaf by a name, after a turn (ui/readMark.tsx) */
-const leafSays = (e: Element): Answer => (e.classList.contains('good') ? { head: 'A green leaf: last turn your order suited what they did' } : e.classList.contains('yet') ? { head: 'An empty leaf: the usual answer, and this time it failed' } : { head: 'A red leaf: last turn your order did not suit them' });
+const leafSays = (e: Element): Answer => (e.classList.contains('good') ? { head: 'A green leaf: last turn your order there raised your chance' } : e.classList.contains('yet') ? { head: 'An empty leaf: last turn your order there changed little' } : { head: 'A red leaf: last turn your order there cost you' });
 const figureSays = (k: string | undefined): Answer | undefined => (k && isFigure(k) ? { head: DOES[k][0], more: DOES[k][1] } : undefined);
 const TABLE: Table = [
   ['.fg-fig', (e) => figureSays(e.dataset.fig)],
   ['.fg-line-all', (e, { f }) => (e.dataset.army === 'back' ? figureSays(f?.a?.man?.k) : { head: 'Every body does its part, turn after turn, for one order', more: 'Draw the shape across your men, or choose it here. They may see it.' })],
   ['.fg-mark', (e) => leafSays(e)],
-  ['.fg-reads', () => ({ head: 'Whether your orders suited what they did, not who won the turn' })],
+  ['.fg-reads', () => ({ head: 'What moved your chance: your orders, luck, and what they did anyhow', more: 'The turn is played again, with your orders and without.' })],
   ['.fg-means', (e, { f }) => (f?.a ? doing(e.textContent ?? '') : undefined)],
   ['.fg-whom > small', (e) => (/dust/.test(e.textContent ?? '') ? { head: 'Dust: fresh men behind them, or only boys with branches' } : undefined)],
   ['.cq-odds', (_e, { c, f }) => { if (!f) return undefined; const w = whyFight(c, f.a || showsNext(c) ? f : evenly(c, f)); return { head: oddsLine(w, 'Your chance'), why: w }; }],

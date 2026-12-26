@@ -8,9 +8,9 @@ import { evening, go, hostsOf, newOrbis, waysOf } from '../src/engine/conquest/o
 import { canGo, canStorm, canTurn, march, newConquest, openFight, storm, turnBack } from '../src/engine/conquest/rules';
 import * as G from '../src/engine/conquest/pugnae';
 import { near, type Conquest } from '../src/engine/conquest/state';
-import { playField, playSea, playWall, readsAll, readsNow } from '../src/engine/conquest/tale';
+import { playField, playSea, playWall } from '../src/engine/conquest/tale';
 import type { GameState } from '../src/engine/types';
-import { readsLine } from '../src/ui/readMark';
+import { sumParts } from '../src/ui/readMark';
 
 /** the first battle that an army of yours can offer: in the field, or at walls */
 function offered(war: (typeof WARS)[number]['id'], me: 0 | 1, kind: 'field' | 'siege'): Conquest | undefined {
@@ -50,9 +50,9 @@ describe('calling it off', () => {
   });
 });
 
-describe('how the signs were read', () => {
+describe('what the turn was worth', () => {
   it('is told of every great battle, and looking at it changes nothing in the battle', () => {
-    let good = 0, all = 0, said = 0;
+    let turns = 0;
     for (const b of BATTLES) for (const me of [0, 1] as const) for (const seed of [3, 8]) {
       const a = G.newGreat(b.id, me, 'even', seed), z = JSON.parse(JSON.stringify(a)) as typeof a;
       for (let i = 0; i < 14; i++) {
@@ -61,14 +61,14 @@ describe('how the signs were read', () => {
         else if (a.b) { const l = plainMoves(a.b), m = JSON.parse(JSON.stringify(l)) as typeof l; playWall(a, a as unknown as GameState, a.b, l, () => 0.5, () => G.wallTurn(a, l)); G.wallTurn(z, m); }
         else { const l = plainSignals(a.n!), m = JSON.parse(JSON.stringify(l)) as typeof l; playSea(a, a as unknown as GameState, a.n!, l, () => 0.5, () => G.seaTurn(a, l)); G.seaTurn(z, m); }
         const y = JSON.parse(JSON.stringify(a)) as typeof a; delete y.told; delete y.lied; delete y.rows; const w = JSON.parse(JSON.stringify(z)) as typeof z; delete w.told; delete w.lied; delete w.rows; expect(y, `${b.id} ${me} ${i}`).toEqual(w);
-        const now = readsNow(a, a.a ?? a.b ?? a.n!); if (now) { said++; expect(now.length).toBeLessThanOrEqual(5); expect(readsLine(now)!.split(' ').length).toBeLessThanOrEqual(12); }
+        
       }
-      const [g, n] = readsAll(a); good += g; all += n;
+      turns += a.told!.length;
     }
-    expect(said).toBeGreaterThan(60); expect(good / all).toBeGreaterThan(0.4); expect(good / all).toBeLessThan(0.98);
+    expect(turns).toBeGreaterThan(200);
   }, 120000);
   it('is said shortly', () => {
-    expect(readsLine(undefined)).toBeUndefined(); expect(readsLine([])).toBeUndefined(); expect(readsLine([[1, true]])).toBe('You read that sign well.'); expect(readsLine([[1, false]])).toBe('You misread that sign.');
-    expect(readsLine([[1, true], [2, false]])).toBe('You read one of two signs well.'); expect(readsLine([[1, true], [2, true]])).toBe('You read both signs well.');
+    const line = (l: ReturnType<typeof sumParts>): string => (l ?? []).map(([say, n]) => `${say} ${n}`).join(', '); expect(sumParts(undefined)).toBeUndefined(); expect(sumParts({ orders: 1, luck: -2, rest: 2, each: [] })).toBeUndefined();
+    expect(line(sumParts({ orders: 16, luck: 0, rest: -22, each: [] }))).toBe('your orders 16, the enemy -22'); expect(line(sumParts({ orders: 0, luck: -5, rest: 3, each: [] }))).toBe('your orders 0, the enemy 3, luck -5'); expect(line(sumParts({ orders: 0, luck: -1, rest: -4, none: true, each: [] }))).toBe('the enemy -4, luck -1');
   });
 });
