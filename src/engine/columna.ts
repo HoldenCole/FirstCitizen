@@ -4,7 +4,9 @@ import { ACTIONS } from './actions';
 import { columnOffer, offered, openWar, PER, STAFF, STAFF_MOST, terms, warOfStaff, whyNoMap } from './conquest/vita';
 import { EVENTS, type EventDef } from './events';
 import type { GameState } from './types';
-import { shortName } from './util';
+import { army, STAFFS } from './inOffice';
+import { joinStaff } from './provinces';
+import { addYears, age, player, shortName } from './util';
 
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 const chief = (s: GameState): string => { const g = s.people[s.player.staffPost?.governorId ?? '']; return g ? shortName(g) : 'The general'; };
@@ -17,9 +19,26 @@ columnOffer.give = (s: GameState): void => {
   const w = warOfStaff(s); if (!w || !offered(s) || s.sflags[`vita_${w.id}`] || s.pending.some((p) => p.eventId === 'column_offer')) return;
   s.sflags[`vita_${w.id}`] = 'asked'; s.pending.push({ eventId: 'column_offer', ctx: {} });
 };
+/** A life that begins on another man's staff (R802): a praetor of two years ago has the war, and he has asked for this man. */
+army.join = (s: GameState): void => {
+  const prov = STAFFS[s.year]; if (!prov) return;
+  if (!s.world.wars.some((w) => w.province === prov)) s.world.wars.push({ id: `w_${prov}`, name: 'Numidian raiders', province: prov, enemyStrength: 48, startedYear: 17, progress: 0, severity: 2 });
+  const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.hist && !p.exiled && !p.currentOffice && p.id !== s.princepsId && p.familyId !== s.playerFamilyId && p.familyId !== s.sflags.inheritedFoe && age(s, p) >= 40 && age(s, p) <= 62);
+  const g = men.sort((a, b) => b.stats.martial - a.stats.martial || (a.id < b.id ? -1 : 1))[0]; if (!g) return;
+  if (!g.offices.some((o) => o.office === 'praetor' || o.office === 'consul')) g.offices.push({ office: 'praetor', year: addYears(s.year, -2) });
+  g.opinion = Math.max(g.opinion, 30); player(s).stats.martial = Math.max(player(s).stats.martial, 9);
+  joinStaff(s, g, prov, 'legate'); s.player.staffPost!.untilYear = addYears(s.year, 1);
+  const w = warOfStaff(s); if (w) s.sflags[`vita_${w.id}`] = 'asked';
+  s.pending = []; s.pending.push({ eventId: 'column_offer', ctx: { first: 1 } });
+};
+const CAMP: Record<string, string> = {
+  hispania_citerior: 'You came out to Spain for a year, and you have been shown the hill. Numantia is on the top of it. Four generals have been up there, and all four have written to the Senate about the weather.',
+  africa: 'The man is called Tacfarinas. He was a soldier of ours, he learned what we could teach him, and he left. That was two years ago. Since then he has burned forty farms, and nobody has seen him for longer than an hour.',
+  moesia: 'The Goths came over the ice in January. The bridge at Novae is still there, and so is the man who was to break it. Nobody in the camp will sit with him.',
+};
 const offer: EventDef = {
   id: 'column_offer', image: '⚔', title: () => 'A Column of Your Own', valid: open,
-  text: (s) => `${chief(s)} looks at you across the map for some time.\n\n"You can have ${bands(s)} bands," he says, "and nobody to tell you what to do with them, except me, and I shall be somewhere else."`,
+  text: (s, c) => `${c.first ? `${CAMP[s.player.staffPost?.province ?? ''] ?? ''}\n\n` : ''}${chief(s)} looks at you across the map for some time.\n\n"You can have ${bands(s)} bands," he says, "and nobody to tell you what to do with them, except me, and I shall be somewhere else."`,
   options: [
     { label: 'I shall take them.', blocked: (s) => whyNoMap(s) ?? null, hint: () => `you lead your column on a map of the war, and he leads the rest; a turn is ${PER} months; ${gains()}`, effect: (s) => go(s, 'He gives you the roll. Two of the men on it are dead, and nobody has told the clerk.') },
     { label: 'I am more use at your table.', hint: () => 'no change; you can ask him for a column later', effect: () => 'He nods, and gives you the letters about the mules.' },

@@ -11,11 +11,16 @@ import { femaleName, PRAENOMINA_M } from '../data/names';
 export const IN_OFFICE = 30;
 /** ...and for the start with an army (R799, engine/inCastris.ts). */
 export const IN_COMMAND = 40;
+/** ...and for the start on another man's staff, with a column of his own in his war (R802, engine/columna.ts). */
+export const IN_STAFF = 31;
+/** The starts at which a war is burning in which a legate can serve: the years with Hannibal have staff days of their own, and in AD 19
+ *  Tacfarinas has been burning farms in Africa for two years (Tacitus, Annals 2.52, 3.20-21). */
+export const STAFFS: Readonly<Record<number, string>> = { [-140]: 'hispania_citerior', 19: 'africa', 250: 'moesia' };
 /** The starts at which a war is burning that he could have been sent to, and the province in which it is. */
 export const ARMIES: Readonly<Record<number, string>> = { [-218]: 'italia', [-140]: 'hispania_citerior', 250: 'moesia' };
 /** Who hands him the army: engine/inCastris.ts says it when it is loaded, since a new game may not ask for the war's own files. */
-export const army: { take?: (s: GameState) => void } = {};
-export interface OfficeStart { age: number; /** 'army': he was praetor last year, and has no magistracy now */ office: 'tribune_plebs' | 'aedile' | 'praetor' | 'centurion' | 'army'; /** held before, with the age at which */ past: [string, number][] }
+export const army: { take?: (s: GameState) => void; /** engine/columna.ts */ join?: (s: GameState) => void } = {};
+export interface OfficeStart { age: number; /** 'army': he was praetor last year, and has no magistracy now */ office: 'tribune_plebs' | 'aedile' | 'praetor' | 'centurion' | 'army' | /** a legate, with no magistracy */ 'staff'; /** held before, with the age at which */ past: [string, number][] }
 
 const SOLDIERS = new Set<Background>(['miles', 'socius', 'provincial']);
 /** The start in office of a birth in a year, or undefined where no such man could hold one. */
@@ -38,6 +43,10 @@ export function officeStart(year: number, bg: Background): OfficeStart | undefin
 export const commandStart = (year: number, bg: Background): OfficeStart | undefined => (ARMIES[year] && !SOLDIERS.has(bg) && bg !== 'libertus' && bg !== 'plebs'
   ? { age: IN_COMMAND, office: 'army', past: [['military_tribune', 22], ['quaestor', 29], ...(bg === 'patrician' ? [['aedile', 36] as [string, number]] : [['tribune_plebs', 33] as [string, number]]), ['praetor', 39]] } : undefined);
 
+/** The start as a legate: the same births, ten years younger. */
+export const legateStart = (year: number, bg: Background): OfficeStart | undefined => (STAFFS[year] && !SOLDIERS.has(bg) && bg !== 'libertus' && bg !== 'plebs'
+  ? { age: IN_STAFF, office: 'staff', past: [['military_tribune', 21], ['quaestor', year < -27 ? 30 : 25]] } : undefined);
+
 type Make = (s: GameState, p: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string }) => Person;
 
 /** A centurion of about thirty: twelve years and more under the standards. */
@@ -55,7 +64,7 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
   const at = (a: number): number => addYears(s.year, a - st.age);
   for (const [office, a] of st.past) pc.offices.push({ office, year: at(a) });
   // he takes the seat of a man the new game made, never of one whom history names
-  const seat = st.office === 'army' ? undefined : st.office;
+  const seat = st.office === 'army' || st.office === 'staff' ? undefined : st.office, led = st.office === 'army';
   if (seat) {
     const seats = s.magistrates[seat] ?? [];
     const out = seats.find((id) => !s.people[id]?.hist && !s.families[s.people[id]?.familyId]?.isPlayer);
@@ -66,7 +75,7 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
   }
   pc.senator = st.past.some(([o]) => o === 'quaestor') || st.office !== 'tribune_plebs';
   if (pc.senator) s.flags.senateEnrolled = 1;
-  pc.dignitas = Math.max(pc.dignitas, 0) + (poor ? 35 : 60) + (seat === 'praetor' || !seat ? 45 : 0);
+  pc.dignitas = Math.max(pc.dignitas, 0) + (poor ? 35 : 60) + (seat === 'praetor' || led ? 45 : 0);
   // what the years have taught him
   const add: Record<string, number> = { oratory: 4, stewardship: 3, intrigue: 3, learning: 2, martial: seat ? 2 : 5 };
   for (const [k, v] of Object.entries(add)) pc.stats[k as 'oratory'] = Math.min(15, pc.stats[k as 'oratory'] + v);
@@ -83,7 +92,7 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
   const others = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== s.sflags.inheritedFoe && f.relation > -20 && f.prestige <= (poor ? 25 : 90) && f.id !== s.people[s.princepsId ?? '']?.familyId);
   const kin = others.length ? pick(s, others) : undefined;
   if (kin && chance(s, 0.75)) {
-    const years = seat ? randInt(s, 2, 4) : randInt(s, 7, 12), was = randInt(s, 18, 21);
+    const years = !led ? randInt(s, 2, 4) : randInt(s, 7, 12), was = randInt(s, 18, 21);
     const wife = make(s, { familyId: pc.familyId, gender: 'f', birthYear: addYears(s.year, -(was + years)), birthMonth: 0, nomen: femaleName(kin.nomen), cognomen: undefined, opinion: 45 });
     wife.bornIn = kin.id;
     wife.spouseId = pc.id; pc.spouseId = wife.id;
@@ -113,5 +122,5 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
     p.money += Math.round(amount / 2);
     (p.debts ??= []).push({ personId: lender.id, amount, due: s.year * 12 + s.month + 20 });
   }
-  log(s, `${pc.praenomen} ${pc.nomen} is ${!seat ? 'forty, was praetor last year, and has an army' : `${st.age}, and ${{ tribune_plebs: 'tribune of the plebs', aedile: 'aedile', praetor: 'praetor', centurion: '' }[seat]} this year`}.`, 'event');
+  log(s, `${pc.praenomen} ${pc.nomen} is ${led ? 'forty, was praetor last year, and has an army' : !seat ? `${st.age}, and has asked for a place on a general's staff` : `${st.age}, and ${{ tribune_plebs: 'tribune of the plebs', aedile: 'aedile', praetor: 'praetor', centurion: '' }[seat]} this year`}.`, 'event');
 }

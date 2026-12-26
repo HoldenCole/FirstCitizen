@@ -4,7 +4,7 @@ import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { commandStart, IN_COMMAND, IN_OFFICE, officeStart, type OfficeStart } from '../engine/inOffice';
+import { commandStart, IN_COMMAND, IN_OFFICE, IN_STAFF, legateStart, officeStart, type OfficeStart } from '../engine/inOffice';
 import { autosaveDamaged, autosaveText, createNewGame, describeSave, loadFromStorage, type Background, type GameState } from '../engine/game';
 import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
 import { birthChristianChance } from '../engine/faithState';
@@ -144,10 +144,10 @@ export const naturePlate = (id: string, year: number): string => (natureVignette
 const SOLDIER_BIRTHS = new Set<Background>(['miles', 'socius', 'provincial']);
 const PAGES = ['The age', 'The birth', 'The person', 'The nature', 'The life'] as const;
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 7: 'A boy of seven', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
-/** Three starts at most, each with what it is like to play (R716). In office the true age is the table's (engine/inOffice.ts). */
+/** Each start with what it is like to play (R716). In office the true age is the table's (engine/inOffice.ts). */
 const OFFICE_IS: Record<OfficeStart['office'], [string, string]> = {
   tribune_plebs: ['tribune of the plebs', 'A vote that you can lose in three months, an enemy, and a lawsuit.'], aedile: ['aedile', 'A vote that you can lose in three months, the games, and an enemy.'],
-  praetor: ['praetor', 'A day before all Rome in three months, an enemy, and a lawsuit.'], centurion: ['a centurion', 'Eighty men of your own, and a war.'], army: ['a general', 'Four legions and a war, on the map or by the month.'],
+  praetor: ['praetor', 'A day before all Rome in three months, an enemy, and a lawsuit.'], centurion: ['a centurion', 'Eighty men of your own, and a war.'], army: ['a general', 'Four legions and a war, on the map or by the month.'], staff: ['a legate', 'Five bands of another man\'s army, and nobody to tell you what to do.'],
 };
 const NUM = ['twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four'];
 const spelled = (n: number): string => (n === IN_COMMAND ? 'forty' : NUM[n - 29]) ?? String(n);
@@ -176,11 +176,11 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = empire ? birthChristianChance(sc.year, origin) : 0;
   const slave = bg === 'libertus';
-  const office = slave ? undefined : startAge === IN_OFFICE ? officeStart(sc.year, bg) : startAge === IN_COMMAND ? commandStart(sc.year, bg) : undefined;
+  const startOf = (a: number): OfficeStart | undefined => (a === IN_OFFICE ? officeStart(sc.year, bg) : a === IN_COMMAND ? commandStart(sc.year, bg) : a === IN_STAFF ? legateStart(sc.year, bg) : undefined), office = slave ? undefined : startOf(startAge);
   const ageNow = slave ? freedAge(sc.era === 'principate', startAge) : office ? office.age : CHILD_START_OK(bg) && startAge < 16 ? startAge : 16;
   const begun = office ? `${spelled(office.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[office.office][0]}` : AGES[ageNow];
-  const starts = slave ? [] : [...(officeStart(sc.year, bg) ? [IN_OFFICE] : []), ...(commandStart(sc.year, bg) ? [IN_COMMAND] : []), 16, ...(CHILD_START_OK(bg) ? [7] : [])];
-  const like = (a: number): [string, string] => { const o = a === IN_OFFICE ? officeStart(sc.year, bg) : a === IN_COMMAND ? commandStart(sc.year, bg) : undefined; return o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
+  const starts = slave ? [] : [...(officeStart(sc.year, bg) ? [IN_OFFICE] : []), ...(legateStart(sc.year, bg) ? [IN_STAFF] : []), ...(commandStart(sc.year, bg) ? [IN_COMMAND] : []), 16, ...(CHILD_START_OK(bg) ? [7] : [])];
+  const like = (a: number): [string, string] => { const o = startOf(a); return o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
   const toggleTrait = (t: string) => {
     if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
     else if (traits.length < 2) {
@@ -274,7 +274,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
               <div class="row ng-begin">
                 {slave ? FREED_AGES.map((a) => (
                   <button class={`btn small ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} onClick={() => setStartAge(a)}>{AGES[a]}</button>
-                )) : starts.map((a) => { const on = a === IN_OFFICE || a === IN_COMMAND ? !!office && startAge === a : ageNow === a && !office; return <button class={`ng-start ${on ? 'on' : ''}`} aria-pressed={on} key={a} onClick={() => setStartAge(a)}><b>{like(a)[0]}</b><span>{like(a)[1]}</span></button>; })}
+                )) : starts.map((a) => { const on = startOf(a) ? !!office && startAge === a : ageNow === a && !office; return <button class={`ng-start ${on ? 'on' : ''}`} aria-pressed={on} key={a} onClick={() => setStartAge(a)}><b>{like(a)[0]}</b><span>{like(a)[1]}</span></button>; })}
               </div>
               {slave && <p class="small muted">{(sc.era === 'principate' ? 'At thirty the praetor\'s rod makes you a citizen. At twenty-two you are freed among friends, and are a Latin until you earn the citizenship: until then everything you have goes to your patron when you die.' : 'The praetor\'s rod makes you a citizen at either age.')}</p>}
             </div>
