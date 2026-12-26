@@ -240,3 +240,7 @@ The history buyer and the Conquest buyers asked for a page of history after a wa
 ## R794: the Teutoburg Forest is a road in a wood
 
 The buyer who knows history said that the great battles were more alike than their history, and named this one: told as a column strung out on the march, drawn as two neat lines in a clearing. `forest` in `ui/conquestBattlesArt.ts` now draws one road under the Romans, their wagons between the bodies (one on its side), and trees close behind the road and close before the men who wait (Cassius Dio 56.20, Velleius 2.119). The rules are as they were. The country of a field is now judged by both armies: played as Arminius or Surena it had been Italy, cypresses and all. Three orders ran into the next button and are shorter: "Break cover", "Parthian shot", "Cut the engine's ropes".
+
+## R795: after the training war, the known world
+
+The end of the won training war has the door "Fight for the known world" where "Fight it again" stood: a buyer found that war only by chance, and thought it the best part. A body that still stands is never said to have heart 0.
