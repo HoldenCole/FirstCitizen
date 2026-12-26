@@ -7,6 +7,7 @@ import { LESSONS } from '../engine/conquest/ask';
 import { ageIn, first, houseName, kinWord, ROLE, roleIn, SCARS, short, whoGoes, whoLine, type House, type Man } from '../engine/conquest/dux';
 import { letterSay, type Letter } from '../engine/conquest/duxRoad';
 import { duxArmy, bodyOf, partedLine } from '../engine/conquest/duxWar';
+import { answer, champion, champOver, EVENLY } from '../engine/conquest/champion';
 import { SEIZE, GUARD, endDuel, give, goOut, ordersEve, ordersOn, WAYS } from '../engine/conquest/duxWays';
 import { sideOf, war, type Army, type Conquest, type Fight, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -77,12 +78,14 @@ export function duxHere(c: Conquest, a: Army): string | undefined {
 /** His orders before a battle, and what came of the one that he gave. */
 export function DuxEve({ c, f, commit, byHand, was }: { c: Conquest; f: Fight; commit: () => void; /** he goes out himself, and it is not rolled (R786) */ byHand?: boolean; /** how that ended */ was?: string }) {
   const [word, setWord] = useState<string | undefined>(was);
-  return <>{ordersEve(c, f).map((o) => <Verb key={o.way} name={o.name} say={o.say} why={o.why} onClick={() => { if (o.way === 'duel' && byHand) goOut(c, f); else setWord(give(c, o.way)); play('battle'); commit(); }} />)}{word && <p class="dx-word" role="status">{word}.</p>}</>;
+  const man = champion(c, f), n = (p: number) => `${Math.round(p * 100)}%`;
+  return <>{man && <Verb name={`${man.name} calls one of you out`} say={`you win ${n(EVENLY)}: the battle then stands at ${n(man.won)}, else at ${n(man.lost)}`} onClick={() => { setWord(answer(c, f, !!byHand)); play('battle'); commit(); }} />}{ordersEve(c, f).map((o) => <Verb key={o.way} name={o.name} say={o.say} why={o.why} onClick={() => { if (o.way === 'duel' && byHand) goOut(c, f); else setWord(give(c, o.way)); play('battle'); commit(); }} />)}{word && <p class="dx-word" role="status">{word}.</p>}</>;
 }
 
 /** What a man can do when it is over (engine/conquest/duxWays.ts endDuel). */
 export function DuelEnd({ c, f, done }: { c: Conquest; f: Fight; done: (word: string) => void }) {
   const x = f.d; if (!x?.over) return null; const go = (take: boolean) => { const w = endDuel(c, f, take); play(take && c.held?.some((h) => h.name === x.name) ? 'victory' : 'click'); done(w); };
+  if (f.champ) return <button class="btn primary" data-first onClick={() => { play('click'); done(champOver(c, f)); }}>Back to your army</button>;
   return x.over === 'won' ? <div class="cq-verbs"><Verb name="Take him alive" say={`${Math.round(SEIZE * 100)}%; if not, his guard cuts you: health −${GUARD}`} onClick={() => go(true)} /><Verb name="Let them carry him off" say="he is hurt, and his men are shaken" onClick={() => go(false)} /></div> : <button class="btn primary" data-first onClick={() => go(false)}>Back to your army</button>;
 }
 
