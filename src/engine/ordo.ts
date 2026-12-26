@@ -233,7 +233,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   }
   // a man on the ground can be reached for two turns, and then no longer
   if (downMan && !o.over && o[downMan].hp <= 0) { const m = o[downMan]; m.down = (m.down ?? 1) - 1; if (m.down <= 0) { o.lostMen++; o.gone.push(m.name); o.says.push(`Nobody can reach ${m.name} any more`); next(o, downMan); } }
-  if (stdDown && o.standard === 'down') { o.standard = 'lost'; push--; o.says.push(o.war ? 'Somebody else has the standard, and he is not one of yours' : 'Somebody else has the standard, and he is not a Roman'); }
+  if (stdDown && o.standard === 'down') { o.standard = 'lost'; push--; o.says.push('Somebody else has the standard, and he is not one of yours'); }
   if (o.press && !(ok && (i >= 0 || d === 'shove' || d === 'gap' || d === 'standard' || d === 'lead'))) { push--; o.says.push('They lean on the rank, and it gives a step'); }
   if (!o.over && o.rival?.k === 'elephant' && o.rival.at !== undefined && !o.rival.down && !(ok && i >= 0 && o.foes[i].rival) && rand(s) < 0.4) { push--; o.says.push('The rank opens before the elephant'); }
   if (o.rival?.at !== undefined && o.foes[o.rival.at].hp <= 0) { push += 2; fell(o, o.rival.k); }

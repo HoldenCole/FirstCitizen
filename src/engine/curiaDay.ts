@@ -171,6 +171,7 @@ const WHY: Record<string, Line[]> = {
   estates: ['Most of the roll lives on its estates, and has not seen the city this year.', 'They are in Sicily, in Africa, in Campania. Here there are those who have business with the prefect.', 'The roll is long. The room is not full, and the clerk no longer looks surprised.'],
   open: ['The consuls are new, and everybody wants to hear how they mean to begin.', 'It is the opening of the year, and men have come in clean togas to look at one another.', 'The new consuls have come from the Capitol with half the city after them.'],
   war: ['A third of the House is with the armies.', 'There are gaps where men sat last year, and some of them will not be filled by the same men.', 'The young ones are in the camps, and the benches look old.'],
+  cannae: ['Eighty of them lie at Cannae, and nobody has sat down in their places.', 'You can see the wood of the benches. Nobody looks at it.', 'The clerk reads out the roll, and has been told to stop at the living.'],
   plain: ['It is an ordinary day, with an ordinary House.', 'Those are here who are always here.', 'There are about as many as the consul hoped for, and fewer than he sent for.'],
 };
 
@@ -195,6 +196,7 @@ function attendance(s: GameState, m: Motion): Pick<SenateDay, 'present' | 'why' 
   if (s.world.stability < 30 && !imperial) add(big ? 0 : -0.16, 'danger');
   if (imperial && x?.power === 'form' && y < 284) add(0.16, 'watched');
   if (y >= -217 && y <= -202) add(-0.11, 'war');
+  if (y === -216 && mo >= 8 && mo <= 10 && s.sflags.hwc_hannibal_cannae === 'lost') add(-0.24, 'cannae'); // Livy 22.49, 23.22-23: eighty dead at Cannae, and a hundred and seventy-seven places to fill in November
   if (need === 400) f += 0.1; // the roll is read out and the fines are paid
   f = clamp(f + (lotOf(s, 'house') - 0.5) * 0.12, 0.16, 0.93);
   why.push([0.09, 'plain']);

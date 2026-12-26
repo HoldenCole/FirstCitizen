@@ -222,7 +222,12 @@ function summed(facts: Fact[]): Fact[] {
   const n = (m: RegExpExecArray): number => Number(m[2].replace(/,/g, ''));
   for (const f of facts) {
     const now = parts(f), i = now ? out.findIndex((x) => { const m = parts(x); return !!m && x.label.toLowerCase() === f.label.toLowerCase() && m[1] === now[1] && m[3] === now[3]; }) : -1;
-    if (!now || i < 0) { out.push(f); continue; }
+    if (!now || i < 0) {
+      const j = now && !now[3] && !/money|savings|treasury/i.test(f.label) ? out.findIndex((x) => { const m = parts(x); return !!m && !m[3] && x.label.toLowerCase() === f.label.toLowerCase(); }) : -1;
+      if (j < 0) { out.push(f); continue; }
+      const m = parts(out[j])!, d = (m[1] === '+' ? 1 : -1) * n(m) + (now![1] === '+' ? 1 : -1) * n(now!), up = d > 0;
+      out[j] = { ...out[j], value: d ? `${up ? '+' : '−'}${Math.abs(d)}` : 'as it was', cls: d ? (isGain(f.label, up) ? 'up' : 'down') : undefined, note: `(${m[1]}${m[2]}, ${now![1]}${now![2]})` }; continue;
+    }
     const was = parts(out[i])!; out[i] = { ...out[i], value: `${now[1]}${(n(was) + n(now)).toLocaleString('en-US')}${now[3] ?? ''}` };
   }
   return out;

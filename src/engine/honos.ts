@@ -225,7 +225,8 @@ function decided(s: GameState, h: HonosState, won: boolean): void {
   h.got = fx.join(...out); h.gotAt = now(s) + 1; h.called = undefined;
   if (h.later) Object.assign(h, { phase: 'over', mark: 'gone', left: 0 });
   log(s, `${won ? `You have won, and ${t.f} has lost, before all Rome` : `${t.f} has beaten you before all Rome`}: ${what}. ${out.join(', ')}.`, won ? 'good' : 'bad');
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} ${won ? 'carried' : 'lost'} ${what}, against ${t.f}.`);
+  const told = `${yearLabel(s.year)}: ${shortName(pc)} ${won ? 'carried' : 'lost'} ${what}`, hh = s.player.houseHistory; if (hh[hh.length - 1] === `${told}.`) hh.pop();
+  hh.push(`${told}, against ${t.f}.`);
 }
 /** A bill as a sentence names it: "the Lex Agraria". */
 export const billWords = (bill: string): string => { const [how, id] = bill.split(':'); return how === 'l' ? `the ${LAWS[id].name}` : how === 'd' ? `the motion "${DECREES[id].name}"` : 'the day of the games'; };

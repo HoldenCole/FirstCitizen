@@ -56,7 +56,7 @@ function risings(s: GameState): Deed[] {
   const m = s.senate.motion;
   if (!m || !plays('senate') || isFar(s) || cannotRise(s)) return [];
   const why = s.player.actionsLeft < 1 ? 'No actions left this month.' : null;
-  return (['for', 'against'] as const).map((x) => ({ kind: 'own', id: `rise_${x}`, name: `Speak ${x} the ${m.title}`, why, cost: 0, influence: 0, ap: 1, about: 'Win the House, bench by bench.' }));
+  return (['for', 'against'] as const).map((x) => ({ kind: 'own', id: `rise_${x}`, name: `Speak ${x} ${/^(Lex|Leges|Senatus|Repeal of)\b/.test(m.title) ? `the ${m.title}` : `“${m.title}”`}`, why, cost: 0, influence: 0, ap: 1, about: 'Win the House, bench by bench.' }));
 }
 
 interface Told { b: Brief; good?: boolean; feeling: number; moved: Figures; title: string; text: string; n: number }

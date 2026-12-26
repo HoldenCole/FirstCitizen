@@ -96,7 +96,7 @@ interface Do { id: string; name: string; terms: string; why?: string | null; go:
 
 export function CircusWindow({ s }: { s: GameState }) {
   const d = s.circus!.day!, tall = useTall(), [pick, setPick] = useState(() => Math.max(0, myTeam(s, d) >= 0 ? myTeam(s, d) : d.teams.findIndex((t) => driver(s, t).co === d.cheer)));
-  const [run, setRun] = useState<{ n: number; from: number[]; done: () => void }>(), top = useRef<HTMLDivElement>(null), g = sheetOf(tall, d.teams.length), man = driver(s, d.teams[pick]), t = d.teams[pick], busy = !!run, coin = d.nuts ? 'nuts' : 'den.';
+  const [run, setRun] = useState<{ n: number; from: number[]; done: () => void }>(), top = useRef<HTMLDivElement>(null), g = sheetOf(tall, d.teams.length), man = driver(s, d.teams[pick]), t = d.teams[pick], busy = !!run, coin = d.nuts ? 'nuts' : s.year < -211 ? 'quadr.' : 'den.';
   useEffect(() => { top.current?.closest<HTMLElement>('.modal')?.focus({ preventScroll: true }); }, []);
   const done = (kind?: 'coin' | 'good' | 'bad') => { if (kind) play(kind); store.commit(); };
   /** one thing, and round they go */

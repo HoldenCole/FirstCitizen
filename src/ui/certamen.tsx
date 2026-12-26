@@ -89,7 +89,7 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
       </div>
       <p class="ce-foot">{c.deed === s.stats.monthsPlayed ? 'The city has done its part this month.' : `In the city, once a month, this helps too: ${d.city}.`}{' '}
         {acts > 0 && <button class="linkish" onClick={() => done(() => certamenAuto(s))}>Let your friends see to it</button>}{' '}
-        {sure ? <button class="linkish" onClick={() => done(() => giveUp(s))}>Yes, he may have it</button> : <button class="linkish" onClick={() => setSure(true)}>Give it up</button>}</p>
+        {sure ? <button class="linkish" onClick={() => done(() => giveUp(s))}>Yes, give it up, and lose</button> : <button class="linkish" onClick={() => setSure(true)}>Give it up</button>}</p>
     </section>
   );
 }

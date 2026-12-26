@@ -88,11 +88,16 @@ const REAL: { name: string; co: Colour; from: number; to: number; born: number; 
   { name: 'Diocles', co: 'green', from: 128, to: 130, born: 104, way: 'late', horse: 'Pompeianus' },
   { name: 'Diocles', co: 'red', from: 131, to: 146, born: 104, way: 'late', horse: 'Cotynus' },
 ];
-const other = (s: GameState, pool: string[], had: string[]): string => { const free = pool.filter((x) => !had.includes(x)); return pick(s, free.length ? free : pool); };
+/** Names that belong to the drivers and the horses of the emperors' time (Martial 7.7, 11.1; CIL VI 10048, 10056): in the Republic another is said for each. */
+const OLD: Record<string, string> = { Musclosus: 'Philo', Dareus: 'Dama', Paris: 'Nicias', Epaphras: 'Sosia', Phosphorus: 'Stichus', Tuscus: 'Etruscus', Hirpinus: 'Samnis', Passerinus: 'Ocior', Pompeianus: 'Ater', Delicatus: 'Albus', Cotynus: 'Rutilus', Ingenuus: 'Durus', Andraemon: 'Cyllarus', Abigeius: 'Xanthus', Advola: 'Aquila', Sagitta: 'Fulmen', Volucer: 'Ventus', Silvanus: 'Niger' };
+const saidThen = (s: GameState, x: string): string => (s.year < 0 ? OLD[x] ?? x : x);
+/** The races of a year: a few days of games under the Republic, and dozens under the emperors. */
+const racesOf = (s: GameState, n: number): number => (s.year < 0 ? Math.max(1, Math.round(n / 8)) : n);
+const other = (s: GameState, pool: string[], had: string[]): string => { const free = pool.filter((x) => !had.includes(saidThen(s, x))); return saidThen(s, pick(s, free.length ? free : pool)); };
 function newDriver(s: GameState, st: Stable, co: Company, young: boolean): Driver {
   const count = (w: Way) => st.men.filter((d) => d.way === w).length, few = Math.min(...WAYS.map(count));
   const old = young ? randInt(s, 17, 20) : randInt(s, 18, 30), years = old - 16, hand = young ? randInt(s, 1, 4) : randInt(s, 1, 5);
-  return { id: st.n++, name: other(s, NAMES, st.men.map((d) => d.name)), co, born: s.year - old, since: s.year - years, wins: years * (4 + hand * 7) + randInt(s, 0, 20), hand, speed: randInt(s, 1, 5), way: pick(s, WAYS.filter((w) => count(w) === few)), horse: other(s, HORSES, st.men.map((d) => d.horse)), foaled: s.year - randInt(s, 5, 11), sure: 0, seen: 0 };
+  return { id: st.n++, name: other(s, NAMES, st.men.map((d) => d.name)), co, born: s.year - old, since: s.year - years, wins: racesOf(s, years * (4 + hand * 7) + randInt(s, 0, 20)), hand, speed: randInt(s, 1, 5), way: pick(s, WAYS.filter((w) => count(w) === few)), horse: other(s, HORSES, st.men.map((d) => d.horse)), foaled: s.year - randInt(s, 5, 11), sure: 0, seen: 0 };
 }
 /** what a horse of that age is worth: best from six to ten */
 export const horseNow = (d: Driver, year: number): number => { const a = year - d.foaled; return clamp(d.speed - (a < 6 ? 1 : a > 10 ? (a - 10) * 0.8 : 0), 0, 5); };
@@ -123,7 +128,7 @@ function aYear(s: GameState, st: Stable, y: number): void {
   // when the companies change, the men change their cloth: the Greens and the Blues are raised out of the Reds and the Whites
   if (!cos.includes(st.men[0].co)) { const n: Partial<Record<Company, number>> = {}; for (const d of st.men) { const i = AGES[2].cos.includes(d.co) ? AGES[2].cos.indexOf(d.co) % 2 : (d.co === 'red' ? 0 : 1) + (((n[d.co] = (n[d.co] ?? 0) + 1) % 2) ? 0 : 2); d.co = cos.length === 2 ? cos[i % 2] : (['red', 'white', 'green', 'blue'] as Company[])[i]; } st.news.push(cos.length === 2 ? 'They drive for the Reds and the Whites now' : 'The Greens and the Blues have stables of their own'); }
   for (const d of [...st.men]) {
-    const a = y - d.born; d.wins += Math.round((3 + d.hand * 6) * (0.6 + rand(s) * 0.8));
+    const a = y - d.born; d.wins += racesOf(s, Math.round((3 + d.hand * 6) * (0.6 + rand(s) * 0.8)));
     if (chance(s, 0.045)) goes(s, st, d, `died at the post, ${a} years old`);
     else if (a >= 38 || (a > 30 && chance(s, 0.18))) goes(s, st, d, `has given up the reins, rich, at ${a}`);
     else if (y - d.foaled > 13) { const was = d.horse; d.horse = other(s, HORSES, st.men.map((x) => x.horse)); d.foaled = y - randInt(s, 4, 6); d.speed = randInt(s, 1, 5); if (d.seen) st.news.push(`${was} is out to grass. ${d.name} has ${d.horse}`); }

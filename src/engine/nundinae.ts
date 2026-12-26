@@ -22,6 +22,7 @@ export const SHOWN = 3;
 export const gapAfter = (seen: number) => (seen < SHOWN ? EVERY : SCENE_NUMBERS.market.normal.gap);
 /** The months between market days you go looking for. */
 export const ACT_GAP = 2;
+const LAND = /^(farm|olive|vineyard|latifundium)$/;
 const KINDS = ['petition', 'rumour', 'dealer', 'farms'] as const;
 
 /** Months until market day next brings something unbidden, by the player's setting: 0 if it is due, Infinity if it never
@@ -47,7 +48,7 @@ function queueMarket(s: GameState): void {
   const n = s.flags.nundinaeN ?? 0;
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;
-  const kind = KINDS[n % KINDS.length];
+  const next = KINDS[n % KINDS.length], kind = next === 'farms' && !s.player.properties.some((p) => LAND.test(p.type)) ? 'petition' : next; // a man without land has no bailiff
   const day = dayInstead(s, 'market'); // the market as this age had it (data/dailyLife.ts)
   if (day) { s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, day } }); return; }
   // the words of the day: one this life has not had, among those that belong to the age

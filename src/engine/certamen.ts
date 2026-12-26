@@ -262,6 +262,7 @@ function ways(s: GameState, i = -1): Stroke[] {
       return [
         { id: 'terms', name: 'Talk terms with him', p: gift(s, 'stewardship', 0.4), does: 'one seal more', why: gone ?? none },
         { id: 'part', name: 'Pay him something down', p: 1, does: `one seal more; ${n0(pay)} denarii`, why: gone ?? cash(pay) },
+        { id: 'all', name: 'Pay him all of it', p: 1, does: `he signs; ${n0(b.sum[i])} denarii, and you owe that much less`, why: gone ?? cash(b.sum[i]) },
         { id: 'pledge', name: 'Have a friend stand surety', p: 1, does: 'two seals more; influence −14', why: gone ?? (b.surety ? 'You have asked him once.' : inf(14)) },
         { id: 'time', name: 'Beg for time', p: gift(s, 'oratory', 0.55), does: 'three months more on his water-clock; dignitas −1', why: gone ?? none },
       ];
@@ -312,12 +313,19 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     if (id === 'home') { b.safe += b.night!.crowd; c.last = `${b.night!.crowd} go home with your name on their lips.`; delete b.night; }
   } else {
     if (id === 'part') fx.money(s, -Math.max(2, Math.round(b.sum[i] * 0.14)));
+    if (id === 'all') payOff(s, b.sum[i]);
     if (id === 'pledge') { s.player.influence -= 14; b.surety = 1; }
     if (id === 'time') { fx.dignitas(s, -1); if (ok) b.sand[i] += 3; c.last = ok ? 'He fills the water-clock again.' : 'He looks at the water-clock, and not at you.'; }
-    else { if (ok) b.need[i] = Math.max(0, b.need[i] - (id === 'pledge' ? 2 : 1)); c.last = ok ? (b.need[i] ? 'He puts a seal to it.' : 'He signs. That is one of them.') : 'He wants it in full.'; }
+    else { if (ok) b.need[i] = Math.max(0, b.need[i] - (id === 'all' ? 9 : id === 'pledge' ? 2 : 1)); c.last = ok ? (b.need[i] ? 'He puts a seal to it.' : 'He signs. That is one of them.') : 'He wants it in full.'; }
   }
   reached(s, c);
   return true;
+}
+/** He pays: the sum goes off what he owes, the debt that falls due first before the others. */
+function payOff(s: GameState, n: number): void {
+  fx.money(s, -n);
+  for (const d of [...(s.player.debts ?? [])].sort((a, b) => a.due - b.due)) { const x = Math.min(n, d.amount); d.amount -= x; n -= x; }
+  if (s.player.debts) s.player.debts = s.player.debts.filter((d) => d.amount > 0);
 }
 function crack(s: GameState, c: Certamen, b: Props, i: number, n: number, wild = false): void {
   const name = columnsOf(s, c)[i][0];

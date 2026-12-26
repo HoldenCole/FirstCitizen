@@ -108,7 +108,7 @@ function finish(s: GameState, quick: boolean): void {
 }
 export function ComitiaWindow({ s }: { s: GameState }) {
   useEffect(() => { if (store.comitiaEnd || dayOf(s)) return; if (!openDay(s)) leavePetitio(s);
-    else { play('event'); if (dayChance(s, 240) >= SURE) runOut(s); }
+    else play('event');
     store.commit();
   });
   const end = store.comitiaEnd;

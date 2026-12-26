@@ -118,6 +118,8 @@ function computeGovernors(s: GameState): Record<string, Person> {
   // the consul of 140 went to no province that history knows
   // nor did Cato, praetor in 54, until the civil war
   if (s.year >= -54 && s.year <= -50) for (const p of Object.values(s.people)) if (p.hist === 'cato') gone.add(p.id);
+  // Fabius came home from his dictatorship and stayed there (Livy 22.31, 22.40)
+  if (s.year === -216) for (const p of Object.values(s.people)) if (p.hist === 'fabius') gone.add(p.id);
   if (s.year === -139) for (const p of Object.values(s.people)) if (p.hist === 'laelius') gone.add(p.id);
   const men = Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && !placedElsewhere(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === last)) // a sitting censor stays in Rome to take the census
