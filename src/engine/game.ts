@@ -170,6 +170,7 @@ import './proscriptionSale';
 import './damnatio';
 import './antoninePlague';
 import './imagines';
+import './avitum';
 import './hospitium';
 import './tutela';
 import './ingratus';

@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { doorOf } from '../engine/conquest/door';
+import { homeDoor, type HomeDoor } from '../engine/conquest/domum';
 import { isFirst } from '../engine/conquest/first';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { praises, unpack } from '../engine/conquest/save';
@@ -35,8 +36,8 @@ export function Menu({ c, shut, leave, settings, open, more }: { /** what else c
     {bad && <p class="bad">{bad}</p>}
   </div></Modal>;
 }
-export function End({ c, leave, again, live, road }: { road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; /** the door into a life (engine/conquest/door.ts) */ live: () => void }) {
-  const won = c.won === c.me, t = c.tally, l = { war: c.war, me: c.me, level: c.level, turns: t.turns, bands: t.bands, lost: t.lost }, he = sideOf(c, other(c.me)).name;
+export function End({ c, leave, again, live, road, home }: { road?: (l: Letter, house: number) => void; c: Conquest; leave: () => void; again: () => void; /** the door into a life (engine/conquest/door.ts) */ live: () => void; /** ...and the one into the life of his house after it (domum.ts) */ home?: (d: HomeDoor) => void }) {
+  const after = home && homeDoor(c), won = c.won === c.me, t = c.tally, l = { war: c.war, me: c.me, level: c.level, turns: t.turns, bands: t.bands, lost: t.lost }, he = sideOf(c, other(c.me)).name;
   const top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}>
     <EndScene c={c} />
@@ -47,7 +48,7 @@ export function End({ c, leave, again, live, road }: { road?: (l: Letter, house:
       {won && praises(l).length > 0 && <p class="cq-praise">Won {praises(l).map((p) => PRAISE[p]).join(', ')}.</p>}
       {won && <Earned />}
       {isMade(c.war) && <p class="cq-note">The code of this war: <b>{codeOf(factumOf(c.war)!)}</b></p>}
-      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div>{c.dux && !c.dux.fell && !isFirst(c) && !isMade(c.war) && <p class="cq-hint">{shortOf(c.dux.name)} has fought this war. To fight it again, another man goes.</p>}</div>
+      <div class="row">{isFirst(c) && won ? <button class="btn primary" data-first data-back onClick={leave}>On to the great wars</button> : <button class="btn primary" data-first onClick={again}>Fight it again</button>}{after && <button class="btn" onClick={() => home(after)}>Live as your {after.as}</button>}<button class="btn" onClick={live}>{doorOf(homeOf(war(c))).past ? 'Live in this age' : 'Live in this war'}</button>{isFirst(c) && won ? <button class="btn" onClick={again}>Fight it again</button> : <button class="btn" data-back onClick={leave}>{isMade(c.war) ? 'Make another war' : `Next: ${nextWar(c).name}`}</button>}<KeepPicture c={c} /></div>{c.dux && !c.dux.fell && !isFirst(c) && !isMade(c.war) && <p class="cq-hint">{shortOf(c.dux.name)} has fought this war. To fight it again, another man goes.</p>}</div>
     {c.dux && road && <DuxEnd c={c} go={road} />}
     <div class="ws-after"><WarMap c={c} quiet marks={deedsOf(c).map((d) => ({ at: d.at, won: d.won }))} /><Story c={c} /></div>
   </div>;

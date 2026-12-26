@@ -28,6 +28,8 @@ import { trySample } from './sample';
 import { ConquestPage } from './conquest';
 import { PracticePage } from './practice';
 import { doorOf, type Door } from '../engine/conquest/door';
+import type { HomeDoor } from '../engine/conquest/domum';
+import { HEIRS } from '../engine/avitumState';
 import { warLine } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
@@ -41,13 +43,13 @@ export function TitleScreen() {
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
   const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war' | 'day' | 'drill'>(store.wantsNew ? 'new' : 'menu');
-  const [win, setWin] = useState<'saves' | 'settings'>(), [door, setDoor] = useState<Door>();
+  const [win, setWin] = useState<'saves' | 'settings'>(), [door, setDoor] = useState<Door & Partial<HomeDoor>>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
   useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
-  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w) => { setDoor(doorOf(w)); setMode('new'); }} />;
+  if (mode === 'war' || mode === 'day') return <ConquestPage onBack={() => setMode('menu')} battles={mode === 'day'} onLive={(w, home) => { setDoor(home ?? doorOf(w)); setMode('new'); }} />;
   if (mode === 'drill') return <PracticePage back={() => setMode('menu')} war={() => setMode('war')} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
@@ -151,11 +153,11 @@ const spelled = (n: number): string => NUM[n - 29] ?? String(n);
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 16: 'sixteen', 22: 'twenty-two', 29: 'twenty-nine', 31: 'thirty-one', 32: 'thirty-two', 34: 'thirty-four', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
 
-function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /** he comes from a war of Conquest: the page stands ready on the life that leads there */ door?: Door }) {
+function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /** he comes from a war of Conquest: the page stands ready on the life that leads there */ door?: Door & Partial<HomeDoor> }) {
   const [page, setPage] = useState(door ? 4 : 0);
   const [praenomen, setPraenomen] = useState(first.praenomen);
-  const [nomen, setNomen] = useState(first.nomen);
-  const [cognomen, setCognomen] = useState('');
+  const [nomen, setNomen] = useState(door?.nomen ?? first.nomen);
+  const [cognomen, setCognomen] = useState(door?.cognomen ?? '');
   const [bg, setBg] = useState<Background>(door?.background ?? 'nobilis');
   const [scen, setScen] = useState(door?.scenario ?? DEFAULT_SCENARIO);
   const sc = scenarioOf(scen);
@@ -190,7 +192,9 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   // a famous Roman of these years keeps his name: say so before the game begins (engine/newgame.ts, playerPraenomen)
   const real = nm ? playerPraenomen({ praenomen, nomen: nm, cognomen: cog, scenario: scen }) : praenomen;
   const whole = [real, nm, cog].filter(Boolean).join(' ');
-  const start = () => begin({ praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? IN_OFFICE : ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look });
+  // the war that he brought home from Conquest (R790) belongs to a house of consuls, in the years after it
+  const won = door?.avitum && door.scenario === scen && (HEIRS as readonly string[]).includes(bg) ? door.avitum : undefined;
+  const start = () => begin({ ...(won ? { avitum: won } : {}), praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? IN_OFFICE : ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look });
 
   const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -307,11 +311,11 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
           <div class="ng-sum">
             <div class="ng-me">
               {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId, bg); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
-              <div><h2>{whole}</h2><p class="ng-lead">{begun} in {yearLabel(sc.year)}.</p>{door && door.scenario === scen && <p class="ng-door">{door.say}</p>}</div>
+              <div><h2>{whole}</h2><p class="ng-lead">{begun} in {yearLabel(sc.year)}.</p>{door && door.scenario === scen && (!door.avitum || won) && <p class="ng-door">{door.say}</p>}</div>
             </div>
             <dl>
               <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
-              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige}, {b.clients} clients.</Line>
+              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige + (won ? 5 : 0)}, {b.clients} clients.</Line>
               <Line name="Your nature" to={() => setPage(3)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
               {empire && <Line name="Your faith" to={() => setPage(3)}><b>{faithName[faith]}</b></Line>}
             </dl>

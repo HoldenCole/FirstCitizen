@@ -25,6 +25,7 @@ import { beginWardship } from './childState';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
+import { beginAvitum, HEIRS } from './avitumState';
 import { newTongues } from './linguae';
 import { freedAge, makePatron, SERVILE } from './libertusState';
 import { IN_OFFICE, makeCenturion, officeStart, seatOfficer } from './inOffice';
@@ -50,6 +51,8 @@ export interface NewGameOptions {
   look?: Look;
   /** the dials on the new-game screen (engine/rules.ts); any left out are ordinary */
   rules?: Partial<GameRules>;
+  /** the war that his house won before him, brought from Conquest (engine/conquest/domum.ts); for a house of consuls only */
+  avitum?: import('./avitumState').Legacy;
   /** what the player has been told in earlier games (engine/told.ts), kept by the page; none: nothing is held back */
   heard?: Record<string, number>;
 }
@@ -537,6 +540,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
   inheritTie(s, opts.background);
+  if (opts.avitum && (HEIRS as readonly string[]).includes(opts.background)) beginAvitum(s, opts.avitum);
   if (opts.background === 'provincial') nativeMother(s, sc.auxLevy ?? sc.levy);
   // the tongues he speaks (engine/linguae.ts, R472): Latin, the Greek his schooling gave him, a provincial's own tongue
   s.player.tongues = newTongues(s, opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : undefined);

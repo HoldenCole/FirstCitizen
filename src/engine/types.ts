@@ -900,6 +900,8 @@ export interface GameState {
   machinae?: import('./machinae').Machinae;
   /** the war he commands, while he fights it on the map of Conquest (engine/conquest/vita.ts, R742): optional, and no bot ever has it */
   vita?: import('./conquest/vita').Vita;
+  /** the war that this house won before the life began, and the quarrel about it (engine/avitum.ts, R790) */
+  avitum?: import('./avitumState').Avitum;
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
   circus?: import('./quadrigae').Stable;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */
