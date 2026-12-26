@@ -45,7 +45,11 @@ it('a munus sometimes goes wrong on the day', () => {
   s.player.inRome = true;
   const a = ACTIONS.find((x) => x.id === 'private_games')!;
   let hitches = 0;
-  for (let i = 0; i < 30; i++) { s.pending = []; s.player.money = 100_000; a.run(s, '0'); if (s.pending.some((e) => e.eventId === 'games_hitch')) hitches++; }
+  for (let i = 0; i < 30; i++) { s.pending = []; s.player.money = 100_000; s.stats.monthsPlayed += 48; a.run(s, '0'); if (s.pending.some((e) => e.eventId === 'games_hitch')) hitches++; }
   expect(hitches).toBeGreaterThan(3);
   expect(hitches).toBeLessThan(27);
+  // the same mishap does not come back within four years, however many games he gives (R832)
+  s.stats.monthsPlayed += 48; const seen: unknown[] = [];
+  for (let i = 0; i < 60; i++) { s.pending = []; s.player.money = 100_000; a.run(s, '0'); for (const e of s.pending) if (e.eventId === 'games_hitch') seen.push(e.ctx.hitch); }
+  expect(seen.length).toBeGreaterThan(0); expect(new Set(seen).size).toBe(seen.length);
 });
