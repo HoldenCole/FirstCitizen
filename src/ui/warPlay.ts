@@ -26,8 +26,8 @@ export function useShow<T>(): Show<T> {
 export const IDLE = { nth: 0, begin: (): void => undefined, skip: (): boolean => false };
 
 /** how the field stood before the turn, and what both sides did in it */
-export interface Before { mine: Body[]; foe: Body[]; plan: FoePlan[]; orders: Order[]; reserve: boolean; foeReserve: boolean; second?: number; tusks: number }
-export const before = (a: Acies, orders: readonly Order[]): Before => ({ mine: a.mine.map((b) => ({ ...b })), foe: a.foe.map((b) => ({ ...b })), plan: a.plan.map((p) => ({ ...p })), orders: orders.map((o) => ({ ...o })), reserve: a.reserve, foeReserve: a.foeReserve, ...(a.second !== undefined ? { second: a.second } : {}), tusks: a.tusks ?? 0 });
+export interface Before { mine: Body[]; foe: Body[]; plan: FoePlan[]; orders: Order[]; reserve: boolean; foeReserve: boolean; second?: number; tusks: number; tuskAt?: number[] }
+export const before = (a: Acies, orders: readonly Order[]): Before => ({ mine: a.mine.map((b) => ({ ...b })), foe: a.foe.map((b) => ({ ...b })), plan: a.plan.map((p) => ({ ...p })), orders: orders.map((o) => ({ ...o })), reserve: a.reserve, foeReserve: a.foeReserve, ...(a.second !== undefined ? { second: a.second } : {}), tusks: a.tusks ?? 0, ...(a.tuskAt ? { tuskAt: [...a.tuskAt] } : {}) });
 export interface At { x: number; y: number }
 /** the space between two lines that fight: from the middle of the one to the middle of the other */
 export const touch = (p: Plan): number => p.bh * 0.98 + 14;
