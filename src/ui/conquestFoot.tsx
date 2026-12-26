@@ -22,7 +22,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     const p = placeOf(c, aim), t = c.towns[aim], foe = seenAt(c, aim), offer = a && (way === 'field' || way === 'sea') ? offerOf(c, a, aim, way === 'sea', way === 'sea' && gate ? ['gate'] : []) : undefined, odds = a && way === 'field' ? offer!.p : a && way === 'sea' ? oddsGoing(c, a, aim) : a && way === 'sit' ? oddsAt(c, { ...a, at: aim }, aim, gate ? ['gate'] : []) : undefined, off = a ? steps(c, a.at)[aim] : 0;
     const land = way === 'sea' ? offer?.p : undefined;
     const warn = [threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
-    const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined; if (met && (met.as.worst ?? met.p) < 0.75 && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${chanceSay(met.as)}.`);
+    const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined; if (met && (met.as.worst ?? met.p) < 0.75 && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${met.as.worst === undefined ? chanceSay(met.as) : `${pct(met.as.now)} for you, ${pct(met.as.worst)} at worst`}.`);
     // nothing is counted silently, and what is not counted is said (R789b)
     if (foe && offer?.with) warn.push(`${TRICKS[offer.with][0]} of his is counted in your chance.`); else if (offer?.lair !== undefined) warn.push(`If he has laid an ambush, your chance is ${pct(offer.lair)}.`);
     return <>

@@ -440,7 +440,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (third) { const p = placeOf(c, f.at), folk = p.folk ?? p.name; say(c, { at: f.at, by: won ? 2 : he, kind: 'battle', text: won ? `${folk} ${plural(folk) ? 'throw' : 'throws'} ${foe!.chief.name} back` : `${foe!.chief.name} beats ${folk.replace(/^The /, 'the ')}`, good: won }); }
   else say(c, { at: f.at, by: side, kind: 'battle', text: `${c.column && f.mine !== c.column.id ? `${me ? me.chief.name : 'The garrison'} ${won ? 'wins' : 'loses'}` : won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
   if (loser) {
-    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (real) loser.ran = true;
+    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (real) { loser.ran = true; loser.beaten = { at: f.at, on: c.turn }; }
     // what the evening shows is what is left when the running is over: he who slipped away with half his bands has lost the other half
     const off = c.armies.includes(loser) ? left - loser.units.length : 0; if (off > 0) { if (won) { r.hisBands += off; if (!third) c.tally.hisBands += off; } else { r.bands += off; c.tally.bands += off; } }
     if (won) r.his = h0 ? menOf(loser) / h0 : 0; else r.men = m0 ? menOf(loser) / m0 : 0;

@@ -34,6 +34,9 @@ function threat(c: Conquest, at: string, side: Who, me: Army | undefined): numbe
 /** From 0 to 1: how much he has to lose by waiting (R789). A side that is behind loses the war on its last day, and it knows: past the middle of the war it comes, at worse odds than it
  *  would take otherwise and with less at its back. Until then whoever led by eight places could dig in and end his turns, and was given a triumph for it. */
 export const pressed = (c: Conquest, side: Who): number => { if (side === c.me || c.level === 'easy' || isFirst(c) || TWISTS[c.war]?.last) return 0; const gap = (held(c, other(side)).length - held(c, side).length) / Object.keys(c.towns).length; return Math.min(1, Math.max(0, gap * 2.5)) * Math.min(1, Math.max(0, (c.turn / c.of - 0.4) / 0.25)); };
+/** He was beaten there not long ago, and does not run at the same field again and again (R805): three days in a row against one man at one town were one day told three times. */
+const SORE = 5;
+export const sore = (c: Conquest, a: Army, to: string): boolean => a.side !== c.me && a.beaten?.at === to && c.turn - a.beaten.on <= 3;
 export interface Choice { to?: string; storm?: true; /** something else than a march (orders.ts) */ deed?: Deed; v: number; p?: number }
 /** Everything an army can do now, with what it is worth to him. */
 export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice[] {
@@ -60,6 +63,7 @@ export function choices(c: Conquest, a: Army, lvl: Level, plain = false): Choice
     else { p = oddsAt(c, a, to, strat(c, side, 'field', true))!; const e = armyAt(c, to, he), help = relief(to), dare = h.dare - (help && lvl !== 'easy' ? (to === mySeat ? (c.towns[to].garr <= 2 ? 0.24 : 0.14) : 0.05) : 0), third = !e && c.towns[to].owner === 2, prize = way === 'sea' ? val * 0.8 + (TWISTS[c.war]?.prize ?? 0) : (e ? strength(e) * 0.75 + 1.5 + bentFight(c, side) + help + (TWISTS[c.war]?.prey?.(c, side, e) ?? 0) : 0) + (placeOf(c, to).rank === 'open' && c.towns[to].owner !== side ? val * 1.2 : 0.6); v += p >= dare ? p * prize * (third ? 0.5 : 1) - (1 - p) * (S * 0.55 + 0.5 + stake) * (1 - need * 0.6) + at * 0.6 - danger(to) * 0.4 : -20 + p * 10; }
     if (!eatsAt(c, a, to, f)) v -= 2.6;
     v -= tollOf(c, a, to) * S * 1.6 + stormOn(c, a.at, to) * (S * 0.3 + 2) + (way === 'field' || way === 'sea' ? 0 : wary(c, a, to, lvl) * S * 0.5);
+    if (way === 'field' && sore(c, a, to) && to !== mySeat) v -= SORE * (1 - need * 0.6);
     out.push({ to, v, ...(p !== undefined ? { p } : {}) });
   }
   if (!plain) out.push(...deeds(c, a, lvl, { stay: out[0].v, S, seat: mySeat, danger, threat: (at, me) => threat(c, at, side, me), value: (at) => valueOf(c, at, side), guess: (e) => guess(c, e) }));
