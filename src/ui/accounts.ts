@@ -25,6 +25,8 @@ export function yearBehind(s: GameState, news: string[]): string[] {
   const own = [...feuds, ...his.map((l, i) => ({ t: l.text, w: /^You (finish|begin) |begins? [A-Z][a-z]+ \(/.test(l.text) ? -50 : weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))]
     .filter((x) => !seen.has(x.t) && !!seen.add(x.t))
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
+  // a year of which the day-book says little is told from the annals of his house: what he carried, lost, was chosen for (R824)
+  if (own.length < 2) for (const l of [...s.player.houseHistory].reverse()) { const at = `${yearLabel(y)}: `, x = l.slice(at.length); if (own.length > 1) break; if (l.startsWith(at) && x.length <= 150 && !seen.has(x) && !!seen.add(x)) own.unshift(x); }
   return rome && own.length < 2 && !seen.has(rome) ? [...own, rome] : own;
 }
 /** Whether the news of a month is worth stopping for: something in the house or against it, or more than one thing. */

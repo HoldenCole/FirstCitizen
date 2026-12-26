@@ -5,6 +5,9 @@ import '../src/engine/game';
 import { TAB_ORDER, tabKey } from '../src/ui/keys';
 import { BY_MONTH, calledFor, FIRST, headsGroup, isNew, pagesShown, stepPage, WHAT_FOR } from '../src/ui/pages';
 import { DEFAULT_PREFS, asChosen } from '../src/ui/store';
+import { yearBehind } from '../src/ui/accounts';
+import { createNewGame } from '../src/engine/newgame';
+import { yearLabel } from '../src/engine/util';
 import { STEPS } from '../src/ui/tutorial';
 
 const at = (m: number) => ({ stats: { monthsPlayed: m } }) as never, few = { pages: 'few' as const, opened: [], called: [] };
@@ -33,5 +36,14 @@ describe('the contents list', () => {
   it('says in a line what each later page is for, and the tour passes over those that are not open', () => {
     for (const t of BY_MONTH) { expect(WHAT_FOR[t], t).toBeTruthy(); expect(WHAT_FOR[t]!.split(' ').length, t).toBeLessThanOrEqual(16); }
     expect(STEPS.filter((x) => x.page).map((x) => x.page)).toEqual(['decisions', 'career']);
+  });
+});
+
+describe('the page of the new year', () => {
+  it('has the man himself in it, from the annals of his house when the day-book says little', () => {
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Rufius', background: 'nobilis', seed: 9, scenario: 'gracchi' }), y = s.year; s.year = y + 1; s.log = [{ year: y, month: 5, kind: 'war', text: 'The Numantine War rages in Spain' }];
+    s.player.houseHistory = [`${yearLabel(y - 1)}: M. Rufius was born.`, `${yearLabel(y)}: M. Rufius carried the Lex Agraria, against Ti. Licinius.`];
+    const l = yearBehind(s, []); expect(l[0]).toMatch(/^M\. Rufius carried/); expect(l.join(' ')).not.toMatch(/was born/); expect(l).toHaveLength(2);
+    expect(yearBehind(s, ['M. Rufius carried the Lex Agraria, against Ti. Licinius.'])[0]).toMatch(/Numantine/); // not twice on one page
   });
 });

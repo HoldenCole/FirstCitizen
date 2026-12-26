@@ -141,9 +141,9 @@ function MarketBoard({ b, sel, pick, f }: { b: Market; sel: number; pick: (i: nu
     <div class="ce-stalls">{WARES.map((w, i) => { const t = b.know.includes(i) ? b.tide[i] + (b.price[i] > 6 ? -1 : b.price[i] < 4 ? 1 : 0) : undefined, his = b.plan.i === i; return (
       <button key={w} class={`ce-stall${sel === i ? ' on' : ''}`} aria-pressed={sel === i} onClick={() => pick(i)}>
         <Drawn box="0 0 100 118" html={stall(b, i)} />
-        <span>{w}</span><small>{t === undefined ? (his ? `${b.plan.sell ? 'he sells' : 'he buys'}` : `${b.price[i]} out of 9`) : t > 0 ? 'going up' : t < 0 ? 'going down' : 'will stand'}</small>
+        <span>{w}</span><small>{t === undefined ? (his ? `${b.plan.sell ? 'he sells' : 'he buys'}` : `${coin(b.price[i] * b.unit)} a load`) : t > 0 ? 'going up' : t < 0 ? 'going down' : 'will stand'}</small>
         <Loads n={b.mine[i]} his={b.his[i]} /></button>); })}</div>
-    <p class="ce-count">You are <b>{coin(b.gain)}</b>, {f} <b>{coin(b.hisGain)}</b>. A load costs its price times {coin(b.unit)}. What is unsold at the end goes for half.</p></>;
+    <p class="ce-count">{b.gain < 0 ? 'You have laid out' : 'You have made'} <b>{coin(Math.abs(b.gain))}</b>, {f} {b.hisGain < 0 ? 'has laid out' : 'has made'} <b>{coin(Math.abs(b.hisGain))}</b>. What is unsold at the end goes for half.</p></>;
 }
 const Loads = ({ n, his }: { n: number; his: number }) => <svg class="ce-loads" viewBox="0 0 100 12" aria-label={`You have ${n}, he has ${his}`} role="img">{Array.from({ length: Math.min(6, n) }, (_x, i) => <path key={i} class="me" d={`M${i * 8 + 1} 2h6v8h-6z`} />)}{Array.from({ length: Math.min(6, his) }, (_x, i) => <path key={`h${i}`} class="him" d={`M${93 - i * 8} 2h6v8h-6z`} />)}</svg>;
 // ——— the crowd ———

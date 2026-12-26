@@ -214,7 +214,7 @@ export const DEED: Record<Deed, (o: Ordo) => string> = {
 export const STANDING = ['the far one', 'the middle one', 'the near one'];
 const KIND_TIP = { plain: undefined, brute: 'He takes two blows, and shields hardly stop him.', feint: 'When he opens his guard it may be a trick.', wolf: 'He goes for whoever is hurt, and is easier to hit while he does.' } as const;
 const RIVAL: Record<RivalKind, [string, string]> = { champion: ['the champion', 'Three blows, fewer when he is open. Kill him, and they all see it.'], bearer: ['the bearer', 'Two blows, and their standard is yours.'], captain: ['their captain', 'Two blows, and nobody gives them orders.'], lancer: ['the lancer', 'Three blows, and he hits hard.'], elephant: ['the elephant', 'It cannot be pushed. Three blows turn it on its own men.'] };
-const AIM = { hold: 'give no ground', break: 'break them, or go two steps', home: 'no man of yours falls' } as const;
+const AIM = { hold: 'give no ground', break: 'break them, or end two steps on', home: 'no man of yours falls' } as const;
 /** What can be done in the rank, each on its own key (R744); and on a phone each on its own spot, from the bottom up: what comes seldom stands on top, and moves nothing. */
 const DEEDS: Deed[] = ['shield', 'shove', 'left', 'right', 'foe0', 'foe1', 'foe2', 'gap', 'standard', 'drag', 'lead', 'back'];
 const UNDER: Deed[][] = [['gap', 'lead'], ['standard', 'drag'], ['foe0', 'foe1'], ['foe2', 'shove'], ['left', 'right'], ['shield', 'back']];
