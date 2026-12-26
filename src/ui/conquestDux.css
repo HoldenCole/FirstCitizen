@@ -3,7 +3,7 @@
 .dx-strip { flex: none; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; padding: 6px 24px 0; border-top: 1px solid var(--rule); min-height: 82px; }
 .dx-strip .dx-face { align-self: end; height: 78px; width: auto; }
 .dx-strip h2 { margin: 0; text-align: left; font: 400 1.3rem/1.15 var(--head); } .dx-strip p { margin: 1px 0 0; font-size: 1rem; line-height: 1.28; color: var(--ink-2); } .dx-strip em { font-style: normal; color: var(--rubric); }
-.dx-who { min-width: 0; padding-bottom: 4px; }
+.dx-who { min-width: 0; padding-bottom: 4px; } .dx-ask { grid-column: 2 / -1; padding-bottom: 4px; } .dx-strip:has(.dx-ask) .dx-face { grid-row: 1 / 3; }
 .dx-dice { display: grid; grid-template-columns: auto auto; gap: 2px 18px; justify-items: start; } .dx-dice .linkish { min-height: 28px; font-size: 1rem; text-align: left; }
 .dx-strip.none { grid-template-columns: auto auto 1fr; min-height: 0; padding: 7px 24px 8px; } .dx-strip:not(:has(.dx-face)) { grid-template-columns: minmax(0, 1fr) auto; }
 .dx-with { position: relative; flex: 1 1 auto; min-height: 210px; display: flex; } .dx-with > .ws-scene { flex: 1 1 100%; }
@@ -18,7 +18,7 @@
 .dx-tale .cq-verbs { gap: 6px 34px; } .dx-letters .fg-verb { width: 22rem; max-width: 100%; } .dx-tale .dx-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; } .dx-tale .dx-pick .fg-verb { height: 100%; } .dx-tale .fg-verb { max-width: 22rem; } .dx-tale .fg-verb .n i { font-style: normal; color: var(--ink); }
 @media (max-width: 720px) {
   .dx-strip { grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; padding: 5px 12px 4px; min-height: 0; } .dx-strip .dx-face { height: 64px; align-self: start; } .dx-strip h2 { font-size: 1.12rem; } .dx-strip p { font-size: .95rem; line-height: 1.22; }
-  .dx-dice { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 0 16px; } .dx-dice .linkish { min-height: 36px; font-size: .98rem; } .dx-dice .dx-letter { grid-column: 1 / -1; } .dx-strip.none { grid-template-columns: 1fr auto; }
+  .dx-dice { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 0 16px; } .dx-dice .linkish { min-height: 36px; font-size: .98rem; } .dx-dice .dx-letter { grid-column: 1 / -1; } .dx-strip.none { grid-template-columns: 1fr auto; } .dx-ask { grid-column: 1 / -1; } .dx-strip:has(.dx-ask) .dx-face { grid-row: auto; }
   .cq-about:has(.dx-port) { padding-left: 62px; } .dx-port { height: 70px; }
   .dx-stands { height: 38px; margin: -6px 0; gap: 8px; } .dx-stands .dx-face { height: 38px; } .dx-stands b { font-size: 1rem; }
   .dx-beside { left: 31vw; height: 30%; }

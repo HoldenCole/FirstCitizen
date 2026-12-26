@@ -57,9 +57,9 @@ export function DuxStrip({ w, me, pick, hall }: { hall: () => void; w: War; me: 
     <DuxFace m={m} year={w.year} cloak={s.colour} />
     <div class="dx-who"><h2>{d.fresh ? m.name : <button class="linkish" onClick={hall}>{m.name}</button>}</h2><p>{ROLE(w, me, role).replace(/^./, (x) => x.toUpperCase())}. {whoLine(h, m, w.year)}.</p>
       <p>His gift: {GIFTS[m.gift]}.{learntSay(m)}{m.ways.length > 0 && ` Known for ${m.ways.slice(-3).map((x) => WAYS[x].name.toLowerCase()).join(', ')}.`}</p>
-      {!d.fresh && m === h.men[h.now] && !!h.pick?.length && <><p><b>What will he be known for?</b></p><div class="cq-verbs dx-pick">{h.pick.map((x) => <Verb key={x} name={WAYS[x].name} say={WAYS[x].say} onClick={on(() => known(h, x))} />)}</div></>}
       {d.letter ? <p><em>{letterSay(d.letter)}</em></p> : old.length > 0 && h.now === h.men.indexOf(m) && <p>Old men of his come with him: {old[0].replace(/^The /, 'the ')}.</p>}</div>
     <div class="dx-dice">{d.fresh ? <><button class="linkish" onClick={on(anotherName)}>Another name</button><button class="linkish" onClick={on(anotherFace)}>Another face</button></> : road.slice(0, 1).map((x) => <button key={x.war} class="linkish dx-letter" onClick={() => pick(x.war, x.me)}>A letter: {warOf(x.war).name}</button>)}<button class="linkish" onClick={on(anotherMan)}>Another man</button><button class="linkish" onClick={on(() => goWithout(true))}>Go without him</button></div>
+    {!d.fresh && m === h.men[h.now] && !!h.pick?.length && <div class="dx-ask"><p><b>What will he be known for?</b></p><div class="cq-verbs dx-pick">{h.pick.map((x) => <Verb key={x} name={WAYS[x].name} say={WAYS[x].say} onClick={on(() => known(h, x))} />)}</div></div>}
   </div>;
 }
 
