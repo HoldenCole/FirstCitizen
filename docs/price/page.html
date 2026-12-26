@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>First Citizen price trend</title>
-<meta name="claude:search" content="A price benchmark for the Roman life RPG First Citizen: a chart of the most three simulated Steam buyers would pay for each version, against the list prices of similar games, with purchase and refund chances per version, a second chart for its military mode Conquest sold alone, and what would raise the price most.">
+<meta name="claude:search" content="A price benchmark for the Roman life RPG First Citizen: a chart of the most three simulated Steam buyers would pay for each version, against the list prices of similar games, with purchase and refund chances per version, a second chart for how much its military mode Conquest adds to the price, and what would raise the price most.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f6efec);--dim:light-dark(#555,#b9aca6);--red:light-dark(#e8431a,#c93a17);--on:light-dark(#111,#fff);--rule:light-dark(#d9d9d9,#3b312d)}
@@ -28,11 +28,11 @@ a{color:inherit}
 <div class="keys"><div><b class="big">{{TREND}}</b><span>trend, up {{UP}} on {{BEFORE}}. Target: above $50</span></div><div><b class="big">{{B20}}</b><span>would buy at $19.99, the likely list price. Target: 70%</span></div><div><b class="big">{{RF}}</b><span>would ask for a refund, {{RA}} at first. Target: 5%</span></div></div></div>
 <figure><svg id="c" role="img" aria-label="Line chart of the price each buyer would pay for each version, over a red area showing the average. The same figures are in the table below."></svg><div id="tip"></div></figure>
 <p class="dim">Red is the trend: each cycle's gain, judged by one set of buyers, added to the last. White rings are the prices named on the day. New buyers judge each cycle and some are stricter, so the rings can stand still while the game improves. {{TREND}} is where the trend stands, not a price anyone named.</p>
-<section><h2>Conquest on its own: {{CQ}}, and not climbing yet</h2>
-<p class="dim">The military mode is priced as if it were sold alone, by an action player, a history fan and a strategy player. Red is their average, the bar runs from the lowest price to the highest.</p>
-<figure><svg id="q" role="img" aria-label="Chart of the average price named for Conquest alone at each price check, with a bar from the lowest to the highest. The same figures are in the table below."></svg><div class="tip" id="tq"></div></figure>
-<p>Only checks 1 and 2 had the same buyers, and they paid {{CQUP}} more for the newer version. Every later check had new buyers and nothing to compare with, so the ups and downs after check 2 mix strict buyers with a changed game. From check 6 on, the buyers also price the version before.</p>
-<div class="scroll"><table class="cq"><thead><tr><th>Check<th>What was new<th>Action<th>History<th>Strategy<th>Average<th>Buy at $9.99<th>Refund<th>Adds to a $20 game</tr></thead><tbody id="tc"></tbody></table></div></section>
+<section><h2>Conquest adds {{CQ}} to the game's price</h2>
+<p class="dim">Conquest comes with the game and is not sold separately. An action player, a history fan and a strategy player each said how much it adds, for them, to a $20 Roman life RPG. Red is their average, the bar runs from the lowest answer to the highest.</p>
+<figure><svg id="q" role="img" aria-label="Chart of the average amount Conquest adds to the price of the game at each check, with a bar from the lowest to the highest answer. The same figures are in the table below."></svg><div class="tip" id="tq"></div></figure>
+<p>Only checks 1 and 2 had the same buyers, and for them the newer version added {{CQUP}} more. Every later check had new buyers and nothing to compare with. From check 6 on, the buyers also judge the version before. This amount is not part of the trend above: the next check of the whole game will have Conquest in it.</p>
+<div class="scroll"><table class="cq"><thead><tr><th>Check<th>What was new<th>Action<th>History<th>Strategy<th>Adds on average<th>Conquest, out of 10</tr></thead><tbody id="tc"></tbody></table></div></section>
 <section><h2>What would raise the price most</h2><p class="dim">What each buyer named first, about the Cycle 8 version.</p>
 <div class="cols">
 <div><h3>Casual player</h3><ul><li>A fight you play in the arena when you pay for the games</li><li>A first fight within two or three months as a soldier</li><li>A case in court that you plead yourself, from the city</li></ul></div>
@@ -67,15 +67,15 @@ const show=e=>{const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(R.lengt
 tip.innerHTML=`<b>${r.n}</b><br>${who.map((n,k)=>`${n} ${$(r.p[k])}`).join('<br>')}<br>Average named ${$(avg(r))}<br>${r.g==null?'':`Same buyers on ${R[i-1].n}: ${$(r.g)}<br>`}<b>Trend ${$(r.t)}</b><br>${r.u?'Not finished yet<br>':''}${r.b[0]}% buy at $9.99`;tip.style.visibility='visible';tip.style.left=(X(i)>b.width/2?X(i)-tip.offsetWidth-12:X(i)+12)+'px';tip.style.top=(b.height-tip.offsetHeight-44)+'px'};
 svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>{tip.style.visibility='hidden';document.getElementById('x').setAttribute('visibility','hidden')});
 const Q=/*CONQUEST*/,sq=document.getElementById('q'),tq=document.getElementById('tq');
-document.getElementById('tc').innerHTML=Q.map(r=>`<tr><td>${r.n}, ${r.d}<td>${r.w}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}<td>${r.b[0]}%<td>${r.b[1]}%<td>${$(r.a)}</tr>`).join('');
-let Z;const drawQ=()=>{const w=sq.clientWidth,h=sq.clientHeight,small=w<600,L=30,E=w-(small?52:118),T=14,B=h-44,top=20;
+document.getElementById('tc').innerHTML=Q.map(r=>`<tr><td>${r.n}, ${r.d}<td>${r.w}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}<td>${r.m.toFixed(1)}</tr>`).join('');
+let Z;const drawQ=()=>{const w=sq.clientWidth,h=sq.clientHeight,small=w<600,L=30,E=w-(small?52:118),T=14,B=h-44,top=10;
 Z=i=>L+(E-L)*i/(Q.length-1);const Y=v=>B-(B-T)*v/top,line=Q.map((r,i)=>`${Z(i)},${Y(avg(r))}`).join(' ');let o='';
-for(const v of[0,5,10,15,20])o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="q" x="${L-6}" y="${Y(v)+4}" text-anchor="end">$${v}</text>`;
+for(const v of[0,2,4,6,8,10])o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="q" x="${L-6}" y="${Y(v)+4}" text-anchor="end">$${v}</text>`;
 o+=`<polygon points="${L},${B} ${line} ${E},${B}" fill="var(--red)"/><polyline points="${line}" fill="none" stroke="var(--on)" stroke-width="2"/>`;
-Q.forEach((r,i)=>{const x=Z(i),a=Y(Math.min(...r.p)),b=Y(Math.max(...r.p)),last=i==Q.length-1;o+=`<path d="M${x-5} ${a}H${x+5}M${x} ${a}V${b}M${x-5} ${b}H${x+5}" stroke="var(--on)" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${Y(avg(r))}" r="4.5" fill="var(--on)" stroke="var(--bg)" stroke-width="1.5"/><text class="${last?'m':''}" x="${last?x+10:x}" y="${last?Y(avg(r))+4:b-8}" text-anchor="${last?'start':i?'middle':'start'}">${last&&!small?'Average ':''}${$(avg(r))}</text><text x="${x}" y="${h-24}" text-anchor="${i?'middle':'start'}">${small?r.n.replace('Check ',''):r.n}</text><text class="q" x="${x}" y="${h-7}" text-anchor="${i?'middle':'start'}">${small&&i&&Q[i-1].d==r.d?'':r.d}</text>`});
+Q.forEach((r,i)=>{const x=Z(i),a=Y(Math.min(...r.p)),b=Y(Math.max(...r.p)),last=i==Q.length-1;o+=`<path d="M${x-5} ${a}H${x+5}M${x} ${a}V${b}M${x-5} ${b}H${x+5}" stroke="var(--on)" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${Y(avg(r))}" r="4.5" fill="var(--on)" stroke="var(--bg)" stroke-width="1.5"/><text class="${last?'m':''}" x="${last?x+10:x}" y="${last?Y(avg(r))+4:b-8}" text-anchor="${last?'start':i?'middle':'start'}">${small&&!i?'':(last&&!small?'Adds ':'')+$(avg(r))}</text><text x="${x}" y="${h-24}" text-anchor="${i?'middle':'start'}">${small?r.n.replace('Check ',''):r.n}</text><text class="q" x="${x}" y="${h-7}" text-anchor="${i?'middle':'start'}">${small&&i&&Q[i-1].d==r.d?'':r.d}</text>`});
 sq.innerHTML=o};
 const showQ=e=>{const b=sq.getBoundingClientRect(),i=Math.max(0,Math.min(Q.length-1,Math.round((e.clientX-b.left-Z(0))/(Z(1)-Z(0))))),r=Q[i];
-tq.innerHTML=`<b>${r.n}, ${r.d}</b><br>Action ${$(r.p[0])}<br>History ${$(r.p[1])}<br>Strategy ${$(r.p[2])}<br>${r.b[0]}% buy at $9.99<br>${r.b[1]}% refund`;tq.style.visibility='visible';tq.style.left=(Z(i)>b.width/2?Z(i)-tq.offsetWidth-12:Z(i)+12)+'px'};
+tq.innerHTML=`<b>${r.n}, ${r.d}</b><br>Action ${$(r.p[0])}<br>History ${$(r.p[1])}<br>Strategy ${$(r.p[2])}<br>${r.m.toFixed(1)} out of 10`;tq.style.visibility='visible';tq.style.left=(Z(i)>b.width/2?Z(i)-tq.offsetWidth-12:Z(i)+12)+'px'};
 sq.addEventListener('pointermove',showQ);sq.addEventListener('pointerdown',showQ);sq.addEventListener('pointerleave',()=>tq.style.visibility='hidden');
 const ro=new ResizeObserver(()=>{draw();drawQ()});ro.observe(svg);ro.observe(sq);draw();drawQ();
 }</script></body></html>

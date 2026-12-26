@@ -26,18 +26,18 @@ The builds carry letters in a random order, and the raters are not told which is
 | Cycle 8 (unfinished) | $14.00 | $28.00 | $22.00 | $21.33 | +$5.33 | **$28.83** | 86% | 71% | 51% | 11% |
 <!-- end -->
 
-## Conquest on its own
+## What Conquest adds
 
-An action player, a history fan and a strategy player say what they would pay for the military mode alone. Checks 1 and 2 had the same buyers; checks 3 to 5 had new buyers and no yardstick, so their ups and downs say little. From check 6 on the buyers price the version before as well.
+Conquest ships inside the main game and is not sold separately (the user, 26 December 2026). What counts is how many dollars it adds, for each buyer, to a $20 Roman life RPG. Checks 1 and 2 had the same buyers; checks 3 to 5 had new buyers and no yardstick, so their ups and downs say little. From check 6 on the buyers judge the version before as well. The buyers were also asked what they would pay for it alone; that stays in `conquest.json` as a second gauge and is not charted. From the next check of the whole game, the buyers play Conquest too, as part of what they price.
 
 <!-- conquest -->
-| Check | What was new | Action | History | Strategy | Average | Buy at $9.99 | Refund | Adds to a $20 game |
-|---|---|---|---|---|---|---|---|---|
-| Check 1, 24 Dec | Ten wars, sixteen great battles, generals who plan by dice | $7.00 | $6.00 | $12.00 | **$8.33** | 37% | 30% | $4.33 |
-| Check 2, 24 Dec | Practice lessons, your own commander, make your own war, two players | $10.00 | $11.00 | $18.00 | **$13.00** | 63% | 16% | $7.00 |
-| Check 3, 24 Dec | War after war, orders drawn on the field, music | $6.00 | $8.00 | $9.00 | **$7.67** | 38% | 33% | $5.00 |
-| Check 4, 25 Dec | The known world, fairer odds when you fight by hand | $8.00 | $12.00 | $12.00 | **$10.67** | 50% | 25% | $5.33 |
-| Check 5, 25 Dec | A rival who comes back, letters, drawn siege orders | $8.00 | $9.00 | $9.00 | **$8.67** | 42% | 26% | $5.33 |
+| Check | What was new | Action | History | Strategy | Adds on average | Conquest, out of 10 |
+|---|---|---|---|---|---|---|
+| Check 1, 24 Dec | Ten wars, sixteen great battles, generals who plan by dice | $5.00 | $4.00 | $4.00 | **$4.33** | 6.2 |
+| Check 2, 24 Dec | Practice lessons, your own commander, make your own war, two players | $7.00 | $7.00 | $7.00 | **$7.00** | 7.5 |
+| Check 3, 24 Dec | War after war, orders drawn on the field, music | $4.00 | $5.00 | $6.00 | **$5.00** | 6.2 |
+| Check 4, 25 Dec | The known world, fairer odds when you fight by hand | $5.00 | $6.00 | $5.00 | **$5.33** | 6.7 |
+| Check 5, 25 Dec | A rival who comes back, letters, drawn siege orders | $5.00 | $6.00 | $5.00 | **$5.33** | 6.5 |
 <!-- end conquest -->
 
 ## Prices to measure against
