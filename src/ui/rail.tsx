@@ -34,7 +34,7 @@ export function circle(s: GameState, max = 5): Near[] {
   add(aemulus(s), 'rival');
   const mine = s.player.generation === 1 ? honosOf(s) : undefined; // in his first year in office, the man on the other side of the count
   const suitor = mine && mine.phase !== 'over' ? s.people[mine.foe] : undefined, head = nemesisHead(s);
-  add([suitor, head].find((p) => p?.alive && !p.exiled), 'your enemy'); // one whom you have driven out of Rome is not at your door (R805)
+  if (!s.pending.some((e) => e.eventId === 'intro_honos')) add([suitor, head].find((p) => p?.alive && !p.exiled), 'your enemy'); // one whom you have driven out of Rome is not at your door (R805)
   // a rival always has a place: he is why the rest matter
   if (out.length > max) { const foe = out.find((x) => x.tie === 'rival' || x.tie === 'your enemy'); return foe ? [...out.filter((x) => x !== foe).slice(0, max - 1), foe] : out.slice(0, max); }
   return out;

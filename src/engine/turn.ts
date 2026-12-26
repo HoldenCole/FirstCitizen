@@ -441,6 +441,7 @@ export function forecast(s: GameState): Forecast {
   add(up, 'Slaves and freedmen', servantUpkeep(s) * f);
   add(up, 'Property upkeep', s.player.properties.reduce((a, pr) => a + propertyUpkeep(pr), 0) * f);
   add(up, "Children's teachers", schoolingCost(s) * f);
+  if (s.player.money < 0) add(up, 'Interest on your debt', -s.player.money * 0.01);
   const net = inc.reduce((a, x) => a + x[1], 0) - up.reduce((a, x) => a + x[1], 0);
   return { income: inc, upkeep: up, net };
 }

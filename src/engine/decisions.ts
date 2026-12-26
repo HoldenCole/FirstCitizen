@@ -690,7 +690,7 @@ export const DECISIONS: DecisionDef[] = [
       s.sflags.vowHead = f.headId ?? '';
       s.flags.vowUntil = absMonth(s) + 120;
       s.flags.vowPrestige = f.prestige;
-      return fx.join(`You swear it ${isChristian(s) ? 'by your own head' : 'before Jupiter'}: no razor touches you until the ${gentes(f.nomen)} are humbled. Their plans slow (−1 progress a month); fulfil it within ten years for dignitas +25, or be forsworn (dignitas −15)`, fx.stress(s, 5));
+      return fx.join(`You swear it ${isChristian(s) ? 'by your own head' : 'before Jupiter'}: no razor touches you until the ${gentes(f.nomen)} are humbled. Their plans go slower while you watch them. Keep it within ten years, and it is worth 25 dignitas; break it, and you lose 15`, fx.stress(s, 5));
     },
   },
   fromAction('choose_patron', 'personal'),

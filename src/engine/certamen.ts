@@ -484,7 +484,7 @@ function prize(s: GameState, c: Certamen, p: Person): string[] {
     case 'debt': {
       let off = 0; if (s.player.money < 0) { off += Math.round(-s.player.money / 2); s.player.money += off; }
       for (const x of s.player.debts ?? []) { const n = Math.round(x.amount / 2); off += n; x.amount -= n; x.due += 24; }
-      return [`${n0(off)} denarii struck off`];
+      return [off ? `${n0(off)} denarii struck off` : 'you owed nothing by then'];
     }
     default: return [];
   }

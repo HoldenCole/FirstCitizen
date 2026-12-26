@@ -87,7 +87,7 @@ const HUMBLE: Fors[] = [
     after: ['fo_fenus_book', 'fo_fenus_drowned'],
   },
   {
-    id: 'fo_fenus_due', set: 'fenus', p: 0, image: '🗡', title: 'Two Men on the Stair', place: 'doorstep', when: (s) => atHome(s) && chose(s, 'fo_fenus_offer', 0),
+    id: 'fo_fenus_due', set: 'fenus', p: 0, image: '🗡', title: 'Two Men on the Stair', place: 'doorstep', when: (s) => !been(s, 'fo_fenus_drowned') && atHome(s) && chose(s, 'fo_fenus_offer', 0),
     text: (s) => `One is large, and the other is looking at your hands. ${lender(s)} sends his good wishes. It is a hundred and fifty now. There was a holiday.`,
     opts: [
       { say: 'Pay the hundred and fifty.', cost: 150, good: (s) => J('They wish you good day', nerves(s, -2)) },
@@ -96,7 +96,7 @@ const HUMBLE: Fors[] = [
     ],
   },
   {
-    id: 'fo_fenus_loom', set: 'fenus', p: 0, image: '🧺', title: 'She Has a Loom', place: 'loom', when: (s) => atHome(s) && chose(s, 'fo_fenus_offer', 1, true),
+    id: 'fo_fenus_loom', set: 'fenus', p: 0, image: '🧺', title: 'She Has a Loom', place: 'loom', when: (s) => !been(s, 'fo_fenus_drowned') && atHome(s) && chose(s, 'fo_fenus_offer', 1, true),
     text: (s) => `Your first call is on ${femina(s, 'vidua')}, a widow, with three children on one mat. She owes sixty. There is a loom. He told you to bring the loom.`,
     opts: [
       { say: 'Take the loom.', good: (s) => J('It is lighter than you thought', coin(s, 30), nerves(s, 9), pop(s, -4)) },
@@ -105,7 +105,7 @@ const HUMBLE: Fors[] = [
     ],
   },
   {
-    id: 'fo_fenus_book', set: 'fenus', p: 1, image: '🧾', title: 'It Fell Out of His Cloak', place: 'street', when: (s) => street(s) && been(s, 'fo_fenus_offer'),
+    id: 'fo_fenus_book', set: 'fenus', p: 1, image: '🧾', title: 'It Fell Out of His Cloak', place: 'street', when: (s) => !been(s, 'fo_fenus_drowned') && street(s) && been(s, 'fo_fenus_offer'),
     text: (s) => `${lender(s)} has dropped something, getting into his litter. It is his book: two hundred names, and what they owe.`,
     opts: [
       { say: 'Burn it in the street.', p: luck(0.6), good: (s) => J('They are dancing on the third floor', pop(s, 8), folk(s, 3)), bad: (s) => J('He had a second one. They saw who did it', pop(s, 6), wound(s, 9)) },

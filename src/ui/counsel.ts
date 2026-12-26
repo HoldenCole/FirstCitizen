@@ -39,7 +39,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   const poor = courtsCost(s);
   if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
   if (stat(pc, 'martial') < 6 && a >= 16 && a < 40) say('train_arms', 48, 'You may be sent to a war before you stand for anything');
-  if (p.clients < 20) say('patronage', 54, `Only ${Math.round(p.clients)} men greet you in the morning`);
+  if (p.clients < 20) say('patronage', 54, Math.round(p.clients) < 1 ? 'Nobody greets you in the morning' : `Only ${Math.round(p.clients)} ${Math.round(p.clients) === 1 ? 'man greets' : 'men greet'} you in the morning`);
   if (!poor) say('plead_case', 58, 'A won case brings clients and a name');
   if (p.influence < 15 && a >= 20) say('banquet', 42, 'Influence is made at table');
   say('receive_callers', 36, 'Your clients are at the door');

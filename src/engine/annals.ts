@@ -27,6 +27,7 @@ const WEIGHT: Partial<Record<LogEntry['kind'], number>> = { family: 3, war: 2, p
 
 /** the routine of the Republic that every year has: not what a house remembers */
 const NOISE = [
+  /: (?:your household saw to it|it took its usual course|you had it from others)\b/, // a trifle that his people answered, or another man's day (engine/quies.ts): no deed of his (R831)
   /^A new year begins/, /^The Ides of March, and new consuls\. /, /^The consuls (for the year|elected)/, /^You declare your candidacy/, /^Your chief rival/, /lapses after/,
   /^(PASSED|REJECTED)\b/, /\b(begins|finishes) [A-Z][\w' ]+ \(/, /^News from Rome: the consuls/, /^Market:/,
   // the glossary notes that explain a new word ("Sworn friend (amicitia): ...")
@@ -341,6 +342,8 @@ const YEAR_NAMED = /^(?:A new year begins|The Ides of March, and new consuls\. T
  * the year does not lose it its name: 216 BC is the year of Paullus and Varro, though Paullus fell at Cannae. */
 function consulNames(s: GameState, year: number, held?: Map<number, string[]>): string[] | null {
   const jan = s.log.find((e) => e.year === year && YEAR_NAMED.test(e.text));
+  const first = jan ? undefined : s.log.find((e) => e.year === year && /^The year bears the names of its consuls, /.test(e.text))?.text.match(/^The year bears the names of its consuls, (.+) and (.+)\.$/); // the year in which the game began (engine/newgame.ts)
+  if (first) return [first[1], first[2]];
   const what = jan?.text.match(/^(?:A new year begins|The Ides of March, and new consuls\. The year is named): [^,]+, (.+)\.$/)?.[1];
   if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);

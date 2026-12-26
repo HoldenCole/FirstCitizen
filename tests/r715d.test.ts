@@ -112,7 +112,7 @@ it('a man who went to law past thirty is no boy on his last page', () => {
   const s = game('tiberius'), foe = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
   for (const end of ['vici', 'victus', 'pax'] as const) {
     keepLis(s, { key: 'fama', foe: foe.id, step: 9, due: 0, did: [], end, mark: 'x', town: 'Capua' });
-    s.flags.lisEndAt = s.year * 12 + s.month;
+    s.flags.lisEndAt = s.stats.monthsPlayed; // the engine marks it in months played (R831)
     player(s).birthYear = addYears(s.year, -31); player(s).birthMonth = s.month;
     expect(lisLegacy(s)).toContain('thirty-one');
     expect(lisLegacy(s)).not.toMatch(/seventeen|eighteen|a boy/);

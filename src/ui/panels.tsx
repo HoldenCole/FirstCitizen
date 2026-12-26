@@ -174,7 +174,7 @@ function CursusRibbon({ s }: { s: GameState }) {
           <span>{x.note}</span>
         </div>
       ))}
-      {foe && <div class="rival">Your enemy {shortName(foe)}, head of the {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)}: {foeLine(foe, foeTop)}.</div>}
+      {foe && <div class="rival">The {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)} are your enemies. Their head is {shortName(foe)}: {foeLine(foe, foeTop)}.</div>}
     </div>
   );
 }
@@ -427,7 +427,8 @@ export function nextGoals(s: GameState): string[] {
   else if (caesar) { /* he gives the offices */ } else if (declaring(s) && !pc.exiled && !p.command) {
     // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
-    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[pollMonth(s)]}.`);
+    if (el.length && !(age(s, pc) < 25 && netWorth(s) < 20_000)) // the late age lets a boy of sixteen stand; nobody tells a poor one to (R831)
+      out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[pollMonth(s)]}.`);
   } else if (!pc.exiled && !p.command && !elect) {
     const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, declareClosed(s) ? addYears(pollYear(s), 1) : pollYear(s)).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (next.length) out.push(`${declareClosed(s) ? 'Next year' : 'At the next elections'} you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${declareMonths(s).map((m) => monthsFor(s.year)[m]).join(' and ')}; build dignitas and clients meanwhile.`);

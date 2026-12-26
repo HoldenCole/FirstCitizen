@@ -192,10 +192,11 @@ function ended(s: GameState, end: LisEnd): string {
   s.flags.lisEndAt = now(s);
   if (end === 'victus') {
     const gone = farmLost(s, l.key);
-    if (gone) { s.player.properties = s.player.properties.filter((x) => x.id !== gone.id); out.push(`The farm at ${l.town} is no longer yours.`); }
+    if (gone) { s.player.properties = s.player.properties.filter((x) => x.id !== gone.id); out.push(`You lose the case, and the farm at ${l.town} is no longer yours.`); } else out.push('You lose the case.');
     if (foe) { foe.dignitas += 40; foe.ambition = Math.max(foe.ambition, 0.9); addOpinion(foe, 5, `Beat you in the matter of ${was}`); }
     if (fam) { fam.prestige += 2; fam.wealth = Math.round(fam.wealth * 1.1); }
   } else if (end === 'vici') {
+    out.push('You win the case.');
     if (land && (l.key === 'limes' || l.key === 'test')) land.condition = Math.max(land.condition, 80);
     if (foe) { foe.dignitas = Math.round(foe.dignitas * 0.4); foe.ambition = 0; addOpinion(foe, -25, `You ruined him over ${was}`.replace('him', foe.gender === 'f' ? 'her' : 'him')); }
     if (fam) { fam.prestige = Math.max(0, fam.prestige - 3); fam.wealth = Math.round(fam.wealth * 0.6); }
@@ -401,8 +402,8 @@ export function lisLegacy(s: GameState): string | undefined {
   if (!l?.end || l.mark === 'lapsed' || !p || !t) return undefined;
   const w = LIS[l.key].was(t), f = shortName(p), hers = p.gender === 'f';
   // a freedman of the first start is past thirty when he goes to law: he was no boy
-  const at = s.flags.lisEndAt, y = at === undefined ? undefined : Math.floor(at / 12);
-  const old = y === undefined ? 17 : Math.max(17, yearsBetween(player(s).birthYear, y) - (at! - y * 12 < player(s).birthMonth ? 1 : 0)), boy = old < 19;
+  const at = s.flags.lisEndAt, y = at === undefined ? undefined : Math.floor((yearsBetween(player(s).birthYear, s.year) * 12 + s.month - player(s).birthMonth - (now(s) - at)) / 12); // counted back from today: the mark is in months played, not a year (R831)
+  const old = Math.max(17, y ?? 17), boy = old < 19;
   return l.end === 'vici' ? `At ${boy ? 'seventeen' : ageWords(old)} he beat ${f} over ${w}. ${l.mark === 'clemens' ? `He bought one thing back for ${hers ? 'her' : 'him'} at the sale, and it is that which is told.` : 'The old people still speak of the sale.'}`
     : l.end === 'victus' ? `He lost to ${f} over ${w} ${boy ? 'before he was eighteen' : `at ${ageWords(old)}`}. Those who knew him say that everything he did afterwards began on that day.`
       : `He made his peace with ${f} over ${w} ${boy ? 'when he was hardly more than a boy' : `at ${ageWords(old)}`}. ${s.families[p.familyId]?.alliance ? 'The two houses have been one family since.' : `Two of the ${t.G} walked behind him.`}`;

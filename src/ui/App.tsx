@@ -155,9 +155,10 @@ function GameScreen({ s }: { s: GameState }) {
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
-  const [armed, setArmed] = useState(false), lean = useRef(false);
+  const [armed, setArmed] = useState(false), lean = useRef(false), pressed = useRef(0);
   const doEnd = () => {
-    if (s.pending.length) return;
+    const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
+    if (s.pending.length || twice) return; // a double click is one press (R831)
     if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;

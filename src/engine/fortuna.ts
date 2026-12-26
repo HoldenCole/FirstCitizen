@@ -142,12 +142,12 @@ function shadow(s: GameState): GameState {
   return { ...s, player: copy(s.player), flags: { ...s.flags }, sflags: { ...s.sflags }, world: copy(s.world), religion: copy(s.religion), rivals: copy(s.rivals), senate: copy(s.senate), fortuna: copy(s.fortuna), provinces: copy(s.provinces), quies: undefined, heard: undefined, pending: [], log: [], people: lazy(s.people), families: lazy(s.families) };
 }
 /** The figures of a line, which a choice shows beforehand; what else it says is told when it comes. */
-const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).filter((x) => /[+−]\d/.test(x) && x.split(' ').length <= 7).join(', ');
+const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence is full' : x)).filter((x) => /[+−]\d|^influence is full$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
 const ahead = new WeakMap<Ctx, string[]>();
 function hintsOf(s: GameState, f: Fors, c: Ctx): string[] {
   const had = ahead.get(c); if (had) return had;
   const out = f.opts.map((o) => {
-    const cost = costOf(s, o, c), way = (g?: ForsOpt['good']): string => { if (!g) return ''; const t = shadow(s); t.player.money -= cost; return figures(g(t, c)); };
+    const cost = costOf(s, o, c), way = (g?: ForsOpt['good']): string => { if (!g) return ''; const t = shadow(s), due = t.fortuna?.due?.length ?? 0; t.player.money -= cost; const said = figures(g(t, c)); return (t.fortuna?.due?.length ?? 0) > due ? `${said ? `${said}, and ` : ''}it does not end there` : said; }; // something is set going by it (R831)
     const pay = cost ? `−${den(cost)}` : '';
     if (!o.p) return [pay, way(o.good)].filter(Boolean).join('; ');
     const k = (o.p as Odds).k, a = way(o.good), b = way(o.bad);

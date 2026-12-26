@@ -123,20 +123,34 @@ function givenAs(label: string): string {
 /** One line for the log: what it was, what the household chose for him, and what changed (R728). */
 const lineOf = (title: string, chose: string, out: string, abroad = false, camp = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : camp ? 'it took its usual course' : 'your household saw to it'}${chose ? `. ${chose.charAt(0).toUpperCase()}${chose.slice(1)}` : ''}${f.length ? ` (${f.join(', ')})` : ''}.`; };
 
+/** A story of his own (his lawsuit, his sickbed, his age, a challenge): nobody hears of it from others. */
+const HIS_STORY = /^(hg_lis_|mors$|aetas$|valetudo$|provocatio$)/;
+/** What is his: put back when a great day went by without him. He heard of it, so nothing is paid for it, and no side is put down to him (R831). */
+function keptHis(s: GameState): () => void {
+  const p = s.player, pc = player(s), w = JSON.stringify({ money: p.money, influence: p.influence, popularity: p.popularity, stress: p.stress, clients: p.clients, standing: p.standing, gloryTotal: p.gloryTotal, houseHistory: p.houseHistory });
+  const { dignitas, health } = pc, sides = JSON.stringify(Object.entries(s.arcs ?? {}).map(([k, a]) => [k, a.tally, a.stances])), minds = Object.values(s.people).map((x) => [x, x.opinion] as const);
+  return () => {
+    Object.assign(p, JSON.parse(w)); pc.dignitas = dignitas; pc.health = health; for (const [x, o] of minds) x.opinion = o;
+    const had = new Map((JSON.parse(sides) as [string, number, string[]][]).map(([k, t, l]) => [k, [t, l] as const]));
+    for (const [k, a] of Object.entries(s.arcs ?? {})) { a.tally = had.get(k)?.[0] ?? 0; a.stances = had.get(k)?.[1] ?? []; }
+  };
+}
 /** It takes its usual course, without a window. Something that can only be answered at a price is let go. */
 export function settle(s: GameState, pe: PendingEvent, as?: number): void {
   const i = s.pending.indexOf(pe); if (i >= 0) s.pending.splice(i, 1);
   const ev = EVENTS[pe.eventId], stands = !!ev && (!ev.valid || ev.valid(s, pe.ctx)), opt = stands ? as ?? usualAnswer(s, pe) : undefined;
   if (opt === undefined) return;
   const title = rulerWords(s, ev.title(s, pe.ctx)), others = s.pending, lines = s.log.length, seen = s.quies;
-  const chose = ev.options.length > 1 ? givenAs(rulerWords(s, optionLabel(s, ev.options[opt], pe.ctx))) : '';
+  const heard = !!ev.arc && !HIS_STORY.test(ev.arc.id), back = heard ? keptHis(s) : undefined;
+  const chose = heard ? '' : ev.options.length > 1 ? givenAs(rulerWords(s, optionLabel(s, ev.options[opt], pe.ctx))) : '';
   s.pending = [pe];
   delete s.quies; // nobody reads it
   const out = resolveEvent(s, opt);
   if (seen) s.quies = seen;
+  back?.();
   // the line that the answer wrote says in full what he never saw: one short line stands for it
   const l = s.log.slice(lines).find((x) => x.text.startsWith(`${title}: `));
-  if (l) { l.text = lineOf(title, chose, out, !!ev.arc, !!s.player.soldier); if (!chose && !l.text.includes('(') && !ev.arc) s.log = s.log.filter((x) => x !== l); }
+  if (l) { l.text = lineOf(title, chose, heard ? '' : out, heard, !!s.player.soldier); if (!chose && !l.text.includes('(') && !ev.arc) s.log = s.log.filter((x) => x !== l); }
   s.pending = [...others, ...s.pending.filter((p) => p !== pe && weightOf(s, p) !== 'small')];
 }
 /** It does not come up: nothing is given, sold or promised in his name, so there is nothing to tell. */
@@ -182,7 +196,7 @@ export function keepPace(s: GameState): void {
   if (s.pending.some((p) => p.eventId === 'polling_day')) for (const p of s.pending.filter((x) => /^(election_eve|polling_baskets)$/.test(x.eventId))) s.pending.splice(s.pending.indexOf(p), 1);
   s.pending = s.pending.filter((p) => { const ev = EVENTS[p.eventId]; return !ev || !ev.valid || !!ev.orElse || !!p.then || ev.valid(s, p.ctx); }); // what is no longer so takes nobody's place
   // while time goes by, the great days of others are heard of, not gone to, unless he is in them already
-  if (passing) for (const pe of s.pending.filter((p) => EVENTS[p.eventId]?.arc && !inStory(s, p.eventId) && usualAnswer(s, p) !== undefined)) settle(s, pe);
+  if (passing) for (const pe of s.pending.filter((p) => EVENTS[p.eventId]?.arc && !HIS_STORY.test(EVENTS[p.eventId].arc!.id) && !inStory(s, p.eventId) && usualAnswer(s, p) !== undefined)) settle(s, pe);
   for (const pe of s.pending.filter((p) => AS_BEFORE[p.eventId] && !p.ctx.chosen && wordsKnown(s, p))) {
     const i = AS_BEFORE[pe.eventId](s), o = EVENTS[pe.eventId].options[i];
     if (!o || o.blocked?.(s, pe.ctx) || o.hidden?.(s, pe.ctx)) continue;

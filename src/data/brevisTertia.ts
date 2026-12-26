@@ -276,6 +276,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^The twenty-ninth of October\. Maxentius has been got out of the mud/, 'You march into Rome behind the head of Maxentius, on a spear. They shout for Constantine from the windows. At the slope of the Capitol, where every victor has gone up to thank Jupiter, there is a moment, and a muttering, and he goes on past. An old man by the road has seen it. "Where is he going?" he says to you.'],
   ],
   hg_mar_tolenus: [
+    [/^Early summer, on the Tolenus[\s\S]*in the lower camp, with the legate/, 'You are in the lower camp with the legate. The consul has the upper one, and would not listen to him. In the morning a shield comes down the river, and then men, so many that they catch on the piles of your bridge. If the enemy is up there killing these, says the legate, he is not at home. The trumpets blow for crossing.'],
     [/^Early summer, on the Tolenus/, 'You are in the lower camp with old Marius. The consul has the upper one, and would not listen to him. In the morning a shield comes down the river, and then men, so many that they catch on the piles of your bridge. If the enemy is up there killing these, says Marius, he is not at home. The trumpets blow for crossing.'],
   ],
   hg_mar_asculum: [
@@ -300,7 +301,8 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^The stone stands at the corner of the market/, 'Constantine has had his son Crispus killed, and no one is told why. The names are to come off the stones. The mason is up a ladder. "You," he says. "Can you read? I can\'t. I do leaves. If I take off the wrong one, that\'s the emperor\'s, and then it\'s me. It\'s this long one, isn\'t it? Only tell me where he starts."'],
   ],
   hg_arc_face: [
-    [/^July, and Constantine has come to keep his twentieth year in Rome/, 'Constantine would not go up to the Capitol today, and the people shouted at him, and boys hit his statue in the face with stones. The whole forehead is broken, say his people, very angry; they tell him what ought to be done to Rome. Then he catches sight of you. "You were on the ladder," he says.'],
+    [/^July, and Constantine has come to keep his twentieth year in Rome[\s\S]*You were on the ladder/, 'Constantine would not go up to the Capitol today, and the people shouted at him, and boys hit his statue in the face with stones. The whole forehead is broken, say his people, very angry; they tell him what ought to be done to Rome. Then he catches sight of you. "You were on the ladder," he says.'],
+    [/^July, and Constantine has come to keep his twentieth year in Rome/, 'Constantine would not go up to the Capitol today, and the people shouted at him, and boys hit his statue in the face with stones. The whole forehead is broken, say his people, very angry; they tell him what ought to be done to Rome. Then he catches sight of you.'],
   ],
   hg_tib_masks: [
     [/^September\. Drusus is dead, Caesar's only son/, 'The funeral of Caesar\'s son Drusus. The forefathers are lining up in their wax faces, but Romulus has sat down and cannot get up. The undertaker holds out the mask to you. "You would only have to walk, and sit down in front. And you don\'t speak. Please."'],
@@ -333,6 +335,7 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^June\. He is dying\./, 'Augustus is dying, and you are in the room. Everybody tries not to look at young Marcellus, his daughter\'s husband. He works the ring off his finger and holds it out, past Marcellus, to Agrippa. The doctors wait in the passage. Then his eyes come to you. "You said, Let him," he says. "You see that I am coming to it."'],
   ],
   hg_tri_wall: [
+    [/^June\. Pompey has no army now[\s\S]*There is a crowd, and people are selling/, 'For the land of Pompey\'s soldiers the tribune Flavius has put the consul Metellus in prison, and Metellus has summoned the Senate to him there. Flavius sits across the door. So they have made a hole in the wall. An old man with a purple stripe goes in on his hands and knees, and the crowd gives him advice.'],
     [/^June\. Pompey has no army now/, 'Pompey sits and says nothing. For his soldiers\' land the tribune Flavius has put the consul Metellus in prison, and Metellus has summoned the Senate to him there. Flavius sits across the door. So they have made a hole in the wall. An old consular goes in on his hands and knees. The next in line is you.'],
   ],
   altar_victory: [

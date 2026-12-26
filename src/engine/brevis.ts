@@ -110,10 +110,16 @@ function listed(text: string): string {
   const head = lines.slice(0, at), lead = head.length > 1 ? head.slice(-1) : head, tail = lines.slice(at).filter((l) => l.startsWith('•') || /\d/.test(l));
   return [...lead, ...tail.map(item)].join('\n');
 }
-/** What came of a choice, in one line: as much of its beginning as is one breath, whole sentences only. */
-export function resultLine(prose: string, limit = 26): string {
+/** What came of a choice, in one line: how it begins and how it ends, whole sentences only. The end is never left out, for that is where it
+ *  says whether it went well or ill (R831: a lost lawsuit read like a won one). `end` false: a list of things, of which the first few do. */
+export function resultLine(prose: string, limit = 26, end = true): string {
   const all = paragraphs(prose).flatMap(sentences); let out = '', n = 0;
   if (wordCount(prose) <= limit + 6) return prose.trim();
+  if (end && all.length > 1) {
+    const last = all[all.length - 1], room = limit - wordCount(last); let i = 1; out = all[0]; n = wordCount(out);
+    while (i < all.length - 1 && n + wordCount(all[i]) <= room) { out += ` ${all[i]}`; n += wordCount(all[i++]); }
+    return `${out}${i < all.length - 1 ? ' … ' : ' '}${last}`;
+  }
   for (const x of all) { const w = wordCount(x); if (out && n + w > limit) break; out += (out ? ' ' : '') + x; n += w; }
   return out;
 }

@@ -4,6 +4,7 @@
 import type { GameState, LogEntry, Person } from './types';
 import { monthsFor } from '../data/world';
 import { ACTIONS, actionName } from './actions';
+import { sentences } from './brevis';
 import { FOCI } from './focus';
 import { inWords } from './house';
 import { patron } from './tiroPatronus';
@@ -18,7 +19,7 @@ export function before(s: GameState): Before {
 /** The words of a line without its sums: whole sentences only. */
 export function plainly(text: string): string {
   const t = text.replace(/\s*\([^()]*\d[^()]*\)/g, '').replace(/\s*\(no improvement this time\)/g, '');
-  const out = (t.match(/[^.!?]+(?:[.!?]+["”]?|$)/g) ?? []).map((x) => x.trim().replace(/,?\s*(?:and )?[+−]\s?\d.*$/, '')).map((x) => x.replace(/(\)?):\s*[A-Z][a-z]+$/, '$1')).filter((x) => x && !/[+−]\s?\d/.test(x) && /[a-z]/.test(x));
+  const out = sentences(t).map((x) => x.trim().replace(/,?\s*(?:and )?[+−]\s?\d.*$/, '')).map((x) => x.replace(/(\)?):\s*[A-Z][a-z]+$/, '$1')).filter((x) => x && !/[+−]\s?\d/.test(x) && /[a-z]/.test(x));
   const r = out.slice(0, 2).join(' ').trim();
   return !r ? '' : /[.!?]["”]?$/.test(r) ? r : `${r.replace(/[,;:]$/, '')}.`;
 }
@@ -53,7 +54,8 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
     for (const l of work) { const k = l.text.slice(0, l.text.indexOf(': ')); by.set(k, [...(by.get(k) ?? []), l]); }
     const [name, ls] = [...by.entries()].sort((a, b) => b[1].length - a[1].length)[0];
     const good = ls.find((l) => /\+\d/.test(l.text) && !/no improvement/.test(l.text)) ?? ls[0], poor = ls.find((l) => l !== good && /no improvement/.test(l.text));
-    say(`${months(n)} went by, and most of your days went to ${care(s, name)}. ${plainly(good.text.slice(name.length + 2))}`.trim());
+    const own = FOCI.find((x) => x.id === s.player.focus)?.actions.includes(names.get(name)!); // the day that is told is one of those (R831)
+    say(`${months(n)} went by, and most of your days went to ${own ? care(s, name) : lower(name)}. ${plainly(good.text.slice(name.length + 2))}`.trim());
     if (poor) say(`There were other days. ${plainly(poor.text.slice(name.length + 2))}`);
   } else say(n === 1 ? 'A month went by.' : n === 12 ? 'The year went by, and you let it.' : `${months(n)} went by, and you let them.`);
 

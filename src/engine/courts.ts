@@ -14,7 +14,7 @@ import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
 import { fastiMen } from './fasti';
 import { pollYear } from './romanYear';
-import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
+import { addOpinion, addRelation, addYears, gentes, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { npcGovernors } from './provstate';
 import { inRomeNow, stateEnemy } from './presence';
 import { OFFICES } from '../data/offices';
@@ -413,9 +413,9 @@ function voiceLine(s: GameState, voices: { id: string; side: 'for' | 'against' }
   const forYou = name('for');
   for (const p of against) addRelation(s, p.familyId, -10);
   for (const p of forYou) { addRelation(s, p.familyId, 10); if (!won) addOpinion(p, 10, 'He stood by you in your ruin'); }
-  const parts: string[] = [];
-  if (against.length) parts.push(`${against.map(shortName).join(' and ')} spoke against you${won ? ', for nothing' : ''} (${against.length > 1 ? 'their houses' : 'his house'} −10).`);
-  if (forYou.length) parts.push(`${forYou.map(shortName).join(' and ')} sat on your benches in grey${won ? '' : ' to the end'} (${forYou.length > 1 ? 'their houses' : 'his house'} +10${won ? '' : '; his opinion +10'}).`);
+  const parts: string[] = [], houses = (l: Person[]): string => [...new Set(l.map((p) => `the ${gentes(p.nomen)}`))].join(' and '); // by name: the figure stands alone in the result (R831)
+  if (against.length) parts.push(`${against.map(shortName).join(' and ')} spoke against you${won ? ', for nothing' : ''} (${houses(against)} −10).`);
+  if (forYou.length) parts.push(`${forYou.map(shortName).join(' and ')} sat on your benches in grey${won ? '' : ' to the end'} (${houses(forYou)} +10${won ? '' : `; ${forYou.length > 1 ? 'their' : 'his'} opinion +10`}).`);
   return parts.join(' ');
 }
 

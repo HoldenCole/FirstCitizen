@@ -140,7 +140,7 @@ export function CircusWindow({ s }: { s: GameState }) {
   }, [d]);
 
   const order = orderOf(d.teams), where1 = (i: number) => order.indexOf(i) + 1, cz = caesarNow(s), wager = d.foe?.wager;
-  const about = [`${s.year - man.born}, ${num(man.wins)} wins`, `${man.horse}${s.year - man.foaled > 10 ? ', past his best,' : s.year - man.foaled < 6 ? ', still young,' : ''} leads his team`];
+  const about = [`${s.year - man.born}, ${num(man.wins - (busy && d.first !== undefined && driver(s, d.teams[d.first]) === man ? 1 : 0))} wins`, `${man.horse}${s.year - man.foaled > 10 ? ', past his best,' : s.year - man.foaled < 6 ? ', still young,' : ''} leads his team`];
   const way = known(man) ? `He ${SAY_WAY[man.way]}.` : man.seen ? `You are still learning how he drives (${Math.min(man.sure, KNOWN)} of ${KNOWN}).` : 'You have never seen him drive.';
   const eye = t.out !== undefined ? 'He is out of it.' : t.eye === d.lap && pick !== mine && d.phase !== 'over' ? `His horses are ${windWord(t.wind, d.lap)}. He means to ${planWord(s, d, t.next)}.` : pick === mine ? `Your horses are ${windWord(t.wind, d.lap)}.${d.phase === 'over' ? '' : ` He means to ${planWord(s, d, t.next)}.`}` : t.eye !== undefined ? `${t.eye ? `After lap ${t.eye}` : 'At the stables'} his horses were ${windWord(t.saw!, t.eye)}.` : '';
   const say = busy ? '' : d.phase === 'cloth' ? 'Every man on the benches wears a colour. Which is yours?' : d.says.length ? `${d.says.slice(-2).join('. ')}.`.replace(/\.\.$/, '.') : d.phase === 'before' ? 'There is time for one thing before the race.' : !d.lap ? 'They are at the gates.' : `${driver(s, d.teams[order[0]]).name} leads.`;
@@ -151,7 +151,7 @@ export function CircusWindow({ s }: { s: GameState }) {
         <div class="cg-head">
           <h2>The Circus</h2>
           <span class="cg-laps">{d.phase === 'run' || busy ? (d.lap < LAPS ? `lap ${busy ? d.lap : d.lap + 1} of ${LAPS}` : 'the last lap') : d.great ? 'Eight teams today' : ''}</span>
-          {foe && d.foe && <span class={`cg-foe${over ? (order.indexOf(d.foe.t) > 0 ? ' lost' : '') : ''}`}>{facesShown() && <Face p={foe} s={s} w={34} close />}<span>{shortName(foe)} is for <b>{driver(s, d.teams[d.foe.t]).name}</b>{wager ? `. ${num(wager)} against ${num(d.foe.wins!)}` : ''}</span></span>}
+          {foe && d.foe && d.phase !== 'cloth' && <span class={`cg-foe${over ? (order.indexOf(d.foe.t) > 0 ? ' lost' : '') : ''}`}>{facesShown() && <Face p={foe} s={s} w={34} close />}<span>{shortName(foe)} is for <b>{driver(s, d.teams[d.foe.t]).name}</b>{wager ? `. ${num(wager)} against ${num(d.foe.wins!)}` : ''}</span></span>}
           {cz && !foe && <span class="cg-foe">Caesar is for {cz.colour === 'purple' ? 'his own Purple' : coName(cz.colour)}</span>}
           {!over && d.phase !== 'cloth' && <button class="linkish cg-quick" onClick={settle}>Settle it quickly</button>}
         </div>

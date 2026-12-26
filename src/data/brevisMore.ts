@@ -145,13 +145,15 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/^He is the first in the hall every morning/, 'The oldest of your clients once carried your grandfather\'s chair. "Priscus," your grandfather told him, at breakfast, forty years ago, "you shall lie next to me." There is one place left in the consul\'s tomb by the great road, and your cousins had thought of it for an aunt. He would like to know.'],
   ],
   hg_pons_corn: [
+    [/^October\. Constantine has taken Turin and Verona[\s\S]*Senators have been invited/, 'Constantine has taken Turin and Verona, and is on the Flaminian road. Maxentius stays behind his walls, and beyond the Milvian Bridge his men are making a bridge of boats, held by iron pins. A prefect\'s clerk comes with a list: senators are invited to lend the emperor gold for the guard, for the third time this year.'],
     [/^October\. Constantine has taken Turin and Verona/, 'Constantine has taken Turin and Verona, and is on the Flaminian road. Maxentius stays behind his walls, and beyond the Milvian Bridge his men are making a bridge of boats, held by iron pins. A clerk with two guardsmen goes down your street: every free man is to give three days\' work on the ditch, or the price of three days.'],
   ],
   hg_pons_wall: [
     [/^The same day\. He has gone out\./, 'Maxentius has gone out to fight, and you watch from the wall. A brown cloud comes nearer, and then the bridge of boats opens in the middle, and men are in the water. Below you men are beating on the Flaminian Gate to be let in. The officer has gone, and the men at the windlass look up at you.'],
   ],
   hg_tab_wax: [
-    [/^The Field of Mars, an hour after dawn/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. Your forty clients come along the gangway, each with his tablet flat against his chest. Nobody can make them show it, says the law. It does not say that nobody may stand here with his hand out.'],
+    [/^The Field of Mars, an hour after dawn[\s\S]*The man who owns your stairs/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. The man who owns your stairs is at the end of the gangway, where he always is. He will not be able to hear you today. He has put out his hand, with the palm up, and he is smiling.'],
+    [/^The Field of Mars, an hour after dawn[\s\S]*Your (\S+(?: \S+){0,4}) are coming along/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. Your $1 clients come along the gangway, each with his tablet flat against his chest. Nobody can make them show it, says the law. It does not say that nobody may stand here with his hand out.'],
   ],
   scaena_star: [
     [/^([^,]+), (?:the great tragedian|the tragic actor)/, '$1, the tragic actor, comes with a gift. The law shuts actors out of office, and they may plead for nobody: every one of them needs a great man behind him, to get his company hired and speak for him when he is sued. He asks you to be that man.'],

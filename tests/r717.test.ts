@@ -51,8 +51,11 @@ describe('the short telling', () => {
     expect(wordCount(heartOf(long, [], known))).toBeLessThan(25);
   });
   it('tells what came of it in a line', () => {
-    expect(wordCount(resultLine(long))).toBeLessThanOrEqual(26);
-    expect(long.startsWith(resultLine(long))).toBe(true);
+    // how it begins and how it ends: the end says whether it went well (R831)
+    const all = sentences(long.replace(/\n+/g, ' ')), line = resultLine(long);
+    expect(wordCount(line)).toBeLessThanOrEqual(Math.max(26, wordCount(all[0]) + wordCount(all[all.length - 1])));
+    expect(line.startsWith(all[0]) && line.endsWith(all[all.length - 1])).toBe(true);
+    expect(line).toContain('…');
     expect(resultLine('He bows.')).toBe('He bows.');
   });
   it('has its handwritten ones for scenes that exist, short, with whole quotations and every name it captures', () => {

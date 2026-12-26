@@ -323,6 +323,7 @@ export function studyMonthly(s: GameState, lines: string[]): void {
 export function schoolingMonthly(s: GameState, lines: string[]): number {
   studyMonthly(s, lines);
   let fees = 0;
+  for (const p of Object.values(s.people)) if (p.studying && ageOf(s, p) > SCHOOL_UNTIL && !COURSES[p.studying.course]?.abroad) delete p.studying; // a grown man is not still at his grammar (R831)
   const kids = Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && ageOf(s, p) >= 6 && ageOf(s, p) <= SCHOOL_UNTIL);
   for (const p of kids) {
     p.diplomas ??= childStart(s, p);
@@ -352,9 +353,10 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
 
 /** What the house's schooling costs this month, for the Estates panel. */
 export function schoolingCost(s: GameState): number {
+  // the same children in the same order as above, and only those whom the house can pay for (R831)
   return Object.values(s.people)
-    .filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && p.studying)
-    .reduce((a, p) => a + COURSES[p.studying!.course].fee, 0);
+    .filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && p.studying && ageOf(s, p) >= 6 && ageOf(s, p) <= SCHOOL_UNTIL)
+    .reduce((a, p) => a + (s.player.money - a < COURSES[p.studying!.course].fee * 3 ? 0 : COURSES[p.studying!.course].fee), 0);
 }
 
 /** An heir brings his schooling with him into the inheritance. */
