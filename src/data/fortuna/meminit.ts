@@ -26,7 +26,7 @@ export const MEMINIT: Record<string, readonly string[]> = {
   fo_sr_house: ['he built over your garden, and you took him to law', 'he built over your garden, and you paid his builder to hurry'],
   fo_sr_offer: ['he came to you on foot, and you gave him your hand', 'he came to you on foot, and you told him he would always be second'],
   fo_sl_master: ['he had your letters, and you had a secret of his', 'he had your letters, and you shamed him before his wife'],
-  fo_sl_love: ['he had a letter to his wife in your hand, and you showed him your own', 'he had a letter to his wife in your hand, and you laughed at the spelling'],
+  fo_sl_love: ['he had a letter to his wife in your writing, and you proved it false', 'he had a letter to his wife in your writing, and you laughed'],
   fo_st_melt: ['you stopped his furnace, with your statue in it', 'you let him melt your statue'],
   fo_st_inscription: ['he had "public debts" cut in your stone, and you had it cut again', 'he had "public debts" cut in your stone, and you paid some'],
   fo_sv_tie: ['your one vote went to his side', 'your one vote went against him', 'he saw you put your vote up for sale'],
