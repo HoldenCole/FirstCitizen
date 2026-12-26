@@ -237,7 +237,7 @@ const RARE = ['Aulus', 'Decimus', 'Servius', 'Tiberius', 'Manius', 'Spurius', 'S
  *  common names does; without a die, so that no life goes otherwise by it. A name that was given to him stays, if no living man has it. */
 function usual(s: GameState, p: Person, given: boolean): string {
   const own = gensOf(p.nomen, s.year)?.praenomina; if (!own) return p.praenomen;
-  const key = (x: string): string => `${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`, taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map((x) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`), ...famousNames(s.sflags.scenario)]);
+  const key = (x: string): string => `${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`, taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map((x) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`), ...(given ? [] : famousNames(s.sflags.scenario))]); // the emperor himself, seated by his name, is one of the famous (R819)
   if (!taken.has(key(p.praenomen)) && (given || own.includes(p.praenomen))) return p.praenomen;
   const free = own.filter((x) => !taken.has(key(x))), common = PRAENOMINA_M.filter((x) => !RARE.includes(x) && !taken.has(key(x)));
   return free.length ? evenly(free, p.birthYear + p.nomen.length) : common.length && (RARE.includes(p.praenomen) || taken.has(key(p.praenomen))) ? evenly(common, p.birthYear + p.nomen.length) : p.praenomen;

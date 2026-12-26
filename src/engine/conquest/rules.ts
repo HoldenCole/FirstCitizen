@@ -442,7 +442,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (third) { const p = placeOf(c, f.at), folk = p.folk ?? p.name; say(c, { at: f.at, by: won ? 2 : he, kind: 'battle', text: won ? `${folk} ${plural(folk) ? 'throw' : 'throws'} ${foe!.chief.name} back` : `${foe!.chief.name} beats ${folk.replace(/^The /, 'the ')}`, good: won }); }
   else say(c, { at: f.at, by: side, kind: 'battle', text: `${c.column && f.mine !== c.column.id ? `${me ? me.chief.name : 'The garrison'} ${won ? 'wins' : 'loses'}` : won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
   if (loser) {
-    const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (real) { loser.ran = true; loser.beaten = { at: f.at, on: c.turn }; }
+    const left = loser.units.length; if (loser.at === f.at || (!left && slipsOff(c, loser))) flee(c, loser, f.from); drop(c, loser); if (real) { loser.ran = true; loser.beaten = { at: f.at, on: c.turn }; }
     // what the evening shows is what is left when the running is over: he who slipped away with half his bands has lost the other half
     const off = c.armies.includes(loser) ? left - loser.units.length : 0; if (off > 0) { if (won) { r.hisBands += off; if (!third) c.tally.hisBands += off; } else { r.bands += off; c.tally.bands += off; } }
     if (won) r.his = h0 ? menOf(loser) / h0 : 0; else r.men = m0 ? menOf(loser) / m0 : 0;
@@ -460,9 +460,15 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   armiesGone(c, r.destroyed === 'his' ? loser?.chief.name : undefined);
   return r;
 }
+const slipsOff = (c: Conquest, a: Army, not?: string): string | undefined => TWISTS[c.war]?.slips?.(c, a, not);
 /** The nearest place of his own on the coast, without an army in it, for men who are taken off a shore: the port that they sailed from is often full. */
 function harbour(c: Conquest, a: Army): string | undefined { const wet = (k: string): boolean => near(c, k).some((n) => n.sea), d = steps(c, a.at); return wet(a.at) ? Object.keys(c.towns).filter((k) => k !== a.at && c.towns[k].owner === a.side && !armyAt(c, k) && wet(k)).sort((x, y) => (d[x] ?? 99) - (d[y] ?? 99))[0] : undefined; }
 function flee(c: Conquest, a: Army, not?: string): void {
+  const by0 = refuge(c, a, not) ? undefined : slipsOff(c, a, not); if (by0) {
+    a.units = a.units.length ? a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.max(2, Math.ceil(a.units.length / 2))) : [{ ...band('guard'), men: 50 }]; a.from = a.at; a.at = by0; a.went = c.turn; a.steps = 0; delete a.dug; delete a.camped; delete a.struck;
+    if (c.towns[by0].owner !== a.side) { c.towns[by0].owner = a.side; c.towns[by0].garr = 0; }
+    say(c, { at: by0, by: a.side, kind: 'battle', text: `${a.chief.name} slips past by night, with half his men, to ${placeOf(c, by0).name}`, good: a.side === c.me }); return;
+  }
   const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < firmOf(c) ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
   // who has no road left, but the sea at his back and his own ships on it, is taken off with half his bands (R785): a landing that was beaten used to be lost to the last man
   const port = !by && c.ships[a.side] > 0 && c.ships[a.side] >= c.ships[other(a.side)] ? harbour(c, a) : undefined;

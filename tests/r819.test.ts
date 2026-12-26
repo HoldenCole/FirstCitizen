@@ -11,7 +11,7 @@ import { npcGovernors } from '../src/engine/provstate';
 import { readResult } from '../src/ui/facts';
 import type { GameState } from '../src/engine/types';
 
-const life = (scenario: string, background = 'nobilis', seed = 5): GameState => createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background, seed, scenario });
+const life = (scenario: string, background = 'nobilis', seed = 5): GameState => createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background, seed, scenario } as never);
 
 describe('what the buyers named', () => {
   it('a sure poll is not counted before he has seen it', () => { expect(readFileSync('src/ui/comitia.tsx', 'utf8')).not.toMatch(/dayChance\(s, 240\)/); });
@@ -39,5 +39,12 @@ describe('what the buyers named', () => {
   it('Fabius is in Rome in 216 BC', () => {
     const s = life('hannibal'), f = Object.values(s.people).find((p) => p.hist === 'fabius')!; f.offices.push({ office: 'dictator', year: -217 }, { office: 'consul', year: -217 }); s.year = -216;
     expect(Object.values(npcGovernors(s)).some((p) => p.id === f.id)).toBe(false);
+  });
+  it('an emperor keeps his own name, and the true consuls sit in the year each life begins', () => {
+    for (const [sc, cons, who] of [['tiberius', ['Junius', 'Norbanus'], 'Tiberius'], ['nero', ['Catius', 'Galerius'], 'Nero'], ['trajan', [], 'Marcus Ulpius Traianus'], ['hannibal', ['Cornelius', 'Sempronius'], '']] as const) for (const seed of [1, 2, 3, 4]) {
+      const s = life(sc, 'nobilis', seed);
+      if (cons.length) expect(s.magistrates.consul.map((id) => s.people[id].nomen).sort(), `${sc} ${seed}`).toEqual([...cons]);
+      if (who) expect(s.people[s.princepsId!].thrown, `${sc} ${seed}`).toBeUndefined();
+    }
   });
 });

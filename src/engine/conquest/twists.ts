@@ -8,7 +8,7 @@ import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, side
 import { standIn } from './proelium';
 
 /** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
-export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string }
+export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** how often the Gauls have come to him after a defeat (R820) */ gauls?: number; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string }
 /** Something that can be done in this war only, by an army, towards a place. */
 export interface Deed { id: 'bridge' | 'bribe'; to: string; name: string; say: string; why?: string }
 export interface Twist {
@@ -31,6 +31,8 @@ export interface Twist {
   gives?: (c: Conquest, at: string) => string | undefined;
   /** a side that can fall back on any open country, whoever holds it */
   wild?: (c: Conquest, side: Who) => boolean;
+  /** where a beaten general gets away to by night with all that is left to him, though every road is shut (R820) */
+  slips?: (c: Conquest, a: Army, not?: string) => string | undefined;
   silver?: (c: Conquest, side: Who) => number;
   /** does the other fleet meet every landing of this side; and what this side has over the count of ships */
   watched?: (c: Conquest, side: Who) => boolean; sea?: (c: Conquest, side: Who) => number; /** whose ships carry the raven */ crow?: Who;
@@ -90,6 +92,8 @@ const spartacus = (c: Conquest): Army | undefined => c.armies.find((a) => a.side
 const ITALY = ['tarentum', 'cannae', 'capua', 'arretium', 'placentia'], inItaly = (at: string): boolean => at === 'roma' || ITALY.includes(at);
 /** what stands on the walls of Carthage once Romans have landed under them */
 export const ARMED = 10;
+/** to how many bands the Gauls of the Po bring him again */
+const GAULS = 3;
 /** A town changes sides without a blow. It is nobody's victory, and yet it can be the last one that was wanting. */
 function over(c: Conquest, side: Who, at: string): void { const t = c.towns[at]; t.owner = side; t.garr = Math.max(1, Math.min(2, t.garr)); if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map'); }
 const free = (c: Conquest, k: string): boolean => !!c.towns[k] && !armyAt(c, k);
@@ -101,7 +105,12 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     say: 'Hannibal lives off Italy. Each of his victories there turns a town.',
     stands: (c) => { const n = ITALY.filter((k) => holds(c, 1, k)).length; return n ? `${n} ${n === 1 ? 'town' : 'towns'} of Italy ${n === 1 ? 'has' : 'have'} left Rome` : 'All Italy holds to Rome'; },
     feeds: (_c, side, at) => side === 1 && inItaly(at),
+    // He was thrown back to Spain or Carthage by one good day on the first turn, and the war of the title never came (R820). While Hannibal is in Italy he is not caught:
+    // he goes past them by night, as he did at the Trebia's fords, in the marshes and over the Volturnus with the oxen (Livy 22.2, 22.16)
+    slips: (c, a, not) => { if (a.side !== 1 || !a.chief.general || !(a.at === 'taurini' || inItaly(a.at))) return undefined; const d = steps(c, a.at); return ['taurini', ...ITALY].filter((k) => k !== a.at && k !== not && !armyAt(c, k) && (holds(c, 1, k) || placeOf(c, k).rank === 'open')).sort((x, y) => (d[x] ?? 9) - (d[y] ?? 9))[0]; },
     beat: (c, side, win, lose) => {
+      const h = side === 0 ? lose : undefined, had = c.own?.gauls ?? 0;
+      if (h?.chief.general && h.units.length && h.units.length < GAULS && had < 1 && (h.at === 'taurini' || inItaly(h.at))) { kept(c).gauls = had + 1; const n = GAULS - h.units.length; for (let i = 0; i < n; i++) h.units.push(band('foot')); say(c, { at: h.at, by: 1, kind: 'join', text: `The Gauls rise for ${h.chief.name}: ${n === 1 ? 'a band joins' : `${n} bands join`} him`, good: c.me === 1 }); }
       const at = c.fight?.at ?? win?.at ?? lose?.at; if (!at || !inItaly(at)) return; const o = kept(c), d = steps(c, at);
       if (side === 1) {
         if (!win?.chief.general) return; const k = ITALY.filter((x) => x !== at && holds(c, 0, x) && free(c, x)).sort((x, y) => (d[x] ?? 9) - (d[y] ?? 9))[0]; if (!k) return;
