@@ -127,7 +127,9 @@ function holds(s: GameState, d: Day): boolean {
   if (d.home && (d.home === 'hall') !== hallOf(s)) return false;
   if (d.xn && (!isChristian(s) || s.year < 60)) return false;
   const bg = s.sflags.background, g = living(s, guardianOf(s)?.id), first = s.player.generation <= 1;
-  if (d.th === 'tutor') return !!g && g.gender === 'm' && !s.sflags.heirElder && !(d.id === 'tut3' && kin(s, g));
+  if (d.th === 'tutor') return !!g && g.gender === 'm' && !s.sflags.heirElder && !(d.id === 'tut3' && kin(s, g)) &&
+    // an honest man sells the carriage for a debt, and there is none to fear in a full house (R834)
+    !(d.id === 'tut2' && (s.flags.guardianHonesty ?? 60) >= 50 && s.player.money > 20_000);
   if (d.th === 'shop') return bg === 'plebs' && first;
   if (d.th === 'soil') return !first && ['miles', 'socius', 'provincial'].includes(bg);
   if (d.th === 'bro') return s.flags.fosterMet === 2;

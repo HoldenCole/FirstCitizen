@@ -106,7 +106,8 @@ export function roll(s: GameState, p: number): boolean {
 /** Join effect fragments and sentences: "+5 Influence, −2 Stress" but "The plotters die. +5 Dignitas". */
 export function join(...parts: string[]): string {
   let out = '';
-  for (const p of parts.filter(Boolean)) {
+  // one answer may ask for the same thing twice: "Stress already 100" is said once (R834)
+  for (const p of parts.filter((x, i) => x && !(/^Stress already \d+$/.test(x) && parts.indexOf(x) < i))) {
     if (!out) out = p;
     else if (/[.!?…]["”]?$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
     else if (p.startsWith('(')) out += ' ' + p;
