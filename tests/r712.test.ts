@@ -63,9 +63,9 @@ describe('the last picture of a great scene', () => {
       expect(end.poll?.phase).toBe(phase); expect(end.says).toContain('on its shoulders'); sound(stagePlate(end, 'k')); expect(stagePlate(end, 'k')).not.toBe(stagePlate(v, 'k'));
     }
   });
-  it('a man who is hurt in a fight that nobody won is carried', () => {
+  it('a man who is hurt in a fight that nobody won is told that he is wounded', () => {
     const v = view('battle', 'over', { did: 'hurt' });
-    expect(overSays(v)).toContain('you are being carried'); expect(stagePlate(v, 'k')).toContain('me-borne');
+    expect(overSays(v)).toContain('you are among the wounded'); expect(stagePlate(v, 'k')).toContain('me-borne');
   });
   it('the battle that ends a war is won, though the command is gone with it', () => {
     const seen = new Set<string>();

@@ -67,3 +67,12 @@ Fifth round, on the second hunter's report (46 faults; 42 mended). Checked: 5,90
 - On a phone: the proofs on the court's table, the walls of a town, the last centuries of an election and the title of a list could not be read.
 - In Practice, an answer given within half a second broke the page.
 Left as they are: a battle dated by the month in which it was fought, and a cost told beside the gain it bought.
+
+Sixth round, on the third hunter's report (38 faults; 36 mended), and one that the tests found. Checked: 5,900 tests (two asked for the old behaviour and were corrected), 156 whole lives without a crash (careerist: quaestor 100, praetor 92, consul 58), a thousand random clicks on two screens. The worst of it:
+- In the known world a capital that was starved out did not end the war: the fallen power played on. A war kept in that state is now closed when it is opened.
+- A war by letter never ended for the second player. A war given up before anything had happened cost the commander his silver, his veterans and his letters.
+- What a commander will be known for could be missed for good. It is asked again on the page where a war is chosen, in a row of its own.
+- New walls could be bought for a town under siege, and the odds at Teutoburg were not those of the road.
+- In a life: feasts came in the wrong month, Cannae was fought in September "in Rome", Hannibal stood at the gates before he had marched, and a recruit had scenes about a house of his own.
+- On a phone: Menu jumped when an offer to settle stood, and a name at the top of a war map lay under "Ask the staff" and could not be drawn out.
+Left as it is: after a reload with two players, the page between them no longer says why it stands there.
