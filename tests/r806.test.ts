@@ -14,6 +14,8 @@ import { reachOf } from '../src/engine/conquest/read';
 import { march, oddsGoing, openFight, settleFight } from '../src/engine/conquest/rules';
 import { armiesOf, armyAt, green, near, placeOf, type Conquest } from '../src/engine/conquest/state';
 import { hisTurn, openWar } from '../src/engine/conquest/vita';
+import { DUCES, ducesOf } from '../src/data/conquest/duces';
+import { MANNERS } from '../src/data/conquest/manners';
 import { createNewGame } from '../src/engine/game';
 import { IN_STAFF } from '../src/engine/inOffice';
 import type { GameState } from '../src/engine/types';
@@ -51,5 +53,16 @@ describe('a legate\'s first fight', () => {
   });
   it('the second column of a life has none', () => {
     const s = born('gracchi', 3); s.sflags.vita_before = 'out'; const c = openWar(s)!.c; expect(c.column!.first).toBeUndefined(); expect(c.column!.want).toBeUndefined(); expect(armiesOf(c, 1).every((a) => a.units.length > 2)).toBe(true);
+  });
+  it('the war is his who had it, and the enemy has a name', () => {
+    for (const [sc, him, foe] of [['gracchi', 'Pompeius', 'Megaravicus'], ['tiberius', 'Apronius', 'Tacfarinas'], ['decius', 'Trebonianus Gallus', 'Cniva']] as const) for (let seed = 1; seed < 7; seed++) {
+      const s = born(sc, seed), g = s.people[s.player.staffPost!.governorId]; expect(g.cognomen ?? g.nomen).toBe(him); expect(Object.values(s.people).filter((p) => p.praenomen === g.praenomen && p.familyId === g.familyId)).toHaveLength(1);
+      const c = openWar(s)!.c; expect(armiesOf(c, 1).some((a) => a.chief.name === foe)).toBe(true);
+    }
+  }, 60000);
+  it('no leader is named out of his years, and none is named twice', () => {
+    for (const d of DUCES) { expect(d.from).toBeLessThanOrEqual(d.to); const l = [d.first, ...(d.then ?? [])].map(([n]) => n); expect(new Set(l).size).toBe(l.length); }
+    expect(ducesOf('the Lusitanians', 'hispania_ulterior', -147)![0].name).toBe('Viriathus'); expect(ducesOf('the Lusitanians', 'hispania_ulterior', -130)).toBeUndefined(); expect(ducesOf('Rebel slaves', 'italia', -134)).toBeUndefined();
+    for (const [, x] of Object.values(MANNERS)) if (x) expect(x.split(' ').length, x).toBeLessThanOrEqual(12);
   });
 });

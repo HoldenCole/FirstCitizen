@@ -11,6 +11,7 @@
 import { TWISTS } from './twists';
 import { lendWar, warOf, WARS, type Chief, type Gift, type Kind, type Place, type Side, type War as WarMap, type WarId } from '../../data/conquest';
 import { theatreFor, type Theatre } from '../../data/conquest/theatres';
+import { ducesOf } from '../../data/conquest/duces';
 import type { GameState, Legion, Person, War } from '../types';
 import { ensureRoster, syncLegions } from '../campaign';
 import { killPerson, playerDies } from '../family';
@@ -124,7 +125,7 @@ const FOES: Record<FoeLook, Partial<Record<Kind, string>>> = {
   pikes: { foot: 'The phalanx', guard: 'The king\'s guard', horse: 'Their horse', light: 'Archers' }, punic: { foot: 'Spanish foot', guard: 'African foot', horse: 'Numidian horse', light: 'Slingers' },
   romans: { foot: 'Their cohorts', guard: 'Their old cohorts', horse: 'Their horse', light: 'Slingers' }, hillmen: { foot: 'Swordsmen', guard: 'The chiefs\' own men', horse: 'Their horse', light: 'Slingers' }, slaves: { foot: 'Slaves in arms', guard: 'Gladiators and herdsmen', horse: 'Horse', light: 'Slingers' },
 };
-/** Nobody wrote their names down for a war of this size: they are called what a Roman officer would have called them. */
+/** Where nobody wrote their names down (data/conquest/duces.ts has those that are known) they are called what a Roman officer would have called them. */
 const HIS_CHIEFS: Chief[] = [{ name: 'The old chief', gift: 'store' }, { name: 'The young chief', gift: 'march' }, { name: 'The chief of horse', gift: 'horse' }, { name: 'The hill chief', gift: 'foot' }];
 const HIS_OFFICERS: Chief[] = [{ name: 'The second in command', gift: 'store' }, { name: 'The master of horse', gift: 'horse' }, { name: 'The camp master', gift: 'foot' }];
 const slug = (t: string): string => t.toLowerCase().replace(/[^a-z]/g, '');
@@ -192,7 +193,8 @@ export function openWar(s: GameState): Vita | undefined {
   const parts = base ?? smallMap(t!), roman = base?.sides[0];
   const us: Side = { name: st ? 'Rome' : 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: st && shortName(chief) === shortName(me) ? 'The general' : shortName(chief), gift: giftOf(chief) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };
   const regular = ['romans', 'pikes', 'punic', 'mailed'].includes(look);
-  const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: { name: regular ? 'The commander' : 'The war leader', gift: 'voice' }, chiefs: regular ? HIS_OFFICERS : HIS_CHIEFS, armies: [], units: FOES[look], say: '' };
+  const led = base ? undefined : ducesOf(w.name, w.province, s.year);
+  const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: led?.[0] ?? { name: regular ? 'The commander' : 'The war leader', gift: 'voice' }, chiefs: [...(led?.slice(1) ?? []), ...(regular ? HIS_OFFICERS : HIS_CHIEFS)], armies: [], units: FOES[look], say: '' };
   const map: WarMap = { id: `vita:${s.seed}:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), pace: 12 / PER, ...(finaleOf(w) ? { finale: finaleOf(w) } : {}), months: { at: (s.year < 0 ? s.year + 1 : s.year) * 12 + s.month, turn: 1, per: PER }, of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, ...(base?.crossings ? { crossings: base.crossings } : {}), sides: [us, them] };
   for (const [q, p] of Object.entries(map.places)) if (NOW[p.name] && s.year >= NOW[p.name][0]) map.places[q] = { ...p, name: NOW[p.name][1] };
   if (!base) map.places[Object.keys(map.places).find((q) => map.places[q].of === 0 && map.places[q].rank !== 'seat') ?? seat(0, map)].feeds = 0;

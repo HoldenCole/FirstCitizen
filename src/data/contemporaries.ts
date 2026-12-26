@@ -263,7 +263,17 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
 };
 
-const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat().map((f) => [f.key, f]));
+/** Generals who are seated only where a life begins on their staff (engine/columna.ts, R806): the war was theirs in that year. */
+const ON_CAMPAIGN: Figure[] = [
+  // Appian, Iberica 76-79 (consul in 141, before Numantia until Popillius came in 139; the treaty that he made and then denied); Livy, Per. 54, 59; Cicero, Brutus 96
+  { key: 'pompeius_q', praenomen: 'Quintus', nomen: 'Pompeius', born: -184, faction: 'populares', stats: [13, 7, 11, 8, 9], traits: ['ambitious', 'deceitful'],
+    bio: 'Consul last year, the first of his family, and he has the war before Numantia. He talks well. He lost a good many men in the ditches there, and he would like to have a peace, and not to be asked about it.', held: [['praetor', -144], ['consul', -141]], fate: [['censor', -131]], house: { patrician: false, prestige: 22, wealth: 250_000 } },
+  // Tacitus, Annals 3.21, 4.13, 6.30 (proconsul of Africa from AD 18; one man in ten of a cohort that had run); 1.56 with Germanicus
+  { key: 'apronius_l', praenomen: 'Lucius', nomen: 'Apronius', born: -30, faction: 'moderates', stats: [8, 12, 7, 10, 7], traits: ['wrathful', 'veteran'],
+    bio: 'Governor of Africa. He held the roads and the bridges for Germanicus on the Rhine, and got the triumphal ornaments for it. He is of the old school, and people stop talking when he says so.', held: [['consul', 8]], house: { patrician: false, prestige: 25, wealth: 300_000 } },
+];
+
+const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES), ON_CAMPAIGN].flat().map((f) => [f.key, f]));
 
 /** "Gaius|Julius|Caesar" for each famous man living in a year: an ordinary boy is not given one of these names. */
 /** One name, two spellings: Julius and Iulius, Junius and Iunius are the same house in every comparison of names. */

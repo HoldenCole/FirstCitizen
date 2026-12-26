@@ -6,6 +6,9 @@ import { EVENTS, type EventDef } from './events';
 import type { GameState } from './types';
 import { army, STAFFS } from './inOffice';
 import { joinStaff } from './provinces';
+import { figureByKey } from '../data/contemporaries';
+import { aside } from './fasti';
+import { seatFigure } from './newgame';
 import { addYears, age, player, shortName } from './util';
 
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -19,12 +22,19 @@ columnOffer.give = (s: GameState): void => {
   const w = warOfStaff(s); if (!w || !offered(s) || s.sflags[`vita_${w.id}`] || s.pending.some((p) => p.eventId === 'column_offer')) return;
   s.sflags[`vita_${w.id}`] = 'asked'; s.pending.push({ eventId: 'column_offer', ctx: {} });
 };
+/** Whose war it was at the start of such a life (data/contemporaries.ts). */
+const HIS_GENERAL: Record<number, string> = { [-140]: 'pompeius_q', 19: 'apronius_l', 250: 'gallus' };
 /** A life that begins on another man's staff (R802): a praetor of two years ago has the war, and he has asked for this man. */
 army.join = (s: GameState): void => {
   const prov = STAFFS[s.year]; if (!prov) return;
   if (!s.world.wars.some((w) => w.province === prov)) s.world.wars.push({ id: `w_${prov}`, name: 'Numidian raiders', province: prov, enemyStrength: 48, startedYear: 17, progress: 0, severity: 2 });
+  const known = HIS_GENERAL[s.year], f = known ? figureByKey(known) : undefined, seated = () => Object.values(s.people).find((p) => p.hist === known && p.alive);
+  if (f && !seated()) aside(s, s.year * 31 + f.key.length, () => { seatFigure(s, f); });
+  // a man of his house with his very name, whom the new game made up, was given another first name
+  const him = f && seated(), kin = him ? Object.values(s.people).filter((p) => p.familyId === him.familyId && p.gender === 'm') : [];
+  for (const p of kin) if (p !== him && !p.hist && p.praenomen === him!.praenomen) p.praenomen = ['Aulus', 'Sextus', 'Gnaeus', 'Titus', 'Lucius', 'Marcus', 'Publius', 'Gaius', 'Decimus'].find((x) => !kin.some((q) => q.praenomen === x)) ?? p.praenomen;
   const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.hist && !p.exiled && !p.currentOffice && p.id !== s.princepsId && p.familyId !== s.playerFamilyId && p.familyId !== s.sflags.inheritedFoe && age(s, p) >= 40 && age(s, p) <= 62);
-  const g = men.sort((a, b) => b.stats.martial - a.stats.martial || (a.id < b.id ? -1 : 1))[0]; if (!g) return;
+  const g = him || men.sort((a, b) => b.stats.martial - a.stats.martial || (a.id < b.id ? -1 : 1))[0]; if (!g) return;
   if (!g.offices.some((o) => o.office === 'praetor' || o.office === 'consul')) g.offices.push({ office: 'praetor', year: addYears(s.year, -2) });
   g.opinion = Math.max(g.opinion, 30); player(s).stats.martial = Math.max(player(s).stats.martial, 9);
   joinStaff(s, g, prov, 'legate'); s.player.staffPost!.untilYear = addYears(s.year, 1);
