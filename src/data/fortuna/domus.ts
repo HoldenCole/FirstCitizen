@@ -113,7 +113,7 @@ export const DOMUS: Fors[] = [
   // ————— what your wife knows —————
   ...group('do_wife', (s) => house(s) && !!wife(s), [
     { id: 'fo_dv_box', p: 1, cast: spouse, image: '🗝', title: 'She Has Moved the Key', place: 'chamber', after: ['fo_dv_trade', 'fo_dv_brother'],
-      text: (s, c) => `For ten years ${fn(who(s, c))}'s little box had its key in the lock. Today the key is gone, and she is looking at the ceiling.`,
+      text: (s, c) => `${fn(who(s, c))}'s little box has always had its key in the lock. Today the key is gone, and she is looking at the ceiling.`,
       opts: [sure('Ask her.', (s, c) => { later(s, 'fo_dv_trade', 1, him(c)); return j('"Next month," she says', likes(s, who(s, c), 4), str(s, 2)); }),
         risk('Open it with a hairpin.', check('intrigue', 6), (s, c) => { later(s, 'fo_dv_trade', 1, him(c)); return j('Bills of lading. Hers', str(s, -2)); }, (s, c) => j('She is standing behind you', likes(s, who(s, c), -18), str(s, 5)))] },
     { id: 'fo_dv_trade', p: 0, image: '🧾', title: 'She Is Richer Than You Think', place: 'loom', after: ['fo_dv_judge'],

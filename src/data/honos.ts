@@ -7,7 +7,7 @@
 import type { Pick } from '../engine/scenae';
 
 export type HonKind = 'tribunus' | 'aedilis' | 'caesaris' | 'praetor' | 'ludi';
-export interface HonT { f: string; F: string; a: string; odds: (st: 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning', dc: number) => number; fee: (n: number) => number }
+export interface HonT { /** the year of the office is over, and the matter goes on */ out?: boolean; f: string; F: string; a: string; odds: (st: 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning', dc: number) => number; fee: (n: number) => number }
 /** What a choice moves on the page of the matter: what speaks for him, what speaks against him, and the enemy's standing.
  *  `drop`: the chance that the enemy lets it fall. */
 export interface Moves { pro?: number; con?: number; foe?: number; drop?: 1 }
@@ -28,7 +28,7 @@ export interface HonStory {
 export const HON: Record<HonKind, HonStory> = {
   tribunus: {
     intro: (t) => `You are tribune. You can put a law before the people yourself, and lose it with all Rome watching. ${t.F} has sworn that you will. The vote is in three months. Which law?`,
-    first: { title: 'The Man on the Bench', image: '🚪', text: (t) => `By law a tribune's door stands open. Every morning now a man of ${t.f}'s sits inside it and writes down who comes. You had sixty callers a day. Today there are fourteen.`,
+    first: { title: 'The Man on the Bench', image: '🚪', text: (t) => `${t.out ? 'Your year is over, but your door still stands open, as a tribune\'s must.' : 'By law a tribune\'s door stands open.'} Every morning now a man of ${t.f}'s sits inside it and writes down who comes. You had sixty callers a day. Today there are fourteen.`,
       opts: (t) => [
         { say: 'Put him out in the street.', then: 'Two of your people carry him out, still sitting', g: { clients: 4, popularity: -3 }, m: { con: 1 } },
         { say: 'Bring him soup, and read his list.', p: t.odds('intrigue', 6), then: 'He turns the list round for you himself. It names the witnesses against you', bad: 'He eats it, and writes: "Soup. A bribe?"', bg: { stress: 3 }, m: { pro: 1 }, bm: { con: 1 } },

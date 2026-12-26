@@ -53,10 +53,12 @@ const DRESSING: Record<string, { first: (who: string) => string; busy: string }>
 const foe = (s: GameState): string | undefined => { const f = s.sflags.inheritedFoe && s.families[s.sflags.inheritedFoe]; return f ? gentes(f.nomen) : undefined; };
 /** One room up the stairs: no hall, no clients, and no man who sends silver. */
 const poor = (s: GameState): boolean => s.player.clients < 1;
+/** ...and no slave who folds anything. */
+const stairs = (who: string): string => `The toga was your father's, and he had it from a dead man's sale. ${who} has had it hanging out of the window since yesterday, so that the whole stair could see it.`;
 
 export function togaText(s: GameState): string {
   const pc = player(s), m = motherNow(s), n = s.player.clients, name = s.families[s.playerFamilyId].prestige, them = foe(s), money = s.player.money.toLocaleString('en-US');
-  const way = DRESSING[s.sflags.scenario ?? ''] ?? DRESSING.gracchi, first = way.first(m ? 'your mother' : 'the old nurse').replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+  const way = DRESSING[s.sflags.scenario ?? ''] ?? DRESSING.gracchi, first = (poor(s) ? stairs : way.first)(m ? 'your mother' : 'the old nurse').replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
   const open = `${first} You are ${pc.praenomen} ${pc.nomen}, you are sixteen, and since he died you are the head of the house.`;
   const talk = TALK[s.sflags.scenario ?? ''] ?? 'about the price of corn';
   if (poor(s)) return `${open}\n\nThe house is one room, up four flights. He left ${money} denarii, in a jar, and a name that is known as far as the fountain. The neighbours have come up to see you in it. They are talking ${talk}.\n\n${them ? `Nobody has come from the ${them}, who hated him for twenty years. You had not expected it; but you had listened for it.\n\n` : ''}Then they stop, and look at you. "Well, say something," says the baker. "What's it to be?"`;

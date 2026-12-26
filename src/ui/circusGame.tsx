@@ -91,7 +91,7 @@ function Track({ s, d, tall, pick, on, run }: { s: GameState; d: Day; tall: bool
   );
 }
 
-const SIGNS: [Sign, string][] = [['hold', 'Hold them back'], ['cut', 'Take the inside'], ['foul', 'Cut him off'], ['whip', 'Now']];
+const SIGNS: [Sign, string][] = [['hold', 'Hold them back'], ['cut', 'Take the inside'], ['foul', 'Cut him off'], ['whip', 'Drive them, now']];
 interface Do { id: string; name: string; terms: string; why?: string | null; go: () => void }
 
 export function CircusWindow({ s }: { s: GameState }) {

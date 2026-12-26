@@ -16,7 +16,7 @@ import { isCitizen } from './citizenState';
 import { grantCitizenship } from './citizenship';
 import { condemned, condemner } from './exsilium';
 import { exileTerm, setExileTerm } from './exsiliumState';
-import { collegeOf, collegeTitle } from './religionState';
+import { collegeOf, COLLEGES, collegeTitle, type College } from './religionState';
 import { marriageCandidates, marry, marryOwnClass, matchBar, type Match } from './family';
 import { ownClassMatches, streetMan } from './ownClass';
 import { nemesisHead } from './houses';
@@ -438,6 +438,8 @@ export function finish(s: GameState, c: Certamen, won: boolean): void {
   past(s, c, won, line);
 }
 const sentence = (x: string[]): string => { const t = x.filter(Boolean).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
+/** He has his seat: what it is called, once, and what it lets him do. */
+function ordained(s: GameState, k: College): string[] { const { member } = collegeTitle(s.year, k), got = fx.addTrait(s, k); return [`you are ${member} now, and may ${COLLEGES[k].power.split('. ')[0].replace(/^./, (x) => x.toLowerCase())}`, got.endsWith(`: ${member}`) ? '' : got]; }
 function prize(s: GameState, c: Certamen, p: Person): string[] {
   const b = c.b, listed = !c.foeP;
   switch (c.key) {
@@ -446,7 +448,7 @@ function prize(s: GameState, c: Certamen, p: Person): string[] {
       if (c.key === 'throne') { s.world.plebUnrest = clamp(s.world.plebUnrest - 8, 0, 100); s.world.stability = clamp(s.world.stability + 4, 0, 100); return ['unrest −8', 'stability +4']; }
       return c.key === 'ruin' ? [fx.dignitas(s, 8), fx.influence(s, 8)] : [fx.dignitas(s, 12), fx.stress(s, -10)];
     case 'command': { const w = s.world.wars.find((x) => x.id === c.aim), r = commandRank(s); s.flags.warAskedYear = s.year; if (!w || !r || s.player.command) return [fx.influence(s, 10)]; const n = PROVINCES[w.province]?.name ?? ''; giveCommand(s, r, w.province, { years: 1 }); return [`you leave for ${n}`]; }
-    case 'college': return collegeOf(s) ? [fx.dignitas(s, 8)] : [`you are ${collegeTitle(s.year, c.aim as 'augur').member}`, fx.addTrait(s, c.aim!), fx.dignitas(s, 15)].filter(Boolean);
+    case 'college': return collegeOf(s) ? [fx.dignitas(s, 8)] : [...ordained(s, c.aim as College), fx.dignitas(s, 15)].filter(Boolean);
     case 'ear': { const g = s.people[c.aim!]; if (g) addOpinion(g, 25, 'He found you worth listening to'); return ['his opinion of you +25', fx.influence(s, 10)]; }
     case 'recall': { const t = exileTerm(s); if (t === undefined) return []; const to = yearsBetween(s.year, t) > 2 ? addYears(t, -2) : addYears(s.year, 1); setExileTerm(s, to); return [`your exile ends in ${yearLabel(to)}`]; }
     case 'citizen': grantCitizenship(s, 'by decree, for your services'); return [fx.dignitas(s, 5)];

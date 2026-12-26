@@ -26,7 +26,7 @@ function passAndReport(s: GameState, months: number) {
   const parts = ([['denarii', sum.money, coins(Math.abs(sum.money))], ['dignitas', sum.dignitas], ['popularity', sum.popularity], ['influence', sum.influence], ['clients', sum.clients]] as [string, number, string?][]).filter(([, n]) => n);
   const lines = [
     store.prefs.longTellings ? sum.told : resultLine(sum.told, 34),
-    `${sum.told && sum.months >= months ? '' : `${sum.months} month${sum.months === 1 ? '' : 's'}${sum.months < months ? ` of ${months}` : ''}. `}${parts.length ? `${cap(parts.map(([k, n, x]) => `${k} ${x ? (n > 0 ? '+' : '−') + x : signed(n)}`).join(', '))}.` : ''}`,
+    `${sum.told && sum.months >= months ? '' : sum.months < months ? `That is ${sum.months} of the ${months} months. ` : `${sum.months} month${sum.months === 1 ? '' : 's'}. `}${parts.length ? `${cap(parts.map(([k, n, x]) => `${k} ${x ? (n > 0 ? '+' : '−') + x : signed(n)}`).join(', '))}.` : ''}`,
     sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year.` : '',
     s.gameOver || (sum.opened && !ev) ? '' : ev && sum.waited && s.pending.length === sum.waited ? `Waiting for you: ${title}.` : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);

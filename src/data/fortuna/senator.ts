@@ -254,7 +254,7 @@ export const SENATOR: Fors[] = [
       text: () => 'Six hundred, unpaid for two years, without officers. They have stopped at the first milestone. The Senate would like somebody to go.',
       opts: [risk('Go, without a sword.', check('oratory', 8), (s) => j('They carry you back, and wait to be paid', dig(s, 11), pop(s, 6)), (s) => j('They keep you for three days', hp(s, -8), dig(s, 3))),
         sure('Go, and pay them yourself.', (s) => { keep(s, 'six hundred men who know your name'); return j('They ask what they can do for you', inf(s, 8), dig(s, 6)); }, costs(900))] },
-    { id: 'fo_sg_duel', p: 0.5, cast: man(-100, 0), image: '⚔', title: 'At Dawn, Without Witnesses', place: 'field', when: (s) => years(s, -500, 60),
+    { id: 'fo_sg_duel', p: 0.5, cast: man(-100, 0), image: '⚔', title: 'At Dawn, Without Witnesses', place: 'road', when: (s) => years(s, -500, 60),
       text: (s, c) => `${nm(s, c)} says that a man of your blood never yet stood and fought. He says it on the Senate steps, and he waits.`,
       opts: [risk('Fight him.', edge('martial', 8, young), (s, c) => j('He is on his back, laughing up at you', dig(s, 9), likes(s, who(s, c), 20)), (s) => { keep(s, 'a stiff shoulder'); return j('He helps you home', hp(s, -17), dig(s, 3)); }),
         risk('Choose the weapon: verses.', check('learning', 8), (s) => j('Rome judges between you. He rhymes badly', pop(s, 7), dig(s, 4)), (s) => j('He rhymes rather well', dig(s, -5)))] },

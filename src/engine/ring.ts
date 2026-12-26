@@ -169,8 +169,9 @@ export function liveSpots(s: GameState, house: House = myHouse(s)): Set<Spot> {
   return new Set(everyDeed(s).map((x) => spotOf(s, { id: x.a.id, kind: kindOf(x) }, house, far)));
 }
 
-/** Is there anything to do there this month, were there actions left for it? */
-export const openHere = (s: GameState, spot: Spot): boolean => deedsAt(s, spot).some((d) => !d.why || /^No actions left/.test(d.why));
+/** Is there anything to do there this month, were there actions left for it, and no scene waiting for an answer? A scene shuts every
+ *  place while it stands open, and the city drawn behind it said for the whole month that there was nothing to do (R809). */
+export const openHere = (s: GameState, spot: Spot): boolean => deedsAt(s.pending.length ? { ...s, pending: [] } : s, spot).some((d) => !d.why || /^No actions left/.test(d.why));
 
 /** Deeds that change a life, and are not done with one press. The great decisions are all of them such. */
 const GRAVE = new Set(ids('purple_bid proscribe lay_down_command enlist_ranks abroad_season mercator_go prosecute contubernium donative serve_legions sell_familia sell_partes'));

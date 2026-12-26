@@ -229,7 +229,7 @@ const ACQUITS: Record<CourtKind, string> = {
 const verdict = (k: CourtKind, p: number): string => {
   const at = p < 0.4 ? 0 : p > 0.7 ? 2 : 1;
   if (k === 'judge') return ['Everybody had seen the judge shake his head at your speech. The judge confers with his advisers for a long time, and then, looking at nobody, finds for you.', ACQUITS.judge, 'The judge confers with his advisers for about as long as it takes to say one word, and finds for you.'][at];
-  if (k === 'jury') return ['Nobody on your benches had expected it. The tablets are counted, and then counted again, and the jury has voted to acquit.', ACQUITS.jury, 'The tablets are counted quickly. The jury votes to acquit, and it was not close.'][at];
+  if (k === 'jury') return ['Nobody on your benches had expected it. The tablets are counted, and then counted again, and the jury has voted to acquit.', ACQUITS.jury, 'The tablets are counted quickly. The jury votes to acquit, as everybody on your benches had expected.'][at];
   return ACQUITS[k];
 };
 const ACQUIT_LOG: Record<CourtKind, string> = { judge: '', prefect: 'The prefect finds for you.', jury: 'The jury\'s verdict: absolvo.', people: 'The tribes have voted for you.', recoverers: 'The recoverers find for you.' };

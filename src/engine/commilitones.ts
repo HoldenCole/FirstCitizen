@@ -40,7 +40,7 @@ const S = (n: number, id: string, image: string, title: string, who: (s: GameSta
   scene({ id, key: 'milites', n: [n, LAST], image, title, who, text, choices }); const e = EVENTS[id]; e.options = [...(first ? [first] : []), ...e.options].map((o) => goes(n, o));
 };
 
-S(1, 'com_box', '💰', 'A Box Without a Lid', here(1),
+S(1, 'com_box', '💰', 'Under a Blanket', here(1),
   (s) => `${he(s)} is at your door with a box under a blanket. He had the first of your bands in the war with ${M(s).war}, and you have never seen him without his helmet. He has very little hair.\n\n"The lads found it under a floor," he says. "It ought to have gone on the list. Then there was the rain, and the wagons, and nobody asked." It is silver, ${SILVER} denarii of it, and some of it has teeth marks. "They voted," says ${last(s)}. "They want you to say."`,
   [
     { label: 'Put it on the list, and send it in.', say: 'He looks at the box for some time. "That\'s what I told them you\'d say," he says, and he does not say how he voted', gain: { dig: 2 }, also: both(owed(0, 'the men get nothing', (m) => { m.box = 'told'; }), thinks(12, 'you sent in the silver')) },
@@ -73,7 +73,7 @@ S(3, 'com_accused', '⚖', 'What Was Under the Floor', (s) => here(3)(s) && !M(s
     { label: 'Ask him to read the last line.', only: (s) => (M(s).box === 'told' ? null : 'There is no such line.'), say: 'He reads it. He reads it again, aloud, because you ask him to. The whole hall enjoys it, and he is the only one who does not', gain: { dig: 6, pop: 3 } },
     { label: 'Say that there was nothing else.', only: (s) => (M(s).box === 'told' ? 'There was.' : null), risk: { p: 0.35, what: 'somebody has talked about the box', say: 'The young man thanks you. Then he sends for a dyer, who has a yard, and who heard them singing', gain: { dig: -8, pop: -3, stress: 6 } }, say: 'Nobody breathes at the back of the hall. The young man writes it down', gain: { dig: 3, stress: 3 } },
     { label: 'Say that the men had it, and had earned it.', only: (s) => (M(s).box === 'told' ? 'They had nothing.' : null), check: { stat: 'oratory', dc: 7, say: '"Earned," says the young man, and lets the word lie there until it begins to smell', gain: { dig: -5 } }, say: 'There is a roar at the back like the opening of a gate. The young man loses his place in the list', gain: { pop: 6, dig: 2 }, also: owed(1, 'the men hear it') },
-    { label: 'Pay for it out of your own chest, and go home.', only: (s) => (M(s).box === 'told' ? 'It was paid in.' : null), say: 'You have it carried in, in a box with a lid. It costs you more to have it counted than you would have thought', gain: { money: -SILVER, dig: 1 } },
+    { label: 'Pay for it out of your own chest, and go home.', only: (s) => (M(s).box === 'told' ? 'It was paid in.' : null), say: 'You have it carried in, in a good box. It costs you more to have it counted than you would have thought', gain: { money: -SILVER, dig: 1 } },
     { label: 'Let the centurion speak instead.', only: (s) => (M(s).owe >= 2 ? null : 'He has gone out for some air.'), say: 'He tells the court where he was hit, and offers to show them, and does. After that nobody wants to ask anybody about a list', gain: { pop: 3, dig: 1 } },
   ]);
 

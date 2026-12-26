@@ -67,7 +67,7 @@ export function mindOf(s: Dice, u: Wits | undefined, by: Bag<Temper>): Mind {
   return { t, w: u?.w ?? 0.6, lie: clamp(LIES[t] + (u?.lie ?? 0.04), 0, 0.5), plan: u?.plan ?? '', at: u?.at ?? -1, on: 1, from: 0.5, was: [], ...(u?.ways ? { ways: u.ways } : {}), saw: {}, hist: [], sign: [] };
 }
 /** He gives up a plan that fails: said in one of four ways, so that it is not the same line after every battle (R765). */
-export const GAVE_UP: readonly string[] = ['His first plan was failing, and he had another.', 'He saw it go wrong, and tried something else.', 'It was not working, so he gave it up.', 'He lost faith in his own plan, and changed it.'];
+export const GAVE_UP: readonly string[] = ['His first plan was failing, and he had another.', 'He saw it go wrong, and tried something else.', 'His plan was not working, so he gave it up.', 'He lost faith in his own plan, and changed it.'];
 export const gaveUp = (turn: number, x: number): string => GAVE_UP[(turn + Math.abs(Math.round(x))) % GAVE_UP.length];
 export const says = (m: Mind, turn: number, why: string, first = false): void => { if (!m.why || !first) { m.why = why; m.whyAt = turn; } };
 

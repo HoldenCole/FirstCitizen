@@ -111,7 +111,7 @@ export const COMMON: Fors[] = [
     text: () => 'A boy of four has taken your hand in the crowd and calls you uncle. He has a gold charm on. He does not know his street.',
     opts: [risk('Walk the streets until he knows a door.', 0.7, (s) => j('A great house, and a mother on her knees', inf(s, 6), pop(s, 2)), (s) => j('They take you for the thief', hp(s, -5), pop(s, -2))),
       risk('Stand on a barrel and shout.', check('oratory', 5), (s) => j('His nurse comes running', pop(s, 4)), (s) => j('Five mothers come. All of them say yes', str(s, 5)))] },
-  { id: 'fo_barber', p: 0.6, when: (s) => inRome(s), image: '🪒', title: 'The Barber Talks', place: 'street',
+  { id: 'fo_barber', p: 0.6, when: (s) => inRome(s), image: '🪒', title: 'The Barber Talks', place: 'baths',
     text: () => 'The razor is at your throat, and he is telling you who will be robbed tonight. He stops. "You are not his friend?"',
     opts: [risk('"His friend? I hate him."', check('intrigue', 6), (s, c) => { later(s, 'fo_barber_share', 2); return j('He names the house and the hour', coin(s, c, 0), inf(s, 3)); }, (s) => j('His hand slips a little', hp(s, -6))),
       sure('Go straight and warn the house.', (s) => j('They are waiting for the thieves', dig(s, 2), inf(s, 4)))] },

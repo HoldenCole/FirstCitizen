@@ -50,7 +50,7 @@ function words(s: GameState, h: HonosState): HonT {
   return {
     f: foe ? shortName(foe) : 'your enemy', F: foe ? fullName(foe) : 'Your enemy', a: fr ? shortName(fr) : 'a friend',
     odds: (st, dc) => clamp(0.5 + (stat(pc, st) - dc) * 0.045, 0.2, 0.85),
-    fee: (n) => (s.sflags.background === 'plebs' ? Math.round(n * 0.4) : n),
+    fee: (n) => (s.sflags.background === 'plebs' ? Math.round(n * 0.4) : n), out: h.kind === 'tribunus' && pc.currentOffice !== 'tribune_plebs',
   };
 }
 

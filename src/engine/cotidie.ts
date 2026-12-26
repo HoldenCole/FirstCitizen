@@ -145,6 +145,11 @@ for (const a of ACTIONS) {
   a.descNow = (s) => now(s, w)?.desc ?? desc?.(s) ?? a.desc;
   if (gain) a.gain = (s) => { const swap = now(s, w)?.gain; const g = gain(s); return swap ? swap.reduce((t, [x, y]) => t.split(x).join(y), g) : g; };
 }
+// a tribune does not wait for a tribune to call the people together (R809)
+{
+  const a = ACTIONS.find((x) => x.id === 'speech_rostra')!, name = a.nameNow!, desc = a.descNow!, his = (s: GameState): boolean => player(s).currentOffice === 'tribune_plebs' && !!now(s, ACTION_WORDS.speech_rostra) && /Tribune Calls/.test(name(s));
+  a.nameNow = (s) => (his(s) ? 'Call the People Together' : name(s)); a.descNow = (s) => (his(s) ? 'You are tribune, and your herald may call them whenever you like. Be short: they have come about the levy, or the price of corn. Wins popularity, if it goes well.' : desc(s));
+}
 for (const d of DECISIONS) {
   const w = DECISION_WORDS[d.id];
   if (!w) continue;

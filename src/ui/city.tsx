@@ -50,7 +50,7 @@ export function City({ s }: { s: GameState }) {
     const who = whoIsWhere(s), new_ = new Map(news.map((x) => [x.spot, x]));
     const marks = citySpots(s).map((spot): CityMark => { const p = who[spot], x = new_.get(spot); return { spot, name: spotName(s, spot), news: x?.line, sign: x?.sign, quiet: !openHere(s, spot), who: p && drawnAs(s, p) }; });
     return cityPlate({ year: s.year, marble: s.year >= MARBLE, land: forumIn(s.year), marks });
-  }, [here, s.playerId, store.gameNo, s.stats.monthsPlayed, s.player.actionsLeft, news, JSON.stringify(store.marks)]), box = useMiddle(here);
+  }, [here, s.playerId, store.gameNo, s.stats.monthsPlayed, s.player.actionsLeft, s.player.money, s.pending.length, news, JSON.stringify(store.marks)]), box = useMiddle(here);
   if (far) return <div class="ct"><Afield s={s} far={far} /></div>;
   const met = Object.entries(whoIsWhere(s)).filter(([k]) => k !== 'rival');
   return (

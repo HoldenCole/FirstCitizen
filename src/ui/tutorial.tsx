@@ -41,7 +41,7 @@ const clientsWord = (s: GameState): string => (s.player.clients > 1 ? `the ${s.p
 export const STEPS: Step[] = [
   {
     title: 'Welcome to Rome',
-    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}. ${boy(s) ? 'The friends and habits you make as a boy shape the man.' : `${s.player.clients} people in the hall eat because of you${enemy(s) ? `, and the ${enemy(s)} would like to see that end` : ''}.`} ${beganInOffice(s) ? 'Your first fight is on this page: click a group of voters, and choose how to win it.' : 'Climb to the consulship, and leave your house greater than you found it.'}`,
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}. ${boy(s) ? 'The friends and habits you make as a boy shape the man.' : `${s.player.clients > 0 ? `${s.player.clients} people in the hall eat because of you` : 'Nobody eats because of you yet, and nobody has heard of you'}${enemy(s) ? `, and the ${enemy(s)} would like ${s.player.clients > 0 ? 'to see that end' : 'to keep it so'}` : ''}.`} ${beganInOffice(s) ? 'Your first fight is on this page: click a group of voters, and choose how to win it.' : 'Climb to the consulship, and leave your house greater than you found it.'}`,
   },
   {
     title: 'Your standing',
