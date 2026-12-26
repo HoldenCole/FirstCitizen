@@ -61,7 +61,7 @@ export const lying = (c: Conquest, side: Who, to: string): Army | undefined => a
 
 // —— one army out of two, and two out of one ——
 export const MOST = 4;
-export const canSplit = (c: Conquest, a: Army, to: string): boolean => now(c, 'split') && idle(c, a) && a.units.length >= 4 && armiesOf(c, a.side).length < MOST && byRoad(c, a, to) && !armyAt(c, to) && !lying(c, a.side, to) && (c.towns[to].owner === a.side || (placeOf(c, to).rank === 'open' && c.towns[to].garr <= 0));
+export const canSplit = (c: Conquest, a: Army, to: string): boolean => a.id !== c.column?.id && now(c, 'split') && idle(c, a) && a.units.length >= 4 && armiesOf(c, a.side).length < MOST && byRoad(c, a, to) && !armyAt(c, to) && !lying(c, a.side, to) && (c.towns[to].owner === a.side || (placeOf(c, to).rank === 'open' && c.towns[to].garr <= 0));
 /** The second man takes half of the bands, and marches; `stand` puts him there (rules.ts). */
 export function split(c: Conquest, a: Army, to: string, stand: (b: Army) => void): Army | undefined {
   if (!canSplit(c, a, to)) return undefined;
@@ -72,7 +72,7 @@ export function split(c: Conquest, a: Army, to: string, stand: (b: Army) => void
   const cold = tollOf(c, b, to); if (cold) thin(b, cold);
   c.armies.push(b); did(c, a.side, 'split'); stand(b); return b;
 }
-export const canJoin = (c: Conquest, a: Army, to: string): boolean => { const b = armyAt(c, to, a.side); return now(c, 'join') && idle(c, a) && !!b && b.units.length < CAP && near(c, a.at).some((n) => n.to === to) && !shutRoad(c, a.at, to, has(a, 'march')); };
+export const canJoin = (c: Conquest, a: Army, to: string): boolean => { const b = armyAt(c, to, a.side); return (!c.column || (a.id !== c.column.id && b?.id !== c.column.id)) && now(c, 'join') && idle(c, a) && !!b && b.units.length < CAP && near(c, a.at).some((n) => n.to === to) && !shutRoad(c, a.at, to, has(a, 'march')); };
 /** All of them if there is room; if not, as many as there is room for. The greater man commands. */
 export function join(c: Conquest, a: Army, to: string): boolean {
   if (!canJoin(c, a, to)) return false;

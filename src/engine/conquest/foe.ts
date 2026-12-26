@@ -17,6 +17,7 @@ import { aidFor } from './line';
 import { TWISTS } from './twists';
 import { bentAt, bentDare, bentFight, rethink, wants as means } from './strategy';
 import { look } from './sight';
+import { comrades, reveille, theirs } from './legatus';
 import { armiesOf, armyAt, dice, eats, fed, held, near, other, placeOf, sideOf, steps, type Army, type Conquest, type Level, type Strat, type Who } from './state';
 
 const HEAD: Record<Level, { noise: number; dare: number; purse: number }> = { easy: { noise: 3.4, dare: 0.34, purse: 0.5 }, even: { noise: 0.8, dare: 0.45, purse: 1 }, hard: { noise: 0.25, dare: 0.5, purse: 1 } };
@@ -125,6 +126,7 @@ const sea = (c: Conquest, side: Who): boolean => armiesOf(c, side).some((a) => n
 /** His turn begins. */
 export function handOver(c: Conquest): void {
   if (c.phase !== 'mine' || c.fight) return;
+  if (c.column) { comrades(c); if ((c.phase as string) === 'over') return; }
   closeAsks(c); if ((c.phase as string) === 'over') return; dusk(c, c.me);
   const side = other(c.me); c.phase = 'his'; wake(c, side); if ((c.phase as string) === 'over') return;
   rethink(c, side); spendWell(c, side, c.level); c.queue = armiesOf(c, side).map((a) => a.id); learns(c); fleetTurn(c, side, c.level);
@@ -137,13 +139,13 @@ const markOf = (c: Conquest, a: Army, to: string): string => [a.at, ...near(c, a
 export function hisStep(c: Conquest): boolean {
   if (c.phase !== 'his' || c.fight) return false;
   const a = c.armies.find((x) => x.id === c.queue[0]);
-  if (!a) { c.queue.shift(); if (c.queue.length) return hisStep(c); dusk(c, other(c.me)); nextTurn(c); if ((c.phase as string) === 'mine') foretell(c); return false; }
+  if (!a) { c.queue.shift(); if (c.queue.length) return hisStep(c); dusk(c, other(c.me)); nextTurn(c); if ((c.phase as string) === 'mine') { reveille(c); foretell(c); } return false; }
   // the easy one is slow: now and then an army of his does nothing with its turn
   const o = c.plan.find((p) => p.army === a.id), slow = c.level === 'easy' && a.at !== seatOf(c, a.side) && rand(dice(c)) < 0.18;
   // the order was written before you moved. If nothing has changed round him it stands, whatever you have done farther off
   const old = !slow && !!o?.to && o.mark === markOf(c, a, o.to) && c.towns[seatOf(c, a.side)].owner === a.side && !armyAt(c, seatOf(c, a.side), c.me) && (isFirst(c) || rand(dice(c)) < STANDS[c.level]);
   const moved = !slow && (old && o.to !== a.at && !o.raid ? march(c, a, o.to) : act(c, a, c.level, o?.to));
-  if (!moved || a.steps <= 0) c.queue.shift();
+  theirs(c); if (!moved || a.steps <= 0) c.queue.shift();
   look(c);
   return true;
 }

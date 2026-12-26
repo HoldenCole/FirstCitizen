@@ -56,6 +56,7 @@ export interface Conquest { /** the last battle that was offered was called off 
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
+  /** he leads one column of a greater army, and orders no other (R801, legatus.ts); and who he is, for the day when it is gone */ column?: import('./legatus').Column; captain?: Leader;
   /** two players, on one screen or by letter (R741, duo.ts) */ two?: Two;
   /** those of his who have shown what was not so, by name; and what the last battle was told by (R744, tale.ts) */ liars?: string[]; tale?: string;
   /** a battle whose evening has not been answered yet (R748, after.ts); and a war that is over, and has not been written down (ui/conquestKeep.ts) */ eve?: Result; due?: true;

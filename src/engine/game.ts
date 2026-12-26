@@ -173,6 +173,7 @@ import './imagines';
 import './avitum';
 import './provocatio';
 import './inCastris';
+import './columna';
 import './hospitium';
 import './tutela';
 import './ingratus';

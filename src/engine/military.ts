@@ -102,13 +102,13 @@ export function monthlyWars(s: GameState): void {
   for (const war of [...w.wars]) {
     const playerHere = cmd && fightsIt(s, war);
     const rec = recordOf(s, war), onMap = s.vita?.war === war.id; // on the map the enemy presses there, and the war stands as the map says (conquest/vita.ts, R742)
-    if (!playerHere) {
+    if (!playerHere && !(onMap && s.vita?.staff?.free)) {
       const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
       // a great war moves mostly through its chapters (histwars.ts)
       war.progress += war.hist ? drift * 0.5 : drift;
       // a war of the record leans toward the end history gave it (R500)
       if (rec) war.progress += (RECORD_LEAN[rec.outcome] - war.progress) * 0.08;
-    } else if (!onMap) {
+    } else if (playerHere && !onMap) {
       // enemy pressure if the player sits idle
       war.progress -= war.enemyStrength / 40;
     }

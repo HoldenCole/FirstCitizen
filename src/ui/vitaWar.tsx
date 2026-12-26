@@ -7,9 +7,10 @@ import { yearLabel, player } from '../engine/util';
 import { endMonth, type GameState } from '../engine/game';
 import { pledgeOf } from '../engine/bonds';
 import { monthsFor } from '../data/world';
-import { DENARII, finishWar, leaveRest, monthsLeft, offered, openMap, openWar, passMonths, PER, sendSilver, settleUp, terms, turnOver, warOfMine, whyNoSilver, type Vita } from '../engine/conquest/vita';
+import { DENARII, finishWar, leaveRest, monthsLeft, offered, openMap, openWar, passMonths, PER, sendSilver, STAFF, STAFF_MOST, settleUp, terms, turnOver, warOfMine, warOfStaff, whyNoSilver, type Vita } from '../engine/conquest/vita';
 import { overnight } from '../engine/conquest/after';
-import { placeOf, sideOf } from '../engine/conquest/state';
+import { placeOf, sideOf, type Conquest } from '../engine/conquest/state';
+import { general, the, TERM } from '../engine/conquest/legatus';
 import { seatOf, toWin } from '../engine/conquest/rules';
 import { avgStrength } from '../engine/campaign';
 import { monthNews } from './accounts';
@@ -27,7 +28,9 @@ let away: string | undefined;
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const count = (n: number): string => WORDS[n] ?? String(n);
 const Cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const left = (s: GameState): string => { const n = monthsLeft(s); return n > 0 ? `${n} months left` : 'your command ends'; };
+const left = (s: GameState): string => { const n = monthsLeft(s); return n > 0 ? `${n} months left` : s.vita?.staff ? 'your service ends' : 'your command ends'; };
+/** The war that can be his on the map: his own, or the one that he serves in. */
+const warFor = (s: GameState) => warOfStaff(s) ?? warOfMine(s);
 
 /** The war as it stands: is it on the map, and is he there? */
 export const atMap = (s: GameState): boolean => !!s.vita && away !== s.vita.map.id && !s.gameOver;
@@ -36,12 +39,24 @@ const begin = (s: GameState): void => { if (!openWar(s)) return; away = undefine
 export function MapWay({ s }: { s: GameState }) {
   const [ask, setAsk] = useState(false);
   if (s.vita) return <p class="vw-way">The war is on the map. <button class="linkish" onClick={() => { away = undefined; store.emit(); }}>Back to the war</button></p>;
-  if (!warOfMine(s) || !offered(s)) return null;
-  return <p class="vw-way"><button class="linkish" onClick={() => setAsk(true)}>Fight this war on the map</button>{ask && <Offer s={s} no={() => setAsk(false)} />}</p>;
+  if (!warFor(s) || !offered(s)) return null;
+  return <p class="vw-way"><button class={s.player.command ? 'linkish' : 'btn'} onClick={() => setAsk(true)}>{s.player.command ? 'Fight this war on the map' : 'Lead a column in this war'}</button>{ask && <Offer s={s} no={() => setAsk(false)} />}</p>;
 }
 /** What he is asked once, when a war becomes his. */
 function Offer({ s, no }: { s: GameState; no: () => void }) {
   const t = terms(s); if (!t) return null;
+  if (t.under) return <Modal onClose={no}><h2>A column of your own</h2>
+    <p>{t.under} gives you {count(t.bands ?? 4)} bands in the war with {t.war}. You order those, and he orders the rest.</p>
+    <dl class="vw-facts">
+      <div><dt>A turn</dt><dd>{count(t.per)} months</dd></div>
+      <div><dt>Your service</dt><dd>{t.months} months more</dd></div>
+      <div><dt>A battle won</dt><dd>dignitas +{STAFF.win}, {STAFF_MOST} at the most</dd></div>
+      <div><dt>A battle lost</dt><dd class="down">dignitas −{STAFF.lose}</dd></div>
+      <div><dt>What he asks for, taken</dt><dd>his opinion +{STAFF.thanks}</dd></div>
+      <div><dt>...and not taken</dt><dd class="down">his opinion −{STAFF.cold}</dd></div>
+    </dl>
+    <div class="vw-two"><button class="btn primary" data-first onClick={() => { no(); begin(s); }}>Take the column</button><button class="btn" onClick={no}>Serve at his table</button></div>
+  </Modal>;
   const legions = s.player.command!.legions;
   return <Modal onClose={no}><h2>The war with {t.war}</h2>
     <p>{Cap(count(t.places))} places on a map, your {legions === 1 ? 'one legion' : `${count(legions)} legions`}, and their whole host.</p>
@@ -67,7 +82,7 @@ function pass(s: GameState): void {
 }
 
 export function VitaWar({ s }: { s: GameState }) {
-  const v = openMap(s), asked = useRef<string | undefined>(undefined), w = warOfMine(s), want = store.prefs.wars ?? 'months';
+  const v = openMap(s), asked = useRef<string | undefined>(undefined), w = warFor(s), want = store.prefs.wars ?? 'months';
   // a war has just become his, and he has said in the settings how he wants it
   const now = !v && !!w && want !== 'months' && !s.pending.length && !store.lastResult && !s.sflags[`vita_${w.id}`] && offered(s) && asked.current !== w.id;
   useEffect(() => { if (now && want === 'map') begin(s); });
@@ -81,10 +96,21 @@ export function VitaWar({ s }: { s: GameState }) {
 function OnMap({ s, v }: { s: GameState; v: Vita }) {
   useState(() => overnight(v.c)); // he left before the evening was answered: it has been
   const c = v.c, home = () => { away = v.map.id; store.commit(); };
-  const keep = () => { settleUp(s); turnOver(s); if (s.vita) pass(s); store.commit(); };
+  const keep = () => { const got = settleUp(s); if (v.staff && got.length) last.said = `${got.join(', ')}.`; turnOver(s); if (s.vita) pass(s); store.commit(); };
   const rest = () => store.ask({ title: 'Leave the rest to your officers?', text: `The war goes on month by month from where it stands. This map is put away for good.`, yes: 'Leave it to them', no: 'Stay', run: () => { leaveRest(s); play('click'); store.commit(); } });
   const pay = () => { if (sendSilver(s)) { play('coin'); store.commit(); } }, whyNot = whyNoSilver(s);
   const him = sideOf(c, 1);
+  if (v.staff) {
+    const giveUp = () => store.ask({ title: 'Give up your column?', text: 'You ride back to the general\'s tent. You cannot take a column in this war again.', yes: 'Give it up', no: 'Stay', run: () => { leaveRest(s); play('click'); store.commit(); } });
+    return <Campaign c={c} leave={home} again={home} life={{ keep, left: left(s), say: last.said,
+      bar: <><i class="vw-br" aria-hidden="true" /><span class="vw-wish">{wish(c)}</span><button class="linkish vw-rest" onClick={giveUp}>Give up your column</button></>,
+      menu: (shut, settings) => <Modal onClose={shut}><h2>{v.map.name}</h2><div class="cq-menu">
+        <ol class="cq-rules"><li>You order your own column. {general(c)} orders the rest.</li><li>He and his men march when you have ended your turn.</li><li>One march a turn, and a turn is {count(PER)} months.</li><li>Your place may be beside him, or behind their lines.</li><li>If your column is destroyed, he makes it up once.</li></ol>
+        <button class="btn primary" data-first onClick={shut}>Go on</button><button class="btn" onClick={() => { shut(); home(); }}>Go home, the war waits</button>
+        <button class="btn" onClick={() => { shut(); giveUp(); }}>Give up your column</button><button class="btn" onClick={settings}>Settings</button>
+      </div></Modal>,
+      end: <Served s={s} v={v} /> }} />;
+  }
   return <Campaign c={c} leave={home} again={home} life={{
     keep, left: left(s), say: last.said,
     bar: <><i class="vw-br" aria-hidden="true" /><button class="linkish vw-pay" disabled={!!whyNot} title={whyNot} onClick={pay}>One silver from your chest, {coins(DENARII)}</button><button class="linkish vw-rest" onClick={rest}>Leave the rest to your officers</button></>,
@@ -98,6 +124,17 @@ function OnMap({ s, v }: { s: GameState; v: Vita }) {
     </div></Modal>,
     end: <Last s={s} v={v} him={him.name} />,
   }} />;
+}
+/** What the general wants of him now, and how long he will wait. */
+const wish = (c: Conquest): string => { const w = c.column?.want; if (!w) return `${general(c)} asks nothing of you yet`; const n = w.until - c.turn + 1; return `${general(c)} wants ${the(placeOf(c, w.at).name)}: ${n >= TERM ? count(TERM) : count(n)} ${n === 1 ? 'turn' : 'turns'} left`; };
+/** A war that he served in is over: what his own column did in it. */
+function Served({ s, v }: { s: GameState; v: Vita }) {
+  const c = v.c, k = c.column!, won = c.won === 0, top = useRef<HTMLDivElement>(null); useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
+  const facts: [string, string, boolean?][] = [['Your battles won', `${k.won} of ${k.won + k.lost}`], ['The whole army\'s', `${c.tally.won} of ${c.tally.won + c.tally.lost}`], [`What ${general(c)} asked for`, `${k.kept} of ${k.kept + k.failed}`], ['Dignitas so far', `${v.glory >= 0 ? '+' : ''}${String(v.glory).replace('-', '−')}`, v.glory < 0]];
+  const go = () => { const t = finishWar(s); last.said = ''; if (t) store.lastResult = { title: won ? 'The war is won' : 'The war is lost', text: t }; play(won ? 'victory' : 'defeat'); store.commit(); };
+  return <div class="cq cq-over" style={colours(v.map, 0)} data-won={won ? 'yes' : 'no'} ref={top}><WarMap c={c} quiet />
+    <div class="cq-last"><h1>{won ? 'The field is Rome\'s' : 'The field is theirs'}</h1><dl class="cq-sum">{facts.map(([a, x, bad]) => <div key={a}><dt>{a}</dt><dd class={bad ? 'down' : ''}>{x}</dd></div>)}</dl>
+      <div class="row"><button class="btn primary" data-first data-back onClick={go}>Back to your life</button></div></div></div>;
 }
 /** The war as it was decided on the map, and what it has brought him. */
 function Last({ s, v, him }: { s: GameState; v: Vita; him: string }) {

@@ -15,16 +15,20 @@ import type { GameState, Legion, Person, War } from '../types';
 import { ensureRoster, syncLegions } from '../campaign';
 import { killPerson, playerDies } from '../family';
 import { histWarOf } from '../histwars';
-import { battleOdds, endWar, fightBattle } from '../military';
+import { battleOdds, endWar, fightBattle, recordOf } from '../military';
+import { provinceWarHeld } from '../historyLock';
+import * as fx from '../effects';
+import { heldByRising } from '../provstate';
 import { clamp, rand } from '../rng';
 import { foeLook, type FoeLook } from '../stage';
 import { absMonth } from '../courts';
-import { addYears, log, player, shortName, stat } from '../util';
+import { addOpinion, addYears, age, log, player, shortName, stat } from '../util';
 import type { Style } from '../acies';
 import { overnight } from './after';
 import { foretell, handOver, hisStep } from './foe';
 import { quitRank } from './rank';
 import { newConquest, seatOf, settleFight, toWin } from './rules';
+import { ownColumn } from './legatus';
 import { armiesOf, armyAt, CAP, held, near, placeOf, type Conquest, type Unit } from './state';
 
 export interface Vita {
@@ -53,6 +57,8 @@ export interface Vita {
   glory: number; loot: number; fallen: string[];
   /** silver sent from his own chest */
   sent: number; sentAt?: number;
+  /** he serves on another man's staff and leads one column (R801): under whom, whether the war is free of history's hand, the standing it has paid him, and the wishes of the general that have been counted */
+  staff?: { gov: string; free: boolean; paid: number; kept: number; failed: number };
 }
 
 /** A turn on the map is two months of the life: a war fought there takes about as long as one fought month by month. */
@@ -77,11 +83,22 @@ const bigMap = (w: War): WarMap | undefined => { const id = w.hist ? GREAT[w.his
 function lend(map: WarMap, w?: War): void { lendWar(map); const id = w?.hist ? GREAT[w.hist] : undefined, own = id && TWISTS[id]; if (own) TWISTS[map.id] = own; }
 /** The map this war would be fought on: one of the great ones, or a small one of its own country. */
 export const mapKind = (s: GameState, w: War | undefined): 'great' | 'small' | undefined => (!w ? undefined : bigMap(w) ? 'great' : theatreFor(w.province, w.name, s.year) ? 'small' : undefined);
+/** The war that he serves in on another man's staff, with a column of his own: a grown man, under a general who is there. */
+export function warOfStaff(s: GameState): War | undefined {
+  const p = s.player.staffPost, g = p && s.people[p.governorId]; if (!p || !g?.alive || g.id === s.playerId || s.player.command || heldByRising(s) || age(s, player(s)) < 18) return undefined;
+  // the years with Hannibal in Italy have their own days for a man on the staff (data/staffDays.ts)
+  return s.world.wars.find((w) => w.province === p.province && w.hist !== 'hannibal');
+}
+/** What a staff officer can win in one war, by his column's battles and by what the general asked of him: the map must not be a richer year than any other on a staff. */
+export const STAFF_MOST = 14, STAFF = { win: 3, lose: 2, wish: 2, thanks: 5, cold: 3, won: 6 } as const;
+/** Set by engine/columna.ts when it is loaded: the general offers him a column, once in a war. */
+export const columnOffer: { give?: (s: GameState) => void } = {};
 export const warOfMine = (s: GameState): War | undefined => { const c = s.player.command; return c?.war && c.legions > 0 ? s.world.wars.find((w) => w.id === c.war) : undefined; };
 /** Why this war cannot be fought on the map now, or nothing. It is offered at its start, and once. */
 export function whyNoMap(s: GameState): string | undefined {
-  const w = warOfMine(s), cmd = s.player.command;
+  const st = warOfStaff(s), w = st ?? warOfMine(s), cmd = s.player.command;
   if (s.vita) return 'You are fighting it there';
+  if (st) return s.gameOver || !mapKind(s, st) ? 'There is no map of this war' : s.sflags[`vita_${st.id}`] === 'out' ? 'You have been there' : Math.abs(st.progress) > 70 ? 'It is too far gone' : monthsLeft(s) < 4 ? 'Your year is nearly over' : undefined;
   if (!w || !cmd || s.gameOver) return 'You command no war';
   if (!mapKind(s, w)) return 'There is no map of this war';
   if (s.sflags[`vita_${w.id}`] === 'out') return 'Your officers have it now';
@@ -91,13 +108,13 @@ export function whyNoMap(s: GameState): string | undefined {
 }
 export const offered = (s: GameState): boolean => !whyNoMap(s);
 /** What he is told before he says yes. */
-export function terms(s: GameState): { war: string; places: number; months: number; per: number; until: number; p: number } | undefined {
-  const w = warOfMine(s), k = mapKind(s, w); if (!w || !k) return undefined;
+export function terms(s: GameState): { /** he goes on another man's staff: whose, and with how many bands */ under?: string; bands?: number; war: string; places: number; months: number; per: number; until: number; p: number } | undefined {
+  const st = warOfStaff(s), w = st ?? warOfMine(s), k = mapKind(s, w); if (!w || !k) return undefined;
   const big = bigMap(w), t = theatreFor(w.province, w.name, s.year);
-  return { war: w.name, places: big ? Object.keys(big.places).length : t!.spots.length, months: monthsLeft(s), per: PER, until: s.player.command!.untilYear, p: battleOdds(s, 'steady') };
+  return { war: w.name, places: big ? Object.keys(big.places).length : t!.spots.length, months: monthsLeft(s), per: PER, ...(st ? { under: shortName(s.people[s.player.staffPost!.governorId]), bands: columnOf(s).length, until: s.player.staffPost!.untilYear, p: generalOdds(s, w) } : { until: s.player.command!.untilYear, p: battleOdds(s, 'steady') }) };
 }
 /** Months until his successor comes, at the turn of the year (turn.ts endCommand). */
-export const monthsLeft = (s: GameState): number => { const c = s.player.command; if (!c) return 0; let n = 12 - s.month, y = s.year; while (y < c.untilYear && n < 240) { y = addYears(y, 1); n += 12; } return n; };
+export const monthsLeft = (s: GameState): number => { const c = s.player.command ?? s.player.staffPost; if (!c) return 0; let n = 12 - s.month, y = s.year; while (y < c.untilYear && n < 240) { y = addYears(y, 1); n += 12; } return n; };
 
 // —— making the map ——
 const STYLE: Record<FoeLook, Style> = { tribes: 'host', dacians: 'host', riders: 'riders', mailed: 'mailed', pikes: 'pikes', punic: 'punic', romans: 'romans', hillmen: 'hillmen', slaves: 'host' };
@@ -149,15 +166,23 @@ export const hostSize = (p: number, mine: number, k: 'great' | 'small'): number 
 /** ...and how much of a kingdom's silver he goes without in a turn: he lives off his own hills. */
 const thinOf = (p: number, k: 'great' | 'small'): number => clamp(Math.round((k === 'great' ? 3.5 : 4.6) + (p - 0.5) * 2.5), 2, 6);
 
+// —— on another man's staff ——
+/** The bands that a legate is given, and a younger man. */
+const columnOf = (s: GameState): Unit[] => (s.player.staffPost?.role === 'legate' ? ['foot', 'foot', 'foot', 'horse', 'light'] : ['foot', 'foot', 'horse', 'light']).map((k) => ({ k: k as Kind, men: 100, vet: 0 }));
+/** How the general's battles would go, from Rome's armies, the enemy's strength and the man himself. */
+const generalOdds = (s: GameState, w: War): number => clamp(0.5 + (s.world.militaryStrength - w.enemyStrength) / 250 + (stat(s.people[s.player.staffPost!.governorId], 'martial') - 6) * 0.015, 0.32, 0.68);
+/** The general's legions: nobody of the house counts them, so they are not written down in the life. */
+const hisLegions = (w: War, big: boolean): Legion[] => Array.from({ length: big ? 5 : 2 + Math.min(1, w.severity - 1) }, (_, i) => ({ id: `g${i}`, name: `Legion ${i}`, strength: 100, veterans: i === 0 ? 70 : 40, eagle: true }) as Legion);
+
 /** The map of this war with his army on it and his enemy, ready to be fought. */
 export function openWar(s: GameState): Vita | undefined {
   if (whyNoMap(s)) return undefined;
-  const w = warOfMine(s)!, cmd = s.player.command!, me = player(s), k = mapKind(s, w)!, big = bigMap(w), t = theatreFor(w.province, w.name, s.year), roster = ensureRoster(s, cmd), men = officers(s);
+  const st = warOfStaff(s), w = st ?? warOfMine(s)!, cmd = s.player.command, me = player(s), chief = st ? s.people[s.player.staffPost!.governorId] : me, k = mapKind(s, w)!, big = bigMap(w), t = theatreFor(w.province, w.name, s.year), roster = st || !cmd ? hisLegions(w, !!big) : ensureRoster(s, cmd), men = st ? [] : officers(s);
   const look = foeLook(w.name), base = big ? structuredClone(big) : undefined;
   const mine: Chief[] = [...men.map((p) => ({ name: shortName(p), gift: giftOf(p) })), { name: 'A legate', gift: 'foot' }, { name: 'A tribune', gift: 'march' }, { name: 'The camp prefect', gift: 'walls' }];
   const seat = (of: 0 | 1, m: Pick<WarMap, 'places'>) => Object.keys(m.places).find((q) => m.places[q].rank === 'seat' && m.places[q].of === of)!;
   const parts = base ?? smallMap(t!), roman = base?.sides[0];
-  const us: Side = { name: 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: shortName(me), gift: giftOf(me) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };
+  const us: Side = { name: st ? 'Rome' : 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: st && shortName(chief) === shortName(me) ? 'The general' : shortName(chief), gift: giftOf(chief) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };
   const regular = ['romans', 'pikes', 'punic', 'mailed'].includes(look);
   const them: Side = base ? { ...base.sides[1], armies: [] } : { name: upper(w.name), people: t!.people, colour: '#5c3f86', dark: '#9d7fd0', look, style: STYLE[look], silver: 2, ships: /pirate/i.test(w.name) ? 4 : 1, general: { name: regular ? 'The commander' : 'The war leader', gift: 'voice' }, chiefs: regular ? HIS_OFFICERS : HIS_CHIEFS, armies: [], units: FOES[look], say: '' };
   const map: WarMap = { id: `vita:${s.seed}:${w.id}:${absMonth(s)}` as WarId, name: upper(histWarOf(w)?.title ?? `The war with ${w.name}`), year: s.year, season: seasonOf(s.month), pace: 12 / PER, ...(finaleOf(w) ? { finale: finaleOf(w) } : {}), months: { at: (s.year < 0 ? s.year + 1 : s.year) * 12 + s.month, turn: 1, per: PER }, of: 99, age: s.year < -107 ? 'manipular' : s.year < 200 ? 'cohort' : 'late', weaker: 1, third: '', ...{ places: parts.places, roads: parts.roads, lanes: parts.lanes, bare: parts.bare, frame: parts.frame }, ...(base?.crossings ? { crossings: base.crossings } : {}), sides: [us, them] };
@@ -167,20 +192,23 @@ export function openWar(s: GameState): Vita | undefined {
   // the armies: he leads the first, his best officer the second, where Rome's armies stood on this map
   const c = newConquest(map.id, 0, 'even', Math.floor(rand(s) * 2 ** 31)), army = bandsOf(roster, CAP * 3);
   c.silver = [us.silver, them.silver]; c.of = map.of;
-  const put = (side: 0 | 1, at: string, chief: Chief, units: Unit[], general?: true) => { c.armies.push({ id: c.next++, side, at, units, chief: { name: chief.name, gift: chief.gift, health: general && side === 0 ? Math.round(me.health) : 100, ...(general ? { general } : {}) }, steps: chief.gift === 'march' ? 2 : 1 }); c.hired.push(chief.name); };
+  const put = (side: 0 | 1, at: string, chief: Chief, units: Unit[], general?: true) => { c.armies.push({ id: c.next++, side, at, units, chief: { name: chief.name, gift: chief.gift, health: general && side === 0 && !st ? Math.round(me.health) : 100, ...(general ? { general } : {}) }, steps: chief.gift === 'march' ? 2 : 1 }); c.hired.push(chief.name); };
   const share = (l: Unit[], n: number): Unit[][] => { const out: Unit[][] = Array.from({ length: n }, () => []); [...l].sort((a, b) => 'fgh'.indexOf(a.k[0]) - 'fgh'.indexOf(b.k[0])).forEach((u, i) => out[i % n].push(u)); return out; };
-  const n = army.units.length > CAP * 2 ? 3 : army.units.length >= 7 ? 2 : 1, mySeat = seat(0, map), hisSeat = seat(1, map), spots = (big ? [big.sides[0].armies[0].at, big.sides[0].armies[1]?.at ?? mySeat] : [mySeat]).concat(near(c, mySeat).map((x) => x.to).filter((x) => c.towns[x].owner === 0), held(c, 0)).filter((x, i, l) => l.indexOf(x) === i);
+  if (st) for (const u of army.units) delete u.name;
+  const n = st ? (big ? 2 : 1) : army.units.length > CAP * 2 ? 3 : army.units.length >= 7 ? 2 : 1, mySeat = seat(0, map), hisSeat = seat(1, map), spots = (big ? [big.sides[0].armies[0].at, big.sides[0].armies[1]?.at ?? mySeat] : [mySeat]).concat(near(c, mySeat).map((x) => x.to).filter((x) => c.towns[x].owner === 0), held(c, 0)).filter((x, i, l) => l.indexOf(x) === i);
   // none but the first stands a day from the enemy's seat: from Lilybaeum Carthage falls in the first turn
   const byHim = (x: string) => near(c, x).some((y) => y.to === hisSeat); spots.splice(1, spots.length, ...spots.slice(1).sort((x, y) => Number(byHim(x)) - Number(byHim(y))));
   share(army.units, n).forEach((l, i) => put(0, spots[i], i ? mine[i - 1] : us.general, l, i ? undefined : true));
-  const p = battleOdds(s, 'steady'), his = hostSize(p, army.units.length, k), kinds = Object.keys(them.units) as Kind[], host: Unit[] = Array.from({ length: his }, (_, i) => ({ k: i % 4 === 2 && kinds.includes('horse') ? 'horse' : i % 6 === 5 && kinds.includes('light') ? 'light' : i % 7 === 3 && kinds.includes('guard') ? 'guard' : look === 'riders' && i % 3 === 0 ? 'horse' : 'foot', men: 100, vet: w.severity >= 3 && i % 3 === 0 ? 1 : 0 }));
+  // his own column stands where the general's men do not
+  if (st) { const l = columnOf(s), at = spots[n] ?? Object.keys(c.towns).find((q) => c.towns[q].owner === 2 && !armyAt(c, q) && near(c, mySeat).some((x) => x.to === q)); if (!at) return undefined; if (c.towns[at].owner !== 0) c.towns[at] = { owner: 0, garr: 0 }; c.column = { id: c.next, won: 0, lost: 0, kept: 0, failed: 0 }; const him = { name: shortName(me), gift: giftOf(me) }; c.captain = { ...him, health: Math.round(me.health) }; put(0, at, him, l); ownColumn(c)!.chief.health = c.captain.health; }
+  const p = st ? generalOdds(s, w) : battleOdds(s, 'steady'), his = hostSize(p, armiesOf(c, 0).reduce((q, a) => q + a.units.length, 0), k), kinds = Object.keys(them.units) as Kind[], host: Unit[] = Array.from({ length: his }, (_, i) => ({ k: i % 4 === 2 && kinds.includes('horse') ? 'horse' : i % 6 === 5 && kinds.includes('light') ? 'light' : i % 7 === 3 && kinds.includes('guard') ? 'guard' : look === 'riders' && i % 3 === 0 ? 'horse' : 'foot', men: 100, vet: w.severity >= 3 && i % 3 === 0 ? 1 : 0 }));
   const m = Math.min(3, Math.max(his > 5 ? 2 : 1, Math.ceil(his / CAP))), front = (big ? big.sides[1].armies.map((a) => a.at) : []).concat(held(c, 1).filter((x) => near(c, x).some((y) => c.towns[y.to].owner !== 1)).sort((x, y) => Number(near(c, x).some((q) => q.to === mySeat)) - Number(near(c, y).some((q) => q.to === mySeat))), hisSeat, held(c, 1)).filter((x, i, l) => l.indexOf(x) === i && !armyAt(c, x));
   share(host, m).forEach((l, i) => put(1, front[i], i ? them.chiefs[i - 1] : them.general, l.slice(0, CAP), i ? undefined : true));
   if (!base) for (const q of Object.keys(c.towns)) { const r = placeOf(c, q); c.towns[q].garr = r.rank === 'open' ? (r.of === 2 ? 2 : 0) : r.rank === 'walls' ? 2 : 2 + w.severity; }
   tilt(c, w.progress);
-  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), share: shareOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0 };
+  const v: Vita = { v: 1, war: w.id, who: s.playerId, map, c, from: absMonth(s), per: PER, owe: 0, turn: 1, idle: 0, start: w.progress, high: w.progress, paid: 0, won: 0, lost: 0, health: Math.round(me.health), legions: army.legions, chiefs: Object.fromEntries(men.map((q) => [shortName(q), q.id])), led: {}, thin: thinOf(p, k), share: shareOf(p, k), glory: 0, loot: 0, fallen: [], sent: 0, ...(st ? { staff: { gov: chief.id, free: !w.hist && !recordOf(s, w) && !provinceWarHeld(s, w), paid: 0, kept: 0, failed: 0 } } : {}) };
   lead(v); s.vita = v; s.sflags[`vita_${w.id}`] = 'out';
-  if (cmd.campaign) cmd.campaign.winterYear = undefined; else cmd.campaign = { supply: 70, advance: 0 };
+  if (st || !cmd) { /* the general's campaign is his own */ } else if (cmd.campaign) cmd.campaign.winterYear = undefined; else cmd.campaign = { supply: 70, advance: 0 };
   foretell(c);
   return v;
 }
@@ -217,6 +245,7 @@ function menOf(v: Vita, l: Vita['legions'][number]): number {
 /** Writes the map back into the campaign. It may be called as often as one likes: what has been written is not written twice. */
 export function settleUp(s: GameState): string[] {
   const v = openMap(s), w = v && s.world.wars.find((x) => x.id === v.war), cmd = s.player.command, out: string[] = [];
+  if (v?.staff) return settleStaff(s, v, w);
   if (!v || !w || !cmd || cmd.war !== v.war || s.playerId !== v.who || s.gameOver) return out;
   const c = v.c, me = player(s), roster = ensureRoster(s, cmd);
   // levies that go into the ranks of a legion that has lost bands carry its name from then on
@@ -244,6 +273,23 @@ export function settleUp(s: GameState): string[] {
   lead(v);
   return out;
 }
+/** The same for a man with one column: what it has done, what the general wanted of him, and his own body. */
+function settleStaff(s: GameState, v: Vita, w: War | undefined): string[] {
+  const c = v.c, k = c.column, x = v.staff!, out: string[] = [], me = player(s), g = s.people[x.gov], name = g ? shortName(g) : 'The general'; if (!k || !w || !serves(s, v)) return out;
+  const d0 = me.dignitas, pay = (n: number): void => { const m = Math.min(n, STAFF_MOST - x.paid); if (m > 0) { x.paid += m; out.push(fx.dignitas(s, m)); } }, likes = (n: number, why: string): void => { if (g?.alive) { addOpinion(g, n, why); out.push(`${name}'s opinion ${n < 0 ? '−' : '+'}${Math.abs(n)}`); } };
+  while (v.won < k.won) { v.won++; pay(STAFF.win); }
+  while (v.lost < k.lost) { v.lost++; out.push(fx.dignitas(s, -STAFF.lose)); }
+  while (x.kept < k.kept) { x.kept++; pay(STAFF.wish); likes(STAFF.thanks, 'you took what he asked you for'); }
+  while (x.failed < k.failed) { x.failed++; likes(-STAFF.cold, 'he waited for you in vain'); }
+  v.glory += me.dignitas - d0; if (x.free) w.progress = progressOf(v);
+  const a = ownColumn(c); if (a && a.chief.health < v.health) me.health = clamp(me.health - (v.health - a.chief.health), 1, 100);
+  if (k.fell || (a && a.chief.health <= 0)) { finishGeneral(s, w); return out; }
+  v.health = Math.round(me.health); if (a) a.chief.health = v.health; if (c.captain) c.captain.health = v.health;
+  if (k.home) { shut(s); log(s, `Your column is gone, and ${name} has no other for you. You see out your year at the general's table.`, 'bad'); }
+  return out;
+}
+/** Is he still there, under the same man? */
+const serves = (s: GameState, v: Vita): boolean => { const w = s.world.wars.find((x) => x.id === v.war), p = s.player.staffPost; return !!w && !!p && p.province === w.province && p.governorId === v.staff!.gov && s.playerId === v.who && !s.gameOver; };
 /** He went down into the line and was killed there: the life ends as on any field (pugna.ts). */
 function finishGeneral(s: GameState, w: War): void { shut(s); playerDies(s, `in the front line against ${w.name}`); }
 
@@ -261,9 +307,9 @@ function clock(s: GameState, v: Vita): void { v.map.months = { at: (s.year < 0 ?
 /** Once a month, after the wars (turn.ts). A month that no turn on the map stands for is one in which the enemy has moved and he
  *  has not. A war that is over, or no longer his, takes the map with it. */
 export function vitaMonthly(s: GameState): void {
-  const v = openMap(s); if (!v) return;
+  const v = openMap(s); if (!v) { columnOffer.give?.(s); return; }
   const w = s.world.wars.find((x) => x.id === v.war), cmd = s.player.command;
-  if (!w || !cmd || cmd.war !== v.war || s.playerId !== v.who || s.gameOver) { shut(s); return; }
+  if (v.staff ? !serves(s, v) : !w || !cmd || cmd.war !== v.war || s.playerId !== v.who || s.gameOver) { shut(s); return; }
   if (v.owe > 0) v.owe--;
   // a war that was lost while he looked at the last battle, and went home, is lost at home too (R748)
   else if (v.c.phase === 'over') finishWar(s);
@@ -285,7 +331,7 @@ export function leaveRest(s: GameState): void {
   overnight(v.c); staffSettles(v.c);
   settleUp(s); if (!s.vita) return;
   if (v.c.phase === 'over') { finishWar(s); return; }
-  shut(s); log(s, 'You put the maps away. The war goes on month by month, from where it stands.', 'war');
+  shut(s); log(s, v.staff ? 'You give up your column, and ride back to the general\'s tent. The war goes on without you.' : 'You put the maps away. The war goes on month by month, from where it stands.', 'war');
 }
 /** The war was decided on the map. Won, it is won here as any war is, and a great war has come to its last day. Lost, a small war is lost, and a great one is not over: the
  *  Republic sends other armies, and his is what is left of it. */
@@ -293,6 +339,14 @@ export function finishWar(s: GameState): string | undefined {
   const v = openMap(s), w = v && s.world.wars.find((x) => x.id === v.war); if (!v || v.c.phase !== 'over') return undefined;
   settleUp(s); if (!s.vita) return undefined;
   const won = v.c.won === 0; shut(s);
+  if (v.staff) {
+    const g = s.people[v.staff.gov], k = v.c.column!, name = g ? shortName(g) : 'the general'; if (!w || !s.world.wars.includes(w)) return undefined;
+    // who had a part in it is named in the dispatch; who only marched is not
+    const part = won && k.won + k.kept > 0, got = part ? fx.join(fx.dignitas(s, STAFF.won), k.won >= 2 ? fx.improve(s, 'martial') : '') : ''; if (won && g?.alive) addOpinion(g, STAFF.thanks, 'you served him well in his war');
+    const t = won ? `${name.charAt(0).toUpperCase() + name.slice(1)} has beaten ${w.name} out of the field${part ? `, and your name stands in his dispatch. ${got}` : '.'}` : `${name.charAt(0).toUpperCase() + name.slice(1)}'s army is beaten out of the field by ${w.name}.`;
+    if (!v.staff.free) { const u = won ? `The season is Rome's${part ? `, and your name stands in ${name}'s dispatch. ${got}` : '.'} The war goes on.` : `The season is lost, and ${name} takes the army back into winter camp. The war goes on.`; log(s, u, won ? 'good' : 'bad'); return u; }
+    log(s, t, won ? 'good' : 'bad'); if (v.staff.free) endWar(s, w, won, true); return t;
+  }
   if (!w || !s.world.wars.includes(w) || s.player.command?.war !== w.id) return undefined;
   const def = histWarOf(w), last = def?.chapters.findIndex((x) => x.final) ?? -1;
   // a great war is over on its last day, which has its own year and its own odds (histwars.ts): the map brings him to it, and no further
@@ -308,7 +362,7 @@ export function finishWar(s: GameState): string | undefined {
 // —— his own chest ——
 /** Silver for the army out of his own money. It goes one way only: what the map pays stays with the army. */
 export function whyNoSilver(s: GameState): string | undefined {
-  const v = s.vita; if (!v) return 'There is no war to pay for';
+  const v = s.vita; if (!v || v.staff) return 'There is no war to pay for';
   if (v.sent >= SEND_ALL) return 'The quaestor will take no more';
   if (v.sentAt === v.c.turn && v.sent > 0 && v.sent % SEND_TURN === 0) return 'Enough for this turn';
   return s.player.money < DENARII ? 'Not enough money' : undefined;

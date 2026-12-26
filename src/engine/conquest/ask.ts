@@ -119,6 +119,7 @@ export const ahead = (c: Conquest): number => { const m = held(c, c.me).length, 
 export const FIRST = 3, EVERY = 3, /** for so many turns three places in four are held, and the other side asks for peace */ GRIP = 4;
 /** The morning of a turn of yours: a promise falls due, somebody asks for peace, or there is news. */
 export function morning(c: Conquest): void {
+  if (c.column) return; // what is asked in the camp is asked of the general (legatus.ts)
   const v = c.vow; if (v) { if (c.tally.won > v.won) { c.silver[c.me] += 6; delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'You promised a victory, and kept your word: 6 silver', good: true }); } else if (c.turn >= v.until) { c.silver[c.me] = Math.max(0, c.silver[c.me] - 4); delete c.vow; say(c, { at: held(c, c.me)[0], by: c.me, kind: 'word', text: 'The victory that you promised has not come: 4 silver less', good: false }); } }
   const last = Math.max(0, ...(c.heard ?? []).filter((x) => /^peace\d/.test(x)).map((x) => Number(x.slice(5)))), x = ahead(c);
   const life = !!war(c).months, from = life ? 5 : Math.max(FIRM, Math.round(c.of * 0.375)); // Rome gave no terms to Spartacus

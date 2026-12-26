@@ -127,6 +127,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
         <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : staffWord(s, 'legate').replace(/^./, (x) => x.toUpperCase())} in {PROVINCES[sp.province]?.name}</h3>
         <p class="small">You serve {g ? <b>{shortName(g)}</b> : sp.province === 'italia' ? 'the general' : 'the governor'}{sp.province === 'italia' ? ', who commands the army here' : ''} (his opinion of you: {g ? minus(g.opinion) : '—'}) until {termEnd(sp.untilYear)}. {sp.province === 'italia' ? 'The country' : 'The province'} is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
         <p class="small muted">Serve {sp.province === 'italia' ? 'your general' : 'the governor'} to learn and earn his friendship; ride the frontier for glory; court the {sp.province === 'italia' ? 'towns, and they may one day call your house their patron' : 'provincials, and the province may one day call your house its patron'}; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
+        <MapWay s={s} />
       </div>
       <BeyondRiverCard s={s} />
       </>

@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 import { FIRST, warOf, type War } from '../data/conquest';
 import { isFirst, showsNext } from '../engine/conquest/first';
 import { mapHelp } from '../engine/conquest/facts';
+import { mayOrder, orders, ownColumn } from '../engine/conquest/legatus';
 import { asSeen, reachOf } from '../engine/conquest/read';
 import { mapOpinion } from '../engine/conquest/staff';
 import { Ask, AskKey } from './conquestAsk';
@@ -137,7 +138,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   useBed('map', sideOf(c, c.me).look);
   const keep = () => (life ? life.keep() : keepWar(c)); heed();
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => ([duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
+  const [sel, setSel] = useState<number | undefined>(() => ([ownColumn(c), duxArmy(c), ...armiesOf(c, c.me)].find((a) => a && a.steps > 0) ?? armiesOf(c, c.me)[0])?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (two?.line ? { t: two.line } : c.news[c.news.length - 1]?.text.startsWith(UNCOVERED) ? { t: c.news[c.news.length - 1].text, bad: true } : c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: duxLine(c) ?? (twistOf(c)?.goal ? goalOf(c) : `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places.${typeof oneMore(c, he) === 'string' ? ` If ${placeOf(c, seatOf(c, c.me)).name} falls, ${c.turn < firmOf(c) ? `and is his on turn ${FIRM}, he has won` : 'he has won'}.` : ''}`) } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { look(c); keep(); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
@@ -169,7 +170,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       const from = seen(), was = new Map(c.armies.map((x) => [x.id, x.at])), on = hisStep(c), went = c.armies.find((x) => x.side === he && was.get(x.id) !== undefined && was.get(x.id) !== x.at);
       const saw = went && sees(c, went.at) ? went : undefined; blind.current = !saw && c.news.length === from;
       if (saw || c.news.length > from) { tell(from, saw && `${saw.chief.name} marches to ${placeOf(c, saw.at).name}`); play(c.news.slice(from).some((n) => n.kind === 'take' && n.good === false) ? 'bad' : 'click'); }
-      if (!on && c.phase === 'mine') { report(); const x = armiesOf(c, c.me).find((y) => y.steps > 0); setSel((o) => (c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); live.current.watched(); }
+      if (!on && c.phase === 'mine') { report(); const x = mayOrder(c).find((y) => y.steps > 0); setSel((o) => (c.column ? c.column.id : c.armies.some((y) => y.id === o) ? o : x?.id)); setAim(undefined); live.current.watched(); }
       keep(); setBeat((n) => n + 1);
     }, blind.current ? 160 : still() ? 350 : beat ? 950 : 500);
     return () => clearTimeout(t);
@@ -180,20 +181,20 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   /** the last march, while it can still be taken back: whatever else is done ends that (engine/conquest/regret.ts) */
   const [sorry, setSorry] = useState<Regret>();
   const act = (f: () => void, sound: Parameters<typeof play>[0] = 'click') => { const from = seen(); setSorry(undefined); f(); tell(from); play(sound); done(); };
-  const go = (to: string) => { if (!a) return; seen(); const was = before(c, a, to), n0 = c.news.length; act(() => march(c, a, to), c.towns[to].owner === c.me ? 'click' : 'coin'); setSorry(canRegret(c, was, c.news.length !== n0)); cue('march'); setAim(undefined); if (!c.fight && a.steps <= 0) { const n = armiesOf(c, c.me).find((x) => x.steps > 0); if (n) setTimeout(() => setSel((o) => (o === a.id && c.phase === 'mine' && !canStorm(c, a) ? n.id : o)), 700); } };
+  const go = (to: string) => { if (!a || !orders(c, a)) return; seen(); const was = before(c, a, to), n0 = c.news.length; act(() => march(c, a, to), c.towns[to].owner === c.me ? 'click' : 'coin'); setSorry(canRegret(c, was, c.news.length !== n0)); cue('march'); setAim(undefined); if (!c.fight && a.steps <= 0) { const n = mayOrder(c).find((x) => x.steps > 0); if (n) setTimeout(() => setSel((o) => (o === a.id && c.phase === 'mine' && !canStorm(c, a) ? n.id : o)), 700); } };
   const back = () => { if (!sorry) return; const id = sorry.id; act(() => regret(c, sorry)); setSel(id); setAim(undefined); };
   const onPlace = (k: string) => {
     if (c.phase !== 'mine' || c.fight) return;
-    const mine = armyAt(c, k, c.me), way = a && canGo(c, a).find((x) => x.to === k)?.way;
+    const mine = armyAt(c, k, c.me), way = a && orders(c, a) && canGo(c, a).find((x) => x.to === k)?.way;
     if (mine) { setSel(mine.id); setAim(undefined); setLine(undefined); play('click'); return; }
-    if (!way) { const b = armiesOf(c, c.me).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
+    if (!way) { const b = mayOrder(c).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
     // a second press on a place marches there; a battle begins only with its own button, where its price stands
     if (aim === k && way && way !== 'move' && way !== 'take' && way !== 'sit') { play('click'); return; }
     if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k) && !maybe(c, k) && !roadSay(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
   const end = () => { if (c.phase !== 'mine' || c.fight) return; setSorry(undefined); if (two) { two.end(); return; } setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); told.current = new Set(c.news); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
   // one press waits on: the turn is ended again and again until something has happened (engine/conquest/abide.ts)
-  const watch = useRef<Watch>(undefined), waitOn = () => { if (!a) return; watch.current = beginWatch(c, a); end(); };
+  const watch = useRef<Watch>(undefined), waitOn = () => { if (!a || !orders(c, a)) return; watch.current = beginWatch(c, a); end(); };
   const watched = () => { const x = watch.current; if (!x) return; const why = endWatch(c, x, c.news.some((n) => !told.current.has(n) && n.good === false)); if (why === undefined) { setTimeout(() => { if (watch.current === x && c.phase === 'mine' && !c.fight) live.current.end(); }, still() ? 60 : 420); return; } watch.current = undefined; if (why) setLine((l) => ({ ...l, t: `${why}. ${l?.t ?? ''}`.trim() })); };
   const live = useRef({ end, a, watched, back }); live.current = { end, a, watched, back };
   useEffect(() => { const was = store.onEnd; store.onEnd = () => live.current.end(); return () => { store.onEnd = was; }; }, []);
@@ -205,7 +206,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); return; }
       if (e.repeat) return;
       if (/^[1-9]$/.test(e.key)) { const b = root.current?.querySelectorAll<HTMLButtonElement>(page ? '.cq-levy [data-key]' : '.cq-verbs button:not([disabled])')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } } else if (page) return;
-      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); if (c.phase === 'mine') setPage('levy'); } else if (e.key === 'n' || e.key === 'N') { const i = l.findIndex((x) => x.id === live.current.a?.id), n = l[(i + 1) % l.length]; if (n) { e.preventDefault(); setSel(n.id); setAim(undefined); } } else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); live.current.back(); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); live.current.end(); }
+      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); if (c.phase === 'mine' && !c.column) setPage('levy'); } else if (e.key === 'n' || e.key === 'N') { const i = l.findIndex((x) => x.id === live.current.a?.id), n = l[(i + 1) % l.length]; if (n) { e.preventDefault(); setSel(n.id); setAim(undefined); } } else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); live.current.back(); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); live.current.end(); }
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [page, aim, busy, c.phase]);
@@ -218,7 +219,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   if (field.current) return <><Battle key={nth.current} life={!!life && !life.road} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} home={home} road={road} world={world} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
-  const spare = armiesOf(c, c.me).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life && !life.road ? undefined : hungerIn(c, a);
+  const spare = mayOrder(c).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life && !life.road ? undefined : hungerIn(c, a);
   return (
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
       <div class="cq-top">

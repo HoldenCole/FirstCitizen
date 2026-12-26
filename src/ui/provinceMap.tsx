@@ -795,13 +795,13 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   if (sel?.kind === 'place' && places[sel.i] && still(sel)) {
     const p = places[sel.i];
     selBody = placeTip(p, sel.i);
-    selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined) : cmd ? TOWN_ORDERS : undefined;
+    selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : undefined) : cmd ? TOWN_ORDERS : undefined;
     if (p === capital && ps?.works.length) selBody = { ...selBody, lines: [...selBody.lines, ['Works', ps.works.map((w) => w.name).join(', ')]] };
   } else if (sel?.kind === 'army' || sel?.kind === 'winter' || sel?.kind === 'front') { selBody = sel.kind === 'army' ? armyTip : sel.kind === 'winter' ? winterTip : frontTip; selOrders = ARMY_ORDERS; }
   else if (sel?.kind === 'foe') { selBody = foeTip; selOrders = myWar ? FOE_ORDERS : undefined; }
   else if (sel?.kind === 'siege') { selBody = siegeTip; selOrders = ['campaign_siege', 'campaign_storm', 'campaign_forage']; }
-  else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined; }
-  else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['staff_duty'] : undefined; }
+  else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : undefined; }
+  else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['lead_column', 'staff_duty'] : undefined; }
   else if (sel?.kind === 'raid') selBody = raidTip;
   else if (sel?.kind === 'battle' && battles[sel.i] && still(sel)) selBody = battleTip(sel.i);
   else if (sel?.kind === 'work' && works[sel.i] && still(sel)) selBody = workTip(sel.i);

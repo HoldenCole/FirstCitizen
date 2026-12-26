@@ -228,8 +228,8 @@ export function take(c: Conquest, side: Who, at: string): void {
   t.owner = side; t.garr = p.rank === 'open' ? 0 : 1; if (p.of === side) delete t.poor; else t.poor = Math.max(t.poor ?? 0, c.turn + POOR); c.silver[side] += p.rank === 'open' ? 1 : 2;
   if (side === c.me) { c.tally.taken++; c.fresh = c.turn; }
   // where a side is called after its general, it is the man who is there that takes it
-  const s = sideOf(c, side), by = s.name === s.general.name ? armyAt(c, at, side)?.chief.name ?? s.name : s.name;
-  say(c, { at, by: side, kind: 'take', text: `${side === c.me ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
+  const s = sideOf(c, side), who = armyAt(c, at, side), his = side === c.me && !!c.column && !!who && who.id !== c.column.id, by = his ? shortOf(who.chief.name) : s.name === s.general.name ? who?.chief.name ?? s.name : s.name;
+  say(c, { at, by: side, kind: 'take', text: `${side === c.me && !his ? 'You take' : `${by} ${by.startsWith('The ') ? 'take' : 'takes'}`} ${p.name}`, good: side === c.me });
   if (p.rank === 'seat' && p.of === was && was !== side) { const next = homeOf(c, was as Who); if (next && was === c.me) say(c, { at: next, by: was, kind: 'word', text: `Men are raised from ${placeOf(c, next).name} now, a silver dearer`, good: false }); }
   if (p.rank === 'seat' && p.of === other(side)) { const loot = Math.floor(c.silver[other(side)] / 2); c.silver[other(side)] -= loot; c.silver[side] += loot; }
   // the bread that came through it comes no more, and that is told on the day and not when the first man falls down (R745)
@@ -414,6 +414,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (f.line?.shape === 'wings' && won && foe) foeCost = { mid: Math.min(1, foeCost.mid + 0.16), wing: Math.min(1, foeCost.wing + 0.16) };
   if (f.line?.shape === 'back') mineCost = { mid: mineCost.mid * 0.72, wing: mineCost.wing * 0.85 };
   told(c, f);
+  if (c.column && f.mine === c.column.id && (foe || (f.garr ?? 0) >= 2)) { if (won) c.column.won++; else c.column.lost++; }
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0, ...(me ? { mine: me.id } : {}), ...(foe ? { foe: foe.id } : {}), ...(f.night ? { night: true as const } : {}) };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
@@ -432,12 +433,12 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   if (real && !third) { if (won) c.fresh = c.turn; else delete c.fresh; }
   if (!third) { c.tally.bands += r.bands; c.tally.hisBands += r.hisBands; if (won) c.tally.won++; else c.tally.lost++; }
   if (real && !(third && won)) { const pay = f.kind === 'siege' ? 1 : 3; c.silver[won ? c.me : he] += pay; if (won) r.silver = pay; }
-  if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? leads(me.aide) : { name: 'A tribune', health: 100 }; delete me.aide; }
+  if (me && me.chief.health <= 0) { r.fell = me.chief.name; if (me.id === c.column?.id) c.column.fell = true; if (me.chief.general) c.hired.push(`+${me.chief.name}`); me.chief = me.aide ? leads(me.aide) : { name: 'A tribune', health: 100 }; delete me.aide; }
   r.men = me ? (m0 ? menOf(me) / m0 : 0) : won ? 1 : 0; r.his = foe ? (h0 ? menOf(foe) / h0 : 0) : won ? 0 : 1;
   // who has the ground, and where the other goes
   const winner = won ? me : foe, loser = won ? foe : me, came = f.attack ? c.me : he, side: Who = won ? c.me : he;
   if (third) { const p = placeOf(c, f.at), folk = p.folk ?? p.name; say(c, { at: f.at, by: won ? 2 : he, kind: 'battle', text: won ? `${folk} ${plural(folk) ? 'throw' : 'throws'} ${foe!.chief.name} back` : `${foe!.chief.name} beats ${folk.replace(/^The /, 'the ')}`, good: won }); }
-  else say(c, { at: f.at, by: side, kind: 'battle', text: `${won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
+  else say(c, { at: f.at, by: side, kind: 'battle', text: `${c.column && f.mine !== c.column.id ? `${me ? me.chief.name : 'The garrison'} ${won ? 'wins' : 'loses'}` : won ? 'You win' : 'You lose'} at ${placeOf(c, f.at).name}`, good: won });
   if (loser) {
     const left = loser.units.length; if (loser.at === f.at) flee(c, loser, f.from); drop(c, loser); if (real) loser.ran = true;
     // what the evening shows is what is left when the running is over: he who slipped away with half his bands has lost the other half

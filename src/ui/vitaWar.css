@@ -3,10 +3,11 @@
 .vw-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; margin: 10px 0 16px; } .vw-facts > div { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--rule); } .vw-facts dt { color: var(--ink-2); } .vw-facts dd { margin: 0; text-align: right; } .vw-facts .down, .cq-sum .down { color: var(--rubric); }
 .vw-two { display: flex; flex-wrap: wrap; gap: 10px 14px; } .vw-small { margin: 12px 0 0; color: var(--ink-2); font-size: .95rem; }
 /* his own line of the head: money, officers, menu, at the right */
-.vw-br { flex: 0 0 100%; height: 0; } .cq-top .vw-pay { margin-left: auto; } .cq-top .vw-pay ~ .linkish { margin-left: 0; } .cq-top .vw-pay:disabled { color: var(--ink-2); text-decoration: none; cursor: default; opacity: .7; }
+.vw-br { flex: 0 0 100%; height: 0; } .cq-top .vw-pay { margin-left: auto; } .cq-top .vw-pay ~ .linkish { margin-left: 0; } .cq-top .vw-wish { margin-left: auto; color: var(--ink); } .cq-top .vw-wish ~ .linkish { margin-left: 0; } .cq-top .vw-pay:disabled { color: var(--ink-2); text-decoration: none; cursor: default; opacity: .7; }
 .vw-say { position: absolute; right: 24px; bottom: 14px; max-width: min(26rem, calc(50vw - 40px)); margin: 0; color: var(--ink); font: italic 400 1.02rem/1.3 var(--body); text-align: right; text-shadow: 0 0 3px var(--cq-paper), 0 0 3px var(--cq-paper), 0 0 6px var(--cq-paper); pointer-events: none; }
 @media (max-width: 720px) {
   .vw-facts { grid-template-columns: minmax(0, 1fr); } .vw-two .btn { flex: 1 1 100%; min-height: 44px; }
+  .cq-top .vw-wish { order: 4; margin-left: 0; font-size: .95rem; }
   .vw-br, .cq-top .vw-pay { display: none; } .cq-war .cq-top .vw-rest.linkish { order: 5; margin-left: 0; font-size: .95rem; }
   .vw-say { right: 12px; left: 12px; bottom: auto; top: 8px; max-width: none; text-align: left; font-size: .95rem; }
 }
