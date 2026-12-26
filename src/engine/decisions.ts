@@ -796,7 +796,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'philosophy', name: 'Embrace a Philosophy', group: 'regular', cooldown: 120,
-    desc: 'Every educated Roman follows a school. It shapes how you bear your troubles, and how others see you.',
+    desc: 'Follow one of the schools of the Greeks. It shapes how you bear your troubles, and how others see you.',
     gate: { minAge: 18 },
     arg: { kind: 'route', label: 'Which school?', options: (s) => Object.entries(PHILOSOPHIES).map(([k, v]) => ({ value: k, label: v.name, detail: v.text, disabled: s.sflags.philosophy === k ? 'Your school already.' : undefined })) },
     run: (s, arg) => { s.sflags.philosophy = arg ?? 'stoa'; const p = PHILOSOPHIES[s.sflags.philosophy]; return `You follow ${p.name}. ${p.text}`; },

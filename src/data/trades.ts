@@ -68,7 +68,7 @@ export const CALLINGS: Record<string, CallingDef> = {
   },
   negotiator: {
     id: 'negotiator', name: 'Merchant', latin: 'Negotiator', stat: 'stewardship', minStat: 5, senatorial: false, variance: 0.5,
-    desc: 'Buy, ship and sell: wine and oil out, grain and luxuries in. Senators are barred from trade by the lex Claudia; men who are not, get rich.',
+    desc: 'Buy, ship and sell: wine and oil out, grain and luxuries in. A senator who trades is talked about; men who are none get rich.',
     pay: [50, 150, 350, 700, 1300], ranks: ['Pedlar', 'Trader', 'Merchant', 'Shipowner', 'Merchant prince'],
     perk: 'Ventures you finance are 3% likelier to come home for each rank, and return 5% more.',
   },

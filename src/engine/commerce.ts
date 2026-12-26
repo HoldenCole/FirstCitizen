@@ -476,7 +476,7 @@ export function financeVenture(s: GameState, kind: string): string {
   (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
   const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(partner, 'manages', 'manage')} it for you.`;
   let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} denarii at today's prices. Something may happen on the way, and you may have a decision to make.`;
-  if (player(s).senator) text += ` A senator in trade: the lex Claudia says no, and men talk. ${fx.dignitas(s, -2)}.`;
+  if (player(s).senator) text += ` A senator in trade: ${s.year > -218 ? 'the lex Claudia says no, and men talk' : 'men talk'}. ${fx.dignitas(s, -2)}.`;
   return text;
 }
 
