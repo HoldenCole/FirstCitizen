@@ -30,6 +30,8 @@ export interface Certamen {
   last: string; ok?: 1 | 0; his?: string;
   /** the month in which a deed in the city moved it */
   deed?: number;
+  /** what this month brings beside his move (data/certamina.ts MONTH_TURNS), and what the last one brought */
+  turn?: import('../data/certamina').MonthTurn; turned?: import('../data/certamina').MonthTurn;
 }
 /** What became of the last one, for the month in which it ended; and the month in which he wanted none. */
 export interface CertPast { at: number; key?: CertKey; won?: 1 | 0; line?: string; foe?: string; foeP?: Person; no?: number; last?: CertKey }

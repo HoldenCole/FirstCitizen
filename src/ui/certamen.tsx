@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { certamenOf, certFoe, weigh, type Certamen as Contest, type Crowd, type Doors, type Market, type Props, type Scales, type Stair } from '../engine/certamenState';
-import { begin, busy, certamenAuto, certTitle, columnsOf, giveUp, mayStrive, nextVoices, offers, offerTitle, refuse, strike, strokes, untilName, watchOdds, type Stroke } from '../engine/certamen';
+import { begin, busy, certamenAuto, certTitle, columnsOf, giveUp, mayStrive, nextVoices, offers, offerTitle, refuse, strike, strokes, turnWords, untilName, watchOdds, type Stroke } from '../engine/certamen';
 import { BLOWS, CERTAMINA, CREDITORS, STONES, WARES } from '../data/certamina';
 import { VOWS } from '../data/proposita';
 import { askable, hisWish, notYet, offered, vowMarks, vowOf, wish } from '../engine/propositumState';
@@ -69,7 +69,7 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
   return (
     <section class={`ce ce-run ce-${b.t}`} aria-label={certTitle(s, c)}>
       <div class="ce-head"><FaceOf s={s} p={player(s)} w={50} />
-        <div class="ce-what"><h3>{certTitle(s, c)}</h3><p>{d.goal(untilName(s, c.until))} {b.t === 'stair' ? '' : left <= 1 ? 'This is the last month.' : `${left} months.`}</p></div>
+        <div class="ce-what"><h3>{certTitle(s, c)}</h3><p>{d.goal(untilName(s, c.until))} {left <= 1 ? 'This is the last month.' : `${left} months.`}</p></div>
         {c.foeP ? <FaceOf s={s} p={p} w={50} /> : <button class="ce-foe" onClick={() => store.showPerson(p.id)} aria-label={f}><FaceOf s={s} p={p} w={50} /></button>}</div>
       <div class="ce-two">
         <div class="ce-board">
@@ -81,7 +81,8 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
           {b.t === 'doors' && <DoorsBoard b={b} sel={i} pick={setSel} f={f} />}
         </div>
         <div class="ce-side">
-          <p class="ce-plan">{planWords(b, f)}</p>
+          {c.turn && <p class="ce-turn">{turnWords(s, c)}</p>}
+          {c.turn !== 'ill' && <p class="ce-plan">{planWords(b, f)}</p>}
           {part && <h4>{part}</h4>}
           <Ways list={list} run={(x) => { done(() => strike(s, x.id, i)); }} />
           <p class={`ce-last ${c.ok === 1 ? 'ok' : c.ok === 0 ? 'no' : ''}`} aria-live="polite">{c.last || c.his || `${acts === 1 ? 'One action' : `${acts} actions`} this month.`}</p>

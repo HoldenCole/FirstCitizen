@@ -7,7 +7,7 @@
 import { FINES } from '../data/certFines';
 import type { GameState, Person, StatKey } from './types';
 import { ACTIONS, CONTEST } from './actions';
-import { CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
+import { MONTH_TURNS, TURNS_ON, CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
 import { certFoe, certamenOf, weigh, type Board, type Certamen, type Doors, type Market, type Props, type Stair, type Stone } from './certamenState';
 import { billsOf, billWords, honosAgain, honosFree } from './honos';
 import { honosOf } from './honosState';
@@ -135,10 +135,10 @@ export const busy = (s: GameState): boolean => { const h = honosOf(s); return !!
 
 // ——— the boards as they are laid out ———
 function lay(s: GameState, o: Offer): Board {
-  const d = CERTAMINA[o.key];
+  const d = CERTAMINA[o.key], cracked = d.board === 'props' ? randInt(s, 0, 4) : 0, cracked2 = d.board === 'props' ? (cracked + randInt(s, 1, 4)) % 5 : 0; // nobody stands quite sound
   switch (d.board) {
-    case 'props': return { t: 'props', hp: [3, 3, 3, 3, 3], mend: randInt(s, 0, 4), blow: 'name', err: 0 };
-    case 'stair': return { t: 'stair', me: 0, him: 1, n: 10, gates: [3, 7], open: [], plan: 1 };
+    case 'props': return { t: 'props', hp: [3, 3, 3, 3, 3].map((h, i) => (i === cracked || i === cracked2 ? 2 : h)), mend: randInt(s, 0, 4), blow: 'name', err: 0 };
+    case 'stair': return { t: 'stair', me: 0, him: 1, n: 8, gates: [2, 5], open: [], plan: 1 };
     case 'scales': { const love = randInt(s, 0, 2) as 0 | 1 | 2; return { t: 'scales', mine: [], his: [{ k: 1, w: 2 }], plan: suit(s, love), love, pledged: 0 }; }
     case 'market': return { t: 'market', price: [5, 4, 6, 5].map((x) => clamp(x + randInt(s, -1, 1), 2, 8)), mine: [0, 0, 0, 0], his: [0, 0, 0, 0], gain: 0, hisGain: 0, plan: { sell: false, i: randInt(s, 0, 3) }, tide: tides(s), know: [], unit: Math.round(clamp(s.player.money * 0.015, 4, 1500)) };
     case 'crowd': return { t: 'crowd', safe: 0, his: 4, plan: 4, goal: 50 };
@@ -162,6 +162,8 @@ const aboutOf = (s: GameState, c: Certamen): string => {
   if (c.key === 'match') { const w = s.people[c.aim ?? ''], x = c.bride?.person ?? s.people[c.aim2 ?? '']; return !w || !x ? 'A wedding' : w.id === s.playerId ? `Marry ${shortName(x)}` : `Marry your ${w.gender === 'f' ? 'daughter' : 'son'} ${shortName(w)} to ${shortName(x)}`; }
   return '';
 };
+/** What the month brings, in a line. */
+export const turnWords = (s: GameState, c: Certamen): string => { if (!c.turn) return ''; const l = MONTH_TURNS[c.turn]; return l[c.key === 'army' ? 0 : now(s) % l.length].replace('{f}', shortName(certFoe(s, c)!)); };
 export const certTitle = (s: GameState, c: Certamen): string => CERTAMINA[c.key].name(shortName(certFoe(s, c)!), aboutOf(s, c));
 export const offerTitle = (s: GameState, o: Offer): string => CERTAMINA[o.key].name(shortName(o.foeP ?? s.people[o.foe]), o.about);
 export const columnsOf = (s: GameState, c: Certamen): [string, StatKey][] => COLUMNS[c.key === 'throne' ? 'throne' : c.foeP || !great(s) ? 'small' : 'great'];
@@ -170,8 +172,8 @@ export const columnsOf = (s: GameState, c: Certamen): [string, StatKey][] => COL
 export interface Stroke { id: string; name: string; p: number; /** what it does, and what it costs */ does: string; why?: string; /** it is part of the night that is running, and takes no action */ free?: 1 }
 const bought = (s: GameState, b: Props): number => Math.min(60_000, priceNow(s, 0.04) * 2 ** (b.paid ?? 0));
 /** A price that a man of his means feels. */
-export const priceNow = (s: GameState, part: number): number => Math.round(clamp(Math.max(s.player.money, netWorth(s) * 0.1) * part, 6, 20_000));
-const gift = (s: GameState, k: StatKey, base: number, per = 0.028): number => clamp(base + stat(player(s), k) * per, 0.05, 0.95);
+export const priceNow = (s: GameState, part: number): number => Math.round(clamp(Math.max(s.player.money, netWorth(s) * 0.1) * part * (certamenOf(s)?.turn === 'cheap' ? 0.5 : 1), 6, 20_000));
+const gift = (s: GameState, k: StatKey, base: number, per = 0.028): number => clamp(base + stat(player(s), k) * per + (certamenOf(s)?.turn === 'fair' ? 0.15 : 0), 0.05, 0.95);
 /** The danger in the next street, after so many. */
 export const watchOdds = (s: GameState, c: Certamen, n: number): number => clamp(0.02 + n * 0.16 - stat(player(s), CERTAMINA[c.key].stat ?? 'oratory') * 0.006, 0.03, 0.8);
 export const nextVoices = (n: number): number => 2 + n;
@@ -200,7 +202,7 @@ export const strokes = (s: GameState, i = -1): Stroke[] => (certamenOf(s) ? [...
 function ways(s: GameState, i = -1): Stroke[] {
   const c = certamenOf(s);
   if (!c) return [];
-  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 ? 'No actions left this month.' : undefined;
+  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 && c.turn !== 'friend' ? 'No actions left this month.' : undefined;
   const cash = (n: number) => none ?? (s.player.money < n ? 'You have not the money.' : undefined), inf = (n: number) => none ?? (s.player.influence < n ? `It takes ${n} influence.` : undefined);
   switch (b.t) {
     case 'props': {
@@ -273,7 +275,7 @@ function ways(s: GameState, i = -1): Stroke[] {
 export function strike(s: GameState, id: string, i = -1): boolean {
   const c = certamenOf(s), x = strokes(s, i).find((y) => y.id === id);
   if (!c || !x || x.why) return false;
-  if (!x.free) s.player.actionsLeft--;
+  if (!x.free) { if (c.turn === 'friend') delete c.turn; else s.player.actionsLeft--; }
   const ok = x.p >= 1 || rand(s) < x.p, b = c.b, f = shortName(certFoe(s, c)!);
   c.ok = ok ? 1 : 0; c.last = ''; delete c.his; delete s.player.certPast;
   if (id === 'held') {
@@ -383,40 +385,44 @@ function turnOf(s: GameState, c: Certamen | undefined): void {
     || (pc.exiled && !['recall', 'fortune', 'debt', 'match', 'ruin', 'avenge'].includes(c.key)) || (c.key === 'army' && !s.player.command) || (['ruin', 'avenge', 'throne'].includes(c.key) && gone) || (['command', 'street', 'college'].includes(c.key) && !s.player.inRome);
   if (void1) { past(s, c, undefined, gone && ['ruin', 'avenge', 'throne'].includes(c.key) ? `${p ? shortName(p) : 'He'} is ${p?.alive ? 'in exile' : 'dead'}, and it is over.` : 'Nothing is left to fight over.'); return; }
   if (gone) { finish(s, c, true); return; } // nobody stands against him any more
-  const f = shortName(p!), b = c.b; let said = '';
+  const f = shortName(p!), b = c.b, times = c.turn === 'ill' ? 0 : c.turn === 'haste' ? 2 : 1, twice = Array.from({ length: times }); let said = '';
   if (b.t === 'props') {
-    if (b.blow === 'mend') { if (b.hold || !b.hp[b.mend]) said = 'His mason went home, and mended nothing.'; else { b.hp[b.mend] = Math.min(3, b.hp[b.mend] + 1); said = `${columnsOf(s, c)[b.mend][0]}: mended.`; } }
-    else said = b.cover ? `${f} struck, and hit nothing.` : blow(s, b, f);
+    if (!times) said = `${f} did nothing.`;
+    else if (b.blow === 'mend') { if (b.hold || !b.hp[b.mend]) said = 'His mason went home, and mended nothing.'; else { b.hp[b.mend] = Math.min(3, b.hp[b.mend] + times); said = `${columnsOf(s, c)[b.mend][0]}: mended.`; } }
+    else said = b.cover ? `${f} struck, and hit nothing.` : twice.map(() => blow(s, b, f)).join(' ');
     delete b.cover; delete b.hold;
     const cracked = b.hp.flatMap((h, i) => (h === 1 || h === 2 ? [i] : [])); b.mend = cracked.length ? cracked[randInt(s, 0, cracked.length - 1)] : b.hp.findIndex((h) => h > 0);
     b.blow = cracked.length && chance(s, 0.65) ? 'mend' : (['name', 'purse', 'crowd'] as const)[randInt(s, 0, 2)];
   } else if (b.t === 'stair') {
-    if (b.bar) said = `${f} got nowhere.`; else if (b.plan < 0) { b.me = Math.max(0, b.me - 1); said = `${f} tripped you: one step back.`; } else { b.him = Math.min(b.n, b.him + b.plan); said = `${f} went up ${b.plan === 1 ? 'a step' : 'two steps'}.`; }
+    if (b.bar || !times) said = `${f} got nowhere.`; else if (b.plan < 0) { b.me = Math.max(0, b.me - times); said = `${f} tripped you: ${times === 1 ? 'one step' : 'two steps'} back.`; } else { const k = b.plan * times; b.him = Math.min(b.n, b.him + k); said = `${f} went up ${['a step', 'two steps', 'three steps', 'four steps'][k - 1]}.`; }
     delete b.bar;
     b.plan = b.me > 0 && b.me >= b.him - 1 && chance(s, 0.3) ? -1 : chance(s, 0.32) ? 2 : 1;
     if (b.him >= b.n) { finish(s, c, false); return; }
-  } else if (b.t === 'scales') { b.his.push(b.plan); said = `${f} laid in ${['money', 'honour', 'kindness'][b.plan.k]}, ${b.plan.w}.`; b.plan = suit(s, b.love); }
+  } else if (b.t === 'scales') { for (const _ of twice) b.his.push({ ...b.plan }); said = times ? `${f} laid in ${['money', 'honour', 'kindness'][b.plan.k]}, ${b.plan.w * times}.` : `${f} laid nothing in.`; if (times) b.plan = suit(s, b.love); }
   else if (b.t === 'market') {
     const i = b.plan.i, ware = WARES[i].toLowerCase();
-    if (b.plan.sell) { const got = empty(b, i, b.his); b.hisGain += got; said = `${f} sold his ${ware}.`; }
-    else { b.hisGain -= (b.price[i] + Math.min(9, b.price[i] + 1)) * b.unit; b.his[i] += 2; b.price[i] = Math.min(9, b.price[i] + 1); said = `${f} bought ${ware}.`; }
+    if (!times) said = `${f} neither bought nor sold.`;
+    else if (b.plan.sell) { const got = empty(b, i, b.his); b.hisGain += got; said = `${f} sold his ${ware}.`; }
+    else { for (const _ of twice) { b.hisGain -= (b.price[i] + Math.min(9, b.price[i] + 1)) * b.unit; b.his[i] += 2; b.price[i] = Math.min(9, b.price[i] + 1); } said = `${f} bought ${ware}.`; }
     b.price = b.price.map((v, j) => clamp(v + b.tide[j] + (v > 6 ? -1 : v < 4 ? 1 : 0), 1, 9)); b.tide = tides(s); b.know = [];
     b.hisGain += Math.round(b.unit * 1.5); // what his freedmen bring in besides
     const held = b.his.flatMap((h, j) => (h ? [j] : [])), best = held.sort((l, r) => b.price[r] - b.price[l])[0], cheap = b.price.reduce((a, v, j) => (v < b.price[a] ? j : a), 0);
     b.plan = best !== undefined && (b.price[best] >= 6 || held.length >= 2 || c.until - now(s) <= 1) ? { sell: true, i: best } : { sell: false, i: cheap };
   } else if (b.t === 'crowd') {
     if (b.night) { b.safe += b.night.crowd; delete b.night; }
-    if (b.stand) { said = `${f} drew nobody away.`; b.his += 4; } else { const n = Math.min(b.safe, b.plan); b.safe -= n; b.his += 4 + n; said = `${f} drew ${n || 'none'} of yours away, and found four more.`; }
+    if (!times) said = `${f} went nowhere, and found nobody.`; else if (b.stand) { said = `${f} drew nobody away.`; b.his += 4; } else { const n = Math.min(b.safe, b.plan * times); b.safe -= n; b.his += 4 + n; said = `${f} drew ${n || 'none'} of yours away, and found four more.`; }
     delete b.stand; delete b.fed; b.plan = randInt(s, 3, 7);
   } else {
     const i = b.mark;
-    if (b.need[i] > 0) { b.need[i] = Math.min(4, b.need[i] + 1); said = `${f} has been to ${['the banker', 'the wine-dealer', 'the old widow'][i]}.`; }
+    if (b.need[i] > 0 && times) { b.need[i] = Math.min(4, b.need[i] + times); said = `${f} has been to ${['the banker', 'the wine-dealer', 'the old widow'][i]}.`; }
     b.sand = b.sand.map((v, j) => (b.need[j] ? v - 1 : v));
     const out = b.sand.findIndex((v, j) => v <= 0 && b.need[j] > 0);
     if (out >= 0) { b.seized++; b.sand[out] = 3; const n = Math.round(b.sum[out] * 0.1); fx.money(s, -n); said += ` A clock has run out: goods seized, ${n0(n)} denarii.`; }
     const open = b.need.flatMap((v, j) => (v ? [j] : [])); b.mark = open.length ? open[randInt(s, 0, open.length - 1)] : 0;
   }
   c.his = said.trim(); c.last = ''; delete c.ok;
+  // what the next month brings: two months in three something, and never the same twice running (R821)
+  const may = TURNS_ON[b.t].filter((x) => x !== c.turned); delete c.turn; if (chance(s, 0.67)) c.turned = c.turn = may[randInt(s, 0, may.length - 1)]; else delete c.turned;
   reached(s, c);
   if (certamenOf(s) !== c || now(s) < c.until) return;
   if (c.key === 'match' && matchBar(s, c.aim!) && now(s) < c.until + 3) return; // nobody marries in February or in May: the day is put off
