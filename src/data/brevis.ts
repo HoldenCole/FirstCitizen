@@ -18,7 +18,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/^(.+?) has asked the way to your house\. (His name is .+?\.) (\S+(?: people)? kept the gate at .+?, on the inside\.)/, '$1 has asked the way to your house. $2 $3\n\nHe has brought a Roman ring. "The man who came in first put it on a ledge, to have it safe," he says. "Then he was busy. We thought that he would come back."'],
   ],
   av_book: [
-    [/It is your (\S+)'s pay book from (.+?)\. He was[\s\S]*?day of (.+?) he has[\s\S]*?"(First in: .+?)"/, 'Your steward has found your $1\'s pay book from $2. On the day of $3 it says: "$4" And under it, smaller: "Told the general it was both of us. He was tired."\n\nYour steward says that he cannot make out the hand. He says it before you have asked him.'],
+    [/It is your (\S+)'s pay book from (.+?)\. He was[\s\S]*?day of (.+?) he has[\s\S]*?"(First in: .+?)"/, 'In a damp corner of your archive your steward has found your $1\'s pay book from $2. On the day of $3 it says: "$4" And under it, smaller: "Told the general it was both of us. He was tired."\n\nYour steward says that he cannot make out the hand. He says it before you have asked him.'],
   ],
   av_answer: [
     [/funeral of (.+?)'s uncle[\s\S]*?"(His .+?)" he says to everybody\. "(.+?)"\n\nThe flute players stop\. (.+)$/, 'It is the funeral of $1\'s uncle, and half of Rome is in the Forum. "$2" he says to everybody, and looks at you. "$3"\n\nThe flute players stop. $4'],
