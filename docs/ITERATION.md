@@ -56,6 +56,6 @@ Fourth round, after a long bug hunt (some 90 years of play, five lives) and thre
 - A long result kept its first sentences and lost the last, which is where the verdict stands. The end is always told.
 - A loan did not say beforehand that it was one; a dead lender came back; a carried law did not tell what it gave; a verdict's figures stood under the wrong house.
 - The account of the month left out the interest on a debt. School fees went on for grown men.
-- In the training war the enemy threw himself at a player who sat still, some six times a war. After two defeats he waits to be attacked.
+- In the training war the enemy threw himself at a player who sat still, some six times a war. Beaten twice, he leaves an army that does not march alone; one that comes for him he still meets.
 - A double click on End Month passed two months. On a phone the heading of an election could not be read.
 - Short texts that spoke of clients to a man who has none, coins called by a later name in tables, and some thirty smaller slips.

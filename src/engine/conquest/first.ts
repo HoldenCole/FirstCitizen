@@ -16,11 +16,11 @@ export function urge(c: Conquest, a: Army, to: string | undefined): number {
   if (c.turn < WAKES) return to ? -30 : 0;
   // while you stand on the road to New Carthage he throws himself into it: there is an army to be beaten before the walls, and
   // the walls are still there when it is beaten (lesson.ts 'hold')
-  const seat = seatOf(c, a.side); if (c.turn >= WAKES && c.towns[seat].owner === a.side && !armyAt(c, seat, c.me) && c.turn <= WAKES + 3 && c.tally.won < 2 && armiesOf(c, c.me).some((x) => near(c, seat).some((n) => n.to === x.at && !n.sea))) return a.at === seat ? (to ? -30 : 20) : to === seat ? 40 : 0;
-  // beaten twice in the open, he has learnt it, and comes again only when the odds are worth it (R831): he threw himself at the same town seven times and more
-  if (c.tally.won >= 2) return 0;
+  const seat = seatOf(c, a.side); if (c.turn >= WAKES && c.towns[seat].owner === a.side && !armyAt(c, seat, c.me) && c.turn <= WAKES + 3 && armiesOf(c, c.me).some((x) => near(c, seat).some((n) => n.to === x.at && !n.sea))) return a.at === seat ? (to ? -30 : 20) : to === seat ? 40 : 0;
   // he goes for the army that is in his country, if he is beside it, and only then for anything else
   const mine = armiesOf(c, c.me).find((x) => near(c, a.at).some((n) => n.to === x.at && !n.sea));
+  // beaten twice by one who sits where he is, he comes again only when the odds are worth it (R831): he threw himself at the same town seven times and more
+  if (mine && c.tally.won >= 2 && (mine.sat ?? 0) >= 2) return 0;
   if (mine && c.turn >= WAKES + 1) return to === mine.at ? 40 : 0;
   return to && armyAt(c, to, c.me) ? 0 : to ? -4 : 0;
 }

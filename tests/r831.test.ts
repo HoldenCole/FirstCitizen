@@ -2,8 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import '../src/engine/game';
+import { FIRST } from '../src/data/conquest';
 import { dated } from '../src/data/datedThings';
 import { resultLine } from '../src/engine/brevis';
+import { answerWell } from '../src/engine/conquest/ask';
+import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
+import { dig } from '../src/engine/conquest/orders';
+import { newConquest, settleFight } from '../src/engine/conquest/rules';
+import { armiesOf } from '../src/engine/conquest/state';
 import { EVENTS } from '../src/engine/events';
 import { NAMES } from '../src/engine/fama';
 import { createNewGame } from '../src/engine/newgame';
@@ -45,5 +51,19 @@ describe('what the bug hunt found', () => {
   it('the enemy is not shown before the scene that makes him one', () => {
     const s = game(11); expect(typeof circle).toBe('function');
     s.pending = [{ eventId: 'intro_honos', ctx: {} }]; expect(circle(s).some((x) => /your enemy/.test(JSON.stringify(x)))).toBe(false);
+  });
+  it('the enemy of the first war does not throw himself for ever at one who sits still', () => {
+    let came = 0, won = 0;
+    for (let k = 1; k <= 12; k++) {
+      const c = newConquest(FIRST.id as never, 0, 'even', k * 131), done = () => { while (c.fight) settleFight(c); }; foretell(c);
+      for (let t = 0; t < 30 && c.phase !== 'over'; t++) {
+        answerWell(c); if ((c.phase as string) === 'over') break; spendWell(c, 0, 'even');
+        for (const a of [...armiesOf(c, 0)]) if (c.turn <= 3) { act(c, a, 'even'); done(); } else dig(c, a);
+        if ((c.phase as string) === 'over') break; handOver(c);
+        for (let j = 0; j < 40 && c.phase === 'his'; j++) { hisStep(c); if (c.fight) { came++; done(); } }
+      }
+      if (c.won === 0) won++;
+    }
+    expect(came / 12).toBeLessThan(3); expect(won).toBeLessThan(7); // six times a war it was, and nine wars in ten were won by sitting
   });
 });
