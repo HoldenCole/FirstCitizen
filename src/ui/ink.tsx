@@ -26,7 +26,7 @@ const head = (l: readonly Pt[], k: number): string => { const e = l[l.length - 1
 interface Drawn<O> { from: From; line: Pt[]; read: Said<O>; touch: boolean; id: number }
 /** what can be taken hold of beside the bodies: where it stands, and how large it is */
 export type Grab = [from: Exclude<From['k'], 'body' | 'line'>, x: number, y: number, w: number, h: number];
-export function Ink<O extends { lane: number }>({ p, up, over, grabs, read, plans = [], busy, first, words, then, start, drawn, open }: { /** a line may begin on open ground: it speaks of the whole army (R783) */ open?: boolean; p: Plan; up: (lane: number) => boolean; over: boolean; grabs: readonly Grab[]; read: (from: From, line: readonly Pt[]) => Said<O>; plans?: readonly Intent[]; /** a turn is being shown */ busy: boolean; /** what is said until he has drawn once */ first: string; words: (o: O) => ComponentChildren; /** what comes after it */ then?: (o: O, r: Said<O>) => ComponentChildren; /** a hand is laid on them */ start: (lane: number) => void; drawn: (r: Said<O>, line: Pt[]) => void }) {
+export function Ink<O extends { lane: number }>({ p, up, over, grabs, read, plans = [], busy, first, high, words, then, start, drawn, open }: { /** a line may begin on open ground: it speaks of the whole army (R783) */ open?: boolean; p: Plan; up: (lane: number) => boolean; over: boolean; grabs: readonly Grab[]; read: (from: From, line: readonly Pt[]) => Said<O>; plans?: readonly Intent[]; /** a turn is being shown */ busy: boolean; /** what is said until he has drawn once */ first: string; /** ...above a thing that lies between the lines */ high?: boolean; words: (o: O) => ComponentChildren; /** what comes after it */ then?: (o: O, r: Said<O>) => ComponentChildren; /** a hand is laid on them */ start: (lane: number) => void; drawn: (r: Said<O>, line: Pt[]) => void }) {
   const at = useRef<HTMLDivElement>(null), now = useRef<Drawn<O> | undefined>(undefined), [, tick] = useReducer((x: number) => x + 1, 0), live = useRef({ p, up, over, read, start, drawn, open }); live.current = { p, up, over, read, start, drawn, open };
   useEffect(() => {
     const sheet = at.current?.parentElement; if (!sheet) return; let off: (() => void) | undefined, frame = 0;
@@ -60,6 +60,6 @@ export function Ink<O extends { lane: number }>({ p, up, over, grabs, read, plan
     </svg>
     {d && e && <p class={`fg-says ${d.touch || small ? 'high' : e.x > p.W / 2 ? 'left' : 'right'}`} style={/* beside the hand, in the ground between the lines: over it, it hid the sign that he was reading */ place(d.touch || small ? Math.max(p.core[0] + p.core[2] * 0.3, Math.min(p.core[0] + p.core[2] * 0.7, e.x)) : e.x, d.touch || small ? p.core[1] + 6 : Math.max(p.fy + p.bh * 1.25, e.y), p.W, p.H)} role="status">
       {d.read.now ? <>{words(d.read.now)}{then?.(d.read.now, d.read)}</> : d.read.no ?? 'No order'}</p>}
-    {!hasDrawn() && !d && !over && !busy && <p class="fg-canink" style={place(p.core[0] + p.core[2] / 2, p.my - (p.my - p.fy) * 0.46, p.W, p.H)}>{first}</p>}
+    {!hasDrawn() && !d && !over && !busy && <p class="fg-canink" style={place(p.core[0] + p.core[2] / 2, p.my - (p.my - p.fy) * (high ? 0.62 : 0.46), p.W, p.H)}>{first}</p>}
   </div>;
 }
