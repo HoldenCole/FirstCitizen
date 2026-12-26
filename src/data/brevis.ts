@@ -196,23 +196,25 @@ export const BREVIS: Record<string, Way[]> = {
     [/you take the next hand in the line/, 'You take the next hand in the line. It is hard as a hoof, the hand of a man who has held a plough since he could walk. He waits to hear what a candidate says to a man like him, and so do the dozen behind him.'],
   ],
   // —— the long quarrel at law ——
+  // who holds the papers may be a man or a woman, and who brought him up need not be his mother: both are read from the long telling (R805)
   lis_nomen_1: [
-    [/"I'm (.+?)\. Yes, one of those[\s\S]*?He tells you the number\./, '"Sit down, have an olive," says a small quick man in a cookshop. He is $1. "I\'ve been buying you." He lays out nineteen papers, every one with your father\'s name on it: all that he ever owed. "It took me three years!" He tells you the number.'],
+    [/"I'm (.+?)\. Yes, one of those[\s\S]*?(He|She) lays them out/, 'In a cookshop somebody small and quick pats the bench. "Sit down, have an olive." It is $1. "I\'ve been buying you." $2 lays out nineteen papers, every one with your father\'s name on it: all that he ever owed. "It took me three years!" $2 tells you the number.'],
   ],
   lis_nomen_2: [
-    [/\n\n([\s\S]+?) has come along to see that nothing gets broken/, 'Eight men with two carts are taking the silver, the stove, the mule, and the couch that your father died on. $1 is there to see that nothing gets broken. "It all goes against the number, my dear," he says. Your mother stands at the top of the stairs.'],
+    [/^They are very polite\. There are four[\s\S]*?\n\n([\s\S]+?) has come along to see that nothing gets broken/, 'Four men and a clerk are taking the table, the good pot, the blanket and your father\'s tools. The bed will not go round the corner of the stairs, and the whole house comes out to give advice. $1 is there to see that nothing gets broken. "Four for the pot, put five, it\'s a good pot."'],
+    [/\n\n([\s\S]+?) has come along to see that nothing gets broken[\s\S]*?" (he|she) says to the clerk/, 'Eight men with two carts are taking the silver, the stove, the mule, and the couch that your father died on. $1 is there to see that nothing gets broken. "It all goes against the number, my dear," $2 says. "That\'s six already that you needn\'t worry about."'],
   ],
   lis_nomen_3: [
-    [/they had been friends once, ([\s\S]+?) and your father/, 'In the dark, your mother tells you the rest. $1 once lent your father his sister\'s dowry, for a month, without a paper. "And when the month was up," she says, "he said, what money? Before four people." The girl was sent back. She is still in that house.'],
+    [/^([\s\S]+?) tells you, because[\s\S]*?they had been friends once, ([\s\S]+?) and [\s\S]*?It was (his|her) sister's dowry/, 'In the dark, $1 tells you the rest. $2 once lent your father $3 sister\'s dowry, for a month, without a paper. "And when the month was up, he said, what money? Before four people." The girl was sent back. She is still in that house.'],
   ],
   lis_nomen_4: [
-    [/what you owe\. On the right is what you have/, 'On one tablet you have what you owe and what you have. Go to law, says the baker: some of that interest is more than any judge allows. A man who carries nineteen papers must walk home at night, says the porter. Your mother says that somebody ought to talk to the sister.'],
+    [/what you owe\. On the right is what you have[\s\S]*? And ([\s\S]+?) says that somebody/, 'On one tablet you have what you owe and what you have. Go to law, says the baker: some of that interest is more than any judge allows. Whoever carries nineteen papers must walk home at night, says the porter. Somebody ought to talk to the sister, says $1.'],
   ],
   lis_nomen_5: [
-    [/^A slave of ([\s\S]+?)'s has come to you[\s\S]*?there are (\w+) left/, 'Somebody has broken into $1\'s house. Of nineteen papers there are $2 left. "Eight gone! I know what was in them. They thought they were doing you a kindness," he says, from the floor, with blood on his ear. "You could say it was never so. Everyone would believe you. They did last time."'],
+    [/^A slave of ([\s\S]+?)'s has come to you[\s\S]*?there are (\w+) left[\s\S]*?blood on (his|her) ear/, 'Somebody has broken into $1\'s house. Of nineteen papers there are $2 left. "Eight gone! They thought they were doing you a kindness," says $1, from the floor, with blood on $3 ear. "You could say it was never so. Everyone would believe you. They did last time."'],
   ],
   lis_nomen_6: [
-    [/((?:[A-Z]\S* )*[A-Z][\w-]*) has ordered olives\.[\s\S]*?"([\d,]+ \w+), my dear\./, '"I could have you sold up by the summer," says $1, in the same cookshop. "I\'d get back seven in ten. And then I\'d be finished." He wants $2: the dowry, for her, and no interest. "And you to come and say it was so, what he did, in front of four people."'],
+    [/((?:[A-Z]\S* )*[A-Z][\w-]*) has ordered olives\. (He|She)[\s\S]*?"([\d,]+ \w+), my dear\./, '"I could have you sold up by the summer," says $1, in the same cookshop. "I\'d get back seven in ten. And then I\'d be finished." $2 wants $3: the dowry, for the sister, and no interest. "And you to come and say it was so, what he did, in front of four people."'],
   ],
   lis_fama_1: [
     [/He is ([^.]+)\. You had been told that they were all monsters\./, 'A sad, clean old man stops you on the steps of a temple. He is $1. "Forgive me," he says. "I thought that it would be kinder if you heard it from me." He looks at your nose with real pity. "They never said why there was no midwife?"'],

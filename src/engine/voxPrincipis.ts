@@ -133,7 +133,7 @@ const EV: Record<string, EventDef> = {
   },
   vox_noble_2: {
     id: 'vox_noble_2', image: '👪', title: (s) => (was(s, 'noble') === 'refused' ? 'The Eldest of the Four' : 'New Carpets'), valid: (s) => reigning(s) && !!was(s, 'noble') && !!man(s)?.alive,
-    text: (s) => (was(s, 'noble') === 'gave' ? `${noble(s)} has carpets again. He also has a pair of white horses, and a cook from Sicily, and, as you hear today, debts. He has asked to be given his turn to speak on Thursday, and the boys have been seen at the barber's.`
+    text: (s) => (was(s, 'noble') === 'gave' ? `${noble(s)} has carpets again. He also has a pair of white horses, and a cook from Sicily, and, as you hear today, debts. He has asked to be given his turn to speak the day after tomorrow, and the boys have been seen at the barber's.`
       : was(s, 'noble') === 'refused' ? `The eldest of ${noble(s)}'s boys has let himself be hired as a gladiator. The posters are up. They have his whole name on them, all of it, back to the kings, and it takes up three lines, and there is not a seat to be had.`
         : `${noble(s)} has sent you a present, by night, by a slave who says that he does not know whom it is from. It is a dish. It is the last piece of his grandfather's silver, and on the bottom somebody has scratched a sum: what you had sent him, and under it a line, and under the line, "less one dish".`),
     options: [
@@ -163,7 +163,7 @@ const EV: Record<string, EventDef> = {
   vox_widow_2: {
     id: 'vox_widow_2', image: '⚖', title: (s) => (was(s, 'widow') === 'heard' ? 'Everybody Has Had a Tooth Out' : 'The Stick'), valid: (s) => reigning(s) && !!was(s, 'widow') && !!accuser(s)?.alive,
     text: (s) => (was(s, 'widow') === 'heard' ? `Since you heard that case yourself there have been four hundred more. They wait all along the street with sticks. And ${shortName(accuser(s)!)} is there too, at the front, in his good toga. He has a stick as well. He says that you ruined him on the word of a tooth-puller, and that he would like it looked into.`
-      : `The woman with the stick has gone home at last. But now a great many people have sticks. It has become a fashion: one holds up a tooth on it, with a thread. When ${shortName(accuser(s)!)} walked through the Forum on Tuesday there were two hundred teeth, and nobody said a word.`),
+      : `The woman with the stick has gone home at last. But now a great many people have sticks. It has become a fashion: one holds up a tooth on it, with a thread. When ${shortName(accuser(s)!)} walked through the Forum yesterday there were two hundred teeth, and nobody said a word.`),
     options: [
       sure('One day in every month for whoever comes.', { pop: 6, sen: 2, str: 6 }, 'You have never been so tired, nor known so much about walls, and wells, and brothers. You begin to understand what the empire is about. It is about walls, and wells, and brothers', { then: set('widow2', 'days') }),
       sure((s) => `Forbid ${shortName(accuser(s)!)} to accuse anyone again.`, { sen: 5, op: -30, inf: -2 }, 'The informers of Rome hold something like a meeting. One of them opens a fish shop. For some months you are told of no conspiracies whatever, and it takes a little getting used to', { who: accuser, then: set('widow2', 'barred') }),

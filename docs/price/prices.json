@@ -499,5 +499,45 @@
    "refund": 6
   },
   "same_buyers_gave_it": 22.6667
+ },
+ {
+  "build": "26 Dec, 3rd",
+  "title": "the third version of 26 December",
+  "what": "A legate’s start with his own column, a staff on the war map, champions who ride out, weather in battle",
+  "before": "26 Dec, 2nd",
+  "same_buyers_gave_it": 20.3333,
+  "casual": {
+   "pay": 15,
+   "buy_at_10": 80,
+   "buy_at_15": 52,
+   "buy_at_20": 18,
+   "refund": 13,
+   "too_cheap": 4,
+   "bargain": 10,
+   "dear": 16,
+   "too_dear": 22
+  },
+  "rpg": {
+   "pay": 25,
+   "buy_at_10": 90,
+   "buy_at_15": 80,
+   "buy_at_20": 66,
+   "refund": 9,
+   "too_cheap": 7,
+   "bargain": 16,
+   "dear": 30,
+   "too_dear": 42
+  },
+  "history": {
+   "pay": 23,
+   "buy_at_10": 95,
+   "buy_at_15": 87,
+   "buy_at_20": 68,
+   "refund": 8,
+   "too_cheap": 5,
+   "bargain": 13,
+   "dear": 25,
+   "too_dear": 33
+  }
  }
 ]

@@ -271,7 +271,7 @@ export function rivalOpposition(s: GameState): number {
 ACTIONS.push(
   {
     id: 'feud_reconcile', name: 'Seek Reconciliation', category: 'social',
-    desc: 'Send gifts and go-betweens to the head of the house that hates you. Gifts soften a feud, but do not end it: for that, they must accept your terms.',
+    desc: 'Send gifts and go-betweens to the head of the house that hates you. Gifts soften a feud, and only terms that they accept will end it.',
     visible: (s) => !!nemesis(s),
     cost: (s) => 3000 + (nemesis(s)?.prestige ?? 0) * 100,
     blocked: (s) => notInRome(s) ?? (s.player.money < 3000 + (nemesis(s)?.prestige ?? 0) * 100 ? 'Not enough money for the gifts.' : null),

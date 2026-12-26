@@ -26,6 +26,7 @@ The builds carry letters in a random order, and the raters are not told which is
 | Cycle 8 | $14.00 | $28.00 | $21.00 | $21.00 | +$5.00 | **$28.50** | 86% | 71% | 50% | 11% |
 | 26 Dec | $18.00 | $32.00 | $23.00 | $24.33 | +$3.33 | **$31.83** | 90% | 78% | 59% | 9% |
 | 26 Dec, 2nd | $16.00 | $24.00 | $29.00 | $23.00 | +$0.33 | **$32.17** | 85% | 72% | 54% | 8% |
+| 26 Dec, 3rd | $15.00 | $25.00 | $23.00 | $21.00 | +$0.67 | **$32.83** | 88% | 73% | 51% | 10% |
 <!-- end -->
 
 The row of 26 December is the version of that day (R788), the first with Conquest in it. Its buyers put $4 (casual), $4 (RPG) and $2 (history) of its price down to Conquest, Practice and the great battles, which is the whole of the gain. All three named the same first wish: join the wars to the life.

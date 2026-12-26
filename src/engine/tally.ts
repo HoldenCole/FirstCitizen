@@ -86,10 +86,13 @@ export function tallyOf(s: GameState, eventId: string, c: Ctx): Tally | undefine
     const t: Trend = mine / seen > 0.55 ? 'ahead' : mine / seen < 0.45 ? 'behind' : 'even', list = (senateChooses(s) ? HOUSE : i ? MIDDLE : FIRST)[t];
     const text = i === at ? '' : list.map((_, k) => list[(past + i + k) % list.length]).find((x) => !told.has(x)) ?? list[0];
     told.add(text);
-    return { name, n, yours: v[i], his: poll.seats > 1 ? h[i] : n - v[i], text: text.replace(/UNITS/g, OFFICES[office]?.assembly === 'centuriate' ? 'centuries' : 'tribes') };
+    return { name, n, yours: v[i], his: poll.seats > 1 ? h[i] : n - v[i], text: (byVoice(s.year) ? text.replace(/The clerks tip the first baskets out and begin to sort\./, 'The askers bring in the first boards, and the clerks begin to count the points.') : text).replace(/UNITS/g, OFFICES[office]?.assembly === 'centuriate' ? 'centuries' : 'tribes') };
   });
   return { unit: senateChooses(s) ? 'votes' : OFFICES[office]?.assembly === 'centuriate' ? 'centuries' : 'tribes', need, beats, end, rival: poll.seats > 1 ? man : undefined };
 }
+/** Men gave their vote aloud, and a point was pricked beside the name, till the ballot laws: magistrates 139 BC (Gabinius), laws
+ *  131 BC (Papirius Carbo): Cicero, On the Laws 3.35. */
+export const byVoice = (year: number, law = false): boolean => year < (law ? -131 : -139);
 /** The rival who went round against you is not always the man nearest you when the votes are read: where he came, then. */
 export function fearedWord(s: GameState, t: Tally): string | undefined {
   const e = s.player.lastElection, p = e?.feared ? s.people[e.feared] : undefined;

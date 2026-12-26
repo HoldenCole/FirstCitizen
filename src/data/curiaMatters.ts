@@ -297,7 +297,7 @@ export const LATE_REPUBLIC: Matter[] = [
   M('b_interest', [[-51, -50]], 'Fix interest at one in the hundred a month', 'Provincials are being charged four in the hundred, by men who lend through other men\'s names. It is moved that twelve in the hundred by the year be the lawful rate, and that it should not breed upon itself.',
     [-0.1, 0.5, 0.4], { corruption: -2, alliesDiscontent: -2 },
     ['The men of Salamis were shut up in their own council house by horsemen until five of them starved. That was a loan.', 'One in the hundred is what an honest man asks. Let the others learn it.', 'I should like to know who the lenders are. I am told that some of the names are very good ones.'],
-    ['A decree of this House allowed those terms. You cannot sell a man a bond on Monday and forbid it on Friday.', 'If you make lending cheap, nobody will lend, and then they will write to you about that.', 'It is easy to be generous with interest that is owed to somebody else.'],
+    ['A decree of this House allowed those terms. You cannot sell a man a bond on the Kalends and forbid it on the Nones.', 'If you make lending cheap, nobody will lend, and then they will write to you about that.', 'It is easy to be generous with interest that is owed to somebody else.'],
     ['Would it apply to loans that have been made already? I ask for a friend.']),
   M('b_sicily', [[-72, -72]], 'Protect a Sicilian from his governor', 'Sthenius of Thermae has fled to Rome. Gaius Verres means to try him for his life in his absence. The consuls move that no man in the provinces be tried on a capital charge when he is not there.',
     [0.1, 0.55, 0.45], { corruption: -2, alliesDiscontent: -2 },

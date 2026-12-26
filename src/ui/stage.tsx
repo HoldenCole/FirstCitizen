@@ -19,7 +19,7 @@ import { battleKind, foregone } from '../engine/pugna';
 import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
 import { lawTally } from '../engine/honos';
-import { fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
+import { byVoice, fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
 import { Modal, Portrait } from './common';
 import { Telling } from './telling';
@@ -272,7 +272,7 @@ export function StageWindow({ s }: { s: GameState }) {
           <Words key={`${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end || v.kind === 'election' ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
-              : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : tally!.law ? 'The baskets are on the platform. The herald draws the first lot.' : WAITING[tally!.unit]}</p></div>
+              : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : tally!.law ? byVoice(s.year, true) ? 'The askers stand at the bridges with their boards. The herald draws the first lot.' : 'The baskets are on the platform. The herald draws the first lot.' : byVoice(s.year) ? WAITING[tally!.unit].replace('the baskets go', 'the boards with the points go').replace('The baskets go', 'The boards with the points go') : WAITING[tally!.unit]}</p></div>
               : ev && pe && <Telling s={s} pe={pe} full={words(ev.text(s, pe.ctx))} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
             {tally && counting && <Count s={s} t={tally} k={k} />}

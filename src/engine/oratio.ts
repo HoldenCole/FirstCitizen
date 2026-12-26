@@ -18,7 +18,7 @@ import { EVENTS, resolveEvent } from './events';
 import { inRomeNow, stateEnemy } from './presence';
 import { remember } from './rivalState';
 import { opponentFor } from './altercatio';
-import { notAsked } from './curiaDay';
+import { inHouse, notAsked } from './curiaDay';
 import { FACTIONS, motionStance, projectedVotes, seniority, speak, speechChance, type Argument } from './senate';
 import { deal, rest } from './causa';
 import { callVote, gather } from './curiaFloor';
@@ -97,7 +97,13 @@ function begin(s: GameState, k: OrSetting, foe: string, of: number, benches: (o:
   return (s.oratio = o);
 }
 
-export const COURT_BENCHES = ['The front bench', 'The knights', 'The middle bench', 'The treasury men', 'The back bench'];
+/** Who sat on a jury: senators only, till Gaius Gracchus gave the courts to the knights (122 BC); senators again under Sulla
+ *  (81 BC); three panels from 70 BC, the treasury men among them till Caesar sent them home (46 BC). Appian, Civil Wars
+ *  1.22; Velleius 2.32; Asconius on the speech against Piso; Suetonius, Julius 41. */
+export const courtBenches = (year: number): string[] => (year < -122 || (year >= -81 && year < -70)
+  ? ['The front bench', 'The old senators', 'The middle bench', 'The new senators', 'The back bench']
+  : year < -81 ? ['The front bench', 'The tax-farmers', 'The middle bench', 'The landed knights', 'The back bench']
+    : ['The front bench', 'The knights', 'The middle bench', year < -46 ? 'The treasury men' : 'The senators', 'The back bench']);
 const TRIBES = ['The city tribes', 'The near farms', 'The hill tribes', 'The coast tribes', 'The far tribes'];
 const CROWD = ['The shopkeepers', 'The old soldiers', 'The farmers in town', 'The freedmen', 'The men of means'];
 
@@ -106,7 +112,7 @@ export function openCourt(s: GameState): Oratio | undefined {
   const t = s.player.trial, foe = t && s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
   if (!t || !foe?.alive) return undefined;
   const kind = courtKind(s), mid = 0.5 + unbell(trialChance(s, 'self')) * DOUBT;
-  const sizes = kind === 'jury' ? COURT_BENCHES.map((name) => ({ name, n: 10 })) : kind === 'people' ? TRIBES.map((name) => ({ name, n: 7 }))
+  const sizes = kind === 'jury' ? courtBenches(s.year).map((name) => ({ name, n: 10 })) : kind === 'people' ? TRIBES.map((name) => ({ name, n: 7 }))
     : kind === 'recoverers' ? ['first', 'second', 'third', 'fourth', 'fifth'].map((x) => ({ name: `The ${x} recoverer`, n: 1 }))
     : [{ name: 'His old friend', n: 1 }, { name: 'The lawyer', n: 1 }, { name: kind === 'prefect' ? 'The prefect' : 'The judge', n: 4 }, { name: 'The secretary', n: 1 }, { name: 'The youngest adviser', n: 1 }];
   const few = sizes[0].n === 1;
@@ -219,7 +225,7 @@ function closeCuria(s: GameState, o: Oratio): Ended {
   const dig = how === 'triumph' ? 6 : how === 'success' ? 3 : how === 'failure' ? -2 : 0, inf = how === 'triumph' ? 4 : how === 'success' ? 2 : 0, after = aftermath(s, o);
   const foe = theFoe(s, o);
   if (foe) { addOpinion(foe, -4, `You spoke against him in the House over "${m.title}"`); s.sflags.curiaClash = `${foe.id}|${s.year}|${d > 0 ? 1 : 0}|${m.title.replace(/\|/g, ' ')}`; }
-  const [yes, no] = projectedVotes(s, m), mine = o.side === 'for' ? yes : no;
+  const [yes, no] = inHouse(m, projectedVotes(s, m)), mine = o.side === 'for' ? yes : no; // of the men in the House today, as the line over the speech counts them
   return { k: 'curia', won: o.side === 'for' ? yes > no : no >= yes, text: fx.join(HOW[how], dig ? fx.dignitas(s, dig) : '', inf ? fx.influence(s, inf) : ''), yours: mine, all: yes + no, after };
 }
 const HOW = { triumph: 'The benches roar when you sit down', success: 'Heads nod along the benches', mixed: 'Few minds have changed', failure: 'The House is colder than when you rose' };

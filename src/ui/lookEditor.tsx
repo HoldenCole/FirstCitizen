@@ -59,7 +59,7 @@ export function LookEditor({ s, p, change, head, name, seen }: { s: GameState; p
           {lines.map((x, i) => <Line key={x.id} name={x.name} words={x.options.map((o) => o.words)} at={x.at} first={!i} onPick={(to) => change(x.options[to].look)} />)}
           {seen && <Line name="Seen at" words={seen.ages.map(seen.words)} at={Math.max(0, seen.ages.indexOf(seen.at))} onPick={(i) => seen.pick(seen.ages[i])} />}
         </div>
-        {now >= 14 && <p class="small muted">What is left to fashion changes with age, rank and the year.{!female && !lines.some((x) => x.id === 'cloth') ? ' The purple border comes with a praetorship, the wreath with a triumph.' : ''}</p>}
+        {now >= 14 && <p class="small muted">What is left to fashion changes with age, rank and the year.{!female && !lines.some((x) => x.id === 'cloth') ? ' The purple border comes with the curule chair, the wreath with a triumph.' : ''}</p>}
         <div class="look-six" role="group" aria-label="Six to begin from">
           {six.map((x, i) => {
             const sat = { ...p, look: { ...x, ...(l.dress ? { dress: l.dress } : {}) }, birthYear: addYears(p.birthYear, now - ages[i]) };

@@ -102,7 +102,7 @@ function tried(s: GameState, pe: PendingEvent): boolean {
   if (open.length > 1 && OF_THE_HOUSE.test(`${ev.title(s, pe.ctx)} ${ev.text(s, pe.ctx)} ${open.map(({ o }) => optionLabel(s, o, pe.ctx)).join(' ')}`)) return true;
   const plain = JSON.stringify({ ...s, pending: [pe], quies: undefined, log: [], annals: undefined, noted: s.noted?.slice(-20) });
   // what is still to come of it, and what is his, as one line of text
-  const his = (g: GameState): string => { const p = g.player; return JSON.stringify([g.held?.length ?? 0, g.arcs, p.arcs, p.echoes, p.properties, p.trial, p.debts, p.loans, p.bonds, p.household?.length, p.friends, p.ambition, p.candidacy, p.post, p.staffPost, p.ventures?.length]); };
+  const his = (g: GameState): string => { const p = g.player; return JSON.stringify([g.held?.length ?? 0, g.arcs, p.arcs, p.echoes, p.properties, p.trial, p.debts, p.loans, p.bonds, p.household?.length, p.friends, p.ambition, p.candidacy, p.post, p.staffPost, p.ventures?.length, g.sflags.boundMotion]); }; // a word given for a vote in the House is his to give (R805)
   const was = his(JSON.parse(plain) as GameState);
   return open.some(({ i }) => {
     const g = JSON.parse(plain) as GameState;

@@ -14,7 +14,7 @@ export const LAW_WORDS: Record<string, Words> = {
     ['I am for bread. I am not sure that I am for a law about it.']),
   lex_frumentaria_gratis: w(
     ['They pay six asses now for what they grew the empire to have. Strike off the six asses.', 'The clerk who collects the price costs nearly as much as the price.'],
-    ['A fifth of the whole revenue, Fathers, for corn. Read the figure again, slowly.', 'Every slave in Italy will be freed by Friday, so that somebody else may feed him.', 'You have found the one thing cheaper than cheap corn, and it will cost us everything.'],
+    ['A fifth of the whole revenue, Fathers, for corn. Read the figure again, slowly.', 'Every slave in Italy will be freed by the Ides, so that somebody else may feed him.', 'You have found the one thing cheaper than cheap corn, and it will cost us everything.'],
     ['I shall not say what I think with that window open.']),
   lex_civitate: w(
     ['Half of every army is theirs, and the dead lie in the same ditch. I cannot find the line between them, on the field.', 'Give it to them while it is still a gift.', 'An Italian may be flogged by a consul because the consul\'s wife found the baths dirty. That happened, at Teanum.'],
