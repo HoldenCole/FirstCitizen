@@ -11,7 +11,7 @@
 import type { GameState } from './types';
 import { clamp, rand } from './rng';
 import { backs, farOff, fieldAfter, fromHill, kinAtk, kinTire, kinVul, type Aid, type Design, type Kin, type Prize } from './consilia';
-import { answer, aroundEnd, beside, doneWith, drawnIn, inside, overSay, shape, under, walkedIn, whole, word, type Ductus, type Figure } from './ductus';
+import { answer, aroundEnd, beside, costs, doneWith, drawnIn, inside, overSay, shape, under, walkedIn, whole, word, type Ductus, type Figure } from './ductus';
 import { dawn, noted, report, show, think, turnOf, type Mind, type Wits } from './mens';
 
 export type Act = 'stand' | 'hold' | 'press' | 'give' | 'wheel';
@@ -235,7 +235,7 @@ export function ordersFor(a: Acies, lane: number): Order[] {
 /** The slingers shoot where they stand, and over the shoulders of the men beside them. */
 const shotsAt = (a: Acies, lane: number): number => { const l = a.shotAt; return !l ? 1 : [lane, lane - 1, lane + 1].findIndex((i) => (l[i] ?? 0) > 0) + 1; };
 /** How many orders he can give this turn. */
-export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.man && !given.some((o) => o.act === 'recall') ? 1 : 0) - (a.busy ? 1 : 0) - given.filter((o) => o.act !== 'recall').length;
+export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.man && !given.some((o) => o.act === 'recall') ? costs(a) : 0) - (a.busy ? 1 : 0) - given.reduce((n, o) => n + (o.act === 'recall' ? 0 : o.act === 'move' ? costs(a) : 1), 0);
 /** Adds an order to those given, in the place of another to the same body; the oldest is dropped when there are too many. */
 export function giveOrder(a: Acies, given: readonly Order[], o: Order): Order[] {
   if (o.act === 'recall') return [...given.filter((x) => x.act !== 'recall'), o]; // it costs nothing, and gives the order back that the move took
@@ -380,7 +380,7 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   a.last = { mine: x.mine, foe: x.foe, says, ...(own.length ? { own: own.map((o): [number, Act] => [o.lane, o.act as Act]) } : {}) };
   settle(a);
   if (a.rule) OWN[a.rule]?.after?.(s, a, orders, says);
-  if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; if (m) walkedIn(m); says.unshift('They have walked into the hollow'); }
+  if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; if (m) walkedIn(m); if (!a.rule) says.unshift('They have walked into the hollow'); }
   if (a.man && doneWith(a)) { if (!a.over) says.unshift(overSay(a)); delete a.man; }
   if (!a.over) { a.turn++; if (a.mist && a.turn >= a.mist) { delete a.mist; delete a.blind; says.unshift('The mist lifts'); } planFoe(s, a); if (a.man?.seen === a.turn) says.unshift('They have seen what your line is about'); if (m) { delete m.hear; if (m.look && orders.some((o) => o.act === 'scout')) says.unshift(m.hear = report(a, m, (i) => laneName(a, i))); } }
   return a.last;

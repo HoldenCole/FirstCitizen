@@ -54,7 +54,7 @@ Field.OWN.cannae1 = {
   clash(a, l, out, die) {
     const d = hollow(a); if (act(l, 2) === 'give') out.mine[2] *= 0.6;
     if (!d) return;
-    for (const i of [1, 3]) { out.mine[i] *= 1 - 0.1 * d; if (up(a.mine, i) && wheels(l, i, 2)) out.foe[2] += 7.5 * d * die(); }
+    for (const i of [1, 3]) { out.mine[i] *= 1 - 0.1 * d; if (up(a.mine, i) && wheels(l, i, 2)) out.foe[2] += (a.man ? 5 : 7.5) * d * die(); }
     out.mine[2] *= 1 - 0.09 * d;
   },
   plan(_s, a) { if (asThen(a) && a.turn <= 5 && a.foe[2].tired < 78) plan(a, 2, 'press'); },

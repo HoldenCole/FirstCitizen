@@ -235,5 +235,12 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
   const ev = EVENTS[pe.eventId], known = s.quies?.read[pe.eventId], stale = !!known && wordsKnown(s, pe), own = !stale && wordCount(full) > SHORT ? byHand(pe.eventId, full) : undefined;
   const say = ev ? ev.options.filter((o) => !o.hidden?.(s, pe.ctx)).map((o) => optionLabel(s, o, pe.ctx)) : [];
   if (own) return own;
+  // a conversation is told in full up to eighty words: shortened, it spoke of "it" and "this" when the thing itself had gone (R828). What the
+  // last thing brought him stands before it, and is not a sentence of the scene
+  if (pe.eventId === 'sermo') {
+    const cut = full.indexOf('\n\n'), news = cut > 0 && /[+−]\d/.test(full.slice(0, cut)) ? full.slice(0, cut) : '', scene = news ? full.slice(cut + 2) : full;
+    if (!known && wordCount(scene) <= 80) return full;
+    if (news) return `${news}\n\n${heartOf(scene, say, known && new Set(known.keys))}`;
+  }
   return heartOf(full, say, known && new Set(known.keys));
 }

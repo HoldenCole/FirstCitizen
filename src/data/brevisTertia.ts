@@ -362,6 +362,19 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
   novicius_tent: [
     [/^The tent is leather, and ten feet across[\s\S]*?\n\n(\w+) has the dry place/, 'The tent is ten feet across, and has eight men in it. The mule sleeps outside, and is thought to have the best of it. $1 has the dry place, because he was there first. You have the wet one. It has rained for three nights, and a stream comes in under your shoulder and goes out by your knee.'],
   ],
+  election_won: [
+    [/reads out[\s\S]*?among the victors — ([^.]+)\.[\s\S]*?(You will take office [^.]+\.)[\s\S]*?\n\n([^\n]+ will also enrol you in the Senate of Rome, for life\.)/, 'Your name is among the victors, $1. Your clients carry you home on their shoulders. $2 $3'],
+    [/reads out[\s\S]*?among the victors — ([^.]+)\.[\s\S]*?(You will take office [^.]+\.)/, 'Your name is among the victors, $1. Your clients carry you home on their shoulders. $2'],
+    [/You hear your own name read out[^:]*: ([^.]+)\.[\s\S]*?(You will take office [^.]+\.)[\s\S]*?\n\n([^\n]+ will also enrol you in the Senate of Rome, for life\.)/, 'The tribes are counted by torchlight at the end. You hear your own name read out, and it sounds like somebody else\'s: $1. $2 $3'],
+    [/You hear your own name read out[^:]*: ([^.]+)\.[\s\S]*?(You will take office [^.]+\.)/, 'The tribes are counted by torchlight at the end. You hear your own name read out, and it sounds like somebody else\'s: $1. $2'],
+  ],
+  // who stands across the valley, and what is going wrong, are what the answers speak of (R828)
+  staff_battle: [
+    [/(You are given|"You will have) (two cohorts of the left|the whole left wing)[\s\S]*?(?:The enemy is already forming up|Across the valley the enemy is drawn up): ([^.]+)\.[\s\S]*\n\n([^\n]+)$/, 'The general gives you $2. The enemy is drawn up across the valley: $3.\n\n$4'],
+  ],
+  hg_pun_gates: [
+    [/Hannibal is at the gates\./, 'Hannibal is at the gates. The consuls have ordered our own Numidians against him, and they have to come down through the middle of the town. Your whole street has seen black horsemen without bridles, and has drawn the only conclusion. "They\'re in!" A woman on the third floor has a roof tile in both hands.'],
+  ],
   prim_signum: [
     [/^Your workshop makes jars\.[\s\S]*?the anchor belongs to (\w+), across the river[\s\S]*?There are (.+?) with the anchor/, 'Your workshop makes jars. Today, behind it, you find that most of them have a small anchor on them, and the anchor belongs to $1, across the river, whose jars do not leak. "It was your father\'s idea," says the foreman. Is he to go on? There are $2 with the anchor on them, and a ship is waiting.'],
   ],

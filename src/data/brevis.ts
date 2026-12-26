@@ -68,7 +68,8 @@ export const BREVIS: Record<string, Way[]> = {
     [/You are (\d+), and a man\. Your guardian ([\s\S]+?) hands back the estate: ([^.]+)\./, 'You put off the boy\'s toga and hang up your bulla for the household gods. You are $1, and a man. Your guardian $2 hands back the estate: $3.'],
   ],
   inim_mater: [
-    [/The head of the (\S+) is ([^,]+), who is (\d+)\.[\s\S]*?It is ([\s\S]+?) who has been asking about you\./, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and now it is $4 who asks about you. "They will not come with sticks. They will wait until there is something that you want."'],
+    [/The head of the (\S+) is ([^,]+), who is \d+[\s\S]*?And there is ([^,]+), who is \d+\. It is s?he who has been asking about you\./, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and now it is $3 who asks about you. "They will not come with sticks. They will wait until there is something that you want."'],
+    [/The head of the (\S+) is ([^,]+), who is \d+/, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and the head of them is $2. "They will not come with sticks. They will wait until there is something that you want."'],
   ],
   inim_balneum: [
     [/to a man (.+?)\. He is funny[\s\S]*It is ([^.]+)\. He has just been told yours\.[\s\S]*None of them had come/, 'In the hot room a man $1 has been telling you his theory about the attendant, and you like him. Then his slave says his name. It is $2, of the house that hated your father, and stayed away from his funeral. He has just been told yours.'],
@@ -141,6 +142,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/^Your first errand for ([\s\S]+?) is to carry a box\.[\s\S]*?The case is a woman called (\S+?),[\s\S]*?A man called ([^.]+?) says that she is his slave, and ran\. She says that she was born free at (\w+)\.[\s\S]*?"Where is ([^?]+)\?" he says/, 'You carry the box for $1. $3 says that a woman called $2 is his slave, and ran. She says that she was born free at $4. Ten men will vote by noon, and her witness has not come. "Where is $5?" he says, and looks at you.'],
   ],
   day_court_claim: [
+    [/He says that (she ran from him at the Saturnalia, in the snow)\. (His own steward has just said that it was the week of the vintage\.)[\s\S]*?her chance is (\d+%)/, 'He speaks well, and he has a bill of sale. Then he says that $1. $2 Nobody else has noticed. As it stands, her chance is $3.'],
     [/He says that (he would know her anywhere by the scar on her left hand)\. (She holds up her left hand, and then, after a moment, the other\.)[\s\S]*?her chance is (\d+%)/, 'He speaks well, and he has a bill of sale. Then he says that $1. $2 There is no scar. Nobody else has noticed. As it stands, her chance is $3.'],
     [/He says that (she was born in his kitchen in the year of the great flood)\. ([^.]+\.)[\s\S]*?her chance is (\d+%)/, 'He speaks well, and he has a bill of sale. Then he says that $1. $2 Nobody else has noticed. As it stands, her chance is $3.'],
   ],
@@ -182,9 +184,6 @@ export const BREVIS: Record<string, Way[]> = {
     [/^Your old guardian ([\s\S]+?) has sent round a slave with a purse\. There are ([\w ]+?) in it\./, 'Your old guardian $1 sends round a purse with $2 in it. He has been over the accounts of your boyhood again, and found a mule sold twice. He has not been sleeping. The slave has orders to wait for a receipt.'],
   ],
   // —— the vote and the House ——
-  election_won: [
-    [/your name is among the victors — ([^.]+)\.[\s\S]*?You will take office ([^.]+)\. ([^.]+\.)/, 'Your name is among the victors, $1. You will take office $2. $3'],
-  ],
   polling_day: [
     [/the lot falls on ([\s\S]+?),? to vote first\. (They vote (?:for|against) you)\.[\s\S]*?Your chance now: (\d+%)/, 'Dawn on the Campus Martius. The lot falls on $1 to vote first. $2, and the others usually follow the first. Your chance now: $3.'],
   ],

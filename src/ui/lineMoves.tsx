@@ -23,7 +23,7 @@ export const DOES: Record<Figure, [string, string]> = {
   back: ['Two steps back, and then they stand', 'Whoever charges now runs a long way for nothing.'],
 };
 /** How the move stands that is being carried out: only what can be seen on the field. */
-export const goes = (a: Acies): string => (!a.man ? '' : a.man.seen ? 'and they see it' : a.man.k !== 'jaws' ? '' : inside(a) ? 'and they are in it' : a.turn > a.man.on + 1 && a.mine[2].pos <= -1 ? 'and nobody follows' : '');
+export const goes = (a: Acies): string => (!a.man ? '' : a.man.seen ? 'and they see it' : a.man.k !== 'jaws' ? '' : inside(a) || (a.rule === 'cannae1' && a.mine[2].up && a.mine[2].pos <= -1) /* there they are as deep in it as the Gauls went back (conquest/pugnae.ts hollow) */ ? 'and they are in it' : a.turn > a.man.on + 1 && a.mine[2].pos <= -1 ? 'and nobody follows' : '');
 /** The shape: how far along the line (0 is the left horse, 4 the right), and how far forward (0 is your own front, 1 theirs). */
 const SHAPE: Record<string, [number, number][]> = {
   jaws: [[-0.2, 0.55], [0.5, 0.05], [1.2, -0.38], [2, -0.52], [2.8, -0.38], [3.5, 0.05], [4.2, 0.55]], hook: [[0, 0.1], [-0.55, 0.45], [-0.6, 1.1], [0.1, 1.55], [1.15, 1.5]],

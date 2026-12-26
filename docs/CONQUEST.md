@@ -336,3 +336,7 @@ Counted over twenty lives in five ages: what the player read in his first three 
 - **The first screen names its age again.** Its short telling (the usual one) had dropped what the men in the hall talk about, and always said that the enemy had sent a wooden sword, though the answers spoke of a bill, a mirror or a jar of pap (`data/brevis.ts` `intro`).
 - **A feud ends according to what it was about** (`data/lisPost.ts` `PAX`): over the pipe, over nineteen burnt papers, at her stone, at a table with a list, or at dinner. The stakes are the same.
 - **His mother has three ways** of telling him who the enemy is (`inimicitiae.ts` `MATER`).
+
+## R829: the whole line on the famous days (26 December)
+The moves of R783 could not be given in the eleven great battles on land, so the one enclosure that everybody knows, Hannibal's, could not be drawn. Now they can (`engine/ductus.ts` `canMove`, `costs`).
+On such a day a move takes every order of the turn, and its shape earns no bonus of its own, because the day has a rule for it. Measured (80 days each, one move and nothing else): the enclosure at Cannae wins 79% on even and 51% on hard, against 94% and 42% for the best single orders and 26% and 7% for plain ones.

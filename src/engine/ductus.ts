@@ -26,7 +26,7 @@ function part(a: Acies, k: Figure, i: number, t: number, at: (j: number) => numb
   switch (k) {
     case 'jaws': { // the middle gives; when they are in the hollow the sides turn in upon them, and the horse if it is free
       const drawn = inside(a);
-      if (i === c) return me.pos > -2 && !(drawn && t >= 2) ? ['give'] : ['hold'];
+      if (i === c) return me.pos > (a.rule ? -1 : -2) && !(drawn && t >= 2) ? ['give'] : ['hold'];
       if (i === 1 || i === 3) return drawn ? ['wheel', c] : ['hold'];
       return foe(i).up ? ['press'] : ['wheel', i ? 3 : 1];
     }
@@ -62,6 +62,7 @@ const at0 = (a: Acies, i: number): number => (a.man!.k.endsWith('4') ? last(a) -
 export const inside = (a: Acies): boolean => a.man?.k === 'jaws' && a.mine[2].up && a.foe[2].up && a.mine[2].pos <= -1 && a.foe[2].pos >= 1;
 /** What the shape itself does, whatever the orders are: a thin line is hard to go round, a thick one hard to break. Strikes, and what is taken. */
 export function shape(a: Acies, lane: number): [atk: number, vul: number] {
+  if (a.rule && a.man!.k !== 'all') return [1, 1]; // a famous day has rules of its own for what a shape is worth (R829)
   const m = a.man!, i = at0(a, lane), wing = i === 0 || i === last(a);
   switch (m.k) {
     case 'jaws': return i === 2 ? [inside(a) ? 1.15 : 1, 0.82] : [1, 1]; // they go back because they were told to, and nobody runs
@@ -75,7 +76,7 @@ export function shape(a: Acies, lane: number): [atk: number, vul: number] {
 }
 /** What a turn upon a neighbour's enemy is worth more in it: men who are packed in a hollow, or who only stand and look the other way. */
 export function beside(a: Acies, to: number): number {
-  const k = a.man!.k; if (k === 'jaws') return to === 2 && inside(a) ? 1.5 : 1;
+  const k = a.man!.k; if (a.rule) return 1; if (k === 'jaws') return to === 2 && inside(a) ? 1.5 : 1;
   if (k.startsWith('hook')) return a.man!.seen ? 1 : ['stand', 'rest', 'shoot'].includes(a.plan[to]?.act ?? '') ? 1.38 : 1;
   return k === 'wedge' ? 1.15 : 1;
 }
@@ -110,9 +111,11 @@ export function answer(s: GameState, a: Acies, m: Mind): void {
     default: set(1, 'rest'); set(2, 'rest'); set(3, 'rest'); // whoever goes back is left to it
   }
 }
+/** On a famous day (Conquest's great battles) the word for all of them takes every order of the turn: with one more it was better play than any (R829). */
+export const costs = (a: Acies): number => (a.rule ? 2 : 1);
 /** Whether such a word can be given now: to five bodies, of which three still stand. While one is carried out there is no other; and it
  *  takes time: on the last turns, before anybody can answer it, it was five orders for one. */
 export const NEEDS = 3;
-export const canMove = (a: Acies): boolean => !a.over && !a.man && !a.rule && !a.small && a.mine.length === 5 && a.mine.filter((b) => b.up).length >= 3 && a.turn <= a.of - NEEDS;
+export const canMove = (a: Acies): boolean => !a.over && !a.man && !a.small && a.mine.length === 5 && a.mine.filter((b) => b.up).length >= 3 && a.turn <= a.of - NEEDS;
 /** It begins, or it is called back; the other things that he orders are for acies.ts. */
 export function word(a: Acies, given: readonly Order[]): void { const man = manOf(a, given); if (man === a.man) return; if (man) { a.man = man; a.moves = (a.moves ?? 0) + 1; } else delete a.man; }
