@@ -34,7 +34,7 @@ html[data-theme="dark"] .fg-tag b.does { color: color-mix(in srgb, var(--fg-foe)
 @media (max-width: 720px) { .fg-play:not(.fg-rank) .fg-verbs :is(.fg-verb, .fg-gap) { height: 44px; } .fg-play:not(.fg-rank) .fg-verbs :is(.fg-own, .fg-gap.own) { height: 58px; } .fg-play:not(.fg-rank) .fg-go { justify-content: flex-start; } }
 /* one press that waits on: in the line where it says how long */
 .fg-wait { margin: 0; padding: 0 2px; min-height: 0; font-size: 1rem; line-height: 1.2; } .fg-siege .fg-me { min-height: 1.5em; } .cq-waiton { font-size: .98rem; max-width: 12.5rem; line-height: 1.2; text-align: center; }
-@media (max-width: 720px) { .fg-siege .fg-me { min-height: 4.1em; align-content: start; } .fg-wait { min-height: 26px; } .cq-end:has(.cq-waiton) { flex-wrap: wrap; } .cq-waiton { flex: 1 0 100%; max-width: none; min-height: 30px; } }
+@media (max-width: 720px) { .fg-siege .fg-me { min-height: 2.75em; align-content: start; } .fg-wait { min-height: 26px; } .cq-end:has(.cq-waiton) { flex-wrap: wrap; } .cq-waiton { flex: 1 0 100%; max-width: none; min-height: 30px; } }
 /* a phone held sideways: the picture on the left, the orders on the right, and the button that ends the turn always in reach */
 @media (max-height: 520px) and (min-width: 560px) {
   .fg-play.fg-play { flex-direction: row; } .fg-play.fg-play > .fg-board { flex: 1 1 54%; min-width: 0; }
@@ -63,3 +63,4 @@ html[data-theme="dark"] .fg-mark.good { fill: #9db57c; stroke: #cfe0b2; }
 .fg-way { display: grid; gap: 3px; margin-top: 5px; align-content: start; min-width: 0; } .fg-way > p { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 0 8px; font: 400 1rem/1.25 var(--head); white-space: nowrap; color: var(--ink); } .fg-way small { font: 400 .88rem/1.2 var(--body); color: var(--ink-2); font-variant-numeric: lining-nums; }
 @media (max-width: 720px) { .fg-way { gap: 0; margin-top: 0; } .fg-way > p { font-size: .92rem; padding-top: 3px; } .fg-way small { font-size: .78rem; } }
 @media (min-width: 901px) { .fg-siege .fg-whom.fg-whom { min-height: 1.6em; } .fg-siege .fg-verbs > .fg-me:has(+ .fg-notes > span:only-child) { grid-column: 1 / 4; } .fg-siege .fg-verbs > .fg-me + .fg-notes:has(> span:only-child) { grid-column: 4 / -1; } }
+@media (max-width: 720px) { .fg-siege .fg-at.ours .fg-tag { line-height: 1.02; } .fg-siege .fg-at.ours .fg-tag:has(small) { margin-top: -9px; } }
