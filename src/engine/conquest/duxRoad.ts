@@ -70,6 +70,8 @@ export function rivalFor(h: House, w: War, me: Who): Rival {
 }
 /** Into the war with him: his rank, his old bands, his silver, the man on the other side, and the terms of the letter. */
 export function enlist(c: Conquest, h: House, letter?: Letter): Man {
+  if (h.pick?.length) choose(h, h.shown?.find((x) => h.pick!.includes(x)) ?? h.pick[0]); /* nobody has said it: then it is what he has truly done, and not nothing (R833) */
+  const { before: _b, ...as } = h; h.before = JSON.parse(JSON.stringify({ seed: c.seed, rng: as.rng, silver: as.silver, old: as.old, letters: as.letters, passed: as.passed, now: as.now, men: as.men })) as House['before'];
   const w = war(c), m = send(h, w, c.me), n = h.wars.length, role = letter?.term === 'ill' ? 2 : roleIn(w, c.me, m.role) as Role, before = h.wars[n - 1], soon = !!before && before.man === h.now && between(before.year, w.year) <= 18;
   const d: DuxIn = { house: h.seed, name: m.name, gift: m.gift, face: m.face, people: m.people, born: m.born, role, body: { name: m.name, gift: m.gift, health: 100, ...(m.knows?.length ? { knows: [...m.knows] } : {}) }, ways: [...m.ways], scars: m.scars.map((x) => x.k), took: [], fought: [], downs: 0, won: 0, lost: 0, starved: 0, stood: 0, hurts: [], favour: 0, silver: 0, ...(m.son && !m.son.fell ? { son: { name: m.son.name, gift: m.son.gift, born: m.son.born } } : {}), ...(before ? { past: h.wars.slice(-2).flatMap((x) => x.took.slice(-1)).filter((_x, _i, l) => between(before.year, w.year) <= 40 && l.length > 0) } : {}), ...(letter ? { terms: letterSay(letter), road: true as const } : {}), ...(h.asked ? { had: h.asked } : {}) };
   seat(c, d, soon ? h.old : []); if (soon) c.silver[c.me] += h.silver; h.silver = 0; h.old = [];
@@ -78,6 +80,12 @@ export function enlist(c: Conquest, h: House, letter?: Letter): Man {
   if (r.was && r.was.how !== 'kept' && r.was.me === 'self' && h.habit) c.habit = [...h.habit];
   if (letter) { const he = other(c.me); c.silver[he] += Math.min(6, 2 * n); if (n >= 2) for (const a of armiesOf(c, he).slice(0, n - 1)) { const u = a.units.find((x) => !x.vet); if (u) u.vet = 1; } TERMS[letter.term].do(c, letter.at); (h.passed ??= []).push(...(h.letters ?? []).filter((x) => x.war !== letter.war).map((x) => x.war)); }
   delete h.letters; delete h.pick; delete h.shown; h.away = c.seed; return m;
+}
+/** The war that he was sent to is given up before anything was done in it: his silver, his old bands and his letters are where they were (R833). */
+export function callBack(h: House): void {
+  const b = h.before; delete h.before; if (h.away === undefined) return;
+  if (b?.seed === h.away && !h.wars.some((x) => x.seed === b.seed)) { h.rng = b.rng; h.silver = b.silver; h.old = b.old; h.now = b.now; h.men = b.men; if (b.letters) h.letters = b.letters; else delete h.letters; if (b.passed) h.passed = b.passed; else delete h.passed; }
+  delete h.away;
 }
 
 // —— he comes home ——
@@ -90,7 +98,7 @@ export function comeHome(h: House, c: Conquest): Past | undefined {
   if (!over && !d.fell) return undefined;
   const p: Past = { seed: c.seed, war: c.war, me: c.me, level: c.level, man: h.men.indexOf(m), role: d.role, year: w.year, age: ageIn(m, year), how: !over ? 'left' : won ? 'won' : 'lost', ...(d.fell ? { fell: placeOf(c, d.fell.at).name } : {}), turns: c.turn, bands: c.tally.bands, hisBands: c.tally.hisBands, battles: [c.tally.won, c.tally.lost], took: d.took, downs: d.downs, standards: (c.lost ?? []).filter((x) => x.of !== c.me).map((x) => x.title), fought: d.fought, gone: (c.lost ?? []).filter((x) => x.of === c.me).length, gates: d.gates ?? 0, duels: d.duels ?? 0, ...(d.rival?.was?.me === 'father' && d.rival.was.how === 'beat' && d.met?.some((x) => x.name === d.rival!.name && x.how === 'fled') ? { paid: true as const } : {}) };
   if (have >= 0) { h.wars[have] = { ...h.wars[have], how: p.how, turns: p.turns, bands: p.bands, hisBands: p.hisBands, battles: p.battles, standards: p.standards, gone: p.gone }; return h.wars[have]; }
-  h.wars.push(p);
+  h.wars.push(p); delete h.before;
   // whom he met
   const he = sideOf(c, other(c.me)), list = [...(d.met ?? [])]; if (d.rival && !list.some((x) => x.name === d.rival!.name) && d.rival.was) list.push({ name: d.rival.name, gift: d.rival.gift, how: d.rival.was.how === 'beat' ? 'beat' : 'fled', at: d.rival.was.at });
   const his = d.rival && c.armies.find((a) => a.side !== c.me && a.chief.name === d.rival!.name); if (his && won && d.rival && !list.some((x) => x.name === d.rival!.name)) list.push({ name: d.rival.name, gift: d.rival.gift, how: 'fled', at: placeOf(c, his.at).name });

@@ -3,7 +3,7 @@
 // no commander, or wants none, finds everything as it was.
 import { FIRST, warOf, type War, type WarId } from '../data/conquest';
 import { canServe, manOf, newHouse, whoGoes, type House, type Man } from '../engine/conquest/dux';
-import { choose, comeHome, deal, enlist, type Letter } from '../engine/conquest/duxRoad';
+import { callBack, choose, comeHome, deal, enlist, type Letter } from '../engine/conquest/duxRoad';
 import type { Way } from '../engine/conquest/duxWays';
 import { openWar } from '../engine/conquest/begin';
 import type { Habits } from '../engine/conquest/habits';
@@ -36,14 +36,14 @@ export function draftFor(w: War, me: Who): Draft {
 }
 /** Goes with him, or without. `from` is the war that is fought again: who had nobody there has nobody now. */
 export function joins(c: Conquest, from?: Conquest): Conquest {
-  if (read().houses.some((h) => h.away)) { for (const h of read().houses) delete h.away; write(); } // the war that is given up is given up for him too
+  if (read().houses.some((h) => h.away)) { for (const h of read().houses) callBack(h); write(); } // the war that is given up is given up for him too
   if (c.war === FIRST.id || c.dux || (from ? !from.dux : without())) return c;
   const d = draftFor(warOf(c.war), c.me), h = JSON.parse(JSON.stringify(d.house)) as House; enlist(c, h, d.letter); putHouse(h); again(); return c;
 }
 const again = (): void => { turn = 0; names = 0; faces = 0; dice = Math.floor(Math.random() * 2 ** 31); };
 /** The war that a letter speaks of, with the house to which it was written. */
 export function follow(seed: number, l: Letter, level: Level, known?: Habits): Conquest | undefined {
-  const h = houseOf(seed); if (!h || !canServe(h, warOf(l.war), l.me)) return undefined; for (const x of read().houses) delete x.away;
+  const h = houseOf(seed); if (!h || !canServe(h, warOf(l.war), l.me)) return undefined; for (const x of read().houses) if (x.seed !== seed) callBack(x);
   const c = openWar(l.war, l.me, level, Math.floor(Math.random() * 2 ** 31), known), x = JSON.parse(JSON.stringify(h)) as House; enlist(c, x, l); putHouse(x); again(); return c;
 }
 /** For keepWar: whatever has become of him is written down at once, so that no going back undoes it. */

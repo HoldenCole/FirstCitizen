@@ -58,7 +58,7 @@ export const DATED: DatedThing[] = [
     ] },
   { id: 'populares', kind: 'party', from: -133, re: /\bpopularis\b|\bpopulares\b/i, source: 'Cicero, Pro Sestio 96–103',
     before: [
-      [/\b(the|The) Populares\b/g, '$1 people\'s men'], [/\bPopulares\b/g, 'People\'s men'], [/\bpopulares\b/g, 'people\'s men'],
+      [/\bthe Populares' (\w+)/g, 'the $1 of the people\'s men'], [/\b(the|The) Populares\b/g, '$1 people\'s men'], [/\bPopulares\b/g, 'People\'s men'], [/\bpopulares\b/g, 'people\'s men'],
       [/\b(a|A) popularis\b/gi, '$1 people\'s man'], [/\bpopularis\b/gi, 'people\'s man'],
     ] },
 

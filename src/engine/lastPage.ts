@@ -50,7 +50,7 @@ const NEWS: Record<Way, (m: string, young: boolean) => string> = {
   water: (m) => `He was not found. ${m ? `For a year afterwards ${m} asked every man who came in from the coast, and then, one day, did not ask.` : 'The sea sent back a chest with his name on the lid, and it was opened, and there was nothing in it of any use.'}`,
   state: (m) => `It was done quickly, by men who had been told to do it and had other names on the list. ${m ? `The body was given to ${m} after dark, for a price, and carried home by a back street.` : 'Nobody asked for the body, that day or the next.'}`,
   own: (m) => `He had put his papers in order first. ${m ? `There was a letter for ${m}, and it was short, and it was read many times.` : 'There was a letter, with no name on it.'}`,
-  bed: (m) => (m ? `${cap(m)} was in the room. The window was opened, as people do, and they called him by his name three times, and he did not answer; and then the women began.` : 'A slave found him when it grew light, and stood for some time with the water in his hands before he set it down.'),
+  bed: (m) => (m ? `${cap(m)} was in the room. The window was opened, as people do, and they called him by his name three times, and he did not answer; and then the women began.` : 'He was found when it grew light. The boy who found him stood for some time with the water in his hands before he set it down.'),
   other: (m) => (m ? `It was ${m} who was told first, and who had to tell the rest.` : 'It was some days before anybody thought to ask after him.'),
 };
 

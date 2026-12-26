@@ -129,10 +129,11 @@ const TITLE: Record<Kind, string[]> = {
   drink: ['The Wine Cup'],
 };
 
+const deathPct = (s: GameState): string => { const p = monthlyDeathChance(s); return p > 0 && p < 0.005 ? 'less than 1%' : pct(p); };
 function what(s: GameState, c: Ctx): string {
   const kind = c.kind as Kind; const t = n(c.tier);
   const nums = `Your health is ${n(c.h)} of 100, your stress ${n(c.st)} of 100.`;
-  const risk = `As you are, the chance you die in any month is ${monthlyDeathChance(s) > 0 && monthlyDeathChance(s) < 0.005 ? 'less than 1%' : pct(monthlyDeathChance(s))}.`;
+  const risk = `As you are, the chance you die in any month is ${deathPct(s)}.`;
   if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and ${afar(s) ? 'the men about you' : 'men in the Forum'} have begun to count your cups.`;
   if (kind === 'stress') return t >= 2
     ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday${afar(s) ? '' : ' in the Forum'} you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
@@ -162,7 +163,7 @@ const rest = (): EventDef['options'][number] => ({
 });
 const ignore = (): EventDef['options'][number] => ({
   label: 'Ignore it: there is work to do.',
-  hint: (s) => `Nothing changes: health ${Math.round(player(s).health)}, stress ${Math.round(s.player.stress)}; the chance you die this month, as you are, ${pct(monthlyDeathChance(s))}`,
+  hint: (s) => `Nothing changes: health ${Math.round(player(s).health)}, stress ${Math.round(s.player.stress)}; the chance you die this month, as you are, ${deathPct(s)}`,
   effect: (s) => { seen(s); return 'You thank them for their care and go back to work. Nothing changes, except that you have been told.'; },
 });
 

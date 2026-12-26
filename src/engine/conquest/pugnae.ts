@@ -538,7 +538,16 @@ export const tideOf = (g: Great): number => (g.a ? Field.tide(g.a) : g.b ? Wall.
 /** Ground that is given to draw them in is not ground that is lost: the staff at Cannae see what Hannibal is about (R765). */
 const HOLLOW = 0.45;
 /** What the staff would give for it now: these are the odds that settling it rolls. */
-export function chanceOf(g: Great): number { if (g.b || g.n) return wallOrWater(g); const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from((g.a?.rule === 'cannae1' ? HOLLOW * hollow(g.a) * (1 - d) : 0) + logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+export function chanceOf(g: Great): number { if (g.b || g.n) return wallOrWater(g); if (g.a?.rule === 'teutoburg0') return onTheRoad(g); const x = partOf(g), d = (x.turn - 1) / x.of; return clamp(from((g.a?.rule === 'cannae1' ? HOLLOW * hollow(g.a) * (1 - d) : 0) + logit(g.p) * (1 - d) + (logit(tideOf(g)) - logit(g.t0) * (1 - d)) * (2 + 6 * d) * TELLING[battleOf(g.id)!.kind]), 0.02, 0.98); }
+/** Nothing wins in the forest but three bodies out of the wood, and nothing else is weighed (R833): how many stages the three nearest have before them against the marches that are left,
+ *  what they are still worth, and whether there is a body to spare. The men on the field said "as good as won" with nobody out and the last turn begun. Measured on 1,500 such days. */
+function onTheRoad(g: Great): number {
+  const a = g.a!; if (a.over) return a.over === 'won' ? 1 : 0; if (a.turn < 2) return g.p;
+  const l = a.mine.filter((b, i) => b.up && !isOut(a, i)).sort((x, y) => x.pos - y.pos), need = 3 - out3(a), go = l.slice(0, need), ways = go.reduce((n, b) => n + ROAD + b.pos, 0) / ((a.of - a.turn + 1) * 2);
+  if (go.length < need || ways > 1) return 0.02;
+  const fit = go.reduce((n, b) => n + Math.min(b.nerve, b.str), 0) / need / 100;
+  return clamp(from(logit(g.p) + 8.5 * (9 / 16 - ways) + 1.5 * (fit - 0.75) + 0.9 * (Math.min(2, l.length - need) - 2)), 0.02, 0.98);
+}
 /** At a wall and at sea the staff fight it out in their heads from where it stands, as they do in a war (augur.ts, rules.ts chanceNow), and set that beside what the same
  *  men would have said at dawn. The mere count of men and hulls was no guide (R747): whoever threw all his fire at Actium, or shot at Syracuse until the wall was thin, and
  *  then left the rest to the staff, won twenty in a hundred more than he had been told. */
@@ -606,7 +615,7 @@ export function tellings(g: Great): string[] {
   const x = battleOf(g.id)!, a = accountOf(g), he = other(g.me), us = x.hosts[g.me], them = x.hosts[he], unit = x.unit === 'ships' ? ' ships' : '';
   return [
     a.settled ? 'The staff fought it for you.' : `Decided in ${a.turn} of ${a.of} ${x.kind === 'siege' ? 'rounds' : 'turns'}.`,
-    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `You lost ${x.kind === 'sea' ? fleetPart(a.mine) : `about ${part(a.mine)}`}. ${us.cost}`,
+    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `You lost ${x.kind === 'sea' ? fleetPart(a.mine) : `about ${part(a.mine)}`}. ${us.cost.replace(/^What it cost .+ is not known\.$/, 'What it cost then, nobody tells.')}`,
     a.menFoe ? `In history: ${them.cost} Today it is ${count(a.menFoe)}${unit}.` : '',
   ].filter(Boolean);
 }

@@ -82,7 +82,7 @@ export function lettersMonthly(s: GameState): void {
   s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
   // never the same kind of letter twice running; a senator's table talk is no use to a man in the ranks
-  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && (k !== 'statues' || s.year >= ART_FROM) && !(k === 'gossip' && s.player.soldier)));
+  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && (k !== 'statues' || (s.year >= ART_FROM && !s.player.soldier)) && !(k === 'gossip' && s.player.soldier)));
   s.sflags.letterKind = kind;
   const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
   s.flags.letterV = (s.flags.letterV ?? 0) + 1;

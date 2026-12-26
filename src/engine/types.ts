@@ -344,6 +344,8 @@ export interface Soldier {
   warYear?: number;
   /** every nickname the tent has had: none is given twice (soldierState.ts makeComrade) */
   nicks?: string[];
+  /** the month (stats.monthsPlayed) in which each man of the tent came to it; not there for one who came before R833 */
+  came?: Record<string, number>;
   /** the tent as it is played (engine/papilio.ts, R725) */
   tent?: import('./papilioState').Tent;
 }

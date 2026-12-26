@@ -41,7 +41,9 @@ export function makeComrade(s: GameState): string {
   const nomina = COMRADE_NOMINA.filter((n) => n !== own);
   const name = `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
   if (sol) sol.nicks = [...new Set([...(sol.nicks ?? []), ...taken.map(nickOf), nickOf(name)])];
-  return s.player.soldier?.unit === 'auxilia' ? peopledName(s, name, taken) : name;
+  const his = sol?.unit === 'auxilia' ? peopledName(s, name, taken) : name;
+  if (sol) sol.came = { ...Object.fromEntries(Object.entries(sol.came ?? {}).filter(([n]) => taken.includes(n))), [his]: s.stats.monthsPlayed };
+  return his;
 }
 
 /** A tentmate named in the middle of a sentence: his nickname is set off by a comma on each side

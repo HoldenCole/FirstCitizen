@@ -20,7 +20,9 @@ for (const l of TENT_LIVES) ARC_DEFS.push({
   start: (s) => {
     const sol = s.player.soldier;
     if (!sol || sol.bond < 15 || sol.rank > 2 || !arcOf(s, TENT)) return undefined; // a centurion has a room of his own (R701b)
-    const w = sol.comrades.find((n) => !taken(s).includes(n));
+    // the boy is a new man, and not somebody who has been in the tent for years
+    const fresh = (n: string): boolean => (sol.came?.[n] !== undefined ? s.stats.monthsPlayed - sol.came[n] < 15 : s.year - sol.enlistedYear < 1);
+    const w = sol.comrades.find((n) => !taken(s).includes(n) && (l.id !== 'boy' || fresh(n)));
     return w ? { w, ev: 'contubernalis' } : undefined;
   },
   holds: (s, a) => !!s.player.soldier?.comrades.includes(a.w) && s.player.soldier.rank <= 2 && !(l.id === 'boy' && a.did.length === l.scenes.length - 1 && s.player.soldier.rank >= 2), // he inspects the tin of a man below him

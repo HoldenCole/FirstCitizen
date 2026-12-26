@@ -93,7 +93,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name; clients +1`,
-        blocked: (s, c) => (affordable(s, ASKS[c.ask as Ask].cost(s)) ? null : `You cannot spare ${costText(ASKS[c.ask as Ask].cost(s))}.`),
+        blocked: (s, c) => (affordable(s, ASKS[c.ask as Ask].cost(s)) ? null : `You cannot spare ${costText(ASKS[c.ask as Ask].cost(s)).replace(/influence −(\d+)/, '$1 influence').replace('−', '')}.`),
         effect: (s, c) => {
           const cost = ASKS[c.ask as Ask].cost(s);
           const parts = [Number(c.say) > 0 && GRANTED[c.ask as Ask] || ASKS[c.ask as Ask].grant];
@@ -110,7 +110,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
           if (a) a.owed -= 1; else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
-          return fx.join(tell(s, 'turnedAway', TURNED_AWAY), fx.popularity(s, -1));
+          return fx.join(s.player.clients < 2 ? 'He goes away without looking at you, pulling his toga straight' : tell(s, 'turnedAway', TURNED_AWAY), fx.popularity(s, -1));
         } },
     ],
   },

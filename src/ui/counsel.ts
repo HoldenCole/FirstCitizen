@@ -3,6 +3,7 @@
 import type { GameState } from '../engine/types';
 import { courtsCost, type ActionDef } from '../engine/actions';
 import { isPrinceps } from '../engine/court';
+import { isFreedman } from '../engine/libertusState';
 import { age, fmtMoney, player, stat } from '../engine/util';
 import { followedOf, patron } from '../engine/tiroPatronus';
 
@@ -37,12 +38,12 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   }
   // the card of Plead a Case warns a poor speaker off the courts (courtsCost): then the page sends him to school first
   const poor = courtsCost(s);
-  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
-  if (stat(pc, 'martial') < 6 && a >= 16 && a < 40) say('train_arms', 48, 'You may be sent to a war before you stand for anything');
+  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar && !p.soldier ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
+  if (stat(pc, 'martial') < 6 && a >= 16 && a < 40 && !p.soldier && !pc.offices.length && !isFreedman(s)) say('train_arms', 48, 'You may be sent to a war before you stand for anything');
   if (p.clients < 20) say('patronage', 54, Math.round(p.clients) < 1 ? 'Nobody greets you in the morning' : `Only ${Math.round(p.clients)} ${Math.round(p.clients) === 1 ? 'man greets' : 'men greet'} you in the morning`);
   if (!poor) say('plead_case', 58, 'A won case brings clients and a name');
   if (p.influence < 15 && a >= 20) say('banquet', 42, 'Influence is made at table');
-  say('receive_callers', 36, 'Your clients are at the door');
+  if (Math.round(p.clients) >= 1) say('receive_callers', 36, 'Your clients are at the door');
   say('near_grant', 74, 'One of yours is waiting for an answer');
   for (const [id, why] of FEASTS) say(id, 64, why);
   if (p.trial === undefined && p.popularity < 40 && !p.soldier) say('speech_rostra', p.candidacy ? 60 : 39, `The people hardly know you: popularity ${Math.round(p.popularity)}`);

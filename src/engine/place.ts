@@ -192,6 +192,8 @@ interface ToldAt { where: string; at?: string; pin?: string }
 /** Scenes whose own words stand him on other ground than his post or his house: beside Caesar at Alexandria, on the high
  *  road between Rome and his province. The head of the page says that ground. */
 const TOLD: Record<string, ToldAt> = {
+  hg_cann_quarrel: { where: 'in the camp by the Aufidus', pin: 'Cannae' }, hg_cann_water: { where: 'by the Aufidus', pin: 'Cannae' }, hg_cann_horse: { where: 'at Cannae', pin: 'Cannae' }, han_field: { where: 'at Cannae', pin: 'Cannae' }, hg_cann_busa: { where: 'at Canusium' },
+  fo_ms_light: { where: 'on the shore road' }, fo_dead_whale: { where: 'at Ostia' },
   colq_island: { where: 'on the Euphrates' }, colq_bridge: { where: 'on the Euphrates' }, colq_osroes: { where: 'on the Euphrates' },
   colq_kings: { where: 'in Cappadocia', pin: 'cappadocia' }, colq_zanticus: { where: 'on the Danube' }, colq_juthungi: { where: 'on the upper Danube' },
   colq_nisibis: { where: 'at Nisibis', pin: 'Nisibis' }, colq_alexandria: { where: 'at Alexandria', pin: 'Alexandria' }, colq_emesa: { where: 'at Emesa', pin: 'Emesa' }, colq_persae: { where: 'at Nicomedia', pin: 'Nicomedia' },

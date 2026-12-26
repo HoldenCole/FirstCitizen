@@ -32,6 +32,7 @@ import { ancestralMasks } from './rivalFuneral';
 import { isWall, rankTitle } from './soldier';
 import { courtKind, JURIES_FROM } from './bench';
 import { clamp } from './rng';
+import { sceneDate } from './sceneDate';
 import { staffDay } from './staffDay';
 import { airOf, keepAir, keptAir, type Weather } from './sceneAir';
 import { raceLook, standing, type RaceLook } from './raceState';
@@ -264,7 +265,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (was !== undefined && seen !== v.groups[0].yours) v.says += `; it was ${seen} before that`;
   if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
-  const on = (kind === 'battle' ? dayOf(c, id) : id === 'discessio' ? { year: Number(c.yr), month: Number(c.mo) } : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
+  const on = (kind === 'battle' ? dayOf(c, id) : id === 'discessio' ? { year: Number(c.yr), month: Number(c.mo) } : kind === 'election' ? voteOf(s, id) : undefined) ?? ((d) => ({ year: d[0], month: d[1] }))(sceneDate(s, pe));
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
   return v;
 }
@@ -503,7 +504,7 @@ export function deedOf(kind: StageKind, label: string): { did?: Deed; pose?: Pos
 /** The large word over the last picture; '' when the scene keeps its own title. */
 export function closeWord(v: StageView): string {
   const won = v.end === 'won';
-  if (v.kind === 'battle' && v.end === 'over') return v.look.did === 'hurt' ? 'Carried from the Field' : '';
+  if (v.kind === 'battle' && v.end === 'over') return v.look.did === 'hurt' ? 'Wounded' : '';
   if (!v.end || v.end === 'over') return '';
   if (v.kind === 'triumph') return v.look.horse ? '' : 'Io Triumphe';
   if (v.kind === 'battle') return v.look.ground === 'walls' ? (won ? 'The Town Is Taken' : 'The Wall Has Held') : v.look.ground === 'rampart' ? (won ? 'The Rampart Is Held' : 'The Rampart Is Lost') : v.look.road ? (won ? 'The Road Is Yours' : 'Beaten on the Road') : won ? 'Victory' : 'Defeat';
@@ -517,7 +518,7 @@ export function closeWord(v: StageView): string {
 export function overSays(v: StageView): string {
   const walls = v.look.ground === 'walls', held = v.look.ground === 'rampart', sea = v.look.ground === 'sea';
   if (v.kind === 'battle') return v.end === 'won' ? (walls ? 'The gate is open, and your men are on the wall' : held ? 'They have left their ladders and run' : sea ? 'They are running, and the beach is yours' : v.look.road ? 'They are running, and you still have the road' : 'They are running, and their standards are in your hands')
-    : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : v.look.did === 'hurt' ? 'The fighting has stopped, and you are being carried off the field' : 'The fighting has stopped, and they are looking for the wounded';
+    : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : v.look.did === 'hurt' ? 'The fighting has stopped, and you are among the wounded' : 'The fighting has stopped, and they are looking for the wounded';
   if (v.kind === 'trial') return v.look.woman ? (v.end === 'won' ? 'She walks out of the Forum on her own feet' : 'They are taking her away') : v.unit === 'mind' ? (v.end === 'won' ? 'It is said, and your friends have their arms in the air' : 'It is said, and his friends have their arms in the air') : v.end === 'won' ? 'The benches are empty, and the crowd has you on its shoulders' : 'The benches are empty, and the noise is round the other man';
   if (v.kind === 'triumph') return v.look.horse ? 'The crowd has its arms in the air' : 'The laurel is laid before Jupiter, and the city shouts';
   return sayOf(v.kind, v.unit, v.tide, v.moment, walls);

@@ -65,8 +65,8 @@ function Curtain({ c, who, say, open, first, leave }: { c: Conquest; who: Who; /
 // —— a battle with a man on either side ——
 /** The new state goes into the thing that the window holds, and it is still the same thing. */
 function renew(into: object, from: object): void { const a = into as Record<string, unknown>, b = from as Record<string, unknown>; for (const k of Object.keys(a)) if (!(k in b)) delete a[k]; Object.assign(a, b); }
-const Walls = ({ c, f, done, send, horn }: { c: Conquest; f: FightState; done: () => void; send: (o: never[]) => void; horn?: string }) => { const x = f.x as Obsidio, o = useMemo(() => asSeen(x), [x]); return <Siege o={o} open={false} look={lookOf(c, f)} name={placeOf(c, f.at).name} turn={(m: Move[]) => send(m as never[])} done={done} own={{ line: x.side === 'out' ? 'The gates are shut.' : 'He has pitched his camp before you.', horn }} />; };
-const Ships = ({ c, f, done, send, horn }: { c: Conquest; f: FightState; done: () => void; send: (o: never[]) => void; horn?: string }) => { const x = f.x as Navalia, n = useMemo(() => asSeen(x), [x]), l = lookOf(c, f); return <Sea n={n} open={false} coast={{ name: placeOf(c, f.at).name, walls: wallKind({ name: placeOf(c, f.at).name, look: l.foe }), year: war(c).year, ...(l.us ? { us: l.us } : {}) }} turn={(q: Signal[]) => send(q as never[])} done={done} own={{ line: 'Their decks are cleared.', horn }} />; };
+const Walls = ({ c, f, done, send, horn, odds }: { c: Conquest; f: FightState; done: () => void; send: (o: never[]) => void; horn?: string; odds?: () => number }) => { const x = f.x as Obsidio, o = useMemo(() => asSeen(x), [x]); return <Siege o={o} open={false} look={lookOf(c, f)} name={placeOf(c, f.at).name} turn={(m: Move[]) => send(m as never[])} done={done} odds={odds?.()} own={{ line: x.side === 'out' ? 'The gates are shut.' : 'He has pitched his camp before you.', horn }} />; };
+const Ships = ({ c, f, done, send, horn, odds }: { c: Conquest; f: FightState; done: () => void; send: (o: never[]) => void; horn?: string; odds?: () => number }) => { const x = f.x as Navalia, n = useMemo(() => asSeen(x), [x]), l = lookOf(c, f); return <Sea n={n} open={false} coast={{ name: placeOf(c, f.at).name, walls: wallKind({ name: placeOf(c, f.at).name, look: l.foe }), year: war(c).year, ...(l.us ? { us: l.us } : {}) }} turn={(q: Signal[]) => send(q as never[])} done={done} odds={odds?.()} own={{ line: 'Their decks are cleared.', horn }} />; };
 export function DuoFight(p: Parameters<typeof Fight>[0]) {
   const [mine] = useState(() => isDuel(p.c, p.f)), was = useRef({ ...p.c.tally });
   // against a people of neither side, or by letter: one man fights it, and the other one's tally hears of it
@@ -78,7 +78,7 @@ function Duel({ c, f, commit, close, menu }: Parameters<typeof Fight>[0]) {
   /** the battle from the chair of the one who sits here now; the orders that lie face down are under it for the picture of the turn */
   const see = () => { const v = fightFor(c, who, f, d); if (c.fight) under(v, d.given && d.given.by !== who ? d.given.orders : undefined); return v; }, v = useMemo(see, [who]), her = useMemo(() => eyes(c, who, v), [who, v]);
   const fresh = () => { if (v === f) { if (c.fight) under(v, undefined); return; } const x = fightFor(c, who, f, d); for (const k of ['a', 'x'] as const) if (v[k] && x[k]) renew(v[k] as object, x[k] as object); else (v as unknown as Record<string, unknown>)[k] = x[k]; if (x.line) { v.line = x.line; v.his = x.his; } v.p = x.p; };
-  const to = (w: Who) => { call(c, w); commit(); setDown(true); sit(w); }, he = other(who), name = sideOf(c, he).name, odds = () => { const q = chance(c); return pct(who === c.me ? q : 1 - q); };
+  const to = (w: Who) => { call(c, w); commit(); setDown(true); sit(w); }, he = other(who), name = sideOf(c, he).name, mine = () => { const q = chance(c); return who === c.me ? q : 1 - q; }, odds = () => pct(mine());
   /** what the one who sits down saw of the last turn, or how far the day has gone */
   const told = (): string => { const x = v.a ?? (v.x as Obsidio | Navalia | undefined), l = d.says?.[who === c.me ? 0 : 1]?.[0]; return l ? `${l}.` : !x || x.turn < 2 ? `${name} ${many(name) ? 'have' : 'has'} given orders. Now yours.` : x.turn >= x.of ? 'The last turn.' : `Turn ${x.turn}. ${'posts' in x ? (x.posts.every((q) => q.wall > 0) ? 'The walls still stand.' : 'There is a gap in the wall.') : ![...x.mine, ...x.foe].every((q) => q.up) ? 'It is not decided.' : f.kind === 'sea' ? 'Both lines hold.' : 'Nobody has given way.'}`; };
   const end = (r: Result) => { const w = r.won ? c.me : other(c.me); setEnded(w === c.me ? r : turnedEnd(r)); sit(w); play('victory'); commit(); };
@@ -86,13 +86,13 @@ function Duel({ c, f, commit, close, menu }: Parameters<typeof Fight>[0]) {
     if (!d.given) { d.given = { by: who, orders: [...o] }; to(he); return; }
     const first = d.given.orders; if (who === c.me) clashTwo(c, o, first); else clashTwo(c, first, o); fresh(); commit(); tick(0);
   };
-  const horn = d.given ? undefined : 'Give the orders, unseen', live = useRef({ send, horn }); live.current = { send, horn }; const X = useMemo(() => (q: { c: Conquest; f: FightState; done: () => void }) => (f.kind === 'siege' ? <Walls {...q} {...live.current} send={(o) => live.current.send(o)} /> : <Ships {...q} {...live.current} send={(o) => live.current.send(o)} />), [f]);
+  const horn = d.given ? undefined : 'Give the orders, unseen', live = useRef({ send, horn, odds: mine }); live.current = { send, horn, odds: mine }; const X = useMemo(() => (q: { c: Conquest; f: FightState; done: () => void }) => (f.kind === 'siege' ? <Walls {...q} {...live.current} send={(o) => live.current.send(o)} /> : <Ships {...q} {...live.current} send={(o) => live.current.send(o)} />), [f]);
   const pair: Pair = {
     ready: () => { const go = drawn(c, who, v); if (go) { fresh(); play('battle'); commit(); tick(0); } else to(he); },
     settle: () => { const both = d.offer[he], r = offers(c, who); if (r) end(r); else { play('click'); if (!f.a && !f.x && !both) { to(he); return; } commit(); tick(0); } },
-    say: ended ? '' : d.offer[he] ? `Settle it as he offers, ${odds()}` : d.offer[who] ? `Offered: ${odds()}. Take it back` : `Offer to settle it, ${odds()}`,
+    say: ended ? '' : d.offer[he] ? `Settle, as he offers, ${odds()}` : d.offer[who] ? `Offered: ${odds()}. Take it back` : `Offer to settle, ${odds()}`,
     send, finish: () => { const r = endDuel(c); if (r) end(r); },
-    horn, way: (d.says?.[who === c.me ? 0 : 1] ?? []).slice(0, 2).map((x) => `${x}.`).join(' ') || (d.says ? 'Neither line gave way.' : `${sideOf(c, he).general.name} has drawn up his men.`),
+    horn, odds: mine, way: (d.says?.[who === c.me ? 0 : 1] ?? []).slice(0, 2).map((x) => `${x}.`).join(' ') || (d.says ? 'Neither line gave way.' : `${sideOf(c, he).general.name} has drawn up his men.`),
     X, ...(ended ? { end: ended, head: `Victory for ${small(sideOf(c, who).name)}` } : {}),
   };
   const back = (say?: string) => { if (!c.fight && !ended && who !== c.me) gaveWay(c, had.current); else if (!c.fight) delete c.two!.duel; if (who === c.me) { close(say); return; } home.current = true; setDown(true); sit(c.me); };
@@ -122,7 +122,7 @@ function news(c: Conquest): string | undefined { const l = [...(c.two?.told ?? [
 export function Duo({ c, go, leave }: { c: Conquest; /** another war begins, or an answer has come */ go: (c: Conquest) => void; leave: () => void }) {
   heed(); const [, tick] = useReducer((n: number) => n + 1, 0), two = c.two!, [down, setDown] = useState(true), [nth, next] = useState(0), over = c.phase === 'over', begun = useRef(c.turn === 1 && c.me === two.first), out = () => { keepWar(c); leave(); };
   const swap = (x: Conquest) => { for (const k of Object.keys(c)) delete (c as unknown as Record<string, unknown>)[k]; Object.assign(c, x); keepWar(c); setDown(true); next(nth + 1); };
-  const pass = () => { hand(c); if (two.letter) { if (c.phase === 'over' && c.two) c.two.sent = true; else two.sent = true; } keepWar(c); begun.current = false; play('month'); setDown(true); next(nth + 1); };
+  const pass = () => { const was = c.me; hand(c); /* the war ended with his turn: he sees how, and writes to his friend from there (R833) */ if (two.letter) { if ((c.phase as string) === 'over') { if (c.me !== was) change(c); } else two.sent = true; } keepWar(c); begun.current = false; play('month'); setDown(true); next(nth + 1); };
   if (two.sent) return <Letter c={c} leave={out} answer={(x) => { delete x.two!.sent; swap(x); }} />;
   const last = two.letter && !two.closed ? () => { change(c); two.sent = two.closed = true; keepWar(c); tick(0); } : undefined;
   if (over) return <Peace c={c} go={go} leave={out} letter={last} />;
@@ -136,7 +136,7 @@ export function Duo({ c, go, leave }: { c: Conquest; /** another war begins, or 
 function Peace({ c, go, leave, letter }: { c: Conquest; go: (c: Conquest) => void; leave: () => void; letter?: () => void }) {
   const w = c.won ?? c.me, l = other(w), a = sideOf(c, w), b = sideOf(c, l), t = w === c.me ? c.tally : c.two!.away.tally ?? c.tally, seen = useMemo(() => eyes(c, w, undefined), [c, w]), f = factumOf(c.war), top = useRef<HTMLDivElement>(null); useKeys(leave);
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
-  const how = c.how === 'army' ? `${b.name} ${many(b.name) ? 'have' : 'has'} no army left.` : c.how === 'terms' ? `${b.name} ${many(b.name) ? 'give' : 'gives'} the war up.` : c.how === 'end' ? `The seasons have run out: ${held(c, w).length} places to ${held(c, l).length}.` : `${a.name} ${many(a.name) ? 'hold' : 'holds'} ${held(c, w).length} places of ${Object.keys(c.towns).length}.`;
+  const how = c.how === 'army' ? `${b.name} ${many(b.name) ? 'have' : 'has'} no army left.` : c.how === 'terms' ? `${b.name} ${many(b.name) ? 'give' : 'gives'} the war up.` : c.how === 'end' ? `The seasons have run out: ${held(c, w).length} places to ${held(c, l).length}.${held(c, w).length === held(c, l).length ? ' Whoever moved second wins an even count.' : ''}` : `${a.name} ${many(a.name) ? 'hold' : 'holds'} ${held(c, w).length} places of ${Object.keys(c.towns).length}.`;
   const again = (turn: boolean) => { if (!f) return; const g = turn ? { ...f, first: 1 - f.first } : f; go(twoAt(g, turn ? other(w) : w, !!c.two?.letter)); };
   return <div class="cq cq-over" style={colours(war(c), w)} ref={top} data-won={w}><EndScene c={seen} />
     <div class="cq-last"><h1>{a.name} {many(a.name) ? 'have' : 'has'} won the war</h1><p>{how}</p>

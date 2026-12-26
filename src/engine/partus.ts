@@ -10,7 +10,7 @@ import * as fx from './effects';
 type Ctx = Record<string, string | number>;
 const childOf = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.childId)];
 const herOf = (s: GameState, c: Ctx): Person | undefined => { const k = childOf(s, c), w = k && s.people[k.motherId ?? '']; return w?.alive ? w : undefined; };
-const atHand = (s: GameState): boolean => s.player.inRome && !player(s).exiled;
+const atHand = (s: GameState): boolean => s.player.inRome && !player(s).exiled && s.flags.cannaeArmy !== 1; // he rides with the consuls in Apulia
 /** She can be spoken to: he is at home, or she went with him into exile. */
 export const withHer = (s: GameState, c: Ctx): boolean => !!herOf(s, c) && (atHand(s) || !!player(s).exiled || (s.sflags.novaRoma === 'went' && s.year >= 330));
 

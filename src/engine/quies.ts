@@ -155,8 +155,11 @@ export function settle(s: GameState, pe: PendingEvent, as?: number): void {
 }
 /** It does not come up: nothing is given, sold or promised in his name, so there is nothing to tell. */
 function letGo(s: GameState, pe: PendingEvent): void { const i = s.pending.indexOf(pe); if (i >= 0) s.pending.splice(i, 1); }
+/** Feasts and rites with a day in the calendar: they are not kept for another month (R833). */
+const DAY_OF = /^(october_horse|compitalia|caristia|fest_\w+|robigalia|imperial_vows|christian_easter|easter_baptism)$/;
 /** It waits for a month with room in it. False: as many wait already as he can keep in his head, and he must be asked. */
 export function keepBack(s: GameState, pe: PendingEvent): boolean {
+  if (DAY_OF.test(pe.eventId)) return false;
   const mine = (s.held ?? []).filter((h) => h.quiet);
   if (mine.length >= KEEP && !mine.some((h) => h.eventId === pe.eventId)) {
     // a story takes the place of a small thing that waits: that one is not answered by anybody
@@ -229,6 +232,7 @@ function release(s: GameState): void {
     const away = !s.player.inRome && homeMonths(h) !== undefined; if (away) continue;
     s.held = s.held!.filter((x) => x !== h);
     const { until: _until, men, quiet: _quiet, ...pe } = h, ev = EVENTS[pe.eventId];
+    if (DAY_OF.test(pe.eventId)) continue; // an older save kept it: its day is past
     if (ev && men.every((id) => s.people[id]?.alive) && (!ev.valid || ev.valid(s, pe.ctx)) && !wordsKnown(s, pe)) s.pending.push(pe);
   }
   if (!s.held?.length) delete s.held;

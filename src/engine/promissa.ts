@@ -22,7 +22,7 @@ export const FARM_GAP = { bos: 15, vicinus: 16, mater: 16, limen: 5 } as const;
 /** Sent something: for the farm. Sent nothing: against it. */
 export const farmTally = (s: GameState): number => ['bos', 'vicinus', 'mater'].reduce((n, id) => { const k = didOf(s.sflags.fundusDid, id); return n + (k === 'gave' ? 1 : k === 'none' ? -1 : 0); }, 0);
 /** A brother whom the house knows by name, with a life of his own in its pages: he is not the man at the plough. */
-const ownBrother = (s: GameState): boolean => { const f = player(s).fatherId; return !!f && Object.values(s.people).some((p) => p.id !== s.playerId && p.alive && p.gender === 'm' && p.fatherId === f); };
+const ownBrother = (s: GameState): boolean => { const { fatherId: f, motherId: m } = player(s); return Object.values(s.people).some((p) => p.id !== s.playerId && p.alive && p.gender === 'm' && ((!!f && p.fatherId === f) || (!!m && p.motherId === m))); };
 const farmT = (s: GameState): FarmT => ({ sum: (n) => n, tally: farmTally(s), mater: !!mother(s)?.alive, kin: ownBrother(s) ? 'cousin' : 'brother', far: s.sflags.background === 'provincial', talk: fx.checkChance(s, 'oratory', 6) });
 const farmHolds = (s: GameState, id: string): boolean => (id === 'limen' ? !s.player.soldier && s.player.inRome && !player(s).exiled : !!s.player.soldier && !isCaptive(s)) && !s.sflags.fundusEnd;
 Object.assign(EVENTS, Object.fromEntries(FARM.map((x) => [`fundus_${x.id}`, told({ id: `fundus_${x.id}`, image: x.image, title: () => x.title, valid: (s) => farmHolds(s, x.id) }, {

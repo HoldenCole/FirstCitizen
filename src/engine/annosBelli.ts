@@ -93,7 +93,7 @@ scene({
 });
 
 day({ id: 'pun_tarentum', at: [-212, 2], ready: warOn, scenes: (s) => (inCity(s) ? ['hg_pun_tarentum'] : []) });
-day({ id: 'pun_gates', at: [-211, 4], ready: warOn, scenes: (s) => (inCity(s) ? ['hg_pun_gates', 'hg_pun_field'] : []) });
+day({ id: 'pun_gates', at: [-211, 5], ready: warOn, scenes: (s) => (inCity(s) ? ['hg_pun_gates', 'hg_pun_field'] : []) });
 day({ id: 'pun_spain', at: [-211, 10], late: 2, ready: (s) => warOn(s) && dead(s, 'scipio_p') && isFree(s, 'africanus'), scenes: (s) => (inCity(s) ? ['hg_pun_spain'] : []),
   news: () => 'No man of rank would give in his name for the command in Spain, where the two Scipios died. Publius Scipio, the son of one of them, has asked for it at twenty-four, and the people have given it to him.' });
 day({ id: 'pun_slaves', at: [-209, 7], ready: warOn, scenes: (s) => (inCity(s) ? ['hg_pun_slaves'] : []) });

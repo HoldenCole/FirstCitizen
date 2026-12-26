@@ -142,7 +142,7 @@ function join(c: Conquest, side: Who, at: string): void {
   if (p.sends && a) a.units.push(band(...p.sends));
   say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'join' : 'joins'} ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${shortOf(a.chief.name)}` : ''}`, good: side === c.me });
 }
-const plural = (t: string): boolean => /^The (?!Rhine)|s$/.test(t) && !/Rhodes|Athens|Massilia/.test(t);
+const plural = (t: string): boolean => /^The (?!Rhine|Dalmatian|camp )| and /.test(t);
 export const say = (c: Conquest, n: News): void => { c.news.push({ ...n, text: n.text.replace(/(?<=[a-z,] )The (?=[a-z])/g, 'the ') }); if (c.news.length > 24) c.news.shift(); };
 
 // —— the march ——
@@ -518,7 +518,7 @@ export function wake(c: Conquest, side: Who): void {
   for (const k of held(c, side)) { const t = c.towns[k], p = placeOf(c, k); if (p.rank !== 'open' && t.garr < (p.men ?? FULL[p.rank] - 1) && f.has(k) && !armyAt(c, k, other(side)) && c.turn % 2 === 0) t.garr++; }
   for (const a of armiesOf(c, side)) {
     a.steps = has(a, 'march') ? 2 : 1; delete a.struck; delete a.camped; if (a.chief.health > 0) a.chief.health = Math.min(100, a.chief.health + 12); if (a.aide?.health) { a.aide.health += 12; if (a.aide.health >= 100) delete a.aide.health; }
-    if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); if (side === c.me || c.two || sees(c, a.at)) /* of an army that nobody sees nobody knows it (R789b) */ say(c, { at: a.at, by: side, kind: 'hunger', text: a.units.length ? `${a.chief.name}'s men are hungry` : `${a.chief.name}'s army has starved: nobody is left`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
+    if (eats(c, a, a.at, f)) delete a.hungry; else { a.hungry = (a.hungry ?? 0) + 1; for (const u of a.units) u.men = Math.round(u.men * 0.86); a.units = a.units.filter((u) => u.men >= 30); if (side === c.me || c.two || sees(c, a.at)) /* of an army that nobody sees nobody knows it (R789b) */ say(c, { at: a.at, by: side, kind: 'hunger', text: a.units.length ? `The men of ${a.chief.name} are hungry` : `The army of ${a.chief.name} has starved: nobody is left`, good: side !== c.me }); drop(c, a); if (!a.units.length) continue; }
     if (a.ran) { delete a.ran; if (!a.hungry && c.towns[a.at].owner === side) back(c, a); }
     const t = c.towns[a.at];
     if (t.owner !== side && t.garr > 0) { t.garr--; if (t.garr <= 0) { say(c, { at: a.at, by: side, kind: 'starve', text: `Hunger opens the gates of ${placeOf(c, a.at).name}`, good: side === c.me }); take(c, side, a.at); if ((c.phase as string) === 'over') return; } }

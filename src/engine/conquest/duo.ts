@@ -33,7 +33,7 @@ const blank = (): Tally => ({ turns: 0, won: 0, lost: 0, bands: 0, hisBands: 0, 
 /** A war is given to two. `c` is as it was begun, and whoever is at the map moves first. */
 export function forTwo(c: Conquest, letter?: boolean): Conquest { c.two = { first: c.me, away: { tally: blank() }, ...(letter ? { letter: true as const } : {}) }; c.level = 'even'; c.plan = []; c.queue = []; delete c.bent; delete c.habits; delete c.ways; delete c.habit; quiet(c); look(c); return c; }
 /** How far the war has gone, in turns of either: a letter that is older than this one is no answer to it. */
-export const stepOf = (c: Conquest): number => c.turn * 2 + (c.two && c.me !== c.two.first ? 1 : 0) + (c.phase === 'over' ? 1 : 0);
+export const stepOf = (c: Conquest): number => c.turn * 2 + (c.two && c.me !== c.two.first ? 1 : 0) + (c.phase === 'over' ? 3 : 0); // the letter that ends it is newer than any, whoever wrote it: with one it counted for no more than the letter before it, and was refused (R833)
 /** Nobody asks for peace in the other's name. */
 const quiet = (c: Conquest): void => { c.heard = [...(c.heard ?? []).filter((x) => !/^peace\d/.test(x)), `peace${c.turn}`]; c.asks = c.asks?.filter((k) => k.id !== 'peace' && k.id !== 'yield'); };
 

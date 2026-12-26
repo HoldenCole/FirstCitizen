@@ -218,7 +218,7 @@ export const SENATOR: Fors[] = [
       text: () => 'It was born on your land, or near enough. The priests are writing. One head looks at you, and one looks away.',
       opts: [risk('Say what it means before they do.', check('oratory', 7), (s) => j('Two harvests in one year', pop(s, 6), inf(s, 3)), (s) => j('Two consuls dead, they say, and thank you', dig(s, -5))),
         risk('Buy it, and hide it.', 0.55, (s) => { keep(s, 'a calf with two heads'); return j('It eats twice as much', str(s, -2)); }, (s) => j('The boy who fed it sells tickets', dig(s, -4)), costs(70))] },
-    { id: 'fo_so_chickens', p: 0.7, image: '🐔', title: 'The Chickens Will Not Eat', place: 'temple',
+    { id: 'fo_so_chickens', p: 0.7, when: (s) => s.year < 14, image: '🐔', title: 'The Chickens Will Not Eat', place: 'temple',
       text: () => 'The holy chickens have refused twice. If they refuse again there is no assembly, and your friends have come from Capua to vote. The keeper is thirsty.',
       opts: [risk('Buy the keeper a drink.', check('intrigue', 6), (s) => j('Hungry chickens are pious chickens', inf(s, 9)), (s) => j('He drinks, and tells', dig(s, -7)), costs(20)),
         risk('Leave it to the chickens.', 0.5, (s) => j('They eat like senators', dig(s, 3), str(s, -3)), (s) => j('They look at it, and go to sleep', inf(s, -6)))] },

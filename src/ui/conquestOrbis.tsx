@@ -70,7 +70,7 @@ function Table({ o, leave }: { o: Orbis; leave: () => void }) {
   const done = () => { keep(o); tick(0); }, mine = o.phase === 'mine', h = o.hosts.find((x) => x.id === sel && x.p === o.me) ?? hostsOf(o, o.me)[0], r = o.realms[o.me];
   useBed(o.phase === 'over' || o.fight ? undefined : 'map', power(o, o.me).look);
   // whoever went away in the evening of a battle comes back to its end
-  if (o.fight && !o.fight.c.fight && !day.current) { evening(o); keep(o); }
+  if (o.fight && !o.fight.c.fight && !day.current) { evening(o); if ((o.phase as string) === 'over') crown(o); keep(o); }
   if (o.fight?.c.fight && !day.current) day.current = { f: o.fight.c.fight, n: o.news.length + o.turn * 100 };
   const live = useRef({ end: () => {}, next: () => {} });
   // the others move one after the other, so that it can be seen who went where
@@ -136,7 +136,7 @@ function Mine({ o, h, act, levy, march, undo }: { o: Orbis; h: Host; act: (b: Bu
       {out && <Verb name="Storm the walls" say={`your chance ${pct(oddsOf(o, { ...h, done: undefined }, h.at) ?? 0)}`} why={way === 'storm' ? undefined : 'Next turn: ladders are being made'} onClick={() => march(h.at)} />}
       {undo && <Verb name="Take the march back" say={`${surname(h.chief.name)} goes back to where he was`} onClick={undo} />}
       {!out && thin && <Verb name="Fill the ranks" say={`${priceOf(o, o.me, fill, h)} silver`} why={whyNot(o, o.me, fill, h)} onClick={() => act(fill)} />}
-      {!out && h.units.length < 8 && <Verb name={`A band of ${power(o, o.me).units.foot!.replace(/^The /, 'the ').toLowerCase()}`} say={`${priceOf(o, o.me, foot, h)} silver`} why={whyNot(o, o.me, foot, h)} onClick={() => act(foot)} />}
+      {!out && h.units.length < 8 && <Verb name={`A band of ${power(o, o.me).units.foot!.replace(/^(The |Hill |Freed |Spearmen|Legionaries)/, (w) => w.toLowerCase())}`} say={`${priceOf(o, o.me, foot, h)} silver`} why={whyNot(o, o.me, foot, h)} onClick={() => act(foot)} />}
       <Verb name="Levy and buy" say={out ? 'ships, stratagems' : 'men, ships, stratagems'} onClick={levy} />
       <span class="cq-hint">{h.done ? 'He has marched.' : out ? 'Storm, wait, or march on.' : 'Choose a country beside him.'}</span>
     </div></>;

@@ -38,7 +38,7 @@ const id = (k: string) => (_s: GameState, c: Ctx) => (c[k] === undefined ? undef
 const head = (k: string) => (s: GameState, c: Ctx) => { const f = s.families[String(c[k] ?? '')]; return f && headOf(s, f)?.id; };
 export const ROWS: Row[] = [
   { at: 'talk', i: 0, ev: 'echo_against', p: 0.4, after: [8, 40], says: 'he uses it against you within a few years', did: '' },
-  { at: 'salutatio', i: 2, ev: 'echo_clerk', p: 0.3, after: [18, 60], says: 'he will be somebody\'s clerk some day, when you need a paper', did: 'sent me home from his hall with nothing' },
+  { at: 'salutatio', i: 2, ev: 'echo_clerk', p: 0.3, after: [18, 60], says: 'he will be somebody\'s clerk some day, when you need a paper', did: 'sent me home from his hall with nothing', when: (_s, c) => c.day === undefined },
   { at: 'tribules', i: 2, ev: 'echo_clerk', p: 0.3, after: [18, 60], says: 'he will be somebody\'s clerk some day, when you need a paper', did: 'told me that he could not help every man in the tribe' },
   { at: 'tribules', i: 0, ev: 'echo_tribe', p: 0.4, after: [18, 48], says: 'he remembers it when you need him', did: 'gave me the money when I had nowhere to go', told: (c) => (c.key === 'suit' ? 'stood beside me in court when I had nobody' : c.key === 'feast' ? 'gave the tribe its dinner because I asked him' : 'gave me the money when I had nowhere to go') },
   { at: 'debt_due', i: 2, ev: 'echo_paper', p: 0.35, after: [8, 24], says: 'he tires of waiting, and borrows on your note from somebody who does not like you', who: id('pid'), did: 'asked me for three more years' },

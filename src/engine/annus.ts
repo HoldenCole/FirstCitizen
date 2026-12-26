@@ -19,7 +19,7 @@ export function before(s: GameState): Before {
 /** The words of a line without its sums: whole sentences only. */
 export function plainly(text: string): string {
   const t = text.replace(/\s*\([^()]*\d[^()]*\)/g, '').replace(/\s*\(no improvement this time\)/g, '');
-  const out = sentences(t).map((x) => x.trim().replace(/,?\s*(?:and )?[+−]\s?\d.*$/, '')).map((x) => x.replace(/(\)?):\s*[A-Z][a-z]+$/, '$1')).filter((x) => x && !/[+−]\s?\d/.test(x) && /[a-z]/.test(x));
+  const out = sentences(t).map((x) => x.trim().replace(/,?\s*(?:and )?[+−]\s?\d.*$/, '')).map((x) => x.replace(/(\)?):\s*(?:[A-Z][a-z]+|relations? with [^:]+)$/, '$1')).filter((x) => x && !/[+−]\s?\d/.test(x) && /[a-z]/.test(x));
   const r = out.slice(0, 2).join(' ').trim();
   return !r ? '' : /[.!?]["”]?$/.test(r) ? r : `${r.replace(/[,;:]$/, '')}.`;
 }
