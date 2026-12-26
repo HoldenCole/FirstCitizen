@@ -49,7 +49,9 @@ function play(r: Run): { s: GameState; seen: string[]; ids: string[] } {
       const open = ev.options.map((o, i) => ({ o, i, h: o.hint?.(s, pe.ctx) ?? '' })).filter(({ o }) => !o.blocked?.(s, pe.ctx));
       const want = r.pick?.[pe.eventId];
       if (want !== undefined) expect(open.map((x) => x.i), `${pe.eventId} option ${want}`).toContain(want);
-      const i = want ?? (open.find((x) => !/% you die/.test(x.h)) ?? open[0]).i;
+      // a man who is to be in Rome on the day goes on no embassy the month before it
+      const stays = r.who === 'senator' || r.who === 'city', goes = (x: (typeof open)[number]): boolean => stays && /^(Accept, and go|Sail with the envoys)/.test(x.o.label);
+      const i = want ?? (open.find((x) => !/% you die/.test(x.h) && !goes(x)) ?? open[0]).i;
       const n = s.pending.length;
       resolveEvent(s, i);
       if (s.pending.length === n && s.pending[0] === pe) s.pending.shift();

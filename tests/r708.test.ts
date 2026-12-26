@@ -40,7 +40,7 @@ function play(pick: Record<string, number>, o: { senator?: boolean; post?: boole
       if (/^hg_(act|res|aug)_/.test(pe.eventId)) r.days.push(pe.eventId.slice(3));
       r.order.push(pe.eventId); r.texts[pe.eventId] = ev.text(s, pe.ctx);
       const n = s.pending.length;
-      const said = resolveEvent(s, want ?? (open.find((x) => !/you die|command|serve|exile/i.test(x.h + x.x.label)) ?? open[0]).i);
+      const said = resolveEvent(s, want ?? (open.find((x) => !/you die|command|serve|exile/i.test(x.h + x.x.label) && !/^Accept, and go/.test(x.x.label)) ?? open[0]).i);
       r.texts[`${pe.eventId}>`] = String(said);
       if (s.pending.length === n && s.pending[0] === pe) s.pending.shift();
     }
