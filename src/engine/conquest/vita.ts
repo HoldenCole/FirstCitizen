@@ -23,6 +23,7 @@ import { heldByRising } from '../provstate';
 import { clamp, rand } from '../rng';
 import { foeLook, type FoeLook } from '../stage';
 import { absMonth } from '../courts';
+import { menGoHome } from '../commilitonesState';
 import { addOpinion, addYears, age, log, player, shortName, stat } from '../util';
 import type { Style } from '../acies';
 import { overnight } from './after';
@@ -337,7 +338,11 @@ export function hisTurn(c: Conquest): void { for (let i = 0; i < 80 && c.phase =
 /** A battle that nobody plays to its end. If he stands in the line himself, his wounds are his own, and so is his death (R748). */
 function staffSettles(c: Conquest): void { if (c.fight) { quitRank(c, c.fight); settleFight(c); } }
 
-const shut = (s: GameState): void => { delete s.vita; };
+/** The map is put away, for good. If he fought on it, the men who fought under him go home as he does (commilitones.ts, R808). */
+const shut = (s: GameState): void => {
+  const v = s.vita; delete s.vita;
+  if (v && v.who === s.playerId && v.won + v.lost > 0) menGoHome(s, s.world.wars.find((x) => x.id === v.war)?.name ?? 'the enemy', v.staff?.gov);
+};
 /** Nothing of the war is played on the map any more: his officers take it on from where it stands, and it goes on month by month. */
 export function leaveRest(s: GameState): void {
   const v = openMap(s); if (!v) return;

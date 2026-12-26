@@ -647,6 +647,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   delete s.player.soldier;
   delete s.player.post;
   delete s.player.staffPost;
+  delete s.milites; // the men who served under him (engine/commilitones.ts, R808)
   // an heir who is himself in exile has his own term, not the dead man's: his January comes by it (turn.ts, R715d)
   if (heir.exiled) ownExile(s, heir); else delete s.flags.exileUntil;
   s.player.inRome = !heir.exiled;

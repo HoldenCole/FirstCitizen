@@ -296,6 +296,7 @@ import { damnatioMonthly } from './damnatio';
 import { antoninePlagueMonthly } from './antoninePlague';
 import { imaginesMonthly } from './imagines';
 import { avitumMonthly } from './avitum';
+import { militesMonthly } from './commilitones';
 import { provocatioMonthly } from './provocatio';
 import { hospitiumMonthly } from './hospitium';
 import { tutelaMonthly } from './tutela';
@@ -687,6 +688,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   tresviriMonthly(s); // 43 to 30 BC: what one of the Three has promised him (no dice outside those years)
   provocatioMonthly(s); // a man comes out before the enemy's line (R791): once soon after his war begins, and seldom again
   avitumMonthly(s); // a war that his house won in Conquest (R790): nothing in any other life, and no dice
+  militesMonthly(s); // the men of a war that he fought on the map (R808): likewise
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   nearMonthly(s); // what your wife, children and sworn friend carry about you: a wish, a promise fallen due (no scene, no dice)
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks

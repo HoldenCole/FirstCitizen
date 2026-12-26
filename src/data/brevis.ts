@@ -13,6 +13,26 @@ export const BREVIS: Record<string, Way[]> = {
   prov_call: [
     [/Then a man comes out of theirs, (.+?)\. He walks[\s\S]*?He is called (.+?), says[\s\S]*?He wears (.+?)\. ([\s\S]+?) He laughs/, 'A man comes out of their line, $1, and shouts something. He is called $2, and he would like to know whether Rome has anybody. He wears $3.\n\n$4 He laughs, and puts his tongue out.'],
   ],
+  // —— the men who served under him (R808) ——
+  com_box: [
+    [/^(\S+ (\S+)) is at your door[\s\S]*the war with (.+?), and you have[\s\S]*?It is silver, (\S+) denarii/, '$1 is at your door with a box under a blanket. He had the first of your bands in the war with $3.\n\n"The lads found it under a floor," he says. "It ought to have gone on the list." It is silver, $4 denarii of it. "They voted," says $2. "They want you to say."'],
+  ],
+  com_land: [
+    [/^(\S+) is in your hall again[\s\S]*with you against (.+?), and they are/, '$1 is in your hall again, with a hat in his hand. It is somebody else\'s hat. In the street stand forty men who were with you against $2.\n\n"They were promised land," he says. "Then the man who promised it went home." They have slept in a dyer\'s yard since the spring, and some of them have gone blue.'],
+  ],
+  com_oath: [
+    [/^(.+?) has to answer[\s\S]*the war with (.+?)\. He has read[\s\S]*?looking at his sandals\. (.+?) At the back, between two pillars, stands (\S+) in/, '$1 has to answer for his command. The accuser has a list of what was handed in after the war with $2, and would like to hear a man who was there. That is you.\n\n$1 is looking at his sandals. $3 At the back stands your centurion $4, in his good cloak.'],
+  ],
+  com_accused: [
+    [/the war with (.+?)\. He has read[\s\S]*?he says\. (.+?) At the back, between two pillars, stands (\S+) in/, 'You are to answer for your command. The accuser is a young man with a list of what was handed in after the war with $1. He has read it out twice.\n\n"And was there nothing else?" he says. $2 At the back stands your centurion $3, in his good cloak.'],
+  ],
+  com_street: [
+    [/In the war with (.+?) you had a whistle[\s\S]*?everybody who heard it came\. (.+?) You wonder/, 'You are coming home late, and at the narrow end of the street there are nine or ten men who are not talking. One of them is putting something round his hand.\n\nIn the war with $1 you had a whistle for this, three short and one long. $2 You wonder what they remember.'],
+  ],
+  com_whistle: [
+    [/He is (.+?)'s son\./, 'There is a young man at your door who stands as if somebody had put him there. He is $1\'s son. His father died in October.\n\nHe has brought a whistle on a string, because you would have lost yours, and a list of the twenty-three who are left. Against each name stands how long he would need to get to you.'],
+    [/going to say," says (.+?)\. "But[\s\S]*bands against (.+?)\. He asks/, 'An old man sits on the steps of the temple with a bowl between his feet. You know him by his having no hair.\n\n"Don\'t get up, I was going to say," says $1. "But that\'s me, isn\'t it?" He was in the first of your bands against $2. There is one coin in the bowl.'],
+  ],
   // —— a war that the house won (R790) ——
   av_shield: [
     [/nail holes: (.+)\n\n(.+)\n/, 'An old man is at your door with a shield that is bigger than he is. On the back of it, in nail holes: $1\n\n$2'],

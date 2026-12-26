@@ -902,6 +902,8 @@ export interface GameState {
   vita?: import('./conquest/vita').Vita;
   /** the war that this house won before the life began, and the quarrel about it (engine/avitum.ts, R790) */
   avitum?: import('./avitumState').Avitum;
+  /** the men who served under him in a war fought on the map, and what is between them and him (engine/commilitones.ts, R808) */
+  milites?: import('./commilitonesState').Milites;
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
   circus?: import('./quadrigae').Stable;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */

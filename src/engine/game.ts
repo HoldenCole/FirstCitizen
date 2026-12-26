@@ -171,6 +171,7 @@ import './damnatio';
 import './antoninePlague';
 import './imagines';
 import './avitum';
+import './commilitones';
 import './provocatio';
 import './inCastris';
 import './columna';
