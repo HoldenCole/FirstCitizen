@@ -17,6 +17,7 @@ import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { atMap, VitaWar } from './vitaWar';
+import { purseTip } from './purse';
 import { accounts, monthNews, worthTelling, yearBehind } from './accounts';
 import { monthAhead, monthSaid, toldLine } from './monthSaid';
 import { seasonPlate } from './pageBand';
@@ -225,7 +226,7 @@ function GameScreen({ s }: { s: GameState }) {
         <button type="button" class="brand" onClick={() => setMenu(true)} title="Menu (Escape)" aria-label="Menu"><svg class="brand-bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M0 1.5H20M0 8H20M0 14.5H20" stroke="currentColor" stroke-width="1.6" /></svg><span class="brand-name">{'First '}{'Citizen'}</span></button>
         <span class="date">{monthsFor(s.year)[sceneDate(s)[1]]} {yearLabel(sceneDate(s)[0])} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" data-tip={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
         <div class="res">
-          <Res k="money" lbl="Denarii" n={p.money} val={coins(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
+          <Res k="money" lbl="Denarii" n={p.money} val={coins(p.money)} tip={`Your cash. ${purseTip(s)}`} bad={p.money < 0} />
           <Res k="dignitas" lbl="Dignitas" n={pc.dignitas} val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
           <Res k="influence" lbl="Influence" n={p.influence} val={String(Math.floor(p.influence))} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
           <Res k="popularity" lbl="Popularity" n={Math.round(p.popularity)} val={String(Math.round(p.popularity))} tip={`Favour of the common people. Left alone it drifts back towards ${popularityRest(s)} (a little each month); higher office raises that level.`} />
