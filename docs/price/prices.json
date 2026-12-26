@@ -383,7 +383,6 @@
   "build": "Cycle 8",
   "before": "Cycle 7",
   "same_buyers_gave_it": 16.0,
-  "unfinished": true,
   "casual": {
    "too_cheap": 5,
    "bargain": 10,
@@ -409,13 +408,56 @@
   "history": {
    "too_cheap": 5,
    "bargain": 13,
-   "dear": 23,
+   "dear": 22,
    "too_dear": 30,
-   "pay": 22,
+   "pay": 21,
    "buy_at_10": 90,
    "buy_at_15": 80,
-   "buy_at_20": 60,
+   "buy_at_20": 57,
    "refund": 9
+  }
+ },
+ {
+  "build": "26 Dec",
+  "title": "the 26 December version, the first with Conquest in it",
+  "what": "Conquest, Practice and the great battles in the game",
+  "before": "Cycle 8",
+  "same_buyers_gave_it": 21.0,
+  "casual": {
+   "too_cheap": 6,
+   "bargain": 13,
+   "dear": 22,
+   "too_dear": 29,
+   "pay": 18,
+   "buy_at_10": 82,
+   "buy_at_15": 60,
+   "buy_at_20": 32,
+   "refund": 15,
+   "modes": 4
+  },
+  "rpg": {
+   "too_cheap": 8,
+   "bargain": 20,
+   "dear": 34,
+   "too_dear": 45,
+   "pay": 32,
+   "buy_at_10": 95,
+   "buy_at_15": 90,
+   "buy_at_20": 80,
+   "refund": 5,
+   "modes": 4
+  },
+  "history": {
+   "too_cheap": 6,
+   "bargain": 14,
+   "dear": 24,
+   "too_dear": 32,
+   "pay": 23,
+   "buy_at_10": 92,
+   "buy_at_15": 83,
+   "buy_at_20": 64,
+   "refund": 8,
+   "modes": 2
   }
  }
 ]

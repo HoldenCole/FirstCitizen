@@ -1,6 +1,6 @@
 # What would people pay?
 
-A price test, run after every larger update (the user asked on 26 December for more frequent points; before that once a cycle) (the user's idea, 23 December 2026). **The buyers are AI raters playing a part, not customers.** Trust the direction and the gaps between versions; do not set the Steam price from the dollar figure alone.
+A price test, run after every larger update (the user's idea, 23 December 2026; until 26 December once a cycle). **The buyers are AI raters playing a part, not customers.** Trust the direction and the gaps between versions; do not set the Steam price from the dollar figure alone.
 
 ## How it is done
 
@@ -23,8 +23,11 @@ The builds carry letters in a random order, and the raters are not told which is
 | Cycle 5 | $9.00 | $24.00 | $20.00 | $17.67 | +$2.00 | **$17.33** | 73% | 56% | 38% | 11% |
 | Cycle 6 | $17.00 | $20.00 | $19.00 | $18.67 | +$3.17 | **$20.50** | 86% | 69% | 39% | 8% |
 | Cycle 7 | $13.00 | $25.00 | $18.00 | $18.67 | +$3.00 | **$23.50** | 79% | 57% | 34% | 9% |
-| Cycle 8 (unfinished) | $14.00 | $28.00 | $22.00 | $21.33 | +$5.33 | **$28.83** | 86% | 71% | 51% | 11% |
+| Cycle 8 | $14.00 | $28.00 | $21.00 | $21.00 | +$5.00 | **$28.50** | 86% | 71% | 50% | 11% |
+| 26 Dec | $18.00 | $32.00 | $23.00 | $24.33 | +$3.33 | **$31.83** | 90% | 78% | 59% | 9% |
 <!-- end -->
+
+The row of 26 December is the version of that day (R788), the first with Conquest in it. Its buyers put $4 (casual), $4 (RPG) and $2 (history) of its price down to Conquest, Practice and the great battles, which is the whole of the gain. All three named the same first wish: join the wars to the life.
 
 ## What Conquest adds
 

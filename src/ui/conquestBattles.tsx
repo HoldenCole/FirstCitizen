@@ -63,7 +63,7 @@ function chief(x: Battle, h: Host, mine: boolean): string {
   return `<g transform="translate(-34 -6)">${F.banner(tone)}</g>${F.rider({ ...l[0], paint: tone, cloak: tone, plume: tone, shield: 'none', arm: 'stand', shieldNear: false }, 'toga', false)}`;
 }
 const colours = (x: Battle, me: Who): Record<string, string> => { const a = x.hosts[me], b = x.hosts[other(me)]; return { '--cq-us': a.colour, '--cq-us-dark': a.dark, '--cq-him': b.colour, '--cq-him-dark': b.dark }; };
-export const lookFor = (x: Battle, me: Who): Pugna['look'] => ({ ground: x.kind === 'siege' ? (x.id === 'alesia' ? 'rampart' : 'walls') : x.kind === 'sea' ? 'sea' : x.ground, foe: x.hosts[other(me)].look, us: x.hosts[me].look, year: x.year, ...(x.winter ? { winter: true } : {}), ...(x.dry ? { dry: true } : {}) }) as Pugna['look'];
+export const lookFor = (x: Battle, me: Who): Pugna['look'] => ({ ground: x.kind === 'siege' ? (x.id === 'alesia' ? 'rampart' : 'walls') : x.kind === 'sea' ? 'sea' : x.ground, foe: x.hosts[other(me)].look, us: x.hosts[me].look, year: x.year, ...(x.winter ? { winter: true } : {}), ...(x.dry ? { dry: x.dry } : {}) }) as Pugna['look'];
 const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h = x.hosts[me]; return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: h.look, ...(h.folk ? { usFolk: h.folk } : {}), age: x.age, set: 'forum', dyed: true, rite: 'plain', winter: false, elephants: false, horse: true, woman: false, burns: false, year: x.year, ...(l.dry ? { dry: true } : {}) } } as StageView; };
 
 /** Whoever leads it: at Cremona nobody did. */

@@ -3,7 +3,7 @@
 // in proelium.ts: no screen, no clock, and one seeded die.
 import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
-import type { Acies } from '../acies';
+import { OWN_SENSE, type Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
 import { standIn, manyGates, bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
 import { aidEdge, aidFor, arrange, drawUp, lineEdge, menOf as menInLine, remember } from './line';
@@ -344,7 +344,7 @@ export function openFight(c: Conquest): void {
   spend(c, f); remember(c, f);
   // before the first blow the staff try it: the enemy is as good as makes the odds that were said come true
   const m = f.kind === 'field' ? undefined : MODULES[f.kind];
-  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level); wakeFoe(c, f, f.a, 'field'); f.t0 = foretold('field', f.a); }
+  if (m) { f.x = m.begin(dice(c), c, f); wakeFoe(c, f, f.x as Obsidio, f.kind as 'siege'); f.t0 = m.at(f.x).tide; } else { const a = setField(c, f); const p = f.his?.may ? clamp(weigh(c, f, true), 0.05, 0.95) : f.p; f.a = weighFoe('field', p, (q) => { const x = JSON.parse(JSON.stringify(a)) as Acies; for (const b of x.foe) b.q *= q; return x; }, c.level); wakeFoe(c, f, f.a, 'field'); if (!c.two && (c.level === 'easy' || isFirst(c))) f.a.own = OWN_SENSE; /* 97 in a hundred was said to him, and whoever ordered the middle alone won 39 (R789) */ f.t0 = foretold('field', f.a); }
 }
 /** What was bought is used up; an ambush that was only a good place is not. */
 function spend(c: Conquest, f: Fight): void { if (f.used.includes('gate')) did(c, c.me, 'bribe'); if (f.hisUsed.includes('gate')) did(c, other(c.me), 'bribe'); const n = (mine: boolean): number => (f.lair && f.attack !== mine ? 1 : 0); for (const [w, l, own] of [[c.me, f.used, n(true)], [other(c.me), f.hisUsed, n(false)]] as const) if (l.length > own) { if (c.strat[w] === 'ambush') did(c, w, 'laid'); c.strat[w] = undefined; } }

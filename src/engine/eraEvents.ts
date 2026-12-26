@@ -326,9 +326,9 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'npc_princeps', image: '👑', title: () => 'A Master for Rome',
     // R526: the scene names him as master of Rome: not once he is dead or has lost the throne before it is read
     valid: (s) => !!s.princepsId && !!s.people[s.princepsId]?.alive && s.princepsId !== s.playerId,
-    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as ${s.year < -27 ? 'dictator' : 'Princeps'}. ${princepsLine(s, c)}\n\n${s.year > 283 ? 'There are no votes to be won now. Any office worth the having comes in a letter from him, and it does not say why.' : `Under the new order, elections are a formality for anyone ${s.year < -27 ? 'the dictator' : 'the Princeps'} does not favour.`} Court his friendship, serve in his provinces — or wait for his successor.`,
+    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as ${s.year < -27 ? 'dictator' : 'Princeps'}. ${princepsLine(s, c)}\n\n${s.year > 283 ? 'There are no votes to be won now. Any office worth the having comes in a letter from him, and it does not say why.' : `${s.year < 14 ? 'Under the new order, elections' : 'As under every Caesar before him, elections'} are a formality for anyone ${s.year < -27 ? 'the dictator' : 'the Princeps'} does not favour.`} Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
-      label: 'Adapt to the new order.',
+      label: 'Adapt to the new order.', labelFn: (s) => (s.year < 14 ? 'Adapt to the new order.' : 'Adapt to the new master.'),
       // a sentence while one already runs lengthens it, and the hint says so (courts.ts sentenceWords, R449); a man beneath
       // his notice takes only a small mark either way (Round 503)
       hint: (s, c) => (beneathNotice(s)

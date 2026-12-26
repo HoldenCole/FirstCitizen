@@ -8,7 +8,7 @@ import { DEFS, n } from './titleScene';
 
 export type Clime = 'south' | 'north' | 'east';
 /** what kind of country it is; `far`: something that stands on the horizon (a town, ui/warWalls.ts), about 0,0 */
-export interface Scene { ground: string; clime: Clime; year: number; winter?: boolean; dry?: boolean; far?: string }
+export interface Scene { ground: string; clime: Clime; year: number; winter?: boolean; dry?: true | 'vines'; far?: string }
 export const HORIZON = { wide: 128, tall: 172 };
 const ink = (d: string, c: string, w = 1.4): string => `<path d="${d}" fill="var(--fg-${c})" stroke="var(--fg-line)" stroke-width="${w}" stroke-linejoin="round"/>`;
 
@@ -26,7 +26,7 @@ export function tree(x: number, y: number, k: number, kind: TreeKind): string {
     default: return at(trunk(30) + ink('M-22 -26C-34 -36 -30 -54 -18 -56C-18 -74 2 -82 13 -72C28 -74 36 -58 28 -48C34 -34 20 -24 8 -28C0 -20 -14 -20 -22 -26Z', 'tree', 1.7) + path('M-16 -40q7 -8 14 -2M2 -58q8 -7 14 0M8 -38q7 -6 13 0M-8 -58q4 -6 9 -4', 'line', 1.1) + area('M8 -28C20 -24 34 -34 28 -48C28 -40 16 -32 -6 -30C-2 -25 4 -26 8 -28Z', 'shade', 0.6));
   }
 }
-export const treesOf = (s: Scene): TreeKind[] => (s.winter ? (s.clime === 'north' ? ['fir', 'bare', 'bare'] : ['bare', 'cypress', 'bare']) : s.dry ? ['palm', 'scrub', 'scrub'] : s.clime === 'north' ? ['round', 'fir', 'round'] : s.clime === 'east' ? ['round', 'cypress', 'scrub'] : ['round', 'cypress', 'round']);
+export const treesOf = (s: Scene): TreeKind[] => (s.winter ? (s.clime === 'north' ? ['fir', 'bare', 'bare'] : ['bare', 'cypress', 'bare']) : s.dry === 'vines' ? ['scrub', 'round', 'cypress'] /* the plain by the Aufidus in August: no palm grows there (R789) */ : s.dry ? ['palm', 'scrub', 'scrub'] : s.clime === 'north' ? ['round', 'fir', 'round'] : s.clime === 'east' ? ['round', 'cypress', 'scrub'] : ['round', 'cypress', 'round']);
 const rock = (x: number, y: number, k: number, r: () => number): string => { const h = 26 * k * (0.8 + r() * 0.5), w = 20 * k; return area(`M${n(x - w)} ${n(y + 2)}q${n(w)} ${n(8 * k)} ${n(w * 2.6)} 0z`, 'shade', 0.5) + ink(`M${n(x - w)} ${n(y)}L${n(x - w * 0.6)} ${n(y - h * 0.8)}L${n(x + w * 0.05)} ${n(y - h)}L${n(x + w * 0.7)} ${n(y - h * 0.62)}L${n(x + w)} ${n(y)}Z`, 'rock', 1.5) + path(`M${n(x + w * 0.05)} ${n(y - h)}L${n(x + w * 0.2)} ${n(y - h * 0.4)}L${n(x + w * 0.05)} ${n(y - 2)}M${n(x + w * 0.44)} ${n(y - h * 0.5)}l${n(w * 0.16)} ${n(h * 0.34)}M${n(x + w * 0.62)} ${n(y - h * 0.4)}l${n(w * 0.12)} ${n(h * 0.24)}`, 'line', 1); };
 /** a house in the fields, far off */
 const farm = (x: number, y: number, k: number): string => `<g transform="translate(${n(x)} ${n(y)}) scale(${n(k)})">${ink('M-14 0V-13H16V0Z', 'house', 1.6)}${ink('M-18 -12L-9 -22H11L20 -12Z', 'roof', 1.6)}${path('M-6 0v-7M4 -8v3', 'line', 2.4)}</g>`;

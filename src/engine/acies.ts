@@ -24,7 +24,7 @@ export interface Body { str: number; nerve: number; tired: number; /** steps for
 export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose' | 'scout' | 'own' | /** Conquest: a move of the whole line, and its end (ductus.ts); their lane is -1 */ 'move' | 'recall'; /** wheel: the body it falls on */ to?: number; fig?: Figure }
 export interface FoePlan { act: FoeAct; /** the horse ride round this body of ours */ to?: number }
 /** What a turn did, for the picture and its one line. */
-export interface Beat { mine: number[]; foe: number[]; says: string[] }
+export interface Beat { mine: number[]; foe: number[]; says: string[]; /** what the officers did where no order came: the place, and the deed (R789) */ own?: [number, Act][] }
 
 export interface Acies {
   turn: number; of: number; mine: Body[]; foe: Body[]; land: Land[]; style: Style;
@@ -48,6 +48,7 @@ export interface Acies {
   /** Conquest (R736, engine/consilia.ts): his design for the day and where it falls, lines that come up late, where the slingers and
    *  the elephants stand, what is worth having on the field, help on the road, a night attack, and a day that must be won before dark */
   design?: { d: Design; at: number }; late?: number[]; shotAt?: number[]; tuskAt?: number[]; prize?: Prize; aid?: Aid; night?: boolean; must?: boolean;
+  /** the officers of a body that has no order do what is plainly called for, so many times in a hundred: on Easy and in the war that teaches (R789) */ own?: number;
   /** Conquest (R755): horse whose own opponents have run may ride round behind the line, and fall on any body of it, as Hasdrubal did at Cannae */
   sweep?: true;
   /** Conquest (R783, engine/ductus.ts): the move that the whole line is carrying out, and how many there were today */
@@ -327,6 +328,14 @@ export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 /** What it does for a body to see him come. */
 export const voiceAt = (a: Acies, lane: number): number => (a.seen.includes(lane) ? 2 : a.voice);
 
+/** how often they do */
+export const OWN_SENSE = 0.85;
+/** What the officers do where no order came: they stand firm before men who come on, and go at men who wait, as far as their breath lasts. Nothing cleverer: the wheel, the step back and the reserve are the general's. */
+function officers(s: GameState, a: Acies, orders: readonly Order[]): Order[] {
+  if (!a.own) return [];
+  return a.mine.flatMap((b, i): Order[] => { if (!b.up || !a.foe[i].up || orders.some((o) => o.lane === i && isAct(o))) return []; const heeds = rand(s) < a.own!, sign = a.mind?.sign[i] ?? '', waits = sign === 'still' || sign === 'loose' || sign === 'column'; return heeds ? [{ lane: i, act: waits && b.tired < 60 && b.nerve > 30 ? 'press' : 'hold' }] : []; });
+}
+
 /** One turn: the orders are carried out, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat {
   if (a.over && a.last) return a.last; // a field that has been left is not fought on (R746)
@@ -339,7 +348,8 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   if (ride) { if (a.lead !== ride.lane) { const b = a.mine[ride.lane]; b.nerve = Math.min(100, b.nerve + voiceAt(a, ride.lane)); a.seen.push(ride.lane); a.rode++; } a.lead = ride.lane; }
   for (const o of orders) if (o.act in a.done) a.done[o.act as Act]++;
   const shot = orders.find((o) => o.act === 'volley'), loose = orders.find((o) => o.act === 'loose'), tusks = loose ? rand(s) >= turnsBack(a, loose.lane) : undefined;
-  const x = clash(a, orders, true, () => 0.7 + rand(s) * 0.6, tusks);
+  const own = officers(s, a, orders), all = own.length ? [...orders, ...own] : orders;
+  const x = clash(a, all, true, () => 0.7 + rand(s) * 0.6, tusks);
   if (shot && a.volleys) { a.volleys--; if (a.shotAt) { const at = [shot.lane, shot.lane - 1, shot.lane + 1][shotsAt(a, shot.lane) - 1]; if (at !== undefined) a.shotAt[at]--; } says.push(`The air is full, over ${laneName(a, shot.lane)}`); }
   if (loose && a.tusks) { a.tusks--; if (a.tuskAt) a.tuskAt[loose.lane]--; says.push(tusks ? `The elephants go in, at ${laneName(a, loose.lane)}` : 'The elephants turn, and run through your own men'); }
   delete a.busy;
@@ -353,7 +363,7 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
     b.up = false; return true;
   });
   const fell = tick(a.mine, x.mine, x.tiredMine, x.posMine, false), ran = tick(a.foe, x.foe, x.tiredFoe, x.posFoe, true);
-  for (const o of orders) if (o.act === 'hold' && a.mine[o.lane].up && a.foe[o.lane].up) a.mine[o.lane].nerve = Math.min(100, a.mine[o.lane].nerve + (comesOn(a.plan[o.lane].act) ? FIRM.heart : 0));
+  for (const o of all) if (o.act === 'hold' && a.mine[o.lane].up && a.foe[o.lane].up) a.mine[o.lane].nerve = Math.min(100, a.mine[o.lane].nerve + (comesOn(a.plan[o.lane].act) ? FIRM.heart : 0));
   if (a.beasts && a.plan.some((p) => p.act === 'beasts')) delete a.beasts;
   { const o = orders.find((x) => x.act === 'scout'); if (o && m) m.look = { at: o.lane, until: a.turn + 3 }; else if (m?.look && m.look.until <= a.turn) delete m.look; }
   if (a.lead >= 0) { const b = a.mine[a.lead]; if (b.up) b.nerve = Math.min(100, b.nerve + (a.small ? 1 : 4)); }
@@ -364,7 +374,7 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   if (a.second !== undefined) { if (a.foeReserve) { join(a.foe[a.second]); a.foeReserve = false; says.push(`Their second line is in, against ${laneName(a, a.second)}`); } a.second = undefined; }
   if (x.danger && rand(s) < x.danger) { a.hits++; if (a.lead >= 0) { for (const b of a.mine) if (b.up) b.nerve = clamp(b.nerve - 6, 1, 100); a.lead = -1; } says.push('You are hit, and carried back'); }
   if (a.prize || a.aid) fieldAfter(a, says, join);
-  a.last = { mine: x.mine, foe: x.foe, says };
+  a.last = { mine: x.mine, foe: x.foe, says, ...(own.length ? { own: own.map((o): [number, Act] => [o.lane, o.act as Act]) } : {}) };
   settle(a);
   if (a.rule) OWN[a.rule]?.after?.(s, a, orders, says);
   if (a.man && !a.man.told && inside(a)) { a.man = { ...a.man, told: true }; says.unshift('They have walked into the hollow'); }

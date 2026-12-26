@@ -24,7 +24,7 @@ export interface Host {
 }
 export interface Battle {
   id: BattleId; name: string; year: number; /** where the year alone does not say it */ when?: string; place: string; kind: 'field' | 'siege' | 'sea';
-  ground: Field; /** the ground under each lane, as the first side sees it */ lands?: Land[]; dry?: true; winter?: true; age: 'manipular' | 'cohort' | 'late';
+  ground: Field; /** the ground under each lane, as the first side sees it */ lands?: Land[]; dry?: true | 'vines'; winter?: true; age: 'manipular' | 'cohort' | 'late';
   winner: 0 | 1; hosts: [Host, Host]; unit: 'men' | 'ships'; /** the war of Conquest that it belongs to */ war?: string; first?: true;
   /** what came of it, in one sober line */ then: string;
   /** measured: what the other side's men are worth against a sound general, the staff's odds, and what the day costs him as a rule */
@@ -53,7 +53,7 @@ export const BATTLES: Battle[] = [
     ],
     then: 'A gale burnt every engine. The town held for nine years, until the peace.', edge: [1.06, 1.20], odds: [0.34, 0.62], wear: [0.41, 0.57] },
   {
-    id: 'cannae', name: 'Cannae', year: -216, place: 'by the Aufidus, in Apulia', kind: 'field', ground: 'plain', age: 'manipular', winner: 1, unit: 'men', war: 'hannibal', first: true, dry: true,
+    id: 'cannae', name: 'Cannae', year: -216, place: 'by the Aufidus, in Apulia', kind: 'field', ground: 'plain', age: 'manipular', winner: 1, unit: 'men', war: 'hannibal', first: true, dry: 'vines',
     hosts: [
       { ...romans, chief: 'Terentius Varro', men: 'about 86,000 men', line: [h('Allied horse', 'the allied horse', 0.95, 'Varro'), b('Left', 'the left', 1.08), b('Middle', 'the middle', 1.3, 'Servilius'), b('Right', 'the right', 1.08), h('Roman horse', 'the Roman horse', 0.78, 'Paullus')], say: 'You have far more foot, weaker horse, and a narrow plain.', did: 'Varro pressed the middle until he was closed in.', lost: 48_000, cost: 'Rome lost about 48,000 men.' },
       { ...punic, chief: 'Hannibal', men: 'about 50,000 men', line: [h('Spanish horse', 'the Spanish horse', 1.3, 'Hasdrubal'), b('Libyans', 'the Libyans on the left', 1.12), b('Gauls', 'the Gauls in the middle', 0.82, 'Hannibal'), b('Libyans', 'the Libyans on the right', 1.12), h('Numidians', 'the Numidian horse', 1.1, 'Hanno')], say: 'Your foot is fewer, your horse better, the Gauls in the middle.', did: 'Hannibal let the Gauls give way, and wheeled the Libyans in.', lost: 6000, army: 50_000, cost: 'Hannibal lost about 6,000 men.', voice: 15 },

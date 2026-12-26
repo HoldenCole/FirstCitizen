@@ -6,6 +6,8 @@ import { isFirst } from './first';
 import type { Conquest } from './state';
 
 export const firstDay = (c: Conquest): boolean => isFirst(c) && c.tally.won + c.tally.lost === 0;
+/** ...and the one after it (R789): the signs are new there, and the great things (a move of the whole line, a spell in the front rank) wait one battle more. Six orders became twelve overnight. */
+export const learning = (c: Conquest): boolean => isFirst(c) && c.tally.won + c.tally.lost < 2;
 /** what has a place among the orders on that day, though it may be empty (ui/orderSlots.ts) */
 export const FEW: readonly string[] = ['hold', 'press', 'give', 'reserve', 'wheel<', 'wheel>'];
 /** Their hearts at which the reserve is wanted: lesson.ts 'reserve' says it at the same. */

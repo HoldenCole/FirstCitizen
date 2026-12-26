@@ -516,7 +516,7 @@ export function newGreat(id: BattleId, me: Who, level: Level, seed: number, edge
     if (id === 'cremona') a.blind = true;
     if (id === 'milvius') { a.reserve = false; a.foeReserve = false; }
     if (id === 'immae' && me === 1) a.volleys = 2;
-    if (rule === 'zama0') a.beasts = true; if (a.shots) delete a.shots; dawnField(s, a, wits); other1(a, () => { dawnField(s, a, wits); }); if (rule === 'zama0') a.mind!.wide = true; Field.planFoe(s, a); g.a = a; g.t0 = Field.tide(a);
+    if (rule === 'zama0') a.beasts = true; if (a.shots) delete a.shots; dawnField(s, a, wits); other1(a, () => { dawnField(s, a, wits); }); if (rule === 'zama0') a.mind!.wide = true; Field.planFoe(s, a); if (level === 'easy') a.own = Field.OWN_SENSE; g.a = a; g.t0 = Field.tide(a);
   } else if (x.kind === 'siege') {
     const side: Wall.Side = id === 'lilybaeum' || id === 'syracusae' ? (me === 0 ? 'out' : 'in') : me === 0 ? 'in' : 'out';
     const o = Wall.newObsidio(s, { p: 0.5, side, way: he.wall ?? 'romans', site: id === 'alesia' ? 'plain' : 'harbour', food: id === 'alesia' ? 14 : id === 'lilybaeum' ? 9 : 8, of: id === 'alesia' ? 8 : 10, eye, voice: us.voice ?? 12, });
