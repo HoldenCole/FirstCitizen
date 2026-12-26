@@ -97,7 +97,8 @@ export function foldSummary(kind: string, items: LogLine[]): string {
   }
   if (kind === 'vote') {
     const passed = items.filter((l) => l.text.startsWith('PASSED')).length;
-    return `${capWord(countWord(n))} votes in the Senate${when}: ${countWord(passed)} passed, ${countWord(n - passed)} rejected.`;
+    const all = n === 2 ? 'both' : 'all';
+    return `${capWord(countWord(n))} votes in the Senate${when}: ${passed === n ? `${all} passed` : !passed ? `${all} rejected` : `${countWord(passed)} passed, ${countWord(n - passed)} rejected`}.`;
   }
   if (kind === 'world') return `${capWord(countWord(n))} reports from beyond the frontier${when}.`;
   return '';

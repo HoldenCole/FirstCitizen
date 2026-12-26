@@ -42,6 +42,8 @@ export const M = (key: string, years: [number, number][], title: string, desc: s
 export const stanceOf = (m: Matter): Record<Faction, number> => ({ optimates: m.stance[0], moderates: m.stance[1], populares: m.stance[2] });
 
 const atWar = (s: GameState) => s.world.wars.length > 0;
+/** the temples are opened for a war that is going well: never with the enemy on his way from a field that he has won (R815) */
+const winning = (s: GameState) => s.world.wars.some((w) => w.progress >= 10) && !s.world.wars.some((w) => w.progress <= -15);
 
 // ————— 218 to 134 BC —————
 // Livy 21 to 45 for most of it; Polybius 6.13 on what the House kept in its own hands (the treasury, crimes in Italy,
@@ -66,7 +68,7 @@ export const MIDDLE_REPUBLIC: Matter[] = [
     [0.35, 0.45, 0.3], { stability: 1 },
     ['The letter has laurel on it, and the men who won it are listening. Open the temples.', 'Let the mothers of the city have one day on which they go to the gods to thank them.', 'One day, or three, but open them today, while the news is warm.'],
     ['The letter gives the enemy\'s dead to the last man, and does not say how many are ours. I should like that number first.', 'He asks for a thanksgiving, and next he will ask for a triumph. Let him finish the war.', 'We gave thanks last year for a victory in the same valley, over the same people.'],
-    ['I thank the gods gladly. About the general I shall wait.'], { when: atWar }),
+    ['I thank the gods gladly. About the general I shall wait.'], { when: winning }),
   M('a_greeks', [[-200, -146]], 'Answer the envoys of the Greeks', 'Two Greek cities have sent to complain of each other about a boundary, a temple\'s land and some cattle. Both speeches were long. Both ask that the Roman people should judge.',
     [0.2, 0.4, -0.05], { alliesDiscontent: -2 },
     ['Send three men to walk the boundary. It is cheaper than sending two legions to walk it afterwards.', 'They ask us to judge. A people who ask for a judge have not yet asked for a sword.', 'Name some third city that both of them trust, and let it decide. We need only stand behind the answer.'],
@@ -208,7 +210,7 @@ export const LATE_REPUBLIC: Matter[] = [
     [0.15, 0.4, 0.3], { stability: 1 },
     ['Give the days he asks. If the gods had wanted fewer they would have sent us a smaller victory.', 'Give him his thanksgiving. It costs nothing, and he has an army.', 'The soldiers will hear of it by the end of the month. They do not get much else from us.'],
     ['One day used to be enough, for men who had taken a king alive.', 'I would give thanks that the general has come through it so honestly, and stop there.', 'It is the first half of a triumph, and he will be back for the other.'],
-    ['I thank the gods for the victory. I have not finished reading the letter.'], { when: atWar }),
+    ['I thank the gods for the victory. I have not finished reading the letter.'], { when: winning }),
   M('b_embassies', [[-133, -31]], 'Hear the embassies in their order', 'February is for the embassies. There are forty of them in the city, in lodgings, at their cities\' expense, and there are other people who would like the month for something else.',
     [0.25, 0.4, -0.05], { alliesDiscontent: -2, corruption: 1 },
     ['Some of these men have been here since the autumn. Hear them in the order in which they came, and not in the order in which they paid.', 'Give them the month. It is the custom, and besides, their landlords are robbing them.', 'If the consul would sit until the tenth hour, we could hear four in a day.'],

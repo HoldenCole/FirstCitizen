@@ -753,13 +753,16 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'baiae', name: 'Take the Waters at Baiae', group: 'regular', cooldown: 11,
     desc: 'Summer on the Bay of Naples: hot springs, oysters, villas on the water, and the most scandalous parties in Italy.',
+    // before the villas came (the first that we hear of there are Marius' and his enemies'): the springs, and an inn
+    nameNow: (s) => (s.year < -120 ? 'Take the Waters near Cumae' : 'Take the Waters at Baiae'),
+    descNow: (s) => (s.year < -120 ? 'Summer on the Bay of Naples: hot springs that smell of eggs, oysters, an inn, and nobody who wants anything.' : 'Summer on the Bay of Naples: hot springs, oysters, villas on the water, and the most scandalous parties in Italy.'),
     shown: (s) => s.month >= 5 && s.month <= 7 && !player(s).exiled && s.player.inRome && !s.player.command && !s.player.soldier && !isCaptive(s),
     cost: () => ({ money: 3000 }),
     odds: (s) => (player(s).traits.includes('honest') ? 0.9 : 0.75),
     run: (s) => {
       const ok = rand(s) < (player(s).traits.includes('honest') ? 0.9 : 0.75);
       const base = fx.join(fx.money(s, -3000), fx.health(s, 8), fx.stress(s, -15));
-      return ok ? fx.join('A month of rest in the sun', base) : fx.join('Rested, but the Forum talks of nothing but your parties', base, fx.popularity(s, -4), fx.standing(s, 'optimates', -3));
+      return ok ? fx.join('A month of rest in the sun', base) : fx.join(s.year < -120 ? 'Rested, but the Forum asks what a man does with a month of hot water' : 'Rested, but the Forum talks of nothing but your parties', base, fx.popularity(s, -4), fx.standing(s, 'optimates', -3));
     },
   },
   {

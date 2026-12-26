@@ -51,7 +51,7 @@ import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fullName, player
 import { staffWord } from '../engine/station';
 import { yearConsuls } from '../engine/fasti';
 import { ELECTED_OFFICES, FOREIGN_RANK, OFFICES, RANKS, type RankDef } from '../data/offices';
-import { monthsFor, PROPERTY_TYPES } from '../data/world';
+import { monthsFor, PROPERTY_TYPES, propertyWords } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
@@ -825,11 +825,11 @@ export function estateList(s: GameState): { pr: Property; name: string }[] {
   const kinds = Object.keys(PROPERTY_TYPES), seen: Record<string, number> = {};
   return [...s.player.properties].sort((a, b) => kinds.indexOf(a.type) - kinds.indexOf(b.type)).map((pr) => {
     const n = seen[pr.type] = (seen[pr.type] ?? 0) + 1;
-    return { pr, name: `${PROPERTY_TYPES[pr.type].name}${NTH[n - 1] ?? ` ${n}`}` };
+    return { pr, name: `${propertyWords(pr.type, s.year).name}${NTH[n - 1] ?? ` ${n}`}` };
   });
 }
 /** Ask before a property is sold, saying what it brings. */
-export function askSale(s: GameState, pr: Property, name = PROPERTY_TYPES[pr.type].name) {
+export function askSale(s: GameState, pr: Property, name = propertyWords(pr.type, s.year).name) {
   store.ask({
     title: `Sell the ${name.replace(/^./, (c) => c.toLowerCase())}?`,
     text: `It fetches ${estateValue(pr).toLocaleString()} denarii as it stands${strippedOf(pr) ? ', priced without its slaves' : ''}. Its income goes with it (about ${coins(expectedIncome(s, pr))} a month).`,
@@ -931,8 +931,8 @@ export function Estates({ s }: { s: GameState }) {
               <div class={`prop ${why ? 'shut' : ''}`} key={t.id}>
                 <Sign name={propertySign(t.id)} size={22} />
                 <div class="prop-what">
-                  <b>{t.name}</b>
-                  <div class="small muted">{t.desc}</div>
+                  <b>{propertyWords(t.id, s.year).name}</b>
+                  <div class="small muted">{propertyWords(t.id, s.year).desc}</div>
                 </div>
                 <div class="small">{t.income > 0 ? <>about <span class="good">+{coins(t.income)}</span> a month, upkeep {coins(t.upkeep)}</> : <>upkeep {coins(t.upkeep)}</>}{t.dignitas > 0 && <>, dignitas +{t.dignitas}</>}{t.risk >= 0.01 && <span class="bad">, risky</span>}{why && <div class="muted">{why}</div>}</div>
                 <div class="prop-do">

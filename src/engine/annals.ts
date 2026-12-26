@@ -37,6 +37,8 @@ const NOISE = [
   // the end of a term (its start is the milestone), the bills that died, the new men of the Forum, the ground of a battle
   /^Your (term|year) as .+ (ends|is over)/, /lapsed without a vote/, /^The men who hated the bill/, /^A new generation comes forward/, /: the Ground: /,
   // the answers a man gives every year without being asked (engine/habits.ts), the accounts and the vows, and the letters of guest-friends
+  // he waited, and the line after it says for what
+  /^The Verdict: /,
   /, as you always answer it: /, /\bsends the year's accounts\b|\byear's accounts from\b|^Accounts from /, /^Vows\b/,
   /['’]s? answer comes (from|back)|answers your (?:letter|gift)|sends back .+ with (?:his|her) answer|^Your letter reaches|young man of your following|weeks before the news reaches the Senate|writes from .+ in haste:/,
   // the homecoming is in the house's own chronicle (engine/captivitas.ts)
@@ -279,7 +281,10 @@ export function digestYear(s: GameState, year: number): string[] {
     if (e.kind === 'family' && KIN_DIES.test(e.text)) unmourned.push(it);
     items.push(it);
   });
-  const scored = items.filter(({ t }) => !seenBefore(t));
+  // a law is told once in its year, by what became of it: what the chronicle has already, else the last that was heard of it (R815)
+  const lexOf = (t: string): string | undefined => t.match(/\b[Ll]ex [A-Z]\w+(?: [A-Z]\w+)*/)?.[0].toLowerCase();
+  const lexTold = new Set(out.map(lexOf)), lexLast = new Map<string, Item>(); for (const it of items) { const l = lexOf(it.t); if (l) lexLast.set(l, it); }
+  const scored = items.filter((it) => { const l = lexOf(it.t); return !(l && (lexTold.has(l) || lexLast.get(l) !== it)) && !seenBefore(it.t); });
   const room = ANNAL_LINES - out.length;
   if (room > 0) {
     // the weightiest lines (the house before the world, and no more than two of the world's), then told in the order they happened

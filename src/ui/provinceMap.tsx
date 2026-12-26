@@ -9,7 +9,7 @@ import { project } from '../data/mapPath';
 import { DETAIL_LAKES, DETAIL_LAND, RANGES, RIVERS } from '../data/mapDetail';
 import { ROADS } from '../data/mapRegions';
 import { ESTATES_TOWNS, ESTATES_VIEW, ESTATE_PLACES, PROVINCE_DETAIL, ROME_HILLS, type Place } from '../data/provinceDetail';
-import { PROPERTY_TYPES, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
+import { PROPERTY_TYPES, propertyWords, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
 import { HOLDERS, LOST_LINE } from '../data/occidens';
 import { westHolder, westKing, westTroubles } from '../engine/galliae';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
@@ -966,7 +966,7 @@ function EstatesMap({ s }: { s: GameState }) {
   const country = list.filter(([t]) => !ESTATE_PLACES[t].city && !ESTATE_PLACES[t].far);
   const total = propertyTotals(s).net; // the same sum as the Estates tab
   const money = (n: number) => `${n >= 0 ? '+' : '−'}${coins(Math.abs(Math.round(n)))} a month`;
-  const name = (t: string, n: number) => `${PROPERTY_TYPES[t].name}${n > 1 ? ` ×${n}` : ''}`;
+  const name = (t: string, n: number) => `${propertyWords(t, s.year).name}${n > 1 ? ` ×${n}` : ''}`;
   const [rx, ry] = project(12.5, 41.9);
   const ROMA: Place = { name: 'Roma', at: [12.5, 41.9], kind: 'cap' };
   /** Every property of one kind: how well kept, and what it earns. */
@@ -1061,8 +1061,8 @@ function EstatesMap({ s }: { s: GameState }) {
         {sel && selProps.length > 0 && (
           <div class="card pm-sel mine">
             <button class="pm-sel-x" onClick={() => setSel(undefined)} aria-label="Clear the selection"><Sign name="cross" size={14} /></button>
-            <TipContent tip={{ title: name(sel, selProps.length), kind: ESTATE_PLACES[sel].where, lines: [PROPERTY_TYPES[sel].desc] }} />
-            {selProps.map((pr) => <PropertyRow key={pr.id} s={s} pr={pr} net={netOf(pr)} name={called.get(pr.id) ?? PROPERTY_TYPES[pr.type].name} />)}
+            <TipContent tip={{ title: name(sel, selProps.length), kind: ESTATE_PLACES[sel].where, lines: [propertyWords(sel, s.year).desc] }} />
+            {selProps.map((pr) => <PropertyRow key={pr.id} s={s} pr={pr} net={netOf(pr)} name={called.get(pr.id) ?? propertyWords(pr.type, s.year).name} />)}
             <div class="small muted">You have {coins(s.player.money)} denarii.</div>
           </div>
         )}

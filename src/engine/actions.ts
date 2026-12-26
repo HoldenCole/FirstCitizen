@@ -25,7 +25,7 @@ import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps, onTheMarch } from './util';
 import { forget } from './memo';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
-import { monthsFor, PROPERTY_TYPES, PROVINCES } from '../data/world';
+import { monthsFor, PROPERTY_TYPES, propertyWords, PROVINCES } from '../data/world';
 import { pollMonth, pollYear } from './romanYear';
 import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
@@ -995,12 +995,12 @@ export function canBuyProperty(s: GameState, type: string): string | null {
 export function buyProperty(s: GameState, type: string): string {
   const why = canBuyProperty(s, type);
   if (why) return why;
-  const t = PROPERTY_TYPES[type];
+  const t = PROPERTY_TYPES[type], nm = propertyWords(type, s.year).name;
   s.player.money -= t.cost;
   s.player.properties.push({ id: `pr${s.nextId++}`, type, name: '', condition: 85, boughtYear: s.year });
   player(s).dignitas += t.dignitas;
-  log(s, `You purchase ${/^[aeiou]/i.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()} for ${t.cost.toLocaleString()} denarii.`, 'info');
-  return `Purchased: ${t.name}.`;
+  log(s, `You purchase ${/^[aeiou]/i.test(nm) ? 'an' : 'a'} ${nm.toLowerCase()} for ${t.cost.toLocaleString()} denarii.`, 'info');
+  return `Purchased: ${nm}.`;
 }
 
 export function sellProperty(s: GameState, id: string): string {
@@ -1013,7 +1013,7 @@ export function sellProperty(s: GameState, id: string): string {
   s.player.properties = s.player.properties.filter((p) => p !== pr);
   s.player.money += val;
   player(s).dignitas = Math.max(0, player(s).dignitas - PROPERTY_TYPES[pr.type].dignitas);
-  log(s, `You sell your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii${bare}.`, 'info');
+  log(s, `You sell your ${propertyWords(pr.type, s.year).name.toLowerCase()} for ${val.toLocaleString()} denarii${bare}.`, 'info');
   return `Sold for ${val.toLocaleString()} denarii${bare}.`;
 }
 

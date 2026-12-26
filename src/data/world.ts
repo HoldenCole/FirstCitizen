@@ -223,6 +223,16 @@ export const PROPERTY_TYPES: Record<string, PropertyType> = {
   mine: { id: 'mine', name: 'Mining Contract', desc: 'A share in the Spanish silver mines, through a company of publicani.', cost: 300_000, income: 4200, variance: 0.5, upkeep: 400, risk: 0.01, dignitas: 2, requiresRank: 1 },
 };
 
+/** The same property before its age had the name for it, or the thing itself (R815): the money is the same. Up to and with that year. */
+const OF_OLD: Record<string, { until: number; name: string; desc: string }> = {
+  latifundium: { until: -181, name: 'Great Estate', desc: 'A wide estate in the south, worked by men taken in war. Enormous profits; restless slaves.' },
+  mine: { until: -206, name: 'Army Contract', desc: 'A share in a company that ships corn and clothing to the armies, and is paid when the treasury can.' },
+  ludus: { until: -106, name: 'Troupe of Gladiators', desc: 'Buy, train and hire out pairs of fighters for funeral games. Huge profits, and a smell that never leaves you.' },
+  villa: { until: -181, name: 'House by the Sea', desc: 'A plain house above the water near Cumae, with a garden and a bath like a cupboard. Costly; restful; people talk about it.' },
+  baths: { until: -34, name: 'Bathhouse', desc: 'A dark little bath with a hot room. A quarter-as a visit. Rome washes its arms and legs every day, and the rest on market days.' },
+};
+export const propertyWords = (type: string, year: number): { name: string; desc: string } => { const o = OF_OLD[type]; return o && year <= o.until ? o : PROPERTY_TYPES[type]; };
+
 export const MONTHS = ['Ianuarius', 'Februarius', 'Martius', 'Aprilis', 'Maius', 'Iunius', 'Quintilis', 'Sextilis', 'September', 'October', 'November', 'December'];
 /** Quintilis became Iulius in 44 BC, and Sextilis Augustus in 8 BC. */
 const MONTHS_IUL = MONTHS.map((m) => (m === 'Quintilis' ? 'Iulius' : m));

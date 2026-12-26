@@ -167,7 +167,7 @@ const BEAT: Record<string, PlaceId> = {
   'propos_met Two Men With a Ladder': 'street', 'propos_met An Ordinary Day': 'atrium', 'propos_met A Knock at Supper': 'dinner', 'propos_met Eleven Steps': 'curia', 'propos_met A Lamp-Wick': 'street', 'propos_met The Fourth Row': 'temple', 'propos_met Not Asked': 'desk', 'propos_met A Chair': 'desk',
   'ruina What to Take': 'atrium', 'ruina The Last Dinner': 'dinner', 'ruina The Gate': 'road', 'ruina The Shoes': 'atrium', 'ruina A Day for the Senate': 'street', 'ruina Who Came': 'porch',
   'ruina The Count': 'camp', 'ruina The Door': 'porch', 'ruina The Father': 'porch', 'bankruptcy Bankrupt': 'forum', 'bankruptcy The Empty Rooms': 'atrium', 'bankruptcy Who Came': 'porch', 'vitae_medium What You Still Want': 'atrium',
-  'stage_stand Under the Wall': 'siege',
+  'stage_stand Under the Wall': 'siege', 'lis_servus_6 What the Cook Remembers': 'study',
   'games_hitch A Flaw in the Rite': 'circus', 'games_hitch The Panthers Have Not Come': 'docks',
   'heres_novus A Man Comes to See What You Are': 'forum', 'heres_novus The Bottom Drawer': 'desk', 'heres_novus That Is Not How He Did It': 'study',
   'office_day Before the Legion': 'camp', 'office_day The Aedile\'s First Morning': 'street', 'office_day The Tribune Takes His Bench': 'forum',

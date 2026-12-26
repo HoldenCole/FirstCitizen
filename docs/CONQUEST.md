@@ -294,3 +294,11 @@ The RPG buyer's first wish was for choices that come back by name, years later, 
 - **A law that history dates is his to win or lose** when he has it before the tribes himself (R810, `historyDays.ts laws`): the Lex Claudia of 218 BC used to be carried over his head by Q. Claudius, and his own vote on it then never came.
 - **In their year** (R810): nobody is home from Cannae before the battle, the country comes into Rome after Trasimene, the gold is given in 210 BC, the captives of Cannae are not voted on before their envoys come; `quadr.` for `den.` before 211 BC, no Epulones before 196, ten men for the Sibylline Books before Sulla, and nobody speaks of the Rubicon in 218.
 - **The city stays open while a scene waits** (R809): most of it was grey for the rest of the month. The death of a wife, a friend or a patron is always told as a scene.
+
+## R812–R815: endings with him in them, and the faults the buyers named (26 December)
+These are for the life rather than the war, and stand here because the same buyers asked for them.
+- **A long contest ends in a scene** (R814: `data/certFines.ts`, `engine/certFinis.ts`): 22 of them, one for each contest won or lost that had only a line. The beaten man leaves by the side door; the winner of the priesthood trips on the robe. Each has three answers, all of them sure, and small beside the prize itself. Contests with a scene of their own already (a wedding, a command, the citizenship) keep it. A rival out of the street has no opinion to change, so none is promised.
+- **218 BC looks like 218 BC** (R815): a bath is a low dark house until Agrippa, the Circus has banks of planks until Caesar, and there is no latifundium, school of gladiators, Spanish mine or villa on the bay (`propertyWords` in `data/world.ts`; the money is the same).
+- **No thanksgiving after a defeat** (R815): the temples are opened when a war is going well and none is going badly.
+- **The annals tell a law once in its year**, by what became of it (R815).
+- Smaller (R812, R813): household chance scenes are rare in war; the Romans are the red side when the player is Hannibal; the same thing changed twice is told as one sum; the jurors' tablets stay as they fell.
