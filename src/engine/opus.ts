@@ -87,7 +87,7 @@ export function opusStrike(s: GameState, id: string, i: number): boolean {
   s.player.actionsLeft--; if (o.did.m !== now(s)) o.did = { m: now(s), l: [] }; o.did.l.push(id);
   const ok = x.p >= 1 || fx.roll(s, x.p), pay = (n: number): string => { o.spent += n; return fx.money(s, -n); }, f = foeOf(s, o), part = KINDS[o.kind].parts[i]?.[0].toLowerCase() ?? '', p = o.parts[i];
   let t = '';
-  if (id === 'walk') { if (ok) { const n = Math.min(1, needOf(o, i) - p.done); p.done += n; p.green += n * 0.5; t = `They work while you look at them: the ${part} is a month of one gang further on`; } else t = 'They stop to look at you, and somebody makes a speech'; }
+  if (id === 'walk') { if (ok) { const n = Math.min(1, needOf(o, i) - p.done); p.done += n; p.green += n * 0.5; t = `They work while you look at them: the ${part} is a month of one gang further on`; } else t = ['They stop to look at you, and somebody makes a speech', 'They were quicker before you came. Everyone moves the same stone twice', 'The foreman shows you round, and while he does it nobody lays anything'][s.month % 3]; }
   if (id === 'shore') { t = both([pay(Math.round(par(s, o.kind) * 0.015)), `There is timber under the ${part}, and it may take its time`]).replace(/\.$/, ''); p.green *= 0.4; }
   if (id === 'buy') { t = both([pay(5 * loadCost(s, o)), 'Five loads are in the yard']).replace(/\.$/, ''); o.stone += 5; }
   if (id === 'ask') { if (ok) { o.purse--; o.mine++; o.spent -= shareOf(s, o); t = `${player(s).senator ? 'The House gives you a share' : 'The box comes back heavy'}. ${fx.money(s, shareOf(s, o))}`; } else t = player(s).senator ? 'They talk until it is dark, and give nothing' : 'They admire the box'; }
@@ -205,7 +205,7 @@ export function opusTurn(s: GameState): void {
     } else {
       const up = o.parts.map((p, i) => (lay[i] > 0 && p.done >= needOf(o, i) - 0.01 ? KINDS[o.kind].parts[i][0].toLowerCase() : '')).filter(Boolean);
       if (up.length) { said.push(`the ${up.join(' and the ')} ${/s$/.test(up[up.length - 1]) || up.length > 1 ? 'are' : 'is'} up`); if (canOpen(o) && lay[2] > 0) log(s, `The ${o.name} has its roof on, and could be opened.`, 'good'); }
-      else if (partDone(o, 3)) said.push('it stands finished, with a rope round it and the gangs paid off');
+      else if (partDone(o, 3)) said.push('it stands finished, with a rope round it, and waits for you to open it');
       else if (!lay.some((x) => x > 0)) said.push('nothing was laid this month; it has had time to set');
       else said.push(`${Math.round((laid(o) / allNeed(o)) * 100)}% of it stands`);
     }

@@ -18,6 +18,9 @@ import { living } from './arcs';
 import { chain, day, scene } from './hingeDays';
 import { LIVED } from './lived';
 import { log, player } from './util';
+import { withTheEight } from './place';
+import { postedAway } from './exsiliumState';
+import { isCaptive } from './captiveState';
 
 chain('cannae', 'The Road to Cannae', 'hg_cann_quarrel');
 const rides = (s: GameState): boolean => s.flags.cannaeArmy === 1 && player(s).alive && !player(s).exiled;
@@ -60,6 +63,16 @@ scene({
     { label: 'Eat, and go to sleep on the floor.', say: 'You have not slept since the day before. When you wake there is a blanket on you and somebody has gone off with your boots', gain: { health: 6, stress: -8 }, then: 'cann_oath' },
   ],
 });
+
+/** The column leaves in June 216 BC and he with it: he is not at home while he rides (R846), and he is again when his
+ *  part in the day is over, unless something else holds him away. */
+export function columnMonthly(s: GameState): void {
+  if (rides(s) && s.year === -216 && s.month >= 4 && !postedAway(s)) s.flags.cannAway = 1;
+  if (withTheEight(s)) { s.player.inRome = false; return; }
+  if (!s.flags.cannAway) return;
+  delete s.flags.cannAway;
+  if (!player(s).exiled && !postedAway(s) && !isCaptive(s)) s.player.inRome = true;
+}
 
 /** An officer already on a staff in Italy goes with the eight legions: every general who was there that summer did. */
 const onStaffThere = (s: GameState): boolean => s.player.staffPost?.province === 'italia' && !s.player.command && s.flags.cannaeArmy !== 1 && player(s).alive && !player(s).exiled;

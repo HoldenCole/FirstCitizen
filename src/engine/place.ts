@@ -192,7 +192,7 @@ interface ToldAt { where: string; at?: string; pin?: string }
 /** Scenes whose own words stand him on other ground than his post or his house: beside Caesar at Alexandria, on the high
  *  road between Rome and his province. The head of the page says that ground. */
 const TOLD: Record<string, ToldAt> = {
-  hg_cann_quarrel: { where: 'in the camp by the Aufidus', pin: 'Cannae' }, hg_cann_water: { where: 'by the Aufidus', pin: 'Cannae' }, hg_cann_horse: { where: 'at Cannae', pin: 'Cannae' }, han_field: { where: 'at Cannae', pin: 'Cannae' }, hg_cann_busa: { where: 'at Canusium' },
+  hg_cann_quarrel: { where: 'in the camp by the Aufidus', pin: 'Cannae' }, hg_cann_water: { where: 'by the Aufidus', pin: 'Cannae' }, hg_cann_horse: { where: 'at Cannae', pin: 'Cannae' }, han_field: { where: 'at Cannae', pin: 'Cannae' }, hg_cann_busa: { where: 'at Canusium' }, cann_oath: { where: 'at Canusium', pin: 'Cannae' },
   fo_ms_light: { where: 'on the shore road' }, fo_dead_whale: { where: 'at Ostia' },
   colq_island: { where: 'on the Euphrates' }, colq_bridge: { where: 'on the Euphrates' }, colq_osroes: { where: 'on the Euphrates' },
   colq_kings: { where: 'in Cappadocia', pin: 'cappadocia' }, colq_zanticus: { where: 'on the Danube' }, colq_juthungi: { where: 'on the upper Danube' },
@@ -214,6 +214,8 @@ const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', h
 
 /** Where the head of the house is now, what he is doing there, and since or until when, as far as the save keeps it.
  *  Pure. */
+/** He said that he would ride with the consuls against Hannibal, and the column has left: June 216 BC until the battle. */
+export const withTheEight = (s: GameState): boolean => s.flags.cannaeArmy === 1 && s.flags.cannAway === 1 && !(s.player.command || s.player.staffPost || s.player.soldier) && !s.people[s.playerId]?.exiled;
 export function placeOf(s: GameState): Place {
   const pc = s.people[s.playerId] as Person | undefined;
   const rome = romeItself();
@@ -232,6 +234,9 @@ export function placeOf(s: GameState): Place {
     const pin = placeAt('Cannae', y);
     return { kind: 'prisoner', at: 'Hannibal\'s camp', where: 'in Hannibal\'s camp at Cannae', home: false, pin, power: 'carthage', with: 'Hannibal', text: 'Prisoner of Hannibal, held in his camp at Cannae' };
   }
+
+  // with the eight legions, on the road to Cannae (engine/arcCannae.ts, R846)
+  if (withTheEight(s)) return { kind: 'road', at: 'Apulia', where: 'on the march in Apulia', home: false, pin: placeAt('Cannae', y), prov: 'italia', text: 'On the march in Apulia, with the eight legions' };
 
   // an exile at a king's court that took him in
   const refuge = s.sflags.refugeCourt;

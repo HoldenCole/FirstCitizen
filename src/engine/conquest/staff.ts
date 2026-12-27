@@ -33,7 +33,7 @@ export function fieldStaff(a: Field.Acies, off = false, may: (a: Field.Acies, la
   const worn = lowest(ours.filter((x) => x.f.up && !charging(a, x.i)).map((x) => ({ i: x.i, v: Math.min(x.f.nerve, 110 - x.f.tired) + x.b.tired * 0.5 })), off), press = worn && worn.v < 78 ? can(worn.i, 'press') : undefined; if (press) return { o: press, say: [`They are worn before ${L(worn!.i)}. Press them there`, `Worn men before ${L(worn!.i)}. Lean on them`, `Before ${L(worn!.i)} they are worn. Go forward`][a.turn % 3] };
   const tired = lowest(ours.filter((x) => x.f.up).map((x) => ({ i: x.i, v: -x.b.tired })), off), rest = tired && tired.v < -35 ? can(tired.i, 'hold') : undefined; if (rest) return { o: rest, say: `${up(L(tired!.i))} is out of breath. Let it hold` };
   const shoot = ours.find((x) => x.f.up && can(x.i, 'volley')); if (shoot && a.turn <= 3) return { o: can(shoot.i, 'volley'), say: 'The lines are even. We would shoot first' };
-  return { say: 'The lines are even. We would keep them so, and watch' };
+  return { say: 'The lines are even. We see no opening yet: watch who tires' };
 }
 /** ...and at a wall: that they send men to it. Nobody is sent up the ladders there. */
 const manned = (o: Siege.Obsidio, i: number): boolean => o.side === 'out' && wallMeans(o, i).some(([x, v]) => x === 'man' && v >= 0.5);

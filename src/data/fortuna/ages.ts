@@ -28,7 +28,7 @@ const REPUBLIC: Fors[] = [
   },
   {
     id: 'fo_punica_ox', set: 'punica', p: 0, image: '🌾', title: 'They Are Going Home', place: 'highway', when: (s) => atHome(s) && chose(s, 'fo_punica_farmers', 0),
-    text: () => 'The road south is open. The family is going back to a farm with no roof. The grandmother has left you the ox. He will not go past your door.',
+    text: () => 'They will not be talked out of it: they are going back to a farm with no roof. The grandmother has left you the ox. He will not go past your door.',
     opts: [
       { say: 'Lend them seed and a plough.', cost: price(120), good: (s, c) => J('They send you a tenth, for as long as you live', pay(s, c, 260), folk(s, 3)) },
       { say: 'Lead the ox out with an apple.', p: luck(0.6), good: (s) => J('He goes, if you come too. You go all the way', nerves(s, -10), folk(s, 2)), bad: (s) => J('He is still in your hall', nerves(s, 3), keep(s, 'an ox that will not leave')) },

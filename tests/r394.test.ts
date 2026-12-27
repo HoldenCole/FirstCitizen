@@ -143,7 +143,7 @@ describe('Round 394: the consultant\'s world defects', () => {
     const items = sideItems(lines);
     expect(items.length).toBe(1);
     expect(items[0].fold?.items.length).toBe(3);
-    expect(foldSummary('world', lines)).toBe('Three reports from beyond the frontier this month.');
+    expect(foldSummary('world', lines)).toBe('Report 1. And two more reports from beyond the frontier.');
   });
 
   it('the Pace dial says what the roll does: a chance scene in a month that brings no other', () => {

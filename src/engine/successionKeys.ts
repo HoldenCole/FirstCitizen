@@ -30,7 +30,7 @@ export const HIS_FLAGS = [
   'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst', 'debtVotes',
   'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
   // his years under the standards
-  'veteran', 'sawBattle', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
+  'veteran', 'sawBattle', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannAway', 'cannaeCaptive', 'cannHome',
   // what he swore in Gaul in 260, and whom he wrote to in the summer of 337 (galliaeScenes.ts, annus337.ts)
   'gal_out', 'gal_home', 'an_wrote',
   // his first year with the legion, and the battles that come back to him (novicius.ts, dies.ts); his exile's neighbours

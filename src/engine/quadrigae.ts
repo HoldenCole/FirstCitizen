@@ -331,7 +331,7 @@ export function barAct(s: GameState, d: Day, a: Act): string | null {
   if (d.phase !== 'run') return 'Not now';
   if (a.k === 'shout') return null;
   if (a.k === 'sign') { const i = myTeam(s, d); if (i < 0 || d.teams[i].out !== undefined) return 'He is not on the sand'; return a.how === 'foul' && near(runners(s, d), i) === undefined ? 'Nobody is near enough' : a.how === 'whip' && d.teams[i].wind < COST.whip ? 'They have no wind for it' : null; }
-  if (d.teams[a.t].out !== undefined && a.k !== 'sell') return 'He is out of it';
+  if (d.teams[a.t].out !== undefined && a.k !== 'sell') return 'Not now';
   if (a.k === 'bet') return d.laid >= MARKS ? `${MARKS} marks a day` : !d.nuts && s.player.money < d.unit ? 'You have no money left' : null;
   if (a.k === 'sell') return held(d, a.t).stake ? null : 'You hold nothing on him';
   return null;

@@ -121,7 +121,7 @@ export function CircusWindow({ s }: { s: GameState }) {
     const add = (id: string, name: string, terms: string, a: Act) => { const why = barAct(s, d, a); list.push({ id, name, terms: why ?? terms, why, go: () => act(a) }); }, p = pays(s, d, pick), h = held(d, pick);
     if (pick !== mine) add('watch', `Watch ${man.name}`, 'His wind, his wheels, his next lap', { k: 'watch', t: pick });
     add('bet', `Put ${sum(d.unit)} on ${man.name}`, `${sum(d.unit * p)} back if he wins: ${pct(d.odds[pick])}, they say`, { k: 'bet', t: pick });
-    if (h.stake) add('sell', `Sell your bet on ${man.name}`, `${sum(saleOf(d, pick))} ${coin} now, for ${sum(h.stake)} laid`, { k: 'sell', t: pick });
+    if (h.stake && t.out === undefined) add('sell', `Sell your bet on ${man.name}`, `${sum(saleOf(d, pick))} ${coin} now, for ${sum(h.stake)} laid`, { k: 'sell', t: pick });
     if (mine >= 0 && pick === mine) { const m = d.teams[mine], hand = handNow(man, s.year), f = (post: 'even' | 'cut' | 'foul') => pct(fallOf(hand, m.wheel === 1 ? 0 : m.wheel, { go: 'run', post })), next = m.next.post === 'cut' ? f('cut') : f('even');
       const terms: Record<Sign, string> = { hold: `A length lost, wind saved. Falls ${f('even')}`, cut: `Gains at the post. Falls ${f('cut')}`, foul: `The other loses two lengths. Falls ${f('foul')}`, whip: `Two lengths, a quarter of their wind. Falls ${next}` };
       for (const [k, name] of SIGNS) add(k, name, terms[k], { k: 'sign', how: k }); }

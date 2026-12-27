@@ -22,7 +22,7 @@ export const PRIZES: Prize[] = [
   { id: 'fencing', name: 'Lessons from the master of arms', r: [0, 2], at: ['winter', 'fort'], months: 3, gains: { learn: ['martial', 0.9], renown: 1 } },
   { id: 'clerk', name: 'A stool in the clerk\'s office', r: [0, 2], at: ['winter', 'fort'], months: 3, gains: { learn: ['learning', 0.9], stress: -4 } },
   { id: 'recruits', name: 'The pick of the recruits', r: [2, 5], at: ['winter', 'fort'], months: 3, gains: { bond: 6, renown: 2 } },
-  { id: 'century', name: 'The best century of the cohort', r: [2, 5], months: 3, gains: { renown: 3, regard: 4 } },
+  { id: 'century', name: 'The best century of the legion', r: [2, 5], months: 3, gains: { renown: 3, regard: 4 } },
   { id: 'right', name: 'The right of the line', r: [3, 5], at: ['summer'], months: 3, gains: { renown: 4, regard: 2 } },
   { id: 'quarters', name: 'The dry end of the camp', r: [2, 5], at: ['winter', 'fort'], months: 3, gains: { stress: -12, trust: 6 } },
   { id: 'table', name: 'A place at the general\'s table', r: [3, 5], months: 3, gains: { regard: 7, stress: -4 } },

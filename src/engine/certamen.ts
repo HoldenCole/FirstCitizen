@@ -14,6 +14,7 @@ import { billsOf, billWords, honosAgain, honosFree } from './honos';
 import { honosOf } from './honosState';
 import { isWard } from './childState';
 import { isCaptive } from './captiveState';
+import { withTheEight } from './place';
 import { isCitizen } from './citizenState';
 import { grantCitizenship } from './citizenship';
 import { condemned, condemner } from './exsilium';
@@ -94,7 +95,7 @@ function matchFor(s: GameState): { who: Person; m: Match } | undefined {
 const seatGone = (s: GameState): boolean => s.player.houseHistory.some((h) => / lost the empty seat among the /.test(h) && [s.year, s.year === 1 ? -1 : s.year - 1].some((y) => h.startsWith(`${yearLabel(y)}: `)));
 /** What he could set himself this month, the fittest first. No dice: the same month always offers the same. */
 export function allOffers(s: GameState): Offer[] {
-  if (!mayStrive(s)) return [];
+  if (!mayStrive(s) || withTheEight(s)) return []; // no weddings and no market on the road to Cannae (R846)
   const pc = player(s), big = great(s), throne = onThrone(s), vow = vowOf(s), row = big ? rivalsOf(s) : [], used = new Set<string>(), out: Offer[] = [];
   const away = !!(s.player.command || s.player.staffPost), rome = s.player.inRome && !pc.exiled, past = s.player.certPast;
   const foeFor = (p: Person): boolean => p.opinion < 20; // nobody ruins the man whose hand he has just taken (R846)

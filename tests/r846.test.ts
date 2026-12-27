@@ -7,6 +7,14 @@ import { createNewGame } from '../src/engine/newgame';
 import { allOffers, rivalsOf } from '../src/engine/certamen';
 import { chooseSite, gone, newOpus, opusStrokes, opusTurn } from '../src/engine/opus';
 import { foesBeyond } from '../src/ui/mapTemper';
+import { columnMonthly } from '../src/engine/cannaeEquites';
+import { placeOf } from '../src/engine/place';
+import { consulship } from '../src/engine/fasti';
+import { EVENTS } from '../src/engine/events';
+import { opusPlate, type SiteView } from '../src/ui/opusArt';
+import { keepHonos, type HonosState } from '../src/engine/honosState';
+import { ACTIONS } from '../src/engine/actions';
+import { LAWS } from '../src/data/laws';
 import type { GameState } from '../src/engine/types';
 
 const game = (over: object): GameState => { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed: 9, scenario: 'catiline', ...over } as never); s.pending = []; return s; };
@@ -34,6 +42,25 @@ describe('what was settled', () => {
     f.exiled = false; f.alive = false; for (let i = 0; i < 60 && o.his!.open === undefined; i++) { o.crack = undefined; opusTurn(s); } expect(o.his!.open).toBeDefined();
   });
   it('Rome is at war with nobody who is no more', () => { const s = game({}); s.world.wars = []; const f = foesBeyond(s).join(); expect(f).not.toMatch(/Carthage|Macedon/); });
+  it('a man who rides with the consuls is on the road and not at home, and the year keeps both its consuls', () => {
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'hannibal' } as never); s.pending = []; s.year = -216; s.month = 4; s.flags.cannaeArmy = 1;
+    expect(placeOf(s).home).toBe(true); columnMonthly(s); expect(placeOf(s).where).toBe('on the march in Apulia'); expect(s.player.inRome).toBe(false); expect(allOffers(s)).toEqual([]);
+    delete s.flags.cannaeArmy; columnMonthly(s); expect(s.player.inRome).toBe(true); expect(s.flags.cannAway).toBeUndefined();
+    const [a, b] = Object.values(s.people).filter((p) => p.gender === 'm' && p.id !== s.playerId).slice(0, 2); for (const p of Object.values(s.people)) p.offices = p.offices.filter((o) => o.year !== -216);
+    for (const p of [a, b]) p.offices.push({ office: 'consul', year: -216 }); s.magistrates.consul = [b.id]; expect(consulship(s)).toMatch(/ and /);
+  });
+  it('a named day is headed with its name, and nobody is sent home with Hannibal in Italy', () => {
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'miles', seed: 3, scenario: 'hannibal' } as never);
+    expect(EVENTS.soldier_fight.title(s, { hw: 'hannibal', ch: 'trebia' })).toBe('The Trebia'); expect(EVENTS.soldier_fight.title(s, {})).toBe('A Fight');
+  });
+  it('no paint hangs on a wall that has come down, and a law voted down is not carried by one press', () => {
+    const v = { kind: 'shrine' as const, site: 'subura' as const, year: -140, done: [1, 0.4, 0, 0.45], green: [0, 0, 0, 0], gangs: [0, 0, 0, 0], idle: 0 } as never as SiteView;
+    expect(opusPlate(v)).toBe(opusPlate({ ...v, done: [1, 0.4, 0, 0] }));
+    const s = game({ startAge: 30 }), h = { kind: 'lex', foe: '', friend: '', phase: 'over', bill: '', side: [], want: [], marks: [], tried: [], held: [], left: 0, day: 0, power: 0, pro: 0, con: 0, step: 0, due: 0, cases: 0, end: 'pax', mark: '', last: '' } as unknown as HonosState, pick = () => { const a = ACTIONS.find((x) => x.id === 'propose_law')!.arg!; return a.kind === 'law' ? a.options!(s).find((o) => o.value === id) : undefined; };
+    const id = Object.keys(LAWS).find((k) => { h.bill = `l:${k}`; h.won = undefined; h.phase = 'over'; keepHonos(s, h); const a = ACTIONS.find((x) => x.id === 'propose_law')!.arg!; return a.kind === 'law' && a.options!(s).some((o) => o.value === k && !o.disabled); })!;
+    expect(id, 'an office that may put a law').toBeTruthy(); expect(pick()!.disabled).toBeUndefined(); h.won = 0; h.day = s.stats.monthsPlayed; h.bill = `l:${id}`; keepHonos(s, h); expect(pick()!.disabled).toMatch(/voted down/);
+    s.stats.monthsPlayed += 12; expect(pick()!.disabled).toBeUndefined();
+  });
   it('a life that begins in office says whom he owes for it', () => {
     let owed = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) { const s = game({ seed, startAge: 30 }); for (const d of s.player.debts ?? []) { owed++; expect(d.seat).toBe(1); expect(s.log.some((l) => l.text.includes(d.amount.toLocaleString('en-US')))).toBe(true); } }

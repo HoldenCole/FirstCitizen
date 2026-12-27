@@ -59,6 +59,7 @@ import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { emperorNames } from '../engine/historyLock';
+import { isCaptive } from '../engine/captiveState';
 import { dayChance } from '../engine/comitia';
 import { candidateScore, eligibility, gone, imperialTribunes, ladder, ladderNote, leastAge, listed, needsLine, projectedWinChance, projectRace, quaestorAge, rungsNow, threeHold, winChance } from '../engine/elections';
 import { isPatrician } from '../engine/decisionState';
@@ -431,7 +432,7 @@ export function nextGoals(s: GameState): string[] {
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (el.length && !(age(s, pc) < 25 && netWorth(s) < 20_000)) // the late age lets a boy of sixteen stand; nobody tells a poor one to (R831)
       out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[pollMonth(s)]}.`);
-  } else if (!pc.exiled && !p.command && !elect) {
+  } else if (!pc.exiled && !p.command && !elect && !isCaptive(s)) {
     const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, declareClosed(s) ? addYears(pollYear(s), 1) : pollYear(s)).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (next.length) out.push(`${declareClosed(s) ? 'Next year' : 'At the next elections'} you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${declareMonths(s).map((m) => monthsFor(s.year)[m]).join(' and ')}; build dignitas and clients meanwhile.`);
   }
@@ -439,7 +440,7 @@ export function nextGoals(s: GameState): string[] {
   const street = libertusRung(s) ?? humbleRung(s);
   if (street) out.push(street);
   // nothing to stand for yet: say what the next rung is and when
-  else if (!caesar && !p.soldier && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
+  else if (!caesar && !p.soldier && !p.candidacy && !elect && !pc.exiled && !isCaptive(s) && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
     const step = nextOffice(s); // the Career page says the same office and the same year
     const n = step ? yearsBetween(s.year, step.year) : 0;
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}.`);

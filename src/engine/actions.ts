@@ -713,7 +713,8 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => [
         ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, lawEra(s))).map((l) => {
           const his = honosOf(s), before = !!his && his.phase === 'count' && his.bill === `l:${l.id}` && honosMine(s, his); // the one he goes round for himself is carried or lost there
-          const a = before ? { ok: false, why: 'You are going round for it already: see your Overview.' } : lawAvailable(s, l.id);
+          const lost = !!his && his.bill === `l:${l.id}` && his.won === 0 && honosMine(s, his) && s.stats.monthsPlayed - his.day < 12; // three months' work was thrown out, and one press carried it (R846)
+          const a = lost ? { ok: false, why: 'It was voted down this year. Nobody will hear it again so soon.' } : before ? { ok: false, why: 'You are going round for it already: see your Overview.' } : lawAvailable(s, l.id);
           const veto = vetoChance(s, l.id);
           const vetoNote = veto > 0 ? ` Some bloc hates it: ${Math.round(veto * 100)}% a tribune vetoes it, and if it passes, expect a backlash.` : '';
           return { value: l.id, label: `${l.name} — ${l.short}`, detail: (l.history ? `${l.effectsText} ${l.history}` : l.effectsText) + vetoNote, disabled: a.ok ? undefined : a.why };

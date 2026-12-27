@@ -537,7 +537,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     s.world.wars.push({ id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity, hist: def.id, chapter: 0 });
     s.sflags[`hw_${def.id}`] = String(s.year);
     // the war with Hannibal opens with the game: in January 218 BC he is still in Spain (he crosses the Alps in the autumn)
-    log(s, def.id === 'hannibal' && s.year === -218 ? 'WAR: Hannibal has taken Saguntum in Spain, and Rome is at war with Carthage. He means to bring the war into Italy.' : `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
+    log(s, def.id === 'hannibal' && s.year === -218 ? 'WAR: Hannibal has taken Saguntum in Spain, and Rome is at war with Carthage.' : `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
   }
   s.flags.hwYear = s.year;
   // the Christians' standing in law when the game opens

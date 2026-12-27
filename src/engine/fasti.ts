@@ -30,7 +30,9 @@ export function consulship(s: GameState, plain = false, year = s.year): string {
   }
   const named = eponyms(s, year);
   if (named) return `the consulship of ${named.join(' and ')}`;
-  return `the consulship of ${ids.map((id) => shortName(s.people[id])).join(' and ')}`;
+  // the year keeps both its names when one of the two has fallen (Paullus at Cannae, R846)
+  const both = ids.length === 1 && year < 284 ? Object.values(s.people).filter((p) => p.offices.some((o) => o.office === 'consul' && o.year === year)).map((p) => p.id) : [];
+  return `the consulship of ${(both.length === 2 && both.includes(ids[0]) ? both : ids).map((id) => shortName(s.people[id])).join(' and ')}`;
 }
 
 /** A late year that Rome dated by one man, because it did not own the other court's consul (394, 399, 400): his name, or

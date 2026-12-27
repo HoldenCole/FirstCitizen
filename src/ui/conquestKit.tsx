@@ -43,7 +43,7 @@ export const VET = ['', 'have won a battle', 'veterans'];
 export const bandName = (c: Conquest, side: Who, u: { k: Kind; name?: string; title?: string }): string => u.title ?? u.name ?? sideOf(c, side).units[u.k] ?? '';
 
 /** Your chance if he comes, and the worst that it could be, with the reason: nothing is counted that is not said (R789b). */
-export const chanceSay = (p: ReturnType<typeof comesAt>): string => { const known = p.with ? `, with ${TRICKS[p.with][0].toLowerCase()}` : ''; return p.worst === undefined ? `${pct(p.now!)} is your chance if he comes${known}` : `${pct(p.now!)} for you as he stands${known}, ${pct(p.worst)} with ${[p.men && 'more men', p.lair && 'an ambush'].filter(Boolean).join(' and ')}`; };
+export const chanceSay = (p: ReturnType<typeof comesAt>): string => { const known = p.with ? `, with ${TRICKS[p.with][0].toLowerCase()}` : ''; return p.worst === undefined ? `${pct(p.now!)} is your chance if he comes${known}` : `${pct(p.now!)} for you if he comes now${known}, ${pct(p.worst)} with ${[p.men && 'more men', p.lair && 'an ambush'].filter(Boolean).join(' and ')}`; };
 /** From here nobody could lose it: said over a gate that was whole, after two storms that were thrown back, "you have won" was not to be believed (R789b). */
 export const DONE_SAY = 'End it now, and win';
 /** Where his next move is not shown: that he could be here next turn, and what it would come to. It is a danger, and not a plan. */

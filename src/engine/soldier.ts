@@ -153,7 +153,7 @@ export function soldierMonthly(s: GameState): void {
   if (s.month === 11) {
     if (s.flags.soldierWarYear === s.year) sol.campaigns++;
     // asked once, and then every third year until his time is up: it used to be asked every December (R586)
-    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge') && !pending('cst_roll') && !decreeHolds(s) && s.year - (s.flags.cst_stay ?? -1e6) >= STAY_YEARS && !(fortAge(s) && sol.rank < 3 && served(s) >= FULL_TERM - 1)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
+    if ((sol.campaigns >= 6 || sol.rank === 5) && !(sol.province === 'italia' && s.year < -210 && s.world.wars.some((w) => w.hist === 'hannibal')) /* nobody was sent home with Hannibal in Italy (R846) */ && !pending('soldier_discharge') && !pending('cst_roll') && !decreeHolds(s) && s.year - (s.flags.cst_stay ?? -1e6) >= STAY_YEARS && !(fortAge(s) && sol.rank < 3 && served(s) >= FULL_TERM - 1)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
   }
   tentMonthly(s);
 }
@@ -472,7 +472,7 @@ export const comrade = (s: GameState): string => { const cs = s.player.soldier?.
 const dayLabel = (s: GameState, c: Record<string, string | number>, i: number, common: string): string => { const w = wayOf(c, i); return w ? named(s, w.say) : common; };
 const fight: EventDef = {
   id: 'soldier_fight', image: '🛡',
-  title: (_s, c) => (c.hw ? 'Into the Line' : 'A Fight'),
+  title: (_s, c) => (c.hw ? HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.title ?? 'Into the Line' /* the day by its name (R846) */ : 'A Fight'),
   valid: (s) => !!s.player.soldier,
   text: (s, c) => {
     const sol = s.player.soldier!;

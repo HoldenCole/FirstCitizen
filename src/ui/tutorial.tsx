@@ -162,7 +162,7 @@ export function Tutorial({ s }: { s: GameState }) {
     if (!el) return;
     el.classList.add('tut-focus');
     // bring it into view once per step: a row below the fold, a tab off the end of the phone's bottom bar
-    if (t && scrolledFor !== t.step) { scrolledFor = t.step; el.scrollIntoView({ block: el.closest('.main') ? 'center' : 'nearest', inline: 'center', behavior: 'smooth' }); }
+    if (t && scrolledFor !== t.step) { scrolledFor = t.step; const pic = el.closest('.ct'); /* the whole picture under the bar, and then the place in the middle of it */ pic?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); el.scrollIntoView({ block: pic ? 'nearest' : el.closest('.main') ? 'center' : 'nearest', inline: 'center', behavior: 'smooth' }); }
     return () => el.classList.remove('tut-focus');
   });
   const card = useRef<HTMLDivElement>(null);

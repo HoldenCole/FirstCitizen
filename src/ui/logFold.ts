@@ -100,7 +100,8 @@ export function foldSummary(kind: string, items: LogLine[]): string {
     const all = n === 2 ? 'both' : 'all';
     return `${capWord(countWord(n))} votes in the Senate${when}: ${passed === n ? `${all} passed` : !passed ? `${all} rejected` : `${countWord(passed)} passed, ${countWord(n - passed)} rejected`}.`;
   }
-  if (kind === 'world') return `${capWord(countWord(n))} reports from beyond the frontier${when}.`;
+  // the first is told, and the rest are a press away: "three reports from beyond the frontier" told nobody anything (R846)
+  if (kind === 'world') return `${(items[0].text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? items[0].text).trim()} And ${countWord(n - 1)} more report${n > 2 ? 's' : ''} from beyond the frontier.`;
   return '';
 }
 

@@ -194,7 +194,7 @@ describe('the great defeats, from the line', () => {
     cladesMonthly(s);
     expect(ids(s)).toEqual(['soldier_battle']);
     expect(EVENTS.soldier_battle.arc?.id).toBe('clades_battle');
-    expect(EVENTS.soldier_battle.title(s, s.pending[0].ctx)).toBe('Into the Line');
+    expect(EVENTS.soldier_battle.title(s, s.pending[0].ctx)).toBe('Trapped in the Fog');
     expect(EVENTS.capt_rout.arc).toBeTruthy();
   });
   it('Arausio, Carrhae, Abritus and Cannae take over their lost days; each walks through to the end or to death or capture', () => {

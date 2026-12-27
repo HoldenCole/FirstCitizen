@@ -55,7 +55,7 @@ export interface Pugna {
   /** the chance that the day began from, for whoever leaves the rest of it to his officers; `cast`: history's roll is behind it already (R746) */
   p?: number; cast?: true;
   /** the great battle that it is, and his place in it (engine/locus.ts, R843) */ post?: { id: BattleId; me: 0 | 1; lane: number; line: string };
-  ground?: string; look: { ground: BattleGround; foe: FoeLook; /** in Conquest the men on this side need not be Romans */ us?: FoeLook; year: number; winter?: boolean; dry?: boolean };
+  ground?: string; look: { ground: BattleGround; foe: FoeLook; /** in Conquest the men on this side need not be Romans */ us?: FoeLook; year: number; winter?: boolean; dry?: boolean | 'vines' };
 }
 const OPEN_FIELD: ReadonlySet<string> = new Set(['plain', 'hills', 'river', 'forest', 'pass', 'lake', 'desert', 'marsh']);
 const chapterOf = (id: string): [string, string] | undefined => { const m = /^hwc_([^_]+)_(.+)$/.exec(id); return m ? [m[1], m[2]] : undefined; };
@@ -173,7 +173,7 @@ export function beginPost(s: GameState): Pugna | undefined {
   a.fate = at.fate; a.post = { lane: at.lane, ask: askOdds(s), ...(at.does ? { does: at.does } : {}), ...(at.his ? { his: true as const } : {}) };
   delete a.mine[at.lane].who; // he has it now
   a.voice = clamp(5 + stat(player(s), 'oratory') * 0.6, 6, 17); a.eye = Math.max(stat(player(s), 'martial'), stat(player(s), 'intrigue')) >= 12;
-  s.pugna = { ev: pe.eventId, on: absMonth(s), ...(pe.ctx.war !== undefined ? { war: String(pe.ctx.war) } : {}), kind: pe.eventId === 'staff_battle' ? 'cohorts' : 'post', a, ...(pe.eventId === 'staff_battle' ? {} : { cast: true as const }), post: { id: at.id, me: at.me, lane: at.lane, line: at.line }, look: { ground: x.ground as BattleGround, foe: look, us: x.hosts[at.me].look, year: x.year, ...(x.dry ? { dry: true } : {}) } };
+  s.pugna = { ev: pe.eventId, on: absMonth(s), ...(pe.ctx.war !== undefined ? { war: String(pe.ctx.war) } : {}), kind: pe.eventId === 'staff_battle' ? 'cohorts' : 'post', a, ...(pe.eventId === 'staff_battle' ? {} : { cast: true as const }), post: { id: at.id, me: at.me, lane: at.lane, line: at.line }, look: { ground: x.ground as BattleGround, foe: look, us: x.hosts[at.me].look, year: x.year, ...(x.dry ? { dry: x.dry } : {}) } };
   s.flags.pugnaAt = absMonth(s);
   return s.pugna;
 }
@@ -251,7 +251,7 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return d ? endSingle(st, c, d) : g.kind === 'post' ? endPost(st, pe.eventId, c, a, o) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
   const tent = s.player.soldier?.tent ? [...s.player.soldier.comrades] : [], text = resolveEvent(s, deed), after = s.player.soldier?.comrades;
   delete s.pugna;
-  const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : 'You held the line');
+  const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : o.line < 0 ? 'You gave ground' : 'You held the line');
   const stood = g.post && a ? stoodAt(a) : g.kind === 'post' && o ? stoodIn(o) : undefined, at = stood && (s.people[was.me]?.alive ? HEADS[stood] : 'You fall');
   const counts = countUp(s, was, men, traits, war, text), cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   // in the ranks: whose day it was, what was asked of him, and the men of the tent by name

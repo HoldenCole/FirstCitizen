@@ -15,6 +15,7 @@ import * as fx from './effects';
 import { chance } from './rng';
 import { ruleScale } from './rules';
 import { player, STAT_NAMES } from './util';
+import { withTheEight } from './place';
 import { whoNow } from './whoNow';
 
 type State = NonNullable<GameState['fortuna']>;
@@ -62,6 +63,8 @@ const ofLife = (s: GameState, ...what: string[]): number => lot({ seed: s.seed, 
 const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEANS;
 /** He has a war on his hands (R812): what comes to him then is of the road and the camp, seldom a tooth or a barber, and less of it. */
 const atWar = (s: GameState): boolean => !!s.vita || !!s.player.command?.war || (!!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province));
+/** The three years when Hannibal broke four armies: a soldier or a rider with the legions has the war to think of (R846). */
+const darkYears = (s: GameState): boolean => s.year >= -218 && s.year <= -216 && (withTheEight(s) || s.player.soldier?.province === 'italia') && s.world.wars.some((w) => w.hist === 'hannibal');
 /** What happens on his own step, or in his own kitchen, waits while he lies in a tent: a dog growled at the shutters of a camp. */
 const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && (atWar(s) || !!s.player.staffPost);
 const OF_THE_CAMP = new Set([...FILES.soldier, ...FILES.ripa].map((f) => f.id));
@@ -73,9 +76,9 @@ export function openNow(s: GameState): [Fors, number][] {
   const st = mine(s); if (!st || isCaptive(s)) return [];
   const role = whoNow(s).role, sets = new Set(st.sets), old = new Set(st.old), m = s.stats.monthsPlayed;
   const near = new Set(Object.keys(st.had).flatMap((id) => FORS[id]?.after ?? []));
-  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s);
+  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s), dark = darkYears(s);
   return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && (near.has(f.id) || !SEQUELS.has(f.id)) && (!f.great || great) && fits(s, f, role))
-    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM) * (war && !OF_THE_ROAD.has(f.id) && !f.great ? IN_WAR : 1)]);
+    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM) * (war && !OF_THE_ROAD.has(f.id) && !f.great ? IN_WAR : dark && !OF_THE_CAMP.has(f.id) && f.set !== 'punica' && !f.great ? IN_WAR : 1)]);
 }
 
 /** It comes: a window, or a sight in the city. */

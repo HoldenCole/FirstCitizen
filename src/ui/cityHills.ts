@@ -60,7 +60,7 @@ export function farHills(year: number, s: Season): string {
   for (let y = 42; y < 200; y += 12) for (let x = r() * 60; x < TOWN.w;) { const l = 90 + r() * 260; lines += `M ${n(x)} ${y} h ${n(l)} `; x += l + 20 + r() * 90; }
   let ridge = 'M -10 210'; for (let x = 0; x <= TOWN.w + 20; x += 20) ridge += ` L ${x} ${n(178 + 16 * Math.sin(x / 150 + 1) + 9 * Math.sin(x / 61))}`;
   return fill(rect(0, 0, TOWN.w, TOWN.h), 'low') + `<circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="var(--ts-sun)"${winter ? ' opacity=".6"' : ''}/>` + line(lines, 1, 0.25) + (winter ? cloud(140, 96, 300, 20) + cloud(640, 78, 340, 22) + cloud(1120, 104, 280, 18) : s === 'summer' ? cloud(300, 84, 210, 13) : cloud(260, 88, 240, 16) + cloud(900, 74, 220, 15))
-    + drawn(`${ridge} V 330 H -10 Z`, winter ? 'marble' : 'far', 1.1) + (year >= -144 ? aqueduct(year >= 52 ? 900 : 1130, 1530, 176, 34) : '');
+    + drawn(`${ridge} V 330 H -10 Z`, 'far', 1.1) + (year >= -144 ? aqueduct(year >= 52 ? 900 : 1130, 1530, 176, 34) : '');
 }
 /** The slopes between the hills and the Forum, with the river, the houses, the great buildings, and his own. */
 export function midCity(year: number, works: CityWork[]): string {

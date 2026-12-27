@@ -141,7 +141,7 @@ const FORUM: Landmark[] = [
   { name: 'Temple of Vesta', kind: 'round', x: 496, w: 30, from: -700, tip: 'The round temple where the Vestals keep the eternal fire.' },
   { name: 'Regia', kind: 'curia', x: 530, w: 26, from: -700, tip: 'The office of the Pontifex Maximus, once the house of the kings.' },
   { name: 'Temple of Antoninus and Faustina', kind: 'temple', x: 560, w: 36, from: 141, tip: 'For the deified empress, and later her husband.' },
-  { name: 'Basilica of Maxentius', kind: 'basilica', x: 600, w: 74, from: 312, tip: 'The last and greatest basilica, vaulted like a bath. Constantine finished it and put his own colossal statue inside.' },
+  { name: 'Basilica of Maxentius', kind: 'basilica', x: 600, w: 74, from: 312, tip: 'The last and greatest basilica, vaulted like a bath. Maxentius began it.' },
   { name: 'Arch of Titus', kind: 'arch', x: 678, w: 30, from: 81, tip: 'For the capture of Jerusalem; the relief shows the menorah carried in triumph.' },
 ];
 /** the gaps between the great buildings, where a new one shows above the roofs */

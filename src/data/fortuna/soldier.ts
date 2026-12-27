@@ -95,7 +95,7 @@ const CAMP: Fors[] = [
   },
   {
     id: 'fo_fur_servant', set: 'fur', p: 1, image: '🪙', title: 'He Is Wearing Your Belt', place: 'camp', when: (s) => camp(s) && been(s, 'fo_fur_gone'),
-    text: (s) => `${servus(s, 'fur')}, who drives a baggage mule, lends money to half your century. He is wearing the belt you had your savings in.`,
+    text: (s) => `${servus(s, 'fur')}, who drives a baggage mule, lends money to half your century. He is wearing a belt that was in the hole with your savings.`,
     opts: [
       { say: 'Take the belt, and him with it.', p: check('martial', 7), good: (s) => J('It is heavier than when you lost it', coin(s, 70), renown(s, 2)), bad: (s) => J('He has six friends among the drivers', wound(s, 8)) },
       { say: 'Ask for a share every month.', p: check('intrigue', 9), good: (s) => J('He pays, and keeps paying', coin(s, 110), skill(s, 'intrigue')), bad: (s) => J('He goes to the tribune first', regard(s, -8)) },

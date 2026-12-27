@@ -68,6 +68,7 @@ import { imperialMonthly, postSalary, yieldPost } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
 import { republicBeats } from './republicBeats';
 import { arcsMonthly } from './arcs';
+import { columnMonthly } from './cannaeEquites';
 import { consulsHeldBack } from './consulesSeri';
 import './arcGracchi';
 import './arcCatiline';
@@ -650,6 +651,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   galliaeMonthly(s); // the emperors in Gaul, 260 to 274 (engine/galliaeScenes.ts)
   summerMonthly(s); // 337, three months without an Augustus (engine/annus337.ts)
   arcsMonthly(s);
+  columnMonthly(s); // on the road to Cannae (R846)
   filiusMonthly(s); // a son let go to a great war comes home, or does not
   jugurthaMonthly(s); // dated (134–104 BC): after histWarsMonthly, so the war's end is known (engine/jugurtha.ts)
   postingsMonthly(s);

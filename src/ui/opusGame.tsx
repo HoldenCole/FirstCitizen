@@ -70,7 +70,7 @@ export function OpusWindow({ s }: { s: GameState }) {
   }
   const names = KINDS[o.kind].parts;
   return <Modal size="stage"><div class="op">
-    <div class="op-head"><h2>{o.name}</h2><span class="op-when">{monthsFor(s.year)[s.month]}{frost(s) ? ': the lime is slow to set' : ''}</span>
+    <div class="op-head"><h2>{o.name}</h2><span class="op-when">{monthsFor(s.year)[s.month]}{frost(s) ? ': the lime is slow to set' : ''}. You have {coins(s.player.money)}</span>
       {!naming && <label class="op-auto"><input type="checkbox" checked={!!o.auto} onChange={() => { if (o.auto) delete o.auto; else o.auto = 1; store.commit(); }} /> Let the builder see to it</label>}</div>
     <Plate v={viewOf(s, o, o.site)} />
     {naming ? <div class="op-day">

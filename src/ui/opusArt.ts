@@ -82,7 +82,7 @@ const sunk = (r: Raised, done: number[]): number[] => { const a = [0, 1, 2].map(
 function rising(k: OpusKind, done: number[], green: number[], key: string): { d: string; top: number } {
   const r = raised(k), low = sunk(r, done); let d = '', top = 0;
   r.draw.forEach((art, i) => {
-    const [lo, hi] = r.at[i], f = Math.min(1, done[i]), sit = (x: string): string => (low[i] > 0.5 ? F.g(x, `translate(0 ${n(low[i])})`) : x); if (f <= 0) return;
+    const [lo, hi] = r.at[i], f = Math.min(1, done[i]), sit = (x: string): string => (low[i] > 0.5 ? F.g(x, `translate(0 ${n(low[i])})`) : x); if (f <= 0 || (i === 3 && done[1] < 0.98)) return; // no paint hangs in the air when the wall under it has come down (R846)
     if (f >= 1 && !green[i]) { d += sit(art); top = Math.min(top, hi + low[i]); return; }
     // the fourth part is ornament: it is spread from the left, not raised
     const orn = i === 3, y = lo + (hi - lo) * f, id = `${key}${i}`, box = orn ? rect(-r.w / 2 - 30, hi - 70, (r.w + 60) * f, lo - hi + 90) : rect(-r.w / 2 - 40, y, r.w + 80, lo - y + 34);
