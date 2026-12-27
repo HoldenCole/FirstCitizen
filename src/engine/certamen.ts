@@ -211,7 +211,7 @@ function ways(s: GameState, i = -1): Stroke[] {
   const c = certamenOf(s);
   if (!c) return [];
   const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 && c.turn !== 'friend' ? 'No actions left this month.' : undefined, idle = c.turn === 'ill' ? 'He does nothing this month.' : undefined;
-  const cash = (n: number) => none ?? (s.player.money < n ? 'You have not the money.' : undefined), inf = (n: number) => none ?? (s.player.influence < n ? `It takes ${n} influence.` : undefined);
+  const cash = (n: number) => none ?? (s.player.money < n ? `It costs ${(n).toLocaleString('en-US')} denarii, and you have not that much.` : undefined), inf = (n: number) => none ?? (s.player.influence < n ? `It takes ${n} influence.` : undefined);
   switch (b.t) {
     case 'props': {
       const rest: Stroke[] = b.blow === 'mend' ? [] : [{ id: 'cover', name: 'Guard yourself', p: 1, does: 'his blow this month does nothing', why: idle ?? none ?? (b.cover ? 'You are on your guard.' : undefined) }];
@@ -236,7 +236,7 @@ function ways(s: GameState, i = -1): Stroke[] {
     case 'scales': {
       const pay = priceNow(s, 0.03), gold = b.mine.filter((x) => x.k === 0).length, top = priceNow(s, 0.12);
       return [
-        { id: 'gold', name: 'Promise more money', p: 1, does: `money, 2; ${n0(top)} denarii, if you win`, why: none ?? (gold >= 3 ? 'They would begin to wonder.' : s.player.money < b.pledged + top ? 'You have not the money.' : undefined) },
+        { id: 'gold', name: 'Promise more money', p: 1, does: `money, 2; ${n0(top)} denarii, if you win`, why: none ?? (gold >= 3 ? 'They would begin to wonder.' : s.player.money < b.pledged + top ? `It costs ${(b.pledged + top).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) },
         { id: 'name', name: 'Have a great man praise your house', p: gift(s, 'oratory', 0.45), does: 'honour, 3; influence −4', why: inf(4) },
         { id: 'meet', name: 'Let the two of them meet', p: gift(s, 'learning', 0.42), does: 'kindness, 3; if it fails, he gains 1', why: none },
         { id: 'gift', name: 'Send the mother something', p: 1, does: `kindness, 1; ${n0(pay)} denarii`, why: cash(pay) },

@@ -109,7 +109,7 @@ const barredNow = (s: GameState): string | undefined => (!s.player.inRome ? 'You
 export function errand(s: GameState, way: Way, at: number): Errand {
   const g = petitio(s)!, fits = g.like[at] === way, k = bySize(g, at) / 2 ** Math.min(3, g.seen[at]), why = barredNow(s) ?? (g.went.includes(at) ? 'You have been there this month.' : undefined);
   if (way === 'hand') return { p: 1, gain: Math.round(((fits ? 8 : 4) + handGain(s)) * k), why };
-  if (way === 'purse') { const money = 1000 * Math.round(4 * (partsOf(g)[at].n * partsOf(g).length) / unitsOf(g)); return { p: 1, gain: Math.round((fits ? 11 : 6) * k), money, why: why ?? (s.player.money < money ? 'You have not the money.' : undefined) }; }
+  if (way === 'purse') { const money = 1000 * Math.round(4 * (partsOf(g)[at].n * partsOf(g).length) / unitsOf(g)); return { p: 1, gain: Math.round((fits ? 11 : 6) * k), money, why: why ?? (s.player.money < money ? `It costs ${(money).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) }; }
   return { p: clamp(0.4 + stat(pcOf(s), 'intrigue') * 0.025 + (fits ? 0.15 : 0), 0.3, 0.92), gain: Math.round((fits ? 12 : 7) * k), influence: 4, why: why ?? (s.player.influence < 4 ? 'You need 4 influence.' : undefined) };
 }
 export const pursesRisk = (s: GameState, money: number): number => Math.round((money / 2500) * (lawEnacted(s, 'lex_ambitus') ? 2 : 1));
@@ -307,7 +307,7 @@ export function stroke(s: GameState, k: DayKind, at?: number): Stroke {
   const g = petitio(s)!, d = g.day!, pc = pcOf(s), none = d.over ? 'It is over.' : d.in.includes(s.playerId) ? 'You are in.' : d.left <= 0 ? 'You have done what you could.' : undefined;
   const called = at !== undefined && d.order.indexOf(at) < d.at, sz = at !== undefined && partsOf(g)[at] ? bySize(g, at) : 1;
   if (k === 'friends') return { k, aim: 'part', p: clamp(0.55 + Math.min(0.15, Math.sqrt(s.player.clients) * 0.012) + (stat(pc, 'intrigue') - 8) * 0.015, 0.4, 0.92), gain: Math.round(FRIENDS * Math.sqrt(sz)), why: none ?? (called ? 'They have voted.' : undefined) };
-  if (k === 'silver') { const money = 1000 * Math.max(1, Math.round(3 / (sz * sz))); return { k, aim: 'part', p: 0.75, gain: Math.round(PURSE * Math.sqrt(sz)), money, why: none ?? (called ? 'They have voted.' : s.player.money < money ? 'You have not the money.' : undefined) }; }
+  if (k === 'silver') { const money = 1000 * Math.max(1, Math.round(3 / (sz * sz))); return { k, aim: 'part', p: 0.75, gain: Math.round(PURSE * Math.sqrt(sz)), money, why: none ?? (called ? 'They have voted.' : s.player.money < money ? `It costs ${(money).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) }; }
   if (k === 'word') { const l = d.last, well = l ? l.got[0] * 2 > partsOf(g)[l.at].n : undefined; return { k, aim: 'all', p: clamp(0.38 + (stat(pc, 'oratory') - 8) * 0.035 + (well === undefined ? 0 : well ? 0.2 : -0.12), 0.12, 0.92), gain: WORD, why: none ?? (d.used.word ? 'They have heard you.' : undefined) }; }
   if (k === 'pact') {
     const p = at ? s.people[d.ids[at]] : undefined, his = at ? d.n[at] : 0;

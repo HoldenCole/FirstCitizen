@@ -11,6 +11,7 @@ import { newsKeys } from './newsKeys'; // which power a line or a battle speaks 
 import { bordersIn, civicPower, nameIn, noteOf, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
+import { warPlace } from './mapTemper';
 import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
 import { yearLabel } from '../engine/util';
@@ -443,7 +444,7 @@ function HereCard({ s, list, onPick }: { s: GameState; list: PowerDef[]; onPick:
       <h3>{own ? provinceNameIn(own.id, s.year) : at.home ? 'Rome' : capFirst(at.at)}</h3>
       <p class="small muted world-sub">{line}.</p>
       {ps && <p class="small">{capFirst(prosperityWord(ps.prosperity))} (prosperity {Math.round(ps.prosperity)}); unrest {Math.round(ps.unrest)}; its regard for your house {ps.rep < 0 ? '−' : ''}{Math.abs(Math.round(ps.rep))}.</p>}
-      <p class="small">{wars.length ? <>Rome's {wars.length > 1 ? 'wars' : 'war'}{own ? ' here' : ''}: {wars.slice(0, 5).map((w, i) => <span key={w.id}>{i ? '; ' : ''}<b class="bad">{w.name}</b>{own ? '' : `, in ${provinceNameIn(w.province, s.year)}`}</span>)}.</> : own ? 'The province is at peace.' : foes.length ? <>Rome is at war with {foes.map((d, i) => <span key={d.id}>{i ? (i === foes.length - 1 ? ' and ' : ', ') : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</> : 'The Roman people are at war with nobody this year.'}</p>
+      <p class="small">{wars.length ? <>Rome's {wars.length > 1 ? 'wars' : 'war'}{own ? ' here' : ''}: {wars.slice(0, 5).map((w, i) => <span key={w.id}>{i ? '; ' : ''}<b class="bad">{w.name}</b>{own ? '' : warPlace(s, w)}</span>)}.</> : own ? 'The province is at peace.' : foes.length ? <>Rome is at war with {foes.map((d, i) => <span key={d.id}>{i ? (i === foes.length - 1 ? ' and ' : ', ') : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</> : 'The Roman people are at war with nobody this year.'}</p>
       {beside.length > 0 && <p class="small">Beyond its border: {beside.map((d, i) => <span key={d.id}>{i ? ', ' : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</p>}
       {own && <p class="small"><button class="linkish" onClick={() => store.showMap({ kind: 'province', id: own.id })}>Open the map of the province</button></p>}
     </div>

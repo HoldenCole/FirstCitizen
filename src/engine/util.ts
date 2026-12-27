@@ -179,6 +179,11 @@ export function log(s: GameState, text: string, kind: LogEntry['kind'] = 'info')
   s.log.push({ year: s.year, month: s.month, text: rulerWords(s, text), kind });
   if (s.log.length > 1200) trimLog(s); // never in a real month
 }
+/** What a vote brought him, on the line that told the vote this month and not on another (R841); a line of its own when there is none. */
+export function logWithVote(s: GameState, title: string, text: string, kind: LogEntry['kind'], alone = text): void {
+  for (let i = s.log.length - 1; i >= 0 && s.log[i].year === s.year && s.log[i].month === s.month; i--) if (/^(PASSED|REJECTED)\b/.test(s.log[i].text) && s.log[i].text.includes(title)) { s.log[i] = { ...s.log[i], text: `${s.log[i].text} ${rulerWords(s, text)}`, kind }; return; }
+  log(s, alone, kind);
+}
 /** The day-book keeps its last 600 lines. It is cut as a month begins and never in the middle of a scene: who writes a scene counts
  *  the lines from where it began, and in a full book found none (a passed scene told at length, a death told twice). The line that
  *  names the year in which the game began stays: the annals have those consuls from nowhere else (engine/annals.ts consulNames). */

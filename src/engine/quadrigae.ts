@@ -407,5 +407,5 @@ export const staleDay = (s: GameState): boolean => { const d = s.circus?.day; re
 export function circusNews(s: GameState): string | undefined {
   if (!plays(s) || s.flags.raceMonth === s.stats.monthsPlayed || age(s, player(s)) < 10) return undefined;
   const mine = s.circus?.men.find((d) => d.id === s.circus!.mine);
-  return mine ? `${mine.name} drives today` : greatDay(s) ? 'Eight teams run today' : GREAT.has(s.month) ? 'The games are on, and they race today' : undefined;
+  return mine ? `${mine.name} drives today` : greatDay(s) ? 'Eight teams run today' : GREAT.has(s.month) && (s.month !== 6 || s.year > -212) ? 'The games are on, and they race today' : undefined;
 }

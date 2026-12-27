@@ -13,7 +13,7 @@ import { lawAvailable, makeDecreeMotion, makeLawMotion, openDebate, projectedVot
 import { scheduleTrial, trialChance } from './courts';
 import { imperialNames } from './factionNames';
 import { chance, clamp, pick, rand, shuffle } from './rng';
-import { addOpinion, addRelation, age, fullName, log, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, log, logWithVote, player, shortName, stat, yearLabel } from './util';
 import { PRAENOMINA_M } from '../data/names';
 import { makePerson } from './newgame';
 import { assignCommand } from './military';
@@ -124,7 +124,7 @@ export function errandsFor(s: GameState, h: HonosState, i: number): Errand[] {
   const c = (x: number) => clamp(x + his, 0.05, 0.95);
   return [
     { way: 'word', name: 'Speak to them', p: c(0.14 + stat(pc, 'oratory') * 0.032 + (is('word') ? 0.22 : 0)), cost: 'costs nothing', why: none },
-    { way: 'purse', name: 'Pay them', p: c(0.45 + (is('purse') ? 0.38 : 0)), cost: `${pay.toLocaleString('en-US')} denarii; 50%: he can use it in court`, why: none ?? (s.player.money < pay ? 'You have not the money.' : undefined) },
+    { way: 'purse', name: 'Pay them', p: c(0.45 + (is('purse') ? 0.38 : 0)), cost: `${pay.toLocaleString('en-US')} denarii; 50%: he can use it in court`, why: none ?? (s.player.money < pay ? `It costs ${(pay).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) },
     { way: 'favour', name: 'Call in a favour', p: c(0.28 + stat(pc, 'intrigue') * 0.028 + (is('favour') ? 0.27 : 0)), cost: `influence −${inf}`, why: none ?? (s.player.influence < inf ? `It takes ${inf} influence.` : undefined) },
   ];
 }
@@ -137,7 +137,7 @@ export function errandsAtFoe(s: GameState, h: HonosState): Errand[] {
   if (h.phase === 'count') return [expose];
   return [
     { way: 'witness', name: 'Find a witness', p: clamp(0.15 + stat(pc, 'stewardship') * 0.03, 0.1, 0.8), cost: 'one thing more for you', why: none },
-    { way: 'buyoff', name: 'Buy off one of his', p: 0.8, cost: `${pay} denarii: one thing less against you`, why: none ?? (!h.con ? 'He has nothing against you yet.' : s.player.money < pay ? 'You have not the money.' : undefined) },
+    { way: 'buyoff', name: 'Buy off one of his', p: 0.8, cost: `${pay} denarii: one thing less against you`, why: none ?? (!h.con ? 'He has nothing against you yet.' : s.player.money < pay ? `It costs ${(pay).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) },
     expose,
   ];
 }
@@ -152,7 +152,7 @@ export function runErrand(s: GameState, way: Way, i = -1): boolean {
   if (i >= 0) h.tried.push(i);
   if (way === 'guard') { h.held.push(i); h.last = `You stand by them. ${foe} will get nowhere there this month.`; }
   else if (way === 'expose') { if (ok) { h.power = Math.max(0, h.power - 15); h.last = `It is all over Rome. ${roman(foe)} standing −15.`; } else { fx.popularity(s, -2); h.last = 'Nobody believes it, coming from you. Popularity −2.'; } }
-  else if (way === 'witness') { if (ok) h.pro++; h.last = ok ? 'He saw it, and he will say so.' : 'He saw it. He will not say so.'; }
+  else if (way === 'witness') { if (ok) h.pro++; h.last = ok ? 'The witness saw it, and will say so in court.' : 'The witness saw it, and will not say so in court.'; }
   else if (way === 'buyoff') { s.player.money -= Math.round((s.sflags.background === 'plebs' ? 0.4 : 1) * 400); if (ok) h.con--; h.last = ok ? 'He finds that he remembers nothing.' : 'He takes the money, and remembers it all.'; }
   else {
     if (way === 'purse') { s.player.money -= priceOf(s, h, w); h.paid = (h.paid ?? 0) + 1; if (rand(s) < 0.5) h.con++; }
@@ -232,7 +232,8 @@ function decided(s: GameState, h: HonosState, won: boolean): void {
   if (h.bill === 'd:games' && won) out.push(fx.popularity(s, 8));
   h.got = fx.join(...out); h.gotAt = now(s) + 1; h.called = undefined;
   if (h.later) Object.assign(h, { phase: 'over', mark: 'gone', left: 0 });
-  log(s, `${won ? `You have won, and ${t.f} has lost, before all Rome` : `${t.f} has beaten you before all Rome`}: ${what}. ${out.join(', ')}.`, won ? 'good' : 'bad');
+  const end = won ? `You have won, and ${t.f} has lost, before all Rome` : `${t.f} has beaten you before all Rome`, got = `${out.join(', ')}.`;
+  logWithVote(s, h.bill.startsWith('l:') ? LAWS[h.bill.slice(2)].name : DECREES[h.bill.slice(2)]?.name ?? what, `${end}. ${got}`, won ? 'good' : 'bad', `${end}: ${what}. ${got}`);
   const told = `${yearLabel(s.year)}: ${shortName(pc)} ${won ? 'carried' : 'lost'} ${what}`, hh = s.player.houseHistory; if (hh[hh.length - 1] === `${told}.`) hh.pop();
   hh.push(`${told}, against ${t.f}.`);
 }
@@ -333,7 +334,8 @@ function echo(s: GameState, h: HonosState): void {
 }
 
 // ——— the windows ———
-const moved = (m?: Moves): string => [m?.pro ? `for you +${m.pro}` : '', m?.con ? `against you ${m.con > 0 ? '+' : '−'}${Math.abs(m.con)}` : '', m?.foe ? `his standing ${m.foe > 0 ? '+' : '−'}${Math.abs(m.foe)}` : '', m?.drop ? 'he lets the matter drop' : ''].filter(Boolean).join(', ');
+const things = (n: number, w: string): string => `${Math.abs(n) === 1 ? 'one thing' : `${Math.abs(n)} things`} ${w}`;
+const moved = (m?: Moves): string => [m?.pro ? things(m.pro, m.pro > 0 ? 'more for you' : 'less for you') : '', m?.con ? things(m.con, m.con > 0 ? 'more against you' : 'less against you') : '', m?.foe ? `his standing ${m.foe > 0 ? '+' : '−'}${Math.abs(m.foe)}` : '', m?.drop ? 'he lets the matter drop' : ''].filter(Boolean).join(', ');
 function move(s: GameState, m?: Moves): void {
   const h = honosOf(s);
   if (!h || !m) return;

@@ -83,6 +83,7 @@ function plain(t: string): string {
     .replace(/^Elected (.+?)!.*$/, 'You are elected $1.')
     .replace(/^Wedding: (.+?) and ([^,.]+)(,[^.]*)?\.$/, '$1 married $2$3.')
     .replace(/\s*\([^()]*(?:[+−-]\d|\d+ of \d|opinion|attitude|\bodds\b|\d%)[^()]*\)/g, '') // "(attitude −50, hostile)", "(rank 5 of 5)"
+    .replace(/, (?:his|her|their) (?:opinion|house)(?: of you)? [+−]\d+(?=[,.;]|$)/g, '') // "…would think of it, his opinion +4."
     .replace(/(?::|,)? [+−]\d[^.;]*(?=[.;]|$)/g, '') // ": +944 denarii"
     .replace(/, now(?=\.$)/, '');
 }

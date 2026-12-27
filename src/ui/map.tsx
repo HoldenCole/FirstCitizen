@@ -45,7 +45,7 @@ import { newsKeys } from './newsKeys'; // which power a line or a battle speaks 
 import { LIFE_ORDER, friendAt, friendsOf, goneLine, lifeBounds, lifeLines, lifeOf, lifeSummary, lifeYear, placeYears, roofLine, spanYears, whereIn, type Life, type LifeFriend, type LifeKind, type LifePlace } from '../engine/iterVitae';
 import { foreignWarRecorded, romeWarRecorded, warRecordWords } from '../engine/warRecord'; // history's wars or this game's (R510)
 import { addYears, yearsBetween } from '../engine/util';
-import { TEMPERS, TEMPER_ALPHA, TEMPER_COLOUR, TEMPER_WORD, clientOfRome, temperLine, temperOf, temperSummary, warsSummary } from './mapTemper';
+import { TEMPERS, TEMPER_ALPHA, TEMPER_COLOUR, TEMPER_WORD, clientOfRome, temperLine, temperOf, temperSummary, warsSummary, warPlace } from './mapTemper';
 import { WanderInfo, WanderLegend, WanderRoads, wanderLayout } from './mapWander'; // the wandering peoples' roads (R475)
 import { placeLine, placeOf } from '../engine/place'; // where he is now, for the pin and its hover (R483)
 import { AgentInfo, AgentLegend, AgentMarks, AgentRoads, agentLayout } from './mapAgents'; // the house's men abroad (R494)
@@ -1666,7 +1666,7 @@ function WarInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
   const p = side || main;
   if (!w || !p) return null;
   const people = (q: string) => POWER_DEFS[q]?.people ?? POWERS[q]?.[0];
-  const tail = <> in {provinceNameIn(w.province, s.year)} (severity {w.severity}, progress {minus(Math.min(100, Math.round(w.progress)))}/100){click ? <span class="muted"> · click the swords to read of them</span> : null}</>;
+  const tail = <>{warPlace(s, w).slice(1)} (severity {w.severity}, progress {minus(Math.min(100, Math.round(w.progress)))}/100){click ? <span class="muted"> · click the swords to read of them</span> : null}</>;
   const rec = warRecordWords(romeWarRecorded(s, w));
   if (main && p !== main) return <><b>{w.name}</b>: {rec} · {people(p)} fight beside {people(main)} in Rome's war{tail}</>;
   return <><b>{w.name}</b>: {rec} · Rome's war with {people(p)}{tail}</>;

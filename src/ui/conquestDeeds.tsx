@@ -71,7 +71,7 @@ export function ArmyDeeds({ c, a, act }: { c: Conquest; a: Army; act: Do }) {
   // the same man, and the same number, as in the warning beside it (conquestKit.tsx)
   const foe = reachOf(c, a.at) ?? comes(c, a.at), mine = (x: Conquest) => foe && (comesAt(c, foe, a.at, x).now ?? 0), now = mine(c), then = mine({ ...c, armies: c.armies.map((x) => (x.id === a.id ? { ...x, dug: true as const } : x)) }), l = near(c, a.at).filter((n) => canJoin(c, a, n.to));
   return <>
-    {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe && then! - now! >= 0.025 ? `if ${surname(foe.chief.name)} comes: ${pct(then!)}, now ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
+    {canDig(c, a) && !(c.towns[a.at].owner !== c.me && c.towns[a.at].garr > 0) && <Verb name="Dig in" say={foe && then! - now! >= 0.025 ? `if ${surname(foe.chief.name).replace(/^(The|A) /, (x) => x.toLowerCase())} comes: ${pct(then!)}, now ${pct(now!)}` : 'he who comes has the worse of it'} onClick={() => act(() => { doDeed(c, a, 'dig'); })} />}
     {canForce(c, a) && canNext(c, a) && <Verb name="Force the road" say="one step more; tired, and one man in twenty lost" onClick={() => act(() => { doDeed(c, a, 'force'); })} />}
     {l.map((n) => { const b = armyAt(c, n.to, c.me)!, room = Math.min(a.units.length, CAP - b.units.length); return <Verb key={n.to} name={`Join ${surname(b.chief.name)}`} say={room === a.units.length ? `one army of ${a.units.length + b.units.length} bands` : `${room} ${room === 1 ? 'band of his goes' : 'bands of his go'} to ${surname(b.chief.name)}`} onClick={() => act(() => { doDeed(c, a, 'join', n.to); })} />; }).slice(0, 1)}
   </>;

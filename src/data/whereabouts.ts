@@ -40,7 +40,7 @@ export const WITH_POMPEY: Record<string, Absence> = {
 
 export const WHEREABOUTS: Record<string, Absence[]> = {
   // the war with Hannibal
-  scipio_p: [a(-218, 5, -211, 11, 'in Spain with the legions', DUTY)],
+  scipio_p: [a(-218, 5, -217, 2, 'in the north with his army', DUTY), a(-217, 3, -211, 11, 'in Spain with the legions', DUTY)],
   longus: [a(-218, 5, -217, 0, 'with the consular army', DUTY)],
   flaminius: [a(-217, 1, -217, 11, 'with the consular army in the north', DUTY)],
   fabius: [a(-217, 6, -217, 10, 'with the army, on the heights above Hannibal', DUTY)],
