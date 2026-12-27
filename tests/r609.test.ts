@@ -61,7 +61,10 @@ describe('a boyhood', () => {
     expect(ids).toContain('pue_soil1');
     expect(ids.some((x) => x.startsWith('pue_shop'))).toBe(false);
     for (const d of PUERITIA) if (d.home === 'hall') expect(ids).not.toContain(`pue_${d.id}`);
-    expect(Math.min(...perYear(told)), perYear(told).join(' ')).toBeGreaterThanOrEqual(5);
+    // the same rule as for the boys above: one quiet year at the most, none under four, and six a year taken together
+    const years = perYear(told), said = years.join(' ');
+    expect(Math.min(...years), said).toBeGreaterThanOrEqual(4); expect(years.filter((n) => n < 5).length, said).toBeLessThanOrEqual(1);
+    expect(years.reduce((x, y) => x + y, 0) / years.length, said).toBeGreaterThanOrEqual(6);
   }, 60000);
   it('tells the next boy of the house other scenes', () => {
     const s = boy('patrician'), first = new Set(live(s).map((x) => x.id).filter((x) => x.startsWith('pue_')));
