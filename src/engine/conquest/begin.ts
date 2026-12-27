@@ -15,6 +15,8 @@ import { armiesOf, CAP, dice, held, other, placeOf, sideOf, steps, war, type Arm
 export const LEANS = 0.12;
 /** A war as it is begun from its page. (newConquest alone sets the pieces as they are always set: for the lesson, and for the tests.) */
 export function openWar(id: WarId, me: Who, level: Level, seed: number, habits?: Habits): Conquest { const c = newConquest(id, me, level, seed); vary(c, habits); look(c); return c; }
+/** Hiero was Rome's friend until he died, in 215 BC. */
+const hiero = (c: Conquest): boolean => c.war === 'hannibal';
 export function vary(c: Conquest, habits?: Habits): void {
   const s = dice(c), extra = Math.floor(rand(s) * 5) - 1; c.silver = [Math.max(1, c.silver[0] + extra), Math.max(1, c.silver[1] + extra)];
   for (const side of [0, 1] as const) {
@@ -24,7 +26,7 @@ export function vary(c: Conquest, habits?: Habits): void {
     if (under.length > 1 && rand(s) < 0.5) { const [a, b] = shuffle(s, [...under]); [a.chief, b.chief] = [b.chief, a.chief]; }
     for (const a of l) if (rand(s) < 0.45) { const u = a.units.find((x) => x.k === 'foot' && !x.name), kinds = (['horse', 'light', 'guard'] as Kind[]).filter((k) => sideOf(c, side).units[k]); if (u && a.units.length > 3 && kinds.length) u.k = kinds[Math.floor(rand(s) * kinds.length)]; }
   }
-  const t = thirds(c); if (t.length) { c.lean = {}; for (const k of t) { const r = rand(s); if (r < 0.6) c.lean[k] = r < 0.3 ? 0 : 1; } }
+  const t = thirds(c); if (t.length) { c.lean = {}; for (const k of t) { const r = rand(s); if (r < 0.6) c.lean[k] = r < 0.3 || (hiero(c) && k === 'syracusae') ? 0 : 1; } }
   c.luck = { turn: 2 + Math.floor(rand(s) * 4), id: Math.floor(rand(s) * 1000) };
   if (habits) c.habits = habits;
   const h = c.level === 'easy' ? undefined : knownFor(c), he = other(c.me);

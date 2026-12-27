@@ -202,7 +202,7 @@ export const LAWS: Record<string, LawDef> = {
   },
   // —— laws of a particular age ——
   lex_claudia: {
-    id: 'lex_claudia', name: 'Lex Claudia de Nave Senatoria', short: 'Senators out of Trade', category: 'finance', years: [-230, -120],
+    id: 'lex_claudia', name: 'Lex de Nave Senatoria', short: 'Senators out of Trade', category: 'finance', years: [-230, -120],
     desc: 'No senator, nor senator\'s son, may own a sea-going ship of more than three hundred amphorae: enough to bring in his own harvest, and no more. Trade is for knights.',
     history: 'Carried by the tribune Q. Claudius in 218 BC, with the backing of Flaminius alone among the senators.',
     stance: { optimates: -0.65, populares: 0.55, moderates: 0.1 }, plebs: 0.4,

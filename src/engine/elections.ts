@@ -443,15 +443,17 @@ function newManCandidate(s: GameState, office: string): Person {
   });
   if (scholarHouse(p) || loneSurname(p)) delete p.cognomen;
   p.opinion = fam.relation;
+  // in an age when men stood for office at twenty his first post was a year or two before, and not at eleven (R836)
+  const last = addYears(s.year, -1), held = (year: number, least: number): number => Math.min(last, Math.max(year, addYears(p.birthYear, least)));
   if (office !== 'military_tribune' && chance(s, 0.7)) {
-    p.offices.push({ office: 'military_tribune', year: addYears(s.year, -randInt(s, 4, 9)) });
+    p.offices.push({ office: 'military_tribune', year: held(addYears(s.year, -randInt(s, 4, 9)), 17) });
     p.dignitas += 8;
   }
   if (office === 'praetor') {
     // a municipal grandee: rich, ambitious, with a great house behind him
     const q = randInt(s, 6, 10), l = ladder(s);
-    p.offices.push({ office: 'quaestor', year: addYears(s.year, l.ages.praetor < 39 ? -Math.max(2, q - 4) : -q) });
-    if (l.plebeianAlso?.praetor) p.offices.push({ office: 'tribune_plebs', year: addYears(s.year, l.ages.praetor < 39 ? -Math.max(1, q - 6) : -4) });
+    p.offices.push({ office: 'quaestor', year: held(addYears(s.year, l.ages.praetor < 39 ? -Math.max(2, q - 4) : -q), 18) });
+    if (l.plebeianAlso?.praetor) p.offices.push({ office: 'tribune_plebs', year: held(addYears(s.year, l.ages.praetor < 39 ? -Math.max(1, q - 6) : -4), 19) });
     p.dignitas += 80 + randInt(s, 0, 160);
     p.ambition = Math.max(p.ambition, 0.6 + rand(s) * 0.4);
   }

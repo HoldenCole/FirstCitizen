@@ -26,6 +26,10 @@ const absMonth = (s: GameState): number => s.year * 12 + s.month;
 export const COMMODITIES: Commodity[] = ['grain', 'wine', 'oil'];
 export const price = (s: GameState, c: Commodity): number => s.flags[`mkt_${c}`] ?? 100;
 
+/** News that has its season: a frost in August killed the young olives (R836). Every list keeps one line that can come in any month. */
+const SEASON: [RegExp, number[]][] = [[/^A hard frost/, [11, 0, 1, 2]], [/^Hail flattens/, [4, 5, 6, 7]], [/^Every grove/, [9, 10, 11]], [/harvest is the best/, [5, 6, 7, 8]]];
+const inSeason = (s: GameState, l: string[]): string[] => l.filter((t) => { const m = SEASON.find(([re]) => re.test(t)); return !m || m[1].includes(s.month); });
+
 const SHOCKS: Record<Commodity, { up: string[]; down: string[] }> = {
   grain: { up: ['The Sicilian grain fleet is late, and the bakers are hoarding', 'Locusts in Africa: the grain ships come back half empty'], down: ['A glut of Egyptian wheat comes up the Tiber', 'The Sicilian harvest is the best in memory, and it all comes to Rome'] },
   wine: { up: ['Hail flattens the Campanian vines', 'Blight in the Falernian vineyards: the good wine is scarce'], down: ['A wine glut: every cellar in Campania is full', 'The Gallic chiefs stop buying Italian wine this year'] },
@@ -66,7 +70,7 @@ export function marketMonthly(s: GameState, lines: string[] = []): void {
       const up = chance(s, 0.5);
       s.flags[`shock_${c}`] = up ? 30 : -25;
       s.flags[`shockUntil_${c}`] = absMonth(s) + 6;
-      lines.push(`Market: ${pick(s, SHOCKS[c][up ? 'up' : 'down'])}. ${MARKET_NAMES[c]} will be ${up ? 'dear' : 'cheap'} for some months.`);
+      lines.push(`Market: ${pick(s, inSeason(s, SHOCKS[c][up ? 'up' : 'down']))}. ${MARKET_NAMES[c]} will be ${up ? 'dear' : 'cheap'} for some months.`);
     }
     let target = 100 + shockShift(s, c) + warShift(s, c);
     if (c === 'grain') target += (50 - s.world.grain) * 0.8 + harvestShift(s) + (s.month >= 3 && s.month <= 5 ? 10 : s.month >= 6 && s.month <= 8 ? -10 : 0);

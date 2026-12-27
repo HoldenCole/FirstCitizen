@@ -272,7 +272,7 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       fx.money(s, -(60 + rankOf(s, player(s)) * 40));
       const strain = fx.stress(s, 3);
-      return fx.join(study(s, 'oratory', ['Your periods grow rounder, your gestures surer.', 'The rhetor sighs at your delivery.']), strain);
+      return fx.join(study(s, 'oratory', ['Your periods grow rounder, your gestures surer.', 'You hear your own voice crack at the end of a sentence.']), strain);
     },
   },
   {

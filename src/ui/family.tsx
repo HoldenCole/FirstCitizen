@@ -281,7 +281,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
   return (
     <Modal onClose={onClose} wide>
       <h2>A Match for {fullName(who)}</h2>
-      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${coins(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
+      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also has a circle of her own, where politics are talked. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${coins(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
       {(all || matches.length <= 6) && matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
       {matches.length === 0 && <p class="muted">{matchBar(s, forId) ?? (wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.')}</p>}
       <div class="matches">
@@ -306,7 +306,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, p.id);
-                store.report(r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text, 'result', true);
+                store.report(r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text.replace(/^Agreed! /, ''), 'result', true);
                 onClose();
                 store.commit();
               }}>{no ? 'Refused' : 'Propose'}</button>

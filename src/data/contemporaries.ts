@@ -65,7 +65,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'longus', praenomen: 'Tiberius', nomen: 'Sempronius', cognomen: 'Longus', born: -262, faction: 'moderates', stats: [8, 9, 6, 8, 6], traits: ['ambitious'],
       bio: 'The other consul, sent to Sicily to invade Africa. He is in more of a hurry than his orders are.', held: [['aedile', -222], ['praetor', -221], ['consul', -218]], dies: -210 },
     { key: 'fabius', praenomen: 'Quintus', nomen: 'Fabius', cognomen: 'Maximus', born: -280, faction: 'optimates', stats: [11, 13, 10, 12, 10], traits: ['stoic', 'pious', 'veteran'],
-      bio: 'Twice consul, an old augur, slow and patient. They call him Verrucosus, "Warty", and his enemies call him slow.', held: [['quaestor', -265], ['consul', -233], ['censor', -230], ['consul', -228]], fate: [['dictator', -217], ['consul', -215], ['consul', -214], ['consul', -209]], dies: -203, death: 'in his bed, at a great age, before the end of the war he saved' },
+      bio: 'Twice consul, an old augur, slow and patient. They call him Verrucosus, "Warty", and his enemies call him slow.', held: [['quaestor', -248], ['consul', -233], ['censor', -230], ['consul', -228]], fate: [['dictator', -217], ['consul', -215], ['consul', -214], ['consul', -209]], dies: -203, death: 'in his bed, at a great age, before the end of the war he saved' },
     { key: 'marcellus', praenomen: 'Marcus', nomen: 'Claudius', cognomen: 'Marcellus', born: -268, faction: 'optimates', stats: [7, 16, 6, 7, 6], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'Consul in 222, when he killed a Gallic king with his own hand and dedicated the spoils of honour, the third Roman ever to do so. The Sword of Rome.', held: [['aedile', -226], ['praetor', -224], ['consul', -222]], fate: [['consul', -214], ['consul', -210], ['consul', -208]], dies: -208, deathMonth: 9, death: 'killed in an ambush near Venusia, scouting a hill' },
     { key: 'flaminius', praenomen: 'Gaius', nomen: 'Flaminius', born: -275, faction: 'populares', stats: [11, 9, 7, 9, 6], traits: ['ambitious', 'wrathful'],
@@ -101,7 +101,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'opimius', praenomen: 'Lucius', nomen: 'Opimius', born: -165, faction: 'optimates', stats: [9, 11, 9, 8, 6], traits: ['wrathful', 'ambitious'],
       bio: 'A young officer, a consul\'s son, very correct, who thinks of a law as a thing with an edge.', fate: [['praetor', -125], ['consul', -121]], dies: -100 },
     { key: 'popillius', praenomen: 'Publius', nomen: 'Popillius', cognomen: 'Laenas', born: -175, faction: 'optimates', stats: [9, 8, 10, 9, 8], traits: ['stoic', 'wrathful'],
-      bio: 'A hard man of a hard house: his father drew a circle in the sand round a Syrian king, and told him to answer before he stepped out of it.', held: [['praetor', -135]], fate: [['consul', -132]], dies: -110 },
+      bio: 'A hard man of a hard house: his father drew a circle in the sand round a Syrian king, and told him to answer before he stepped out of it.', fate: [['praetor', -135], ['consul', -132]], dies: -110 },
   ],
   social: [
     { key: 'philippus', praenomen: 'Lucius', nomen: 'Marcius', cognomen: 'Philippus', born: -136, faction: 'optimates', stats: [12, 8, 10, 9, 9], traits: ['deceitful', 'ambitious'],

@@ -43,7 +43,7 @@ function battle(id: 'acies' | 'ranks', seed: number): GameState {
   const s = createNewGame({ ...common, scenario: 'hannibal', background: 'nobilis', startAge: 16 }), pc = player(s);
   pc.birthYear = s.year - 40;
   pc.stats.martial = 12;
-  pc.offices.push({ office: 'praetor', year: s.year - 3 });
+  career(s);
   s.world.wars = [{ id: 'sample', name: 'Hannibal of Carthage', province: 'gallia_cisalpina', enemyStrength: 60, startedYear: s.year, progress: 0, severity: 2 }];
   giveCommand(s, 'consul', 'gallia_cisalpina', { years: 3 });
   s.pending = [];
@@ -56,17 +56,19 @@ function battle(id: 'acies' | 'ranks', seed: number): GameState {
   return s;
 }
 
+/** The offices that a man has held who stands where these scenes put him: he governed Macedonia, and had never been quaestor. */
+function career(s: GameState, upTo: 'aedile' | 'praetor' = 'praetor'): void { const pc = player(s); pc.senator = true; pc.offices = [{ office: 'quaestor', year: s.year - 11 }, { office: 'aedile', year: s.year - 6 }, ...(upTo === 'praetor' ? [{ office: 'praetor' as const, year: s.year - 3 }] : [])]; }
 /** A new Rome set to a later year: everybody is as old as he was, and the year is named after its own two consuls. */
 function atYear(s: GameState, year: number): void {
   const on = year - s.year;
-  for (const p of Object.values(s.people)) p.birthYear += on;
+  for (const p of Object.values(s.people)) { p.birthYear += on; for (const o of p.offices) o.year += on; }
   s.year = year; prepareFasti(s, year);
   const men = fastiMen(s, year).map((p) => p.id); if (men.length === 2) s.magistrates.consul = men;
 }
 /** A great day out of a war's chapters, for the man who has the command. */
 function chapter(hw: string, ch: string, foe: string, year: number, prov: string, seed: number): GameState {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario: 'gracchi', background: 'nobilis', startAge: 16 }), pc = player(s);
-  atYear(s, year); s.month = 5; pc.birthYear = year - 44; pc.stats.martial = 12;
+  atYear(s, year); s.month = 5; pc.birthYear = year - 44; pc.stats.martial = 12; career(s);
   s.world.wars = [{ id: 'sample', name: foe, province: prov, enemyStrength: 60, startedYear: year - 1, progress: 30, severity: 2, hist: hw, chapter: 0 }];
   s.pending = []; giveCommand(s, 'consul', prov, { years: 3 }); s.player.command!.war = 'sample';
   s.pending = [{ eventId: `hwc_${hw}_${ch}`, ctx: { war: 'sample' } }];
@@ -95,7 +97,7 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   s.pending = [];
   pc.birthYear = s.year - 42;
   Object.assign(pc.stats, { oratory: 11, learning: 9, intrigue: 8 });
-  pc.senator = true;
+  career(s, 'aedile');
   Object.assign(s.player, { inRome: true, influence: 40, money: 60000, actionsLeft: 3 });
   s.stats.monthsPlayed = 60;
   const foe = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId);

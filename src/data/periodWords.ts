@@ -120,6 +120,11 @@ export const ACTION_WORDS: Record<string, Words> = {
 };
 
 export const DECISION_WORDS: Record<string, Words> = {
+  // Asinius Pollio was the first Roman to read his work to a hall that he had asked in, after 39 BC; before him it was read to friends
+  recitatio: {
+    hannibalic: { name: 'Read to Your Friends', desc: 'Ask the men who care for Greek and for verses to dinner, and read them what you have written. Applause is not guaranteed.' },
+    lateRepublic: { name: 'Read to Your Friends', desc: 'Ask the men who care for such things to dinner, and read them your verses or your history. Applause is not guaranteed.' },
+  },
   // nobody has crossed it yet, and it is not yet the edge of anything: Sulla (88 BC) marched from Nola
   cross_rubicon: {
     hannibalic: { name: 'March on Rome', desc: 'Lead your legions against the city itself. No Roman has ever done it. Civil war: win it and you are master of the state; lose it and you die a public enemy.' },
