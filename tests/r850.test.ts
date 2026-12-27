@@ -64,3 +64,14 @@ describe('R850: smaller faults', () => {
     expect(SESSION_FIT.uxor[1]!({ hall: true, long: false } as never)).toBe(false); expect(SESSION_FIT.uxor[1]!({ hall: true, long: true } as never)).toBe(true);
   });
 });
+
+describe('R850: a lender before Christ', () => {
+  it('answers in words in every month of every age', () => {
+    for (const scenario of ['hannibal', 'tiberius']) for (let m = 0; m < 12; m++) {
+      const s = life(7, { scenario, startAge: 30 }), who = Object.values(s.people).find((p) => p.senator && p.alive && p.id !== s.playerId)!; s.month = m;
+      s.player.debts = [{ personId: who.id, amount: 1000, due: s.year * 12 + m, at: s.year * 12 + m - 36 } as never]; who.opinion = 60; s.pending = [{ eventId: 'debt_due', ctx: { pid: who.id } }];
+      const i = EVENTS.debt_due.options.findIndex((o) => /three more years/.test(o.label)), said = resolveEvent(s, i);
+      expect(said, `${scenario} ${m}`).toMatch(/You now owe/); expect(said, `${scenario} ${m}`).not.toMatch(/undefined/);
+    }
+  });
+});

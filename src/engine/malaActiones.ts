@@ -16,7 +16,7 @@ const HIDE_AT: Record<string, number> = { siege: 5, sack: 5, lists: 7, soldiers:
 /** A house that has a man to hide: the one whose turn it is, never his own. */
 function hunted(s: GameState): { id: string; name: string } | undefined {
   const fams = Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => a.id.localeCompare(b.id));
-  const f = fams[(s.seed + s.year * 5 + s.month) % Math.max(1, fams.length)];
+  const f = fams[Math.abs(s.seed + s.year * 5 + s.month) % Math.max(1, fams.length)];
   return f && { id: f.id, name: `the ${gentes(f.nomen)}` };
 }
 /** His youngest at home who is too big to be carried and too small to fight. */
