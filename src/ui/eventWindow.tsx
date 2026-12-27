@@ -1,5 +1,6 @@
 // A matter that comes to him: the place it comes to (ui/places.ts), the people in it, the telling, and the choices with what
 // each may bring. What came of the choice is told in the same window: the choices give way to it, and Continue goes on.
+import { PostButton } from './postField';
 import { sentences } from '../engine/brevis';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
@@ -192,6 +193,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   // number keys choose among the options shown (1 is the first)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (/^f$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && !e.repeat && document.querySelectorAll('.modal').length < 2) { const b = document.querySelector<HTMLElement>('.opt-post'); if (b) { e.preventDefault(); b.click(); } return; }
       if (typing(e) || !/^[1-9]$/.test(e.key) || document.querySelectorAll('.modal').length > 1 || !s.pending[0]) return;
       const pick = now.current.shown[Number(e.key) - 1];
       if (!pick || pick.o.blocked?.(s, s.pending[0].ctx)) return;
@@ -224,6 +226,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
       {opened.current === pe && before.map((t) => ({ ...t, text: newOf(t.text, ev?.text(s, pe!.ctx) ?? '') })).filter((t) => t.text).map((t) => <p class="ev-before" key={t.id}><b>{t.title}.</b> <Lexed text={t.text} year={s.year} seen={new Set()} marked /></p>)}
       <div class={`ev-body ${sc.letter ? 'ev-letter' : ''}`}>{body}</div>
       <div class="opts">
+        <PostButton s={s} />
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe!.ctx), full = why ? '' : o.details?.(s, pe!.ctx) ?? '';
           // what the other will think of an answer is heard when it is given; it stands on hover, or in the line for a reader who asked for figures

@@ -2,6 +2,7 @@
 // (ui/stageArt.ts), who faces whom with the tide between them, the text on the left and the answers on the right. What
 // comes of an answer is told in the same place, and the next step of the same affair follows without the scene closing.
 // Which events come here, and how an event asks for it: engine/stage.ts.
+import { PostButton } from './postField';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { GameState } from '../engine/types';
@@ -239,6 +240,7 @@ export function StageWindow({ s }: { s: GameState }) {
       if (typing(e) || document.querySelectorAll('.modal').length > 1) return;
       const a = act.current;
       if (a.over) { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); a.leave(); } return; }
+      if (/^f$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) { const b = box?.querySelector<HTMLElement>('.opt-post'); if (b) { e.preventDefault(); b.click(); } return; }
       if (!/^[1-9]$/.test(e.key) || e.repeat) return;
       if (a.counting) { if (e.key === '1' || e.key === '2') { e.preventDefault(); a.hear(e.key === '1' ? a.k + 1 : 99); } return; }
       const pick = a.shown[Number(e.key) - 1];
@@ -284,6 +286,7 @@ export function StageWindow({ s }: { s: GameState }) {
               <div class="opts">
                 {counting && <button class="btn opt" data-first onClick={() => hear(k + 1)}><kbd class="key">1</kbd>{HEAR[tally!.unit][k ? 1 : 0]}</button>}
                 {counting && <button class="btn opt" onClick={() => hear(99)}><kbd class="key">2</kbd>Go straight to the result.</button>}
+                {!counting && <PostButton s={s} />}
                 {shown.map(({ o, i }, n) => {
                   const why = o.blocked?.(s, pe.ctx);
                   return (

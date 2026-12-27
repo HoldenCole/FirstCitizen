@@ -14,7 +14,7 @@ import { cap, FRESH, giveOrder, laneName, ordersFor, ordersLeft, rideRisk, ROUND
 import { GIFT } from '../data/papilio';
 import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
 import { midTurn } from '../engine/ordo';
-import { battleKind, beginPugna, begunPugna, deedPugna, endPugna, foregone, groundsNow, movePugna, orderPugna, pugnaNow, pugnaOver, restOdds, settlePugna, signalPugna, singlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
+import { battleKind, beginPugna, begunPugna, deedPugna, endPugna, foregone, groundsNow, leavePost, movePugna, orderPugna, pugnaNow, pugnaOver, restOdds, settlePugna, signalPugna, singlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
 import { Modal } from './common';
 import { Facts } from './factList';
@@ -49,6 +49,7 @@ import { lastOf, steady, useNews } from './steady';
 import { WAVERS } from '../engine/conquest/firstDay';
 import { plays, type BattleKind } from './playing';
 import { Duel } from './duel';
+import { begunPost, ownPost } from './postField';
 
 /** A battle that is over, until it is read. */
 export interface FieldEnd extends PugnaEnd { game: GameState; art?: string; cls?: string }
@@ -187,7 +188,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
           words={(o: Order) => { const c = costOf(a, given, o).you; return <>{verb(o)}{c && <small> {c}</small>}</>; }} then={(o, r) => r.then.map((s, i) => <span key={i}>, then {low(verb({ lane: o.lane, act: s.act, ...(s.to === undefined ? {} : { to: s.to }) }))}</span>)} />
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over && !own?.after && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : great ? '' : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!a.over && <SumLine sum={sum} went={went} names={a.mine.map((_b, i) => laneName(a, i))} verb={own?.verb && ((act, at) => own.verb!(act as Order['act'], at))} />}</p>
+        <p class="fg-line" aria-live="polite">{a.over && !own?.after && !a.post && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.post ? way : a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : great ? '' : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!a.over && <SumLine sum={sum} went={went} names={a.mine.map((_b, i) => laneName(a, i))} verb={own?.verb && ((act, at) => own.verb!(act as Order['act'], at))} />}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
           {list && may && <><div class="fg-whom"><b>The whole line</b><small> {costs(a) > 1 ? 'all your orders, every turn that it lasts' : 'one order, every turn that it lasts'}</small></div>{FIGURES.map((k, i) => { const o: Order = { lane: -1, act: 'move', fig: k }, on = given.some((x) => same(x, o)); return <button class={`fg-verb fg-fig ${on ? 'on' : ''}`} key={k} data-fig={k} aria-pressed={on} onClick={() => give(o)}><Shape k={k} /><span class="v"><kbd class="key">{i + 1}</kbd>{NAMES[k]}</span><span class="n">{LOOKS[k]}</span></button>; })}<button class="fg-line-all" onClick={() => setList(false)}><kbd class="key">M</kbd>Back to single orders</button></>}
@@ -306,7 +307,7 @@ export function inOneLine(e: PugnaEnd): string {
   return `${e.head ?? (e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled')}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
 }
 export function FieldWindow({ s }: { s: GameState }) {
-  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' ? 'field' : kind === 'single' ? 'ranks' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
+  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], kind = pe && battleKind(s, pe), sort: BattleKind | undefined = kind && (kind === 'legions' || kind === 'cohorts' || kind === 'post' ? 'field' : kind === 'single' ? 'ranks' : kind), quick = !!pe && (foregone(s) || (!!sort && !plays(sort) && !store.sample && !pugnaNow(s)));
   const settle = (line: boolean) => { const e = store.toldHere(s, () => settlePugna(s)); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
   useEffect(() => { if (quick) settle(foregone(s)); }, [pe]);
   const ask = pe && !quick && groundsNow(s).length > 1, g = pe && !quick && !ask ? beginPugna(s) : undefined;
@@ -317,7 +318,7 @@ export function FieldWindow({ s }: { s: GameState }) {
   useEffect(() => { if (!end) return; const key = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button') && document.querySelectorAll('.modal').length < 2) { e.preventDefault(); leave(); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [end]);
   if (quick || (!end && !pe)) return null;
   if (end) {
-    return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{end.head ?? WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p><div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Continue'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</div></Modal>;
+    return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{end.head ?? WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p>{end.told && <p class="fg-told">{rulerWords(s, end.told)}</p>}<div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Continue'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</div></Modal>;
   }
   /** the field as it was left stays over what it cost */
   const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = store.toldHere(s, () => endPugna(s)); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
@@ -328,9 +329,9 @@ export function FieldWindow({ s }: { s: GameState }) {
         <div class="fg-head">
           <h2>{titled(rulerWords(s, EVENTS[pe!.eventId].title(s, pe!.ctx)))}</h2><span class="fg-place">{look?.place}</span>
           {turn && <span class="fg-turns" aria-label={`${g?.b ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? `last ${g?.b ? 'round' : 'turn'}` : `${g?.b ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>}
-          {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>{rest === undefined ? (begunPugna(s) ? 'Leave the rest' : 'Settle it quickly') : `Settle it, ${pct(rest)}`}</button>}
+          {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => { if (g?.kind === 'post' && !begunPost(g)) { leavePost(s); store.commit(); } else settle(false); }}>{g?.post && begunPost(g) ? 'Leave the rest' : g?.kind === 'post' ? 'Go back to the answers' : rest === undefined ? (begunPugna(s) ? 'Leave the rest' : 'Settle it quickly') : `Settle it, ${pct(rest)}`}</button>}
         </div>
-        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.d ? <Duel d={g.d} v={look!} send={(m) => { singlePugna(s, m); store.commit(); }} end={<button class="btn primary" data-first onClick={done}>What it came to</button>} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
+        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} own={ownPost(g)} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.d ? <Duel d={g.d} v={look!} send={(m) => { singlePugna(s, m); store.commit(); }} end={<button class="btn primary" data-first onClick={done}>What it came to</button>} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
       </div>
     </Modal>
   );

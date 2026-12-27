@@ -41,7 +41,9 @@ export interface Acies {
   wet?: boolean; hard?: boolean; blind?: boolean; beasts?: boolean;
   /** Conquest (R804): a hot day, which tires whoever goes forward on either side; and the turn on which the mist is gone */ heat?: boolean; mist?: number;
   /** the day is lost whatever is done: only the men are his to save */
-  fate?: 'lost';
+  fate?: 'lost' | /** only where he holds one place in another man's line (R843) */ 'won';
+  /** one place in a line that another man commands (R843, engine/locus.ts): only its men are his to order. What the general does whatever comes, by the turn; and the chance that he sends what he is asked for */
+  post?: { lane: number; ask: number; /** the thing that belongs to this day alone is the general's to order, and not his */ his?: true; asked?: number; does?: [lane: number, act: Act | 'own', turn?: number][] };
   /** an officer's few cohorts */
   small?: boolean;
   /** Conquest (R731): the men who shoot, on either side, the elephants in hand, and a second reserve */
@@ -61,7 +63,7 @@ export interface Acies {
   /** the bodies that have had him among them: his coming does it once */
   seen: number[];
   last?: Beat;
-  over?: 'won' | 'lost'; how?: 'broke' | 'dusk';
+  over?: 'won' | 'lost'; how?: 'broke' | 'dusk' | /** his own men have run, and the rest fight on */ 'post';
   /** who the other general is, what he means to do, and what can be seen of it (R743, engine/mens.ts) */
   mind?: Mind;
   /** Conquest's great battles (R738): the one thing that this battle has of its own, what it counts, and what its bodies are called */
@@ -209,7 +211,8 @@ export function clash(all: Acies, given: readonly Order[], knows: boolean, die: 
   if (here >= 0 && a.mine[here]?.up) out.danger = clamp(0.03 + out.mine[here] / 160 + (act[here].act === 'press' ? 0.03 : 0), 0.03, 0.25);
   fromHill(a, out.mine, out.foe);
   a.mine.forEach((b, i) => { if (b.deep) out.mine[i] *= Math.pow(b.deep, -DEEP); }); a.foe.forEach((b, i) => { if (b.deep) out.foe[i] *= Math.pow(b.deep, -DEEP); });
-  if (a.fate === 'lost') out.foe = out.foe.map((x) => x * 0.72);
+  if (a.fate === 'lost') out.foe = out.foe.map((x, i) => (a.post?.lane === i ? x : x * 0.72)); // the men before his own place are beaten as they would be on any day
+  if (a.fate === 'won') out.mine = out.mine.map((x, i) => (a.post?.lane === i ? x : x * 0.72));
   if (a.rule) OWN[a.rule]?.clash?.(a, orders, out, die);
   return out;
 }
@@ -217,7 +220,7 @@ export function clash(all: Acies, given: readonly Order[], knows: boolean, die: 
 /** The orders that can be given to a body now. */
 export function ordersFor(a: Acies, lane: number): Order[] {
   const b = a.mine[lane], out: Order[] = [];
-  if (!b) return out;
+  if (!b || (a.post && (a.post.lane !== lane || !b.up))) return out;
   if (b.up) {
     if (a.foe[lane].up) out.push({ lane, act: 'hold' }, { lane, act: 'press' });
     if (b.pos > -2 && a.foe[lane].up) out.push({ lane, act: 'give' });
@@ -226,7 +229,8 @@ export function ordersFor(a: Acies, lane: number): Order[] {
     if (a.lead !== lane) out.push({ lane, act: 'ride' });
     if (a.foe[lane].up && a.mind && !(a.mind.look && a.mind.look.at === lane && a.mind.look.until > a.turn)) out.push({ lane, act: 'scout' });
   }
-  if (a.reserve) out.push({ lane, act: 'reserve' });
+  if (a.reserve && !(a.post?.asked !== undefined && a.turn < a.post.asked + ASKS)) out.push({ lane, act: 'reserve' });
+  if (a.post) return a.rule && !a.post.his ? OWN[a.rule]?.orders?.(a, lane, out) ?? out : out;
   if (a.volleys && b.up && a.foe[lane].up && shotsAt(a, lane)) out.push({ lane, act: 'volley' });
   if (a.tusks && b.up && a.foe[lane].up && (!a.tuskAt || a.tuskAt[lane] > 0)) out.push({ lane, act: 'loose' });
   if (a.rule) return OWN[a.rule]?.orders?.(a, lane, out) ?? out;
@@ -235,7 +239,7 @@ export function ordersFor(a: Acies, lane: number): Order[] {
 /** The slingers shoot where they stand, and over the shoulders of the men beside them. */
 const shotsAt = (a: Acies, lane: number): number => { const l = a.shotAt; return !l ? 1 : [lane, lane - 1, lane + 1].findIndex((i) => (l[i] ?? 0) > 0) + 1; };
 /** How many orders he can give this turn. */
-export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.man && !given.some((o) => o.act === 'recall') ? costs(a) : 0) - (a.busy ? 1 : 0) - given.reduce((n, o) => n + (o.act === 'recall' ? 0 : o.act === 'move' ? costs(a) : 1), 0);
+export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small || a.post ? 1 : a.lead >= 0 ? 1 : 2) - (a.man && !given.some((o) => o.act === 'recall') ? costs(a) : 0) - (a.busy ? 1 : 0) - given.reduce((n, o) => n + (o.act === 'recall' ? 0 : o.act === 'move' ? costs(a) : 1), 0);
 /** Adds an order to those given, in the place of another to the same body; the oldest is dropped when there are too many. */
 export function giveOrder(a: Acies, given: readonly Order[], o: Order): Order[] {
   if (o.act === 'recall') return [...given.filter((x) => x.act !== 'recall'), o]; // it costs nothing, and gives the order back that the move took
@@ -339,13 +343,34 @@ function officers(s: GameState, a: Acies, orders: readonly Order[]): Order[] {
   return a.mine.flatMap((b, i): Order[] => { if (!b.up || !a.foe[i].up || orders.some((o) => o.lane === i && isAct(o))) return []; const heeds = rand(s) < a.own!, sign = a.mind?.sign[i] ?? '', waits = sign === 'still' || sign === 'loose' || sign === 'column'; return heeds ? [{ lane: i, act: waits && b.tired < 60 && b.nerve > 30 ? 'press' : 'hold' }] : []; });
 }
 
+/** turns before a general who had nobody to send is asked again */
+export const ASKS = 2;
+/** What the rest of the line does where one man holds one place in it (R843): the general's own design first, then what each officer sees before
+ *  him; whoever has nobody left in front of him turns on the next; and the reserve goes where the line is weakest, or where he was asked for it. */
+function underHim(s: GameState, a: Acies, his: readonly Order[], says: string[]): Order[] {
+  const at = a.post!, out = [...his], ask = out.findIndex((o) => o.act === 'reserve');
+  if (ask >= 0 && rand(s) >= at.ask) { out.splice(ask, 1); at.asked = a.turn; says.push('You asked for the reserve. The general has nobody to send'); }
+  a.mine.forEach((b, i) => {
+    if (i === at.lane || !b.up) return;
+    if (!a.foe[i].up) { const to = [i - 1, i + 1].find((j) => a.foe[j]?.up); if (to !== undefined) out.push({ lane: i, act: 'wheel', to }); return; }
+    const does = at.does?.find(([l, , t]) => l === i && (t === undefined || t === a.turn));
+    if (does && does[1] === 'own') { if (a.rule && OWN[a.rule]?.orders?.({ ...a, post: undefined }, i, []).some((o) => o.act === 'own')) out.push({ lane: i, act: 'own' }); }
+    else if (does) { if (b.tired < 78) out.push({ lane: i, act: does[1] as Act }); return; }
+    if (rand(s) >= OWN_SENSE) return;
+    const sign = a.mind?.sign[i] ?? '', waits = sign === 'still' || sign === 'loose' || sign === 'column';
+    out.push({ lane: i, act: waits && b.tired < 60 && b.nerve > 30 ? 'press' : 'hold' });
+  });
+  if (a.reserve && a.turn > 2 && !out.some((o) => o.act === 'reserve')) { const weak = a.mine.map((b, i) => [b.up ? b.nerve : 0, i]).filter(([v, i]) => i !== at.lane && v < 34).sort((x, y) => y[0] - x[0])[0]; if (weak) out.push({ lane: weak[1], act: 'reserve' }); }
+  return out;
+}
+
 /** One turn: the orders are carried out, the enemy does what he showed, and what comes of it is written into the game. */
 export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat {
   if (a.over && a.last) return a.last; // a field that has been left is not fought on (R746)
   const says: string[] = [], m = a.mind;
   word(a, given);
   if (m) noted(a, m, given);
-  const orders = whole(a, given);
+  const orders = a.post ? underHim(s, a, whole(a, given), says) : whole(a, given);
   const send = orders.find((o) => o.act === 'reserve'), ride = orders.find((o) => o.act === 'ride');
   if (send && a.reserve) { const was = a.mine[send.lane].up; join(a.mine[send.lane]); if (a.spare) a.spare = false; else a.reserve = false; says.push(was ? `The reserve comes up behind ${laneName(a, send.lane)}` : `The reserve fills the hole at ${laneName(a, send.lane)}`); }
   if (ride) { if (a.lead !== ride.lane) { const b = a.mine[ride.lane]; b.nerve = Math.min(100, b.nerve + voiceAt(a, ride.lane)); a.seen.push(ride.lane); a.rode++; } a.lead = ride.lane; }
@@ -393,9 +418,10 @@ export function tide(a: Acies): number { const m = weight(a.mine) + (a.reserve ?
 function settle(a: Acies): void {
   const n = a.mine.length, most = Math.ceil(n / 2);
   const gone = (l: Body[]) => l.length - alive(l) >= most || weight(l) < 15 * n;
-  const we = gone(a.mine), they = a.fate !== 'lost' && gone(a.foe);
+  if (a.post && !a.mine[a.post.lane].up) { a.over = a.fate === 'won' ? 'won' : 'lost'; a.how = 'post'; return; } // the day goes on without him
+  const we = a.fate !== 'won' && gone(a.mine), they = a.fate !== 'lost' && gone(a.foe);
   if (we || they) { a.over = they && (!we || weight(a.mine) > weight(a.foe)) ? 'won' : 'lost'; a.how = 'broke'; return; }
-  if (a.turn >= a.of) { a.how = 'dusk'; a.over = a.fate !== 'lost' && weight(a.mine) > weight(a.foe) * (a.must ? MUST : 1) ? 'won' : 'lost'; }
+  if (a.turn >= a.of) { a.how = 'dusk'; a.over = a.fate === 'won' ? 'won' : a.fate !== 'lost' && weight(a.mine) > weight(a.foe) * (a.must ? MUST : 1) ? 'won' : 'lost'; }
 }
 /** What he must have more of than a man behind a ditch, for that man to go home at dusk. */
 export const MUST = 1.12;

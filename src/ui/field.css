@@ -85,3 +85,6 @@ html[data-still] .fg-wind { animation: none !important; }
 /* three signs side by side on a phone, and the longest of them is five words (R747) */
 @media (max-width: 720px) { .fg-siege .fg-tag.up { width: 84px; line-height: 1; } .fg-siege .fg-tag.up b.does { font-size: .78rem; } }
 @media (max-width: 720px) { .fg-great { font-size: 1.15rem; padding: 3px 10px 5px; } }
+/* his own place in the line of a great battle (R843): what became of his men, under the title of the end */
+.fg-over .fg-told { max-width: 34rem; margin: 0 0 6px; font-size: 1.12rem; line-height: 1.5; text-align: center; text-wrap: pretty; }
+.btn.opt.opt-post { border-color: var(--gold); }

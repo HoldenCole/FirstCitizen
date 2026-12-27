@@ -1,0 +1,111 @@
+// His own place in the line (R843). An officer who stood at Cannae, at Zama or at Pharsalus read about it: a page, and three
+// answers. He may take his place on the field now. It is the field of Conquest's great battle (engine/conquest/pugnae.ts), with
+// the same ground, the same men on both sides and the same enemy; but only one body of the line is his to order, the general has
+// the rest of it (engine/acies.ts underHim), and whose the day is was settled before the first trumpet, by history or by this
+// game's own dice (Acies.fate). What he decides is what becomes of his own men, and of him.
+//
+// Nothing here changes a scene for whoever answers it: no bot and no older save stands here, and the written answers keep their
+// odds. The place is taken only when the window asks for it (beginPost in engine/pugna.ts).
+// Sources, for what is his to order:
+// - Cannae: Paullus was struck by a sling stone at the first onset, at the head of the Roman horse by the river: Livy 22.49.1.
+// - Zama: the lanes between the maniples, and the horn and trumpet that turned the beasts on the left: Polybius 15.9, 15.12.
+// - Pharsalus: six cohorts out of the third line, set behind the horse on the right wing, who were told that the day hung on
+//   them: Caesar, Civil War 3.89, 3.93.
+// - The Metaurus: Nero took part of his men from the right, round behind the whole line: Livy 27.48.
+// - Carrhae: Cassius had one wing: Plutarch, Crassus 23; Publius and his Gauls, 25.
+import type { Acies } from './acies';
+import type { BattleId } from '../data/conquest/battles';
+import { give, type Gain } from './hingeDays';
+import type { Ctx } from './hingeDays';
+import type { GameState, PendingEvent } from './types';
+import { captive } from './captivitas';
+import { playerDies } from './family';
+import { chance, clamp, randInt } from './rng';
+import { age, player } from './util';
+import * as fx from './effects';
+
+/** how it went for his own men: they beat those before them; they stood; they were still standing; they ran */
+export type Stood = 'turned' | 'held' | 'long' | 'thrown';
+export interface Post {
+  id: BattleId; me: 0 | 1; lane: number; fate: 'won' | 'lost';
+  /** what the button says of the place, and the first line on the field: twelve words at the most */
+  place: string; line: string;
+  /** what the general does in any case */
+  does?: NonNullable<Acies['post']>['does'];
+  /** ...and that nobody else may order: Marcellus' men in the wood wait for Marius */
+  his?: true;
+}
+interface Told { say: Record<Stood, string>; gain: Record<Stood, Gain>; how: string; first?: (s: GameState) => void; then?: string }
+
+const POSTS: Record<string, Post & Told> = {
+  hg_cann_horse: {
+    id: 'cannae', me: 0, lane: 4, fate: 'lost', place: 'Lead the Roman horse by the river', line: 'A sling stone has hit Paullus. The Roman horse looks to you.',
+    does: [[2, 'press']], how: 'killed at Cannae, by the river, at the head of the Roman horse', first: (s) => { delete s.flags.cannaeArmy; },
+    say: {
+      turned: 'The Spaniards broke before you. For as long as it takes to breathe, the river bank was Roman. Then the shouting began behind you',
+      held: 'You did not give them the bank. When there was no more army to cover, you brought your men in to the foot',
+      long: 'A few score of you were still in the saddle at the end of it, and nobody knew who was leading whom',
+      thrown: 'The wing went, all at once, as a bank goes in a flood. You came to the infantry on somebody else\'s horse',
+    },
+    gain: { turned: { dig: 7, up: 'martial', health: -4 }, held: { dig: 5, health: -5 }, long: { dig: 2, health: -8, stress: 4 }, thrown: { dig: -1, health: -10, stress: 6 } },
+  },
+  hg_zam_lanes: {
+    id: 'zama', me: 0, lane: 1, fate: 'won', place: 'Lead the left, by the lanes', line: 'Scipio has the middle. The left is yours, lanes and all.',
+    does: [[2, 'own', 1]], how: 'killed at Zama, on the left of the line', then: 'hg_zam_line',
+    say: {
+      turned: 'The hired men in front of you had enough of it first. Pacuvius counted your companies after it, and then counted them again, because he liked the number',
+      held: 'They came at you three times, and the left was where Scipio had put it',
+      long: 'You held, more or less. Half the lanes were shut by the dead',
+      thrown: 'The left gave way. Others came up through your men and closed the gap, and were very polite about it',
+    },
+    gain: { turned: { dig: 7, up: 'martial', like: [['africanus', 8, 'you broke their right at Zama']] }, held: { dig: 5, like: [['africanus', 4, 'you held the left at Zama']] }, long: { dig: 2, stress: 3, health: -5 }, thrown: { dig: -2, stress: 6, health: -8 } },
+  },
+  hg_fin_fourth: {
+    id: 'pharsalus', me: 0, lane: 4, fate: 'won', place: 'Lead the few horse, and the fourth line behind them', line: 'Six cohorts lie behind your horse. You say when they rise.',
+    how: 'killed at Pharsalus, in the fourth line', 
+    say: {
+      turned: 'They had silver on their bridles, and they had never seen foot run at horses. Then there was nobody in front of you at all, and you were looking at the bare side of Pompey\'s army',
+      held: 'Seven thousand of them did not get round you. In the evening Caesar asks what your name was, and then says that he knew it',
+      long: 'They got round you, some of them, and not far. The Tenth turned a few files about, and it was enough',
+      thrown: 'They rode over you. It cost Caesar an hour, and two legions their dinner. He says nothing about it, which is noticed',
+    },
+    gain: { turned: { dig: 8, up: 'martial', like: [['caesar', 10, 'you broke Pompey\'s horse at Pharsalus']] }, held: { dig: 5, like: [['caesar', 6, 'you held the wing at Pharsalus']] }, long: { dig: 2, stress: 4, health: -5 }, thrown: { dig: -2, stress: 6, health: -8, like: [['caesar', -3, 'your wing was ridden down at Pharsalus']] } },
+  },
+};
+/** An officer's battle that is one of Conquest's: his place in it, by the war and its chapter (engine/histwars.ts). */
+const STAFF: Record<string, Pick<Post, 'id' | 'lane' | 'line' | 'does' | 'his'>> = {
+  'hannibal.metaurus': { id: 'metaurus', lane: 3, line: 'The right is yours. Beside you, Nero is staring at a hill.', does: [[4, 'own', 3]] },
+  'cimbri.aquae': { id: 'aquae', lane: 3, line: 'The right is yours, on the slope, by the wood.', does: [[2, 'own', 4]], his: true },
+  'carrhae.carrhae': { id: 'carrhae', lane: 3, line: 'The right is yours, under Cassius. There is no shade.', does: [[0, 'own', 3]] },
+};
+/** Nobody leads men in battle before this. */
+export const OLD_ENOUGH = 18;
+/** The place that is his in the scene that is asked, if it has one. */
+export function postFor(s: GameState, pe: PendingEvent | undefined = s.pending[0]): Post | undefined {
+  if (!pe || s.gameOver || s.player.command || !player(s).alive || age(s, player(s)) < OLD_ENOUGH || captive(s)) return undefined;
+  if (POSTS[pe.eventId]) return POSTS[pe.eventId];
+  if (pe.eventId !== 'staff_battle' || pe.ctx.walls || !pe.ctx.hw || !s.player.staffPost) return undefined;
+  const at = STAFF[`${pe.ctx.hw}.${pe.ctx.ch}`];
+  return at && { ...at, me: 0, fate: Number(pe.ctx.good) ? 'won' : 'lost', place: '' };
+}
+/** Whether a general has men to spare for him: they know a name when they hear it. */
+export const askOdds = (s: GameState): number => clamp(0.3 + player(s).dignitas / 500, 0.3, 0.6);
+/** What became of his own men. */
+export function stoodAt(a: Acies): Stood {
+  const i = a.post!.lane, b = a.mine[i];
+  return !b.up ? 'thrown' : !a.foe[i].up ? 'turned' : b.nerve >= 34 ? 'held' : 'long';
+}
+/** The chance that he does not come back when his men have run, and when they are just standing at the end; and what each wound adds to it. The written answers at Cannae cost a man in ten his life. */
+export const RUN = { won: 0.08, lost: 0.2 }, SPENT = { won: 0.02, lost: 0.08 }, WOUND = { won: 0.03, lost: 0.07 };
+export const deathAt = (a: Acies): number => { const f = a.fate ?? 'won', how = stoodAt(a); return WOUND[f] * a.hits + (how === 'thrown' ? RUN[f] : how === 'long' ? SPENT[f] : 0); };
+/** The end of it, for a scene that has its own words. */
+export function endPost(s: GameState, id: string, c: Ctx, a: Acies): string {
+  const p = POSTS[id], how = stoodAt(a);
+  if (chance(s, deathAt(a))) { p.first?.(s); playerDies(s, p.how); return ''; }
+  const g = p.gain[how], text = fx.join(p.say[how], give(s, a.hits ? { ...g, health: (g.health ?? 0) - randInt(s, 6, 12) } : g, true));
+  if (p.then && !s.gameOver) s.pending.unshift({ eventId: p.then, ctx: { ...c } });
+  return text;
+}
+/** What became of his men, in the scene's own words. */
+export const saidOf = (id: string, how: Stood): string | undefined => POSTS[id] && `${POSTS[id].say[how]}.`;
+export const HEADS: Record<Stood, string> = { turned: 'They broke before you', held: 'Your men stood', long: 'You are still standing', thrown: 'Your men have run' };
