@@ -196,7 +196,7 @@ function heldStroke(s: GameState, i: number): Stroke[] {
 }
 /** Whether this man can be ruined now, from his own card; and why not. */
 export function ruinBar(s: GameState, p: Person): string | null {
-  return certamenOf(s) ? 'You are fighting for something already: one thing at a time.' : plotNow(s) ? 'You have one plot on foot already.' : busy(s) ? (s.player.candidacy ? 'You are standing for office: finish that first.' : 'Your law is on the count: finish that first.') : !mayStrive(s) || !great(s) ? 'You are not in a place to ruin anybody.' : p.hist ? 'Too many people need him where he is.' : age(s, p) < 22 || age(s, p) > 72 ? 'He is of no age to be fought.' : null;
+  return certamenOf(s) ? 'You are fighting for something already: one thing at a time.' : plotNow(s) ? 'You have one plot on foot already.' : busy(s) ? (s.player.candidacy ? 'You are standing for office: finish that first.' : 'Your law is on the count: finish that first.') : !mayStrive(s) || !great(s) ? 'You are not in a place to ruin anybody.' : s.player.certPast?.foe === p.id && now(s) - s.player.certPast.at < 12 ? 'You have made an end of it with him this year.' : p.hist ? 'Too many people need him where he is.' : age(s, p) < 22 || age(s, p) > 72 ? 'He is of no age to be fought.' : null;
 }
 /** The contest of the season, chosen from the card of the man himself. */
 export function ruinHim(s: GameState, p: Person): string {

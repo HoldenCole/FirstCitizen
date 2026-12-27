@@ -73,6 +73,7 @@ describe('R840', () => {
   });
   it('the harangue states its figures before it is held, and a death on the field has a place', () => {
     const s = life(3, 'gracchi'), a = ACTIONS.find((x) => x.id === 'rouse_plebs')!; expect(a.gain!(s)).toMatch(/Popularity \+7/);
+    const o = ACTIONS.find((x) => x.id === 'aedile_games')!.arg!.options!(life(2, 'hannibal')); expect(o.map((x) => x.label).join()).not.toMatch(/beast|panther|gladiator/);
     expect(fellAt('killed at Cannae, in the river')).toMatch(/Cannae/);
   });
 });

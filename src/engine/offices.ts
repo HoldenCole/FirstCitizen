@@ -74,16 +74,16 @@ function worstWar(s: GameState) {
 ACTIONS.push(
   // ——— Aedile ———
   {
-    id: 'aedile_games', name: 'Stage the Ludi Romani', category: 'office',
+    id: 'aedile_games', name: 'Give Your Games as Aedile', category: 'office',
     desc: 'The aedile’s great test: the people will judge your games, and vote accordingly for years. The state gives a pittance; the rest comes from your purse.',
     visible: (s) => holds(s, 'aedile'), blocked: (s) => inRome(s) ?? onceAYear(s, 'ludi'),
     gain: () => `${Math.round(HITCH_CHANCE.ludi * 100)}% something goes wrong (a flaw in the rite, or the beasts do not come), and you must decide what to do.`,
     arg: {
       kind: 'amount', label: 'How lavish will your games be?',
       options: (s) => [
-        { v: 30_000, l: 'Respectable: chariot races and a few beast hunts' },
-        { v: 120_000, l: 'Splendid: panthers from Africa, Greek actors, a week of races' },
-        { v: 400_000, l: 'Unforgettable: gladiators by the hundred, the Forum roofed with awnings' },
+        { v: 30_000, l: s.year < -185 ? 'Respectable: chariot races and two days of plays' : 'Respectable: chariot races and a few beast hunts' },
+        { v: 120_000, l: s.year < -185 ? 'Splendid: boxers from Etruria, a week of plays, a week of races' : 'Splendid: panthers from Africa, Greek actors, a week of races' },
+        { v: 400_000, l: s.year < -185 ? 'Unforgettable: ten days of races, and oil and wine for every ward' : 'Unforgettable: gladiators by the hundred, the Forum roofed with awnings' },
       ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)} denarii`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
     },
     run: (s, amt) => {
