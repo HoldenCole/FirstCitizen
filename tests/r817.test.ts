@@ -25,7 +25,7 @@ describe('the same few men, and what they remember', () => {
     expect(EVENTS.fo_painter_sale.text(s, first)).not.toMatch(/ago/);
     EVENTS.fo_painter_sale.options[2].effect(s, first); expect(s.fortuna!.met![p.id]).toMatch(/^fo_painter_sale\|2\|/); expect((p.opMods ?? []).some((m) => m.r === 'You gave him your painter')).toBe(true);
     const c = { w: 1, who: p.id }, say = (): string => lastTime(s, 'fo_wager_race', c);
-    expect(say()).toBe('Not a year ago you gave him your painter.'); s.year += 1; expect(say()).toBe('A year ago you gave him your painter.'); s.year += 1; expect(EVENTS.fo_wager_race.text(s, c)).toMatch(/back\?" Two years ago you gave him your painter\.$/);
+    expect(say()).toBe('Not long ago you gave him your painter.'); const m = s.month; s.month = m < 6 ? m + 5 : m - 7; if (m >= 6) s.year += 1; expect(say()).toBe('Not a year ago you gave him your painter.'); s.month = m; if (m >= 6) s.year -= 1; s.year += 1; expect(say()).toBe('A year ago you gave him your painter.'); s.year += 1; expect(EVENTS.fo_wager_race.text(s, c)).toMatch(/back\?" Two years ago you gave him your painter\.$/);
     s.year += 9; expect(say()).toBe('Years ago you gave him your painter.'); expect(lastTime(s, 'fo_name_forgotten', c)).toBe(''); expect(lastTime(s, 'fo_wager_race', { w: 1, who: 'nobody' })).toBe('');
   });
   it('a wife in the scene is not the man in it', () => {
