@@ -28,7 +28,7 @@ export function yearBehind(s: GameState, news: string[]): string[] {
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
   // a year of which the day-book says little is told from the annals of his house: what he carried, lost, was chosen for (R824)
   if (own.length < 2) for (const l of [...s.player.houseHistory].reverse()) { const at = `${yearLabel(y)}: `, x = l.slice(at.length); if (own.length > 1) break; if (l.startsWith(at) && x.length <= 150 && !seen.has(x) && !!seen.add(x)) own.unshift(x); }
-  return rome && own.length < 2 && !seen.has(rome) ? [...own, rome] : own;
+  return (rome && own.length < 2 && !seen.has(rome) ? [...own, rome] : own).map((t) => t.replace(/ \(A guard against it[^)]*\)/, '')); // advice is for the month it came in
 }
 /** Whether the news of a month is worth stopping for: something in the house or against it, or more than one thing. */
 export const worthTelling = (s: GameState, news: string[]): boolean => news.length > 1 || s.log.slice(-60).some((l) => news.includes(l.text) && (l.kind === 'family' || l.kind === 'bad'));

@@ -102,6 +102,7 @@ export function wantText(s: GameState, p: Person): string | undefined {
   if (!p.senator && !has('quaestor')) return p.ambition >= 0.5 ? 'Wants a seat in the Senate.' : undefined;
   if (has('censor') || has('dictator')) return 'Has had everything the city can give, and guards it.';
   const next = has('consul') ? undefined : has('praetor') ? 'consul' : 'praetor';
+  if (p.currentOffice === 'consul') return 'Has the consulship, and does not mean it to be the last thing that is said of him.';
   if (!next) return p.ambition >= 0.6 ? 'Has been consul, and still wants to be first in every room.' : 'Has been consul, and wants his name respected.';
   const title = OFFICES[next].name.toLowerCase();
   if (p.ambition >= 0.65) return `Means to be ${title}, and counts every man as a help or a hindrance.`;

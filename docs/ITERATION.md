@@ -84,3 +84,13 @@ Seventh round, on the fourth hunter's report (39 faults in the life, all mended)
 - A child heir took over his father's patron, his father's schooling and his daughters' weddings, and could speak from the Rostra at six.
 - A man condemned to exile was given a procession through the Forum. Another man's office gave a house its wax masks.
 - Words: the Annals made a verb of the surname Dives; an answer that could fail was labelled "It does not"; the short telling of a scene forgot who was in it; a debt was handed back as "0 properties".
+
+Eighth round, on the fifth hunter's report (50 faults, all but two mended) and what three price buyers named. The worst of it:
+- A creditor who said that he would ask again in a year came back within months, and the suit he brought had nothing to do with the loan and outlived it. It is over the loan now, and ends when the loan is paid.
+- A will was carried out before the man had died. A man who died in Gaul lay in his atrium in Rome.
+- "Prop it, and rebuild that side" was paid for the tenement and mended whatever he had bought first. An answer that could cost him the whole building warned of popularity only.
+- A man in chains among the Goths swore to the new emperor in the open. A baptised Christian was asked for a second ox, and a governor without legions was given soldiers' scenes.
+- Gladiators fought in AD 440. Pop-up lines and the month's page did not go by the names of their year ("Hispania Ulterior" for Baetica).
+- January's news stood under "The year behind you" and was told again a year later. The Annals told one death three times.
+- Goths had the names of Gauls, and Sarmatians those of Palmyra.
+Left as they are: Rausimod beaten before he has crossed, and a slogan of the Saturnalia that is told twice in the Annals.

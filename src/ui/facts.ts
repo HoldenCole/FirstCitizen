@@ -182,7 +182,7 @@ export function readChoice(hint: string, mode: Mode, say?: string): Part[] {
       const lead = [...flat(before), ...flat(late)];
       // two sides that say the same are no choice of the dice ("50% Stress a little up, 50% Stress a little up", R835)
       const line = (xs: Fact[]): string => xs.map((x) => `${x.label}|${x.value ?? ''}|${x.note ?? ''}`).join(';');
-      if (fork.a.length && line(fork.a) === line(fork.b)) return [{ facts: [...lead, ...fork.a] }, ...(after ? readChoice(after, mode) : [])];
+      if (fork.a.length && line(A) === line(B)) return [{ facts: [...lead, ...fork.a] }, ...(after ? readChoice(after, mode) : [])];
       return [...(lead.length ? [{ facts: lead }] : []), { fork }, ...(after ? readChoice(after, mode) : [])];
     }
   }
