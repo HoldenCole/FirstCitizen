@@ -486,7 +486,7 @@ export const DID: Record<string, [Temper, string, number?]> = {
   mylae0: ['bold', 'ram'], mylae1: ['careful', 'decks'], lilybaeum0: ['bold', 'burn'], lilybaeum1: ['stubborn', 'towers'], cannae0: ['cunning', 'envelop'], cannae1: ['bold', 'through', 2], syracusae0: ['careful', 'fast'], syracusae1: ['bold', 'night'],
   metaurus0: ['stubborn', 'heavy', 0], metaurus1: ['bold', 'wings'], zama0: ['cunning', 'hidden', 2], zama1: ['careful', 'horse'], cynoscephalae0: ['stubborn', 'heavy', 0], cynoscephalae1: ['careful', 'hidden', 1], aquae0: ['bold', 'rush'], aquae1: ['careful', 'wait'],
   carrhae0: ['cunning', 'shoot'], carrhae1: ['stubborn', 'wait'], alesia0: ['bold', 'false'], alesia1: ['bold', 'fast'], pharsalus0: ['careful', 'horse'], pharsalus1: ['cunning', 'hidden', 3], actium0: ['stubborn', 'knot'], actium1: ['careful', 'round'],
-  teutoburg0: ['cunning', 'flight'], teutoburg1: ['careful', 'wait'], cremona0: ['stubborn', 'through', 2], cremona1: ['bold', 'through', 2], immae0: ['bold', 'horse'], immae1: ['cunning', 'flight', 2], milvius0: ['stubborn', 'wait'], milvius1: ['bold', 'horse'],
+  teutoburg0: ['cunning', 'flight'], teutoburg1: ['careful', 'wait'], cremona0: ['stubborn', 'through', 2], cremona1: ['bold', 'through', 2], immae0: ['bold', 'horse'], immae1: ['cunning', 'flight', 2], bedriacum0: ['stubborn', 'heavy', 1], bedriacum1: ['bold', 'wings'], milvius0: ['stubborn', 'wait'], milvius1: ['bold', 'horse'],
 };
 const WITS: Record<Level, Wits> = { easy: { w: 0.25, lie: -0.05 }, even: { w: 0.6, lie: 0.04 }, hard: { w: 1.6, lie: 0.3 } };
 const MARKS: Record<string, Record<string, number>> = {

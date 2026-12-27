@@ -20,7 +20,7 @@ export interface Mate { name: string; /** 2 whole, 1 hurt, 0 on the ground */ hp
 export type Aim = 'hold' | 'break' | 'home';
 /** Conquest (R736): the man among them who is worth the walk. He comes on his turn, takes more than two blows, and goes for you. */
 export type RivalKind = 'champion' | 'bearer' | 'captain' | 'lancer' | 'elephant';
-export interface Rival { k: RivalKind; /** the turn he comes */ on: number; /** where he stands, once he is there */ at?: number; down?: true }
+export interface Rival { /** a man the world has heard of (R843): his name, and how he comes and falls */ name?: string; comes?: string; falls?: string; k: RivalKind; /** the turn he comes */ on: number; /** where he stands, once he is there */ at?: number; down?: true }
 /** how far the rank of a general goes before the thing is over, either way: he stays longer than a soldier */
 export const FAR = 5;
 export const RIVAL_HP: Record<RivalKind, number> = { champion: 3, bearer: 2, captain: 2, lancer: 3, elephant: 3 };
@@ -90,7 +90,7 @@ const rests = (f: Foe): void => { f.look = 'ready'; delete f.at; delete f.eye; d
 /** The enemy lift their arms: who strikes whom next, who has left himself open, and whether they all lean on the rank. */
 function lift(s: GameState, o: Ordo): void {
   const v = o.rival;
-  if (v && !v.down && v.at === undefined && o.turn >= v.on) { v.at = 1; o.foes[1] = { hp: RIVAL_HP[v.k], look: 'ready', kind: v.k === 'bearer' ? 'plain' : 'brute', rival: v.k }; o.says.push(COMES[v.k]); }
+  if (v && !v.down && v.at === undefined && o.turn >= v.on) { v.at = 1; o.foes[1] = { hp: RIVAL_HP[v.k], look: 'ready', kind: v.k === 'bearer' ? 'plain' : 'brute', rival: v.k }; o.says.push(v.comes ?? COMES[v.k]); }
   const up = o.foes.filter((f) => f.hp > 0);
   for (const f of o.foes) { rests(f); delete f.lure; }
   const n = up.length < 2 ? up.length : rand(s) < 0.62 ? 2 : 1;
@@ -256,7 +256,7 @@ export function doDeed(s: GameState, o: Ordo, d: Deed): Ordo {
   return o;
 }
 function fell(o: Ordo, k: RivalKind): void {
-  o.rival!.down = true; delete o.rival!.at; o.says.push(FALLS[k]); if (k === 'elephant') for (const f of o.foes) if (f.hp > 0) f.hp--;
+  o.rival!.down = true; delete o.rival!.at; o.says.push(o.rival!.falls ?? FALLS[k]); if (k === 'elephant') for (const f of o.foes) if (f.hp > 0) f.hp--;
 }
 function next(o: Ordo, k: Side): void { const name = o.names.shift() ?? 'a man you do not know', g = o.gifts?.[name]; o[k] = { name, hp: 2, ...(g ? { gift: g } : {}) }; }
 /** Who is on the ground when it stops is carried in, if the ground is still theirs; else nobody goes back for him. */

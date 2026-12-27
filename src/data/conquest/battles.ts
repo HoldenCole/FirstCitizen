@@ -10,7 +10,9 @@ import type { FoeLook } from '../../engine/stage';
 import type { Folk } from '../../engine/stageField';
 import type { Field } from './shape';
 
-export type BattleId = 'mylae' | 'lilybaeum' | 'cannae' | 'syracusae' | 'metaurus' | 'zama' | 'cynoscephalae' | 'aquae' | 'carrhae' | 'alesia' | 'pharsalus' | 'actium' | 'teutoburg' | 'cremona' | 'immae' | 'milvius';
+export type BattleId = 'mylae' | 'lilybaeum' | 'cannae' | 'syracusae' | 'metaurus' | 'zama' | 'cynoscephalae' | 'aquae' | 'carrhae' | 'alesia' | 'pharsalus' | 'actium' | 'teutoburg' | 'cremona' | 'immae' | 'milvius' | LifeDay;
+/** Days that a life stands in and Conquest does not offer (R843, engine/locus.ts). */
+export type LifeDay = 'bedriacum';
 /** One body of the line: its short name on the field, its long one in what is said, what it is worth, who leads it. */
 export interface Line { tag: string; long: string; q: number; horse?: true; who?: string }
 export interface Host {
@@ -151,6 +153,16 @@ export const BATTLES: Battle[] = [
     ],
     then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 0.964], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
-export const battleOf = (id: string): Battle | undefined => BATTLES.find((x) => x.id === id);
+/** The days of a life: set out like the others, and not on Conquest's page. The edge is set for an officer with one body, whose day is settled. */
+export const LIFE_DAYS: Battle[] = [
+  {
+    id: 'bedriacum', name: 'Bedriacum', year: 69, when: 'April AD 69', place: 'on the Postumian Way, by the Po', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'wood', 'wood'], age: 'cohort', winner: 1, unit: 'men', from: 'Tacitus, Histories, book 2',
+    hosts: [
+      { ...romans, name: 'Otho', chief: 'Salvius Titianus', men: 'the Guard, and the legions he could reach', line: [b('Gladiators', 'the gladiators by the Po', 0.86), b('First', 'the First, out of the fleet', 1.06), b('Guard', 'the Guard on the road', 1, 'Titianus'), b('Thirteenth', 'the Thirteenth in the vines', 0.95), b('Fourteenth', 'what has come of the Fourteenth', 0.92)], say: 'They have marched sixteen miles, and the carts are among them.', did: 'Otho\'s men fought as they stood, and broke in the afternoon.', cost: 'What it cost Otho is not known.', voice: 8 },
+      { ...romans, name: 'Vitellius', ...BLUE, chief: 'Caecina and Valens', men: 'the legions of the Rhine', line: [b('Rhine men', 'men of the Rhine', 1.05), b('Fifth', 'the Fifth', 1.1), b('First Italian', 'the First Italian', 1.05, 'Valens'), b('Twenty-First', 'the Twenty-First', 1.06), b('Batavians', 'the Batavians', 1.15)], say: 'They are coming up the road in column.', did: 'The Batavians took the flank, and the middle broke.', cost: 'What it cost Vitellius is not known.', voice: 12 },
+    ],
+    then: 'Otho heard of it at Brixellum, and killed himself before the next morning was old.', edge: [1, 1], odds: [0.3, 0.7], wear: [0.5, 0.28] },
+];
+export const battleOf = (id: string): Battle | undefined => BATTLES.find((x) => x.id === id) ?? LIFE_DAYS.find((x) => x.id === id);
 /** The day that a newcomer is sent to: Cannae, from Hannibal's side, with his plan told. It was Zama until two buyers of three asked for the battle that they knew (R770). */
 export const FIRST_DAY: Battle = BATTLES.find((x) => x.first)!;

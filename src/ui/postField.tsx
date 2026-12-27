@@ -10,7 +10,7 @@ import type { OwnWords } from './fieldGame';
 import { store } from './store';
 
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
-export const begunPost = (g: Pugna): boolean => !!g.a && (g.a.turn > 1 || !!g.a.over);
+export const begunPost = (g: Pugna): boolean => { const x = g.a ?? g.o; return !!x && (x.turn > 1 || !!x.over); };
 /** What the field says where one place in it is his. */
 export function ownPost(g: Pugna): OwnWords | undefined {
   const at = g.post, a = g.a; if (!at || !a) return undefined;
@@ -25,8 +25,8 @@ export function ownPost(g: Pugna): OwnWords | undefined {
 export function PostButton({ s }: { s: GameState }) {
   const at = postFor(s); if (!at?.place) return null;
   return (
-    <button class="btn opt opt-post" data-post={at.id} onClick={() => { if (beginPost(s)) store.commit(); }}>
+    <button class="btn opt opt-post" data-post={at.id ?? 'rank'} onClick={() => { if (beginPost(s)) store.commit(); }}>
       <span class="opt-say"><kbd class="key">F</kbd><span>{at.place}.</span></span>
-      <span class="hint">On the field: one order a turn, for your own men. If they run, you die {pct(RUN[at.fate])}.</span>
+      <span class="hint">{at.rank ? 'You see each man before you, and what every blow may cost you.' : <>On the field: one order a turn, for your own men. If they run, you die {pct(RUN[at.fate])}.</>}</span>
     </button>);
 }

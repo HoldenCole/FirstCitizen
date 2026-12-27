@@ -38,7 +38,7 @@ import { chance, clamp, rand, randInt } from './rng';
 import { famed, taught } from './consuetudo';
 import { newGreat, publius } from './conquest/pugnae';
 import { battleOf, type BattleId } from '../data/conquest/battles';
-import { askOdds, deathAt, endPost, HEADS, postFor, saidOf, stoodAt } from './locus';
+import { askOdds, deathAt, endPost, HEADS, postFor, saidOf, stoodAt, stoodIn } from './locus';
 import type { Wits } from './mens';
 import * as fx from './effects';
 
@@ -66,7 +66,7 @@ const atSea = (s: GameState): boolean => PIRATES.test(s.world.wars.find((w) => w
 export function battleKind(s: GameState, pe: PendingEvent | undefined = s.pending[0]): PugnaKind | undefined {
   if (!pe || s.gameOver) return undefined;
   const id = pe.eventId, p = s.player;
-  if (id !== 'staff_battle' && s.pugna?.post && s.pugna.ev === id && s.pugna.on === absMonth(s)) return 'post'; // he has taken his place: before that it is a scene like any other
+  if (id !== 'staff_battle' && s.pugna?.kind === 'post' && s.pugna.ev === id && s.pugna.on === absMonth(s)) return 'post'; // he has taken his place: before that it is a scene like any other
   if (id === 'battle' || id === 'battle_deploy') return !p.command?.battle ? undefined : atSea(s) ? 'sea' : 'legions';
   if (id === 'classis_pugna') return 'sea';
   if (id === 'prov_single') return 'single';
@@ -159,9 +159,16 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
 }
 /** He takes his own place on the field of a great battle: the same men and the same ground as in Conquest, and one body of it his. */
 export function beginPost(s: GameState): Pugna | undefined {
-  const pe = s.pending[0], at = postFor(s, pe), x = at && battleOf(at.id);
-  if (!pe || !at || !x) return undefined;
+  const pe = s.pending[0], at = postFor(s, pe), x = at?.id && battleOf(at.id);
+  if (!pe || !at || (!x && !at.rank)) return undefined;
   const have = pugnaNow(s); if (have) return have;
+  if (at.rank) {
+    const r = at.rank, v = stageView(s, pe)?.look;
+    s.pugna = { ev: pe.eventId, on: absMonth(s), kind: 'post', cast: true, look: { ground: v?.ground ?? 'plain', foe: v?.foe ?? 'romans', ...(v?.winter ? { winter: true } : {}) } as Pugna['look'],
+      o: newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, health: player(s).health, tide: r.tide, names: [...r.names], ...(r.aim ? { aim: r.aim } : {}), ...(r.rival ? { rival: { ...r.rival } } : {}), eyes: stat(player(s), 'intrigue') >= 9 }) };
+    s.flags.pugnaAt = absMonth(s); return s.pugna;
+  }
+  if (!x || !at.id) return undefined;
   const a = newGreat(at.id, at.me, 'even', randInt(s, 1, 1e9)).a!, look = x.hosts[at.me === 0 ? 1 : 0].look;
   a.fate = at.fate; a.post = { lane: at.lane, ask: askOdds(s), ...(at.does ? { does: at.does } : {}), ...(at.his ? { his: true as const } : {}) };
   delete a.mine[at.lane].who; // he has it now
@@ -173,7 +180,7 @@ export function beginPost(s: GameState): Pugna | undefined {
 /** The end of the day, by the name of whoever has it. */
 export const whoseDay = (p: NonNullable<Pugna['post']>, a: Acies): string => { const n = battleOf(p.id)!.hosts[p.me].name; return a.over === 'won' ? `The day is ${n}'s` : 'The day is the enemy\'s'; };
 /** He leaves the field before the first trumpet, and has the scene again as it was. */
-export function leavePost(s: GameState): void { const g = pugnaNow(s); if (g?.post && g.kind === 'post' && g.a!.turn <= 1 && !g.a!.over) delete s.pugna; }
+export function leavePost(s: GameState): void { const g = pugnaNow(s); const x = g?.a ?? g?.o; if (x && g?.kind === 'post' && x.turn <= 1 && !x.over) delete s.pugna; }
 /** The chance of a day of a great war, and whether it is lost before it begins: what history lost stays lost as often as it did when it was a roll. */
 const lostThen = (hw: string, ch: string): boolean => HIST_BY_ID[hw].chapters.find((x) => x.id === ch)?.history === 'lost';
 function chapterFate(s: GameState, hw: string, ch: string): { p: number; fate?: 'lost' } {
@@ -241,16 +248,16 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   if (x?.mind && !(g.a?.small) && !g.post) s.sflags.ways = JSON.stringify({ of: s.playerId, ...taught(famed(s.sflags.ways, s.playerId), g.a ? 'field' : g.b ? 'siege' : 'sea', x) });
   const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
   const won = d ? (d.over === 'won' ? 'won' : d.over === 'drawn' ? 'over' : 'lost') : o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : (a?.over ?? g.b?.over ?? g.n!.over)!;
-  const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return d ? endSingle(st, c, d) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'post' ? endPost(st, pe.eventId, c, a!) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
+  const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return d ? endSingle(st, c, d) : g.kind === 'post' ? endPost(st, pe.eventId, c, a, o) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
   const tent = s.player.soldier?.tent ? [...s.player.soldier.comrades] : [], text = resolveEvent(s, deed), after = s.player.soldier?.comrades;
   delete s.pugna;
   const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : 'You held the line');
-  const stood = g.post && a ? stoodAt(a) : undefined, at = stood && (s.people[was.me]?.alive ? HEADS[stood] : 'You fall');
+  const stood = g.post && a ? stoodAt(a) : g.kind === 'post' && o ? stoodIn(o) : undefined, at = stood && (s.people[was.me]?.alive ? HEADS[stood] : 'You fall');
   const counts = countUp(s, was, men, traits, war, text), cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   // in the ranks: whose day it was, what was asked of him, and the men of the tent by name
-  if (o && !o.dead && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What was asked of you', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
+  if (o && !o.dead && g.kind !== 'post' && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What was asked of you', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
   if (after) for (const n of tent) if (!after.includes(n)) counts.push({ label: `${cap(nickOf(n))} is dead`, up: false }); else if (o?.hurtMen?.includes(nickOf(n))) counts.push({ label: `${cap(nickOf(n))} is with the surgeon`, up: false });
-  if (stood) counts.unshift({ label: whoseDay(g.post!, a!), up: a!.over === 'won' });
+  if (stood && a) counts.unshift({ label: whoseDay(g.post!, a!), up: a!.over === 'won' });
   return { title, ...(head ?? at ? { head: head ?? at } : {}), won: stood ? (stood === 'thrown' ? 'lost' : stood === 'long' ? 'over' : 'won') : won, text, ...(stood && s.people[was.me]?.alive && saidOf(pe.eventId, stood) ? { told: saidOf(pe.eventId, stood)! } : {}), counts };
 }
 function endRank(s: GameState, id: string, c: Ctx, o: Ordo): string {
@@ -344,7 +351,7 @@ const logit = (p: number): number => { const q = clamp(p, 0.02, 0.98); return Ma
  *  second throw of the dice, and no wounds. */
 export function restOdds(s: GameState): number | undefined {
   const g = pugnaNow(s), x = g?.a ?? g?.b ?? g?.n; if (g?.d && !g.d.over) return g.d.turn > 1 ? singleOdds(g.d) : undefined; if (!g || !x || x.over) return undefined;
-  if (g.post) return undefined; // whose day it is was settled, and it is not his to know
+  if (g.post || g.kind === 'post') return undefined; // whose day it is was settled, and it is not his to know
   if ((x as Acies).fate === 'lost') return 0;
   if (x.turn <= 1) return undefined;
   const d = (x.turn - 1) / x.of, k = 0.3 + 0.55 * d, now = logit(foretold(g.a ? 'field' : g.b ? 'siege' : 'sea', x, 48, false));
@@ -371,7 +378,7 @@ export function settlePugna(s: GameState): PugnaEnd | undefined {
     if (pugnaOver(g)) return endPugna(s); // it has had its luck, and is not rolled again (R748)
     if (g.d && g.d.turn > 1) { while (!g.d.over) strike(s, g.d, sound(g.d)); return endPugna(s); }
     if (g.o && g.o.turn > 1) { fightOn(s, g.o, (_s, o) => wary(o)); return endPugna(s); }
-    const p = g.post ? (g.kind === 'post' || g.a!.turn > 1 ? 1 : undefined) : restOdds(s) ?? (g.cast ? 1 : undefined); if (p !== undefined && !g.o) { rest(s, g, p); return endPugna(s); }
+    const p = g.post || g.kind === 'post' ? (g.kind === 'post' || (g.a?.turn ?? 0) > 1 ? 1 : undefined) : restOdds(s) ?? (g.cast ? 1 : undefined); if (p !== undefined && !g.o) { rest(s, g, p); return endPugna(s); }
   }
   delete s.pugna;
   const title = EVENTS[pe.eventId].title(s, pe.ctx), before = { won: s.stats.battlesWon, cw: s.flags.cwProgress ?? 0, chapter: '' }, at = chapterOf(pe.eventId);

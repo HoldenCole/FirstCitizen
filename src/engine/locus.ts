@@ -18,6 +18,8 @@ import type { BattleId } from '../data/conquest/battles';
 import { give, type Gain } from './hingeDays';
 import type { Ctx } from './hingeDays';
 import type { GameState, PendingEvent } from './types';
+import type { Aim, Ordo, Rival } from './ordo';
+import { mark } from './hingeMarks';
 import { captive } from './captivitas';
 import { playerDies } from './family';
 import { chance, clamp, randInt } from './rng';
@@ -27,7 +29,7 @@ import * as fx from './effects';
 /** how it went for his own men: they beat those before them; they stood; they were still standing; they ran */
 export type Stood = 'turned' | 'held' | 'long' | 'thrown';
 export interface Post {
-  id: BattleId; me: 0 | 1; lane: number; fate: 'won' | 'lost';
+  /** the field; none for a man who stands in the rank */ id?: BattleId; me: 0 | 1; lane: number; fate: 'won' | 'lost';
   /** what the button says of the place, and the first line on the field: twelve words at the most */
   place: string; line: string;
   /** what the general does in any case */
@@ -35,6 +37,7 @@ export interface Post {
   /** ...and that nobody else may order: Marcellus' men in the wood wait for Marius */
   his?: true;
 }
+export type RankPost = Post & { rank?: Rank };
 interface Told { say: Record<Stood, string>; gain: Record<Stood, Gain>; how: string; first?: (s: GameState) => void; then?: string }
 
 const POSTS: Record<string, Post & Told> = {
@@ -60,6 +63,17 @@ const POSTS: Record<string, Post & Told> = {
     },
     gain: { turned: { dig: 7, up: 'martial', like: [['africanus', 8, 'you broke their right at Zama']] }, held: { dig: 5, like: [['africanus', 4, 'you held the left at Zama']] }, long: { dig: 2, stress: 3, health: -5 }, thrown: { dig: -2, stress: 6, health: -8 } },
   },
+  hg_bed_field: {
+    id: 'bedriacum', me: 0, lane: 1, fate: 'lost', place: 'Lead the sailors by the river', line: 'The First have never been in a battle. They are laughing.',
+    how: 'killed at Bedriacum, among the sailors of the First', then: 'hg_bed_brixellum',
+    say: {
+      turned: 'You had the eagle of the Twenty-First, and passed it back from hand to hand like a prize goose. Then you saw that there was nobody else of yours on the field',
+      held: 'They had never been in a battle, and they stood in this one until the road behind you was full of the Guard, running',
+      long: 'You are with the last of them who go back along the bank, still in some sort of order',
+      thrown: 'The old soldiers of the Rhine came on again, slowly, not laughing. The sailors went into the river, which they at least understood',
+    },
+    gain: { turned: { dig: 6, up: 'martial', health: -4 }, held: { dig: 4, health: -5 }, long: { dig: 2, health: -8, stress: 4 }, thrown: { health: -10, stress: 6 } },
+  },
   hg_fin_fourth: {
     id: 'pharsalus', me: 0, lane: 4, fate: 'won', place: 'Lead the few horse, and the fourth line behind them', line: 'Six cohorts lie behind your horse. You say when they rise.',
     how: 'killed at Pharsalus, in the fourth line', 
@@ -72,6 +86,21 @@ const POSTS: Record<string, Post & Told> = {
     gain: { turned: { dig: 8, up: 'martial', like: [['caesar', 10, 'you broke Pompey\'s horse at Pharsalus']] }, held: { dig: 5, like: [['caesar', 6, 'you held the wing at Pharsalus']] }, long: { dig: 2, stress: 4, health: -5 }, thrown: { dig: -2, stress: 6, health: -8, like: [['caesar', -3, 'your wing was ridden down at Pharsalus']] } },
   },
 };
+/** Where he has no body of men to order, he stands in the front rank himself (engine/ordo.ts): who is beside him, who comes for him, and how the day leans. */
+interface Rank { names: string[]; tide: number; rival?: Rival; aim?: Aim }
+const pistoria = (names: string[]): Post & Told & { rank: Rank } => ({
+  me: 0, lane: 0, fate: 'won', place: 'Fight it in the front rank', line: '', rank: { names, tide: 0.15, aim: 'hold',
+    rival: { k: 'captain', on: 2, name: 'Catiline', comes: 'Catiline himself comes through to you, on foot, sword out', falls: 'Catiline goes down among his own dead' } },
+  how: 'killed at Pistoria, in the line against Catiline', first: (s) => { mark(s, 'pist', 1); }, then: 'hg_pist_after',
+  say: {
+    turned: 'Not one of them had turned round. When the space opened in front of you there was nobody in it who was standing',
+    held: 'It went on far longer than it should. They had to be killed where they were, each on the ground that he had been given',
+    long: 'You came out of it by the back of the rank, and somebody else had your place. The horses looked at you',
+    thrown: 'They pushed the whole rank back up the slope, stakes and all. Then the guard went in at the middle, and it was finished without you',
+  },
+  gain: { turned: { dig: 7, up: 'martial' }, held: { dig: 4 }, long: { dig: 0, stress: 4 }, thrown: { dig: 1, stress: 5 } },
+});
+Object.assign(POSTS, { hg_pist_field: pistoria(['the man from the Cyzicus lines', 'a veteran of Pompey\'s', 'a grey centurion', 'a boy from Faesulae']), hg_pist_field2: pistoria(['a guardsman', 'the legate\'s trumpeter', 'a guardsman with one ear', 'the legate\'s groom']) });
 /** An officer's battle that is one of Conquest's: his place in it, by the war and its chapter (engine/histwars.ts). */
 const STAFF: Record<string, Pick<Post, 'id' | 'lane' | 'line' | 'does' | 'his'>> = {
   'hannibal.metaurus': { id: 'metaurus', lane: 3, line: 'The right is yours. Beside you, Nero is staring at a hill.', does: [[4, 'own', 3]] },
@@ -81,7 +110,7 @@ const STAFF: Record<string, Pick<Post, 'id' | 'lane' | 'line' | 'does' | 'his'>>
 /** Nobody leads men in battle before this. */
 export const OLD_ENOUGH = 18;
 /** The place that is his in the scene that is asked, if it has one. */
-export function postFor(s: GameState, pe: PendingEvent | undefined = s.pending[0]): Post | undefined {
+export function postFor(s: GameState, pe: PendingEvent | undefined = s.pending[0]): RankPost | undefined {
   if (!pe || s.gameOver || s.player.command || !player(s).alive || age(s, player(s)) < OLD_ENOUGH || captive(s)) return undefined;
   if (POSTS[pe.eventId]) return POSTS[pe.eventId];
   if (pe.eventId !== 'staff_battle' || pe.ctx.walls || !pe.ctx.hw || !s.player.staffPost) return undefined;
@@ -99,13 +128,16 @@ export function stoodAt(a: Acies): Stood {
 export const RUN = { won: 0.08, lost: 0.2 }, SPENT = { won: 0.02, lost: 0.08 }, WOUND = { won: 0.03, lost: 0.07 };
 export const deathAt = (a: Acies): number => { const f = a.fate ?? 'won', how = stoodAt(a); return WOUND[f] * a.hits + (how === 'thrown' ? RUN[f] : how === 'long' ? SPENT[f] : 0); };
 /** The end of it, for a scene that has its own words. */
-export function endPost(s: GameState, id: string, c: Ctx, a: Acies): string {
-  const p = POSTS[id], how = stoodAt(a);
-  if (chance(s, deathAt(a))) { p.first?.(s); playerDies(s, p.how); return ''; }
-  const g = p.gain[how], text = fx.join(p.say[how], give(s, a.hits ? { ...g, health: (g.health ?? 0) - randInt(s, 6, 12) } : g, true));
+export function endPost(s: GameState, id: string, c: Ctx, a: Acies | undefined, o?: Ordo): string {
+  const p = POSTS[id], how = o ? stoodIn(o) : stoodAt(a!);
+  if (o ? o.dead : chance(s, deathAt(a!))) { p.first?.(s); playerDies(s, p.how); return ''; }
+  if (o) p.first?.(s); // what the written answers note of him
+  const g = p.gain[how], text = fx.join(p.say[how], give(s, o ? { ...g, ...(o.hurt >= 1 ? { health: -Math.round(o.hurt) } : {}) } : a!.hits ? { ...g, health: (g.health ?? 0) - randInt(s, 6, 12) } : g, true));
   if (p.then && !s.gameOver) s.pending.unshift({ eventId: p.then, ctx: { ...c } });
   return text;
 }
 /** What became of his men, in the scene's own words. */
+/** ...and of him, where he stood in the rank. */
+export const stoodIn = (o: Ordo): Stood => (o.over === 'broke' ? 'turned' : o.over === 'driven' || o.dead ? 'thrown' : o.over === 'out' ? 'long' : 'held');
 export const saidOf = (id: string, how: Stood): string | undefined => POSTS[id] && `${POSTS[id].say[how]}.`;
 export const HEADS: Record<Stood, string> = { turned: 'They broke before you', held: 'Your men stood', long: 'You are still standing', thrown: 'Your men have run' };
