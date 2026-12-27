@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/conquest/modules';
 import '../src/engine/game';
+import { CERT_LINE, CERT_TOLD } from '../src/data/certamina';
 import { FORS } from '../src/data/fortuna/index';
 import { allOffers, begin, finish } from '../src/engine/certamen';
 import { answer } from '../src/engine/conquest/ask';
@@ -53,5 +54,20 @@ describe('R837: the casual buyer of 27 December', () => {
     s.player.inRome = false; s.player.command = { province: 'syria', legions: 2, loyalty: 60, war: s.world.wars[0]?.id ?? 'w' } as unknown as GameState['player']['command'];
     expect(fits(s, home)).toBe(false); expect(fits(s, FORS.fo_dog_follows)).toBe(false);
     expect(player(s).alive).toBe(true);
+  });
+
+  it('the seat that he has lost is not empty again next month, and the chronicle says whose deed it was', () => {
+    const s = life(); player(s).senator = true; player(s).dignitas = 150; s.player.money = 50000;
+    let o: ReturnType<typeof allOffers>[number] | undefined; for (let i = 0; i < 24 && !(o = allOffers(s).find((x) => x.key === 'college')); i++) s.stats.monthsPlayed++;
+    expect(o).toBeTruthy(); begin(s, o!); finish(s, s.player.certamen!, false);
+    const l = s.player.houseHistory.at(-1)!; expect(l).toMatch(/: M\. Volumnius .*lost the empty seat among the .+ to .+\.$/); expect(CERT_LINE.test(l)).toBe(true);
+    for (let i = 0; i < 12; i++) { s.stats.monthsPlayed++; s.player.certPast = undefined; expect(allOffers(s).some((x) => x.key === 'college')).toBe(false); }
+    s.year += 2; expect(allOffers(s).some((x) => x.key === 'college')).toBe(true);
+  });
+  it('every end of a contest has a line in the chronicle, and the year remembers it', () => {
+    for (const k of Object.keys(CERT_TOLD) as (keyof typeof CERT_TOLD)[]) if (k !== 'law') for (const t of CERT_TOLD[k]) {
+      const l = `140 BC: M. Volumnius ${t('Sex. Sulpicius Galba', 'the pontiffs')}.`; expect(l).not.toMatch(/undefined/);
+      if (k !== 'recall' && k !== 'citizen') expect(CERT_LINE.test(l), l).toBe(true);
+    }
   });
 });

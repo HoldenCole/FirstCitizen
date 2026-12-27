@@ -7,7 +7,7 @@
 import { FINES } from '../data/certFines';
 import type { GameState, Person, StatKey } from './types';
 import { ACTIONS, CONTEST } from './actions';
-import { MONTH_TURNS, TURNS_ON, CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
+import { MONTH_TURNS, TURNS_ON, CERT_TOLD, CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
 import { certFoe, certamenOf, weigh, type Board, type Certamen, type Doors, type Market, type Props, type Stair, type Stone } from './certamenState';
 import { billsOf, billWords, honosAgain, honosFree } from './honos';
 import { honosOf } from './honosState';
@@ -89,6 +89,8 @@ function matchFor(s: GameState): { who: Person; m: Match } | undefined {
   }
   return undefined;
 }
+/** The seat that he stood for has been given to another man, and priests do not die every month. */
+const seatGone = (s: GameState): boolean => s.player.houseHistory.some((h) => / lost the empty seat among the /.test(h) && [s.year, s.year === 1 ? -1 : s.year - 1].some((y) => h.startsWith(`${yearLabel(y)}: `)));
 /** What he could set himself this month, the fittest first. No dice: the same month always offers the same. */
 export function allOffers(s: GameState): Offer[] {
   if (!mayStrive(s)) return [];
@@ -112,7 +114,7 @@ export function allOffers(s: GameState): Offer[] {
   if (condemned(s) && exileTerm(s) !== undefined && yearsBetween(s.year, exileTerm(s)!) > 1) { const c = condemner(s); add('recall', 8, c && !c.exiled ? { man: c } : {}); }
   const war = openWars(s)[0];
   if (rome && big && war && commandRank(s) && actionOpen(s, 'seek_command_senate') && !fieldBar(s) && !designateBar(s)) add('command', 5, { aim: war.id, about: war.name });
-  if (rome && !throne && pc.senator && !collegeOf(s) && actionOpen(s, 'seek_priesthood')) { const c = s.year >= -196 && pc.dignitas < 120 ? 'epulo' : hash(s.playerId) % 2 ? 'pontifex' : 'augur'; add('college', 4, { aim: c, about: { epulo: 'Keepers of the Feasts', pontifex: 'pontiffs', augur: 'augurs' }[c] }); }
+  if (rome && !throne && pc.senator && !collegeOf(s) && !seatGone(s) && actionOpen(s, 'seek_priesthood')) { const c = s.year >= -196 && pc.dignitas < 120 ? 'epulo' : hash(s.playerId) % 2 ? 'pontifex' : 'augur'; add('college', 4, { aim: c, about: { epulo: 'Keepers of the Feasts', pontifex: 'pontiffs', augur: 'augurs' }[c] }); }
   if (rome && !throne) {
     const c = caesar(s), p = !big ? undefined : patron(s), to = c && !c.exiled && imperialNames(s) && (big || s.player.post) ? c : p ?? Object.values(s.people).filter((x) => x.alive && !x.exiled && x.senator && x.gender === 'm' && x.familyId !== s.playerFamilyId && !wearsPurple(s, x) && x.id !== sworn?.id && x.id !== his?.id && x.opinion > -30 && x.opinion < 60 && inRomeNow(s, x)).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0];
     if (to && to.opinion < 70) add('ear', isCitizen(s) ? 2.5 : 3, { aim: to.id, about: shortName(to) });
@@ -452,14 +454,14 @@ export function finish(s: GameState, c: Certamen, won: boolean): void {
   if (won) got.push(...prize(s, c, p)); else got.push(...price(s, c, p));
   if (won && vowOf(s) && d.serves.includes(vowOf(s)!)) { s.flags.vowSteps = Math.min(3, (s.flags.vowSteps ?? 0) + 1); got.push('a step nearer to what you want', fx.stress(s, -4)); }
   const line = fx.minus(`${(won ? d.won : d.lost)(f, about)} ${sentence(got)}`.trim());
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)}: ${(won ? d.won : d.lost)(f, about)}`);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} ${CERT_TOLD[c.key][won ? 0 : 1](f, about)}.`);
   past(s, c, won, line);
   // and then it is seen (engine/certFinis.ts): a man who is dead or gone is not in the picture, unless that is what it shows
   // once in a man's life: the second time he has the line on his page, and not the same scene word for word (R835)
   const told = `${c.key}${won ? '+' : '-'}`, had = (s.sflags.finesTold ?? '').split('|');
   if (!had.includes(told) && FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled))) { s.sflags.finesTold = [...had, told].filter(Boolean).join('|'); s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } }); }
 }
-const sentence = (x: string[]): string => { const t = x.filter(Boolean).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
+const sentence = (x: string[]): string => { const t = x.filter(Boolean).map((y, i) => (i ? y.replace(/^(?:Influence|Popularity|Dignitas|Clients|Stress) (?=is )/, (w) => w.toLowerCase()) : y)).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
 /** He has his seat: what it is called, once, and what it lets him do. */
 function ordained(s: GameState, k: College): string[] { const { member } = collegeTitle(s.year, k), got = fx.addTrait(s, k); return [`you are ${member} now, and may ${COLLEGES[k].power.split('. ')[0].replace(/^./, (x) => x.toLowerCase())}`, got.endsWith(`: ${member}`) ? '' : got]; }
 /** What the whole market came to, beside the last sum that was paid out: two bare sums in one line did not agree (R835). */

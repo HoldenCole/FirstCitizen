@@ -75,6 +75,7 @@ export function Portrait({ p, s, big, tiny, wide, style }: { p: Person; s: GameS
 }
 
 export function Traits({ p }: { p: Person }) {
+  if (store.game && age(store.game, p) < 4) return null; // nobody can say yet of a child in the cradle that it is a coward
   return (
     <div class="traits">
       {p.traits.map((t) => (

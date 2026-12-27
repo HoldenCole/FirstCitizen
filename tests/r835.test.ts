@@ -50,7 +50,8 @@ describe('a loan he goes to law over', () => {
   it('is about the loan, and is not asked for again before the year is out', () => {
     const { s } = sued();
     expect(s.player.trial!.claim).toMatch(/60,000 denarii that he lent you/);
-    for (let i = 0; i < 11; i++) { s.month++; if (s.month > 11) { s.month = 0; s.year = s.year + 1 || 1; } creditorsMonthly(s); expect(s.pending.some((e) => e.eventId === 'debt_due')).toBe(false); }
+    // each step is the end of a month; the eleventh ends the year, and the page after it is the same month a year later (R837)
+    for (let i = 0; i < 11; i++) { s.month++; if (s.month > 11) { s.month = 0; s.year = s.year + 1 || 1; } creditorsMonthly(s); expect(s.pending.some((e) => e.eventId === 'debt_due'), `month ${i + 1}`).toBe(i === 10); }
   });
   it('falls when he is paid', () => {
     const { s, id } = sued(); s.player.money = 100_000;

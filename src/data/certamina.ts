@@ -46,11 +46,30 @@ export const CERTAMINA: Record<CertKey, CertDef> = {
     won: (f) => `They shout your name now, and only yours. ${f} goes home by the back streets.`, lost: (f) => `They have carried ${f} round the Forum.`, deeds: ['speech_rostra', 'rouse_plebs', 'largitio', 'private_games', 'market_day', 'receive_callers', 'go_races', 'patronage', 'imperial_grain'], city: 'give largesse, speak from the Rostra, hear the morning callers', serves: ['named', 'own', 'cap'] },
   army: { board: 'crowd', months: 6, name: (f) => `Have the men, and not ${f}`, goal: (by) => `Have fifty voices sure, or more than he has when ${by} ends.`, prize: 'loyalty +10, dignitas +4', stat: 'martial',
     won: (f) => `The men sing about you. ${f} hears it through his tent.`, lost: (f) => `The men look at ${f} before they look at you.`, deeds: ['drill', 'winter_quarters', 'staff_duty', 'ride_frontier', 'give_battle', 'take_auspices'], city: 'drill the men, ride the frontier, take the auspices', serves: ['named', 'own', 'mask'] },
-  debt: { board: 'doors', months: 7, name: (f) => `Clear your debts before ${f} buys them`, goal: (by) => `Your notes are with three men. Come to terms with all by the end of ${by}.`, prize: 'half of what you then still owe is struck off', stat: 'stewardship',
+  debt: { board: 'doors', months: 7, name: (f) => `Clear your debts before ${f} buys them`, goal: (by) => `Three men share your debts. Come to terms with all by the end of ${by}.`, prize: 'half of what you then still owe is struck off', stat: 'stewardship',
     won: () => 'The three have signed.', lost: (f) => `${f} holds your paper, and has sent for the furniture.`, deeds: ['manage_estates', 'practise_calling', 'plead_case', 'market_day', 'call_loan'], city: 'manage your affairs, work at your calling, plead a case', serves: ['safe', 'land', 'cap', 'child'] },
   law: { board: 'count', months: 3, name: (_f, x) => `Carry ${x}`, goal: () => 'Find eighteen of the thirty-five.', prize: 'your name on a law; dignitas +6, popularity +6',
     won: () => '', lost: () => '', deeds: [], city: '', serves: ['mask', 'own', 'first', 'named'] },
 };
+/** What the chronicle of the house says of it afterwards, of the man by his name: won, and lost. */
+export const CERT_TOLD: Record<CertKey, [(f: string, x: string) => string, (f: string, x: string) => string]> = {
+  ruin: [(f) => `brought down ${f}, who left Rome by night`, (f) => `tried to bring down ${f}, and could not`],
+  avenge: [(f) => `settled his father's score with ${f}, who left Rome`, (f) => `could not settle his father's score with ${f}`],
+  throne: [(f) => `broke ${f}, and sent him to an island`, (f) => `tried to break ${f}, and could not`],
+  command: [(f, x) => `was given the war against ${x}, and not ${f}`, (f, x) => `lost the war against ${x} to ${f}`],
+  college: [(f, x) => `took the empty seat among the ${x}, and not ${f}`, (f, x) => `lost the empty seat among the ${x} to ${f}`],
+  ear: [(f, x) => `won the ear of ${x} from ${f}`, (f, x) => `lost the ear of ${x} to ${f}`],
+  recall: [() => 'had two years taken off his exile', (f) => `was kept out of Rome by ${f}`],
+  citizen: [() => 'had his name put on the roll of the citizens', (f) => `lost his place on the roll of the citizens to ${f}`],
+  match: [(f) => `won the wedding that ${f} wanted`, (f) => `lost the wedding to ${f}`],
+  fortune: [(f) => `beat ${f} in the market`, (f) => `was beaten in the market by ${f}`],
+  street: [(f) => `took the street from ${f}`, (f) => `lost the street to ${f}`],
+  army: [(f) => `won the men from ${f}`, (f) => `lost the men to ${f}`],
+  debt: [() => 'came to terms with his creditors', (f) => `lost his notes of debt to ${f}`],
+  law: [(_f, x) => `carried ${x}`, (_f, x) => `lost ${x}`],
+};
+/** Such a line, among the others of a year. */
+export const CERT_LINE = / (?:brought down|tried to b(?:ring down|reak)|settled his father's score|could not settle his father's|broke .+ sent him to an island|was given the war against|lost the (?:war against|empty seat|ear of|wedding|street|men) |took the (?:empty seat|street) |won the (?:ear of|wedding|men) |beat .+ in the market|was beaten in the market|came to terms with his creditors|lost his notes)/;
 /** What he stands on: the name of each column, and what you need to work at it. */
 export const COLUMNS: Record<'great' | 'small' | 'throne', [string, StatKey][]> = {
   great: [['His money', 'stewardship'], ['His clients', 'oratory'], ['His kin', 'intrigue'], ['His friends', 'oratory'], ['His name', 'intrigue']],

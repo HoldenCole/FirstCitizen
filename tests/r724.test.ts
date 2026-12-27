@@ -65,7 +65,7 @@ describe('the boards', () => {
     let won = 0, n = 0;
     for (let seed = 1; seed <= 16; seed++) {
       const s = man(key === 'citizen' ? 'provincial' : 'nobilis', key === 'citizen' ? 'trajan' : 'gracchi', 1 + (seed % 4)); s.rng = seed * 7919 as never;
-      if (key === 'debt') s.player.debts = [{ personId: Object.keys(s.people)[5], amount: 4000, due: 20 }] as never;
+      if (key === 'debt') s.player.debts = [{ personId: Object.keys(s.people)[5], amount: 4000, due: 20 }] as never, s.player.money = 2500; // a man who could simply pay it has nothing to fight for (R837)
       took(s, key); const c = certamenOf(s)!; expect(certTitle(s, c)).not.toMatch(/undefined/);
       for (let m = 0; m < 24 && certamenOf(s); m++) { s.player.actionsLeft = seed % 2 ? 3 : 1; certamenAuto(s); if (!certamenOf(s)) break; expect(JSON.parse(JSON.stringify(s)).player.certamen).toEqual(s.player.certamen); pass(s); }
       expect(certamenOf(s), `${key} ${seed}`).toBeUndefined();

@@ -58,7 +58,7 @@ function ofField(a: Acies, orders: readonly Order[], plan: Acies['plan'], stood:
   const shut = orders.filter((o) => o.act === 'wheel' && o.to === 2 && (o.lane === 1 || o.lane === 3) && stood.mine[o.lane]).length, m = a.man, got = [0, 1, 2, 3, 4].reduce((q, i) => q + (x.foe[i] ?? 0) - (x.mine[i] ?? 0), 0);
   if (n === 5 && got > 0) { if (a.rule === 'cannae1' && shut && stood.foe[2] && x.foe[2] >= 20) well.push([shut > 1 ? 'the pocket closed on them from both sides' : 'the pocket began to close on them', 90]); else if (m?.k === 'jaws' && x.foe[2] >= 20 && inside(a)) well.push(['the hollow closed on them', 70]); else if (m && (m.k === 'hook0' || m.k === 'hook4') && m.on < a.turn - 1) well.push(['your wing came in behind them', 50]); }
   const f = a.mine.findIndex((b, i) => stood.mine[i] && !b.up), by = [f - 1, f + 1].filter((i) => a.mine[i]?.up);
-  const ran = f >= 0 && !a.over ? `${cap(mineOf(laneName(a, f)))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, f))) || has(mineOf(laneName(a, f))) === 'have' ? 'have' : 'has'} run${by.length === 2 ? ': both beside it stand open' : by.length ? `: ${mineOf(laneName(a, by[0]))} stands open` : ''}.` : undefined;
+  const ran = f >= 0 && !a.over ? `${cap(mineOf(laneName(a, f)))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, f))) || has(mineOf(laneName(a, f))) === 'have' ? 'have' : 'has'} run${by.length === 2 ? ': both beside it stand open' : by.length ? `: ${mineOf(laneName(a, by[0]))} ${/\b(men|\w+s)$/.test(mineOf(laneName(a, by[0]))) || has(mineOf(laneName(a, by[0]))) === 'have' ? 'stand' : 'stands'} open` : ''}.` : undefined;
   return { well, ill, ...(ran ? { ran } : {}) };
 }
 

@@ -75,8 +75,8 @@ function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean, /** 
   if (!x) return undefined;
   const him = `${sideOf(c, other(c.me)).people}`, n = worthOfIt(w, x);
   if (won && x.pts > 0) switch (x.what) {
-    case 'horse': return `Your horse won it: ${of(x.mine, 'it')} against ${x.his || 'none'}`;
-    case 'foot': return `Weight won it: ${of(x.mine, 'foot')} against ${x.his || 'none'}`;
+    case 'horse': return Number(x.his) >= Number(x.mine) ? `Your horse was worth ${n}%` : `Your horse won it: ${of(x.mine, 'it')} against ${x.his || 'none'}`;
+    case 'foot': return Number(x.his) >= Number(x.mine) ? `Your foot was worth ${n}%` : `Weight won it: ${of(x.mine, 'foot')} against ${x.his || 'none'}`;
     case 'trick': return `Your trick was worth ${n}%`;
     case 'light': return `Your volleys were worth ${n}%`;
     case 'officer': return `${x.who ?? 'Your officer'} was worth ${n}% today`;
