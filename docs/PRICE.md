@@ -36,6 +36,7 @@ The builds carry letters in a random order, and the raters are not told which is
 | 27 Dec, 4th | $16.00 | $24.00 | $15.00 | $18.33 | +$0.00 | **$35.00** | 81% | 62% | 38% | 11% |
 | 27 Dec, 5th | $15.00 | $22.00 | $19.00 | $18.67 | +$0.00 | **$35.00** | 86% | 70% | 46% | 10% |
 | 27 Dec, 6th | $15.00 | $24.00 | $16.00 | $18.33 | +$0.00 | **$35.00** | 87% | 69% | 45% | 11% |
+| 27 Dec, 7th | $17.00 | $21.00 | $23.00 | $20.33 | +$2.33 | **$37.33** | 84% | 69% | 48% | 10% |
 <!-- end -->
 
 The row of 26 December is the version of that day (R788), the first with Conquest in it. Its buyers put $4 (casual), $4 (RPG) and $2 (history) of its price down to Conquest, Practice and the great battles, which is the whole of the gain. All three named the same first wish: join the wars to the life.

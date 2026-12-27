@@ -899,5 +899,45 @@
    "too_dear": 28
   },
   "same_buyers_gave_it": 18.333333333333332
+ },
+ {
+  "build": "27 Dec, 7th",
+  "title": "the seventh version of 27 December",
+  "what": "Great battles fought from your own post, great works built month by month against a rival, and a city that shows them",
+  "before": "27 Dec, 6th",
+  "casual": {
+   "pay": 17,
+   "buy_at_10": 69,
+   "buy_at_15": 45,
+   "buy_at_20": 18,
+   "refund": 15,
+   "too_cheap": 4,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 26
+  },
+  "rpg": {
+   "pay": 21,
+   "buy_at_10": 86,
+   "buy_at_15": 72,
+   "buy_at_20": 52,
+   "refund": 9,
+   "too_cheap": 7,
+   "bargain": 14,
+   "dear": 25,
+   "too_dear": 35
+  },
+  "history": {
+   "pay": 23,
+   "buy_at_10": 97,
+   "buy_at_15": 90,
+   "buy_at_20": 73,
+   "refund": 5,
+   "too_cheap": 5,
+   "bargain": 14,
+   "dear": 27,
+   "too_dear": 36
+  },
+  "same_buyers_gave_it": 18.0
  }
 ]
