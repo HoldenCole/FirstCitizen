@@ -8,6 +8,9 @@ import { plotNow, quickOdds, waysNow } from '../src/engine/machinae';
 import { before, lapWith } from '../src/engine/quadrigae';
 import { callNext, dayChance, strike } from '../src/engine/comitia';
 import { SAMPLES, sampleGame } from '../src/engine/samples';
+import { chooseSite, foeOf, groundCost, laid, monthCost, opusStrokes, opusTurn } from '../src/engine/opus';
+import { opusOf } from '../src/engine/opusState';
+import { SITES, type OpusSite } from '../src/data/opera';
 import { consulship } from '../src/engine/fasti';
 
 describe('R721: a scene by itself, from the title', () => {
@@ -27,6 +30,7 @@ describe('R721: a scene by itself, from the title', () => {
       if (x.id === 'circus') { const d = s!.circus!.day!; expect(d.phase).toBe('before'); expect(Math.max(...d.odds)).toBeLessThan(0.8); expect(before(s!, 'sit', 0)).toBe(true); expect(lapWith(s!, { k: 'watch', t: 0 })).toBe(true); continue; }
       if (x.id === 'plot') { const m = plotNow(s!)!; expect(m.step).toBe(0); expect(waysNow(s!, m).length).toBeGreaterThanOrEqual(3); expect(quickOdds(s!, m)).toBeLessThan(0.8); continue; }
       if (x.id === 'poll') { const c = dayChance(s!); expect(c).toBeGreaterThan(0.15); expect(c).toBeLessThan(0.9); expect(strike(s!, 'word')).toBe(true); expect(callNext(s!)).toBe(true); continue; } // the election (R722)
+      if (x.id === 'opus') { const o = opusOf(s!)!; expect(o.kind).toBeTruthy(); const site = o.site ?? (Object.keys(SITES) as OpusSite[]).find((k) => groundCost(s!, o.kind, k) <= s!.player.money)!; expect(site).toBeTruthy(); if (!o.site) chooseSite(s!, site); expect(o.site).toBe(site); expect(monthCost(s!, o)).toBeLessThan(s!.player.money); expect(opusStrokes(s!, 0).some((k) => !k.why)).toBe(true); expect(foeOf(s!, o)).toBeTruthy(); const laidWas = laid(o); opusTurn(s!); expect(laid(o)).toBeGreaterThan(laidWas); continue; } // a great work (R844): the ground can be paid for, a rival stands across the way, and the first month raises something
       expect(s?.oratio?.k).toBe(x.id);
       expect(s!.oratio!.turn).toBeLessThanOrEqual(1);
       if (x.id === 'court') { expect(plead(s!, strokes(s!, s!.oratio!)[0])).toBe(true); continue; } // proofs (R730)
