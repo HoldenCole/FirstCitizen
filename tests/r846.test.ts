@@ -11,6 +11,7 @@ import { columnMonthly } from '../src/engine/cannaeEquites';
 import { placeOf } from '../src/engine/place';
 import { consulship } from '../src/engine/fasti';
 import { EVENTS } from '../src/engine/events';
+import { deathTold, log, shortName } from '../src/engine/util';
 import { opusPlate, type SiteView } from '../src/ui/opusArt';
 import { keepHonos, type HonosState } from '../src/engine/honosState';
 import { ACTIONS } from '../src/engine/actions';
@@ -60,6 +61,12 @@ describe('what was settled', () => {
     const id = Object.keys(LAWS).find((k) => { h.bill = `l:${k}`; h.won = undefined; h.phase = 'over'; keepHonos(s, h); const a = ACTIONS.find((x) => x.id === 'propose_law')!.arg!; return a.kind === 'law' && a.options!(s).some((o) => o.value === k && !o.disabled); })!;
     expect(id, 'an office that may put a law').toBeTruthy(); expect(pick()!.disabled).toBeUndefined(); h.won = 0; h.day = s.stats.monthsPlayed; h.bill = `l:${id}`; keepHonos(s, h); expect(pick()!.disabled).toMatch(/voted down/);
     s.stats.monthsPlayed += 12; expect(pick()!.disabled).toBeUndefined();
+  });
+  it('a death the day-book has told is not announced again by what comes of it', () => {
+    const s = game({}), p = Object.values(s.people).find((x) => x.alive && x.senator && x.id !== s.playerId)!, n = shortName(p); s.log = [];
+    expect(deathTold(s, p)).toBe(false); p.alive = false; expect(deathTold(s, p)).toBe(false);
+    log(s, `${n} is dead, they say.`); expect(deathTold(s, p)).toBe(false); log(s, `${n} has died, at sea.`); expect(deathTold(s, p)).toBe(true);
+    s.month += 1; expect(deathTold(s, p)).toBe(true); s.year += 1; expect(deathTold(s, p)).toBe(false); s.log = []; log(s, `${n}, your friend, has died.`); expect(deathTold(s, p)).toBe(true);
   });
   it('a life that begins in office says whom he owes for it', () => {
     let owed = 0;

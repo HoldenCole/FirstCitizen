@@ -69,8 +69,8 @@ export const CENSORS: Record<number, [string, string]> = {
 };
 /** What a college that broke up left behind it, told once in its month. */
 export const CENSOR_ENDS: { year: number; month: number; office: number; text: string }[] = [
-  { year: -213, month: 0, office: -214, text: 'The censor P. Furius Philus is dead, and his colleague M. Atilius Regulus lays down the office, as custom asks.' }, // Livy 24.43.4
-  { year: -210, month: 9, office: -210, text: 'The censor L. Veturius Philo is dead before the rolls were read, and his colleague P. Licinius Crassus lays down the office.' }, // Livy 27.6.18
+  { year: -213, month: 0, office: -214, text: 'M. Atilius Regulus lays down the censorship, as custom asks of a man whose colleague is dead.' }, // Livy 24.43.4
+  { year: -210, month: 9, office: -210, text: 'P. Licinius Crassus lays down the censorship with the rolls unread: his colleague is dead, and nobody serves alone.' }, // Livy 27.6.18
   { year: -109, month: 9, office: -109, text: 'The censor M. Livius Drusus is dead. His colleague Scaurus would not lay down the office until the tribunes threatened him with prison.' }, // Plutarch, Roman Questions 50
 ];
 

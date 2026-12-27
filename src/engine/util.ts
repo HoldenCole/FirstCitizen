@@ -179,6 +179,12 @@ export function log(s: GameState, text: string, kind: LogEntry['kind'] = 'info')
   s.log.push({ year: s.year, month: s.month, text: rulerWords(s, text), kind });
   if (s.log.length > 1200) trimLog(s); // never in a real month
 }
+/** The day-book has told his death already, this month or the last: whatever comes of it does not announce it again (R846). */
+export function deathTold(s: GameState, p: Person | undefined): boolean {
+  if (!p || p.alive) return false; const n = shortName(p), m = s.year * 12 + s.month;
+  for (let i = s.log.length - 1; i >= 0 && m - (s.log[i].year * 12 + s.log[i].month) <= 1; i--) if (s.log[i].text.startsWith(n) && /^(?:, your [\w' -]+,)? has died/.test(s.log[i].text.slice(n.length))) return true;
+  return false;
+}
 /** What a vote brought him, on the line that told the vote this month and not on another (R841); a line of its own when there is none. */
 export function logWithVote(s: GameState, title: string, text: string, kind: LogEntry['kind'], alone = text): void {
   for (let i = s.log.length - 1; i >= 0 && s.log[i].year === s.year && s.log[i].month === s.month; i--) if (/^(PASSED|REJECTED)\b/.test(s.log[i].text) && s.log[i].text.includes(title)) { s.log[i] = { ...s.log[i], text: `${s.log[i].text} ${rulerWords(s, text)}`, kind }; return; }

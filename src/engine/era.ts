@@ -8,7 +8,7 @@ import { noAugustus } from './annus337';
 import { lateHeir, lateInterregnum, lateUsurper } from './lateThrone';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
-import { addStanding, age, fullName, log, minus, player, rankOf, shortName, stat, yearLabel } from './util';
+import { addStanding, age, deathTold, fullName, log, minus, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, playerDies } from './family';
 import { senateSize } from './senate';
 import { provinceNameIn } from '../data/world';
@@ -422,7 +422,7 @@ function principateMonthly(s: GameState): void {
         const kin = pr ? kinWord(s, pr, next) : undefined;
         const how: Accession = next === hist && historicalRuler(s, next) && !kin ? 'history' : kin ? 'kin' : strongmanCandidates(s).includes(next) ? 'general' : 'senate';
         const dead = pr ? shortName(pr) : 'The First Citizen';
-        crownSuccessor(s, next, kin ? `${dead} is dead. His ${kin}, ${shortName(next)}, succeeds him as Princeps.` : `${dead} is dead. ${shortName(next)} succeeds him as Princeps.`, how, pr);
+        crownSuccessor(s, next, deathTold(s, pr) ? kin ? `${shortName(next)}, the ${kin} of ${dead}, succeeds him as Princeps.` : `${shortName(next)} succeeds ${dead} as Princeps.` : kin ? `${dead} is dead. His ${kin}, ${shortName(next)}, succeeds him as Princeps.` : `${dead} is dead. ${shortName(next)} succeeds him as Princeps.`, how, pr);
       }
     }
   } else if (!s.pending.some((e) => e.eventId === 'purple_contested' || e.eventId === 'purple_passes')) {

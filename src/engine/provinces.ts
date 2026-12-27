@@ -9,7 +9,7 @@ import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, designateBar, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
+import { addOpinion, addYears, age, deathTold, designateBar, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
 import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
@@ -207,7 +207,8 @@ function handOverStaff(s: GameState): void {
     ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => Number(!!a.hist) - Number(!!b.hist) || b.dignitas - a.dignitas)].find(free);
   if (!next) return;
   sp.governorId = next.id;
-  log(s, `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${next.hist === 'titus' && sp.province === 'syria' ? 'the war in Judaea' : provName(sp.province)}. You serve on his staff.`, 'politics');
+  const what = next.hist === 'titus' && sp.province === 'syria' ? 'the war in Judaea' : provName(sp.province);
+  log(s, deathTold(s, old) ? `${shortName(next)} takes over ${what} in the place of ${shortName(old!)}. You serve on his staff.` : `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${what}. You serve on his staff.`, 'politics');
 }
 
 /** Years between two such offers in a house's story. */

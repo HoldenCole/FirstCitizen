@@ -246,7 +246,7 @@ const CAMP: Fors[] = [
     text: (s) => `${vir(s, 'dux')}, of the other legion, says your grey is a baker's horse. He has a black from Spain, and four hundred men listening.`,
     opts: [
       { say: 'Ride against him yourself.', p: check('martial', 10), good: (s, c) => J('Half a length, and you have his horse', men(s, 6), pay(s, c, 300)), bad: (s, c) => J('You come home behind the black, and on foot', wound(s, 5), pay(s, c, -300)) },
-      { say: 'Put your lightest groom up.', p: luck(0.55), good: (s, c) => J('He weighs nothing', men(s, 3), pay(s, c, 300)), bad: (s, c) => J('He weighs nothing, and falls off', pay(s, c, -300)) },
+      { say: 'Put up the lightest lad in the lines.', p: luck(0.55), good: (s, c) => J('He weighs nothing', men(s, 3), pay(s, c, 300)), bad: (s, c) => J('He weighs nothing, and falls off', pay(s, c, -300)) },
       { say: '"It is a baker\'s horse. Bring bread."', p: check('oratory', 9), good: (s) => J('Both legions take it up', men(s, 5)), bad: (s) => J('It sounds like fear', men(s, -4)) },
     ],
     after: ['fo_dux_champion'],

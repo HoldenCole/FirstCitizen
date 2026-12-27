@@ -7,7 +7,7 @@ import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
-import { age, log, player, shortName } from './util';
+import { age, deathTold, log, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
 import { freeMen } from './historyLock';
@@ -28,8 +28,8 @@ export function silanianMonthly(s: GameState): void {
   if (!pool.length) return;
   const v = pick(s, pool);
   s.flags.silanianSeen = 1;
-  killPerson(s, v, ', murdered in his bedroom by one of his own slaves');
-  log(s, `${shortName(v)} has been found murdered in his own house. A slave has confessed.`, 'bad');
+  killPerson(s, v, ', murdered in his bedroom by one of his own slaves, who has confessed');
+  if (!deathTold(s, v)) log(s, `${shortName(v)} has been found murdered in his own house. A slave has confessed.`, 'bad');
   s.pending.push({ eventId: 'silanian', ctx: { vid: v.id, n: chance(s, 0.5) ? 400 : 300 } });
 }
 
