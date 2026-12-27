@@ -46,7 +46,7 @@ export function OpusWindow({ s }: { s: GameState }) {
       if (e.key === 'Escape') { e.preventDefault(); k.home(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); k.move(e.key === 'ArrowUp' ? 1 : -1); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); k.gang(e.key === 'ArrowRight' ? 1 : -1); }
       else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button')) { e.preventDefault(); k.month(); } else if (k.strokes[at] && !k.strokes[at].why) { e.preventDefault(); k.hit(k.strokes[at].id); }
     };
-    document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
+    document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); // before the page's own keys: Escape leaves this window, and opens no menu over it
   }, []);
 
   if (end) { // the day itself

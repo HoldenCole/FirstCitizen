@@ -108,3 +108,9 @@ Eighth round, on the fifth hunter's report (50 faults, all but two mended) and w
 - January's news stood under "The year behind you" and was told again a year later. The Annals told one death three times.
 - Goths had the names of Gauls, and Sarmatians those of Palmyra.
 Left as they are: Rausimod beaten before he has crossed, and a slogan of the Saturnalia that is told twice in the Annals.
+
+## Three additions (27 December), in the user's order: battles, great works, cities
+
+- **Battles in your life (R843).** Nine great days are fought from the post he holds in his career: Cannae, Zama, Pharsalus, the Metaurus, Aquae Sextiae, Carrhae, Pistoria, Bedriacum, the Milvian Bridge. The written answers and "Settle it" stay.
+- **Great works (R844).** `engine/opus.ts`, `data/opera.ts`, `ui/opusGame.tsx`. Eight kinds, five grounds, four parts that each rest on the one below. Load a part before the mortar under it has set and it may crack or fall; the odds are shown. A rival builds across the way and his next step is told only by signs. Hurrying is quicker and falls half the time; careful play earns more dignitas; the builder alone finishes late. "Endow a building" is still one press. Can be tried from the title.
+- **The city (R845).** `ui/cityHills.ts`. The picture on the Actions page has depth: hills, river and bridge, the landmarks of the year, his own works on their ground (press one), the one in hand as far as it stands, and people who move on a sheet of their own. The Forum view shows the same buildings. A shrine does not count towards "A Name in Stone".

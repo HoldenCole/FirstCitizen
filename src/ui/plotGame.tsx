@@ -60,7 +60,7 @@ export function PlotWindow({ s }: { s: GameState }) {
       const i = Number(e.key) - 1, r = k.rows[i - k.ways.length]; e.preventDefault();
       if (k.ways[i]) k.go(k.ways[i]); else if (r && !r.why) r.go();
     };
-    document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
+    document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); // before the page's own keys: Escape leaves this window, and opens no menu over it
   }, []);
   const left = MONTHS - m.step, said = m.end?.line ?? m.says?.line, watch = m.watch && !m.found && !over && !last ? WATCH[m.watch][foe ? 0 : 1] : undefined, answer = done || last || m.found ? m.says?.his : undefined;
   const big = rows.find((r) => r.id === 'hit'), shown = over ? END_AT[m.aim] : chosen?.place, note = over ? m.end!.text.split(/[;.] ?/).filter((x) => x && !/\d|can fall no lower/.test(x)).map((x) => `${capital(x.trim())}.`).join(' ') : '';
