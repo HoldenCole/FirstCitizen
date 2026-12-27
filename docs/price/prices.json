@@ -859,5 +859,45 @@
    "too_dear": 35
   },
   "same_buyers_gave_it": 18.666666666666668
+ },
+ {
+  "build": "27 Dec, 6th",
+  "title": "the sixth version of 27 December",
+  "what": "Twelfth bug hunt: fifty-five short tellings that named nobody, stock openings, the same enemy offered again",
+  "before": "27 Dec, 5th",
+  "casual": {
+   "pay": 15,
+   "buy_at_10": 80,
+   "buy_at_15": 56,
+   "buy_at_20": 32,
+   "refund": 16,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 19,
+   "too_dear": 28
+  },
+  "rpg": {
+   "pay": 24,
+   "buy_at_10": 92,
+   "buy_at_15": 88,
+   "buy_at_20": 76,
+   "refund": 8,
+   "too_cheap": 7,
+   "bargain": 15,
+   "dear": 28,
+   "too_dear": 38
+  },
+  "history": {
+   "pay": 16,
+   "buy_at_10": 88,
+   "buy_at_15": 64,
+   "buy_at_20": 28,
+   "refund": 8,
+   "too_cheap": 5,
+   "bargain": 12,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "same_buyers_gave_it": 18.333333333333332
  }
 ]
