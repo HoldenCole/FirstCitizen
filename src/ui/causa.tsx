@@ -117,7 +117,7 @@ export function CourtFloor({ s, o, settle, finish }: { s: GameState; o: Oratio; 
                   <kbd class="key">{i + 1}</kbd><Pic x={x} />
                   <span class="cz-name">{PROOF[x.k].name[side]}</span>
                   <span class="cz-use">{x.st ? (x.st === 'broken' && x.at === undefined ? 'came to nothing' : x.st === 'laid' ? 'on the table' : x.st === 'broken' ? 'broken' : 'used') : why || (cost ? `${Math.abs(cost).toLocaleString('en-US')} ${x.k === 'calls' ? 'influence' : 'denarii'}` : BREAKS_WORD[x.of])}</span>
-                  {!x.st && x.k !== 'advocate' && <span class="cz-force">{men(o, x.f / 50).replace('+', '').replace(/^(?=.*%$)/, 'worth ')}{x.p < 1 && <i>, {pct(x.p)} sure</i>}</span>}
+                  {!x.st && x.k !== 'advocate' && <span class="cz-force">{men(o, x.f / 50).replace('+', '').replace(/^(?=.*%$)/, 'worth ')}{x.p < 1 && <>, <i>{pct(x.p)} sure</i></>}</span>}
                 </button>); })}
             </div>
             <div class="cz-deeds">
