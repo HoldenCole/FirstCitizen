@@ -139,7 +139,7 @@ describe('the front rank', () => {
       const g = beginPugna(s)!, left = T(s).men.find((m) => m.n === T(s).beside[0])!; expect(g.o!.left.name).toBe(nickOf(left.n)); expect(g.o!.left.gift).toBe(giftOf(left.n));
       while (!pugnaOver(g)) deedPugna(s, k % 2 ? 'shield' : wiseDeed(g.o!));
       const gone = g.o!.gone, was = [...sol.comrades], o = g.o!, e = endPugna(s)!; if (o.dead) continue;
-      expect(e.head).toBe({ driven: 'Driven back', held: 'You held the line', broke: 'They broke', out: 'You went back', dead: 'You fall' }[o.over!]); if (o.over === 'driven') { expect(e.won).toBe('lost'); expect(aimMet(o)).toBe(false); }
+      expect(e.head).toBe({ driven: 'Driven back', held: o.line < 0 ? 'You gave ground' : 'You held the line', broke: 'They broke', out: 'You went back', dead: 'You fall' }[o.over!]); if (o.over === 'driven') { expect(e.won).toBe('lost'); expect(aimMet(o)).toBe(false); }
       for (const n of gone.filter((x) => was.some((y) => nickOf(y) === x))) { dead++; expect(sol.comrades.map(nickOf)).not.toContain(n); expect(e.counts.some((c) => c.label.toLowerCase().startsWith(n.toLowerCase()))).toBe(true); }
       expect(sol.comrades).toHaveLength(7); for (const m of T(s).men) if (o.hurtMen.includes(nickOf(m.n))) { hurt++; expect(m.hurt).toBeGreaterThan(s.stats.monthsPlayed); expect(T(s).beside).not.toContain(m.n); }
     }
