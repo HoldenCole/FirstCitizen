@@ -5,6 +5,7 @@ import type { Kind, War } from '../data/conquest';
 import { LAKES_PATH, LAND_PATH, project, RIVERS } from '../data/mapPath';
 import { RANGES } from '../data/mapRelief';
 import { near, sideOf, war, type Conquest, type Unit, type Who } from '../engine/conquest/state';
+import type { FoeLook } from '../engine/stage';
 import { landPaths, linesOf, smoothPath } from './mapGeom';
 import { RELIEF_D } from './map';
 import * as F from './stageFigures';
@@ -87,8 +88,8 @@ export function townArt(rank: 'open' | 'walls' | 'seat', whose: string, garr: nu
 
 // —— the men ——
 /** One man of a kind, of a people, a hundred units tall with his feet on 0,0. He faces right; his shield is painted for his side. */
-export function manArt(c: Conquest, side: Who, k: Kind, name?: string): string {
-  const s = sideOf(c, side), w = war(c), l = s.look === 'romans' ? F.romansOf(w.age, w.year) : F.foesOf(s.look, w.age, w.year, s.folk), tone = side === c.me ? 'cq-mine' : 'cq-his';
+export function manArt(c: Conquest, side: Who, k: Kind, name?: string, /** the people of the place, where they are nobody's men (R837) */ as?: FoeLook): string {
+  const o = sideOf(c, side), s = as && as !== o.look ? { ...o, look: as, folk: undefined } : o, w = war(c), l = s.look === 'romans' ? F.romansOf(w.age, w.year) : F.foesOf(s.look, w.age, w.year, s.folk), tone = side === c.me ? 'cq-mine' : 'cq-his';
   const own = { paint: tone, shieldNear: false }, base = l[0], alone = name ? undefined : ownMan(s.look, k, tone); if (alone) return alone;
   if (/slingers|Archers|archers|bow|javelins/.test(name ?? '') || k === 'light') return F.warrior({ helm: s.look === 'romans' || s.look === 'tribes' ? 'hair' : 'cap', shield: 'small', ...own, tunic: 'toga2', cloak: tone, arm: /archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? 'bow' : 'throw', ...(/archer|bow|Cretan/i.test(name ?? s.units.light ?? '') ? { shield: 'none' as const } : {}) });
   if (k === 'horse') return F.rider({ ...(s.look === 'tribes' ? l[1] : base), ...own, shield: 'round', arm: 'spear', cloak: tone }, side === c.me ? 'roof' : 'edge', s.look === 'mailed');

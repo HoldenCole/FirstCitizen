@@ -9,7 +9,7 @@ const w = (c: Ctx): Ctx => ({ w: c.w });
 export const PECUNIA: Fors[] = [
   // ————— the ship that is late —————
   ...group('mo_ship', (s) => means(s) && years(s, -400), [
-    { id: 'fo_ms_share', p: 1.1, image: '🚢', title: 'A Tenth of the Good Hope', place: 'harbour', after: ['fo_ms_late', 'fo_ms_man'],
+    { id: 'fo_ms_share', p: 1.1, when: (s) => s.month > 2 && s.month < 10 /* no ship sails in the winter */, image: '🚢', title: 'A Tenth of the Good Hope', place: 'harbour', after: ['fo_ms_late', 'fo_ms_man'],
       text: (_s, c) => `A captain with one eye sells tenths of his ship before he sails for Egypt. ${den(sum(c, 250))} each. He has two left.`,
       opts: [sure('Buy a tenth.', (s) => { keep(s, 'a tenth of the Good Hope'); later(s, 'fo_ms_late', 5); return j('He spits in his hand, and you shake it', str(s, 1)); }, costs(250)),
         risk('Ask about the eye first.', check('intrigue', 6), (s) => j('A creditor had it. You keep your money', inf(s, 3), str(s, -2)), (s) => j('He sells to the next man', dig(s, -1)))] },

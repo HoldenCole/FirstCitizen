@@ -129,11 +129,13 @@ const TITLE: Record<Kind, string[]> = {
   drink: ['The Wine Cup'],
 };
 
+/** Hannibal is in Campania from the summer of Cannae until Capua falls; the hot springs of Caere are in Livy (22.1). */
+const punicSprings = (s: GameState): boolean => s.year >= -215 && s.year <= -210;
 const deathPct = (s: GameState): string => { const p = monthlyDeathChance(s); return p > 0 && p < 0.005 ? 'less than 1%' : pct(p); };
 function what(s: GameState, c: Ctx): string {
   const kind = c.kind as Kind; const t = n(c.tier);
   const nums = `Your health is ${n(c.h)} of 100, your stress ${n(c.st)} of 100.`;
-  const risk = `As you are, the chance you die in any month is ${deathPct(s)}.`;
+  const risk = monthlyDeathChance(s) > 0 ? `As you are, the chance you die in any month is ${deathPct(s)}.` : 'It will not kill you yet.';
   if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and ${afar(s) ? 'the men about you' : 'men in the Forum'} have begun to count your cups.`;
   if (kind === 'stress') return t >= 2
     ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday${afar(s) ? '' : ' in the Forum'} you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
@@ -174,10 +176,10 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(OPEN[(c.who as Who) ?? 'freedman'] ?? OPEN.freedman, s, c)}\n\n${what(s, c)}`,
     options: [
       rest(),
-      { label: 'Take the waters at the springs of Campania.', hint: () => `−${fmtMoney(CURE)} denarii; health +15, stress −20; you lose next month's actions`,
+      { label: 'Take the waters at the springs of Campania.', labelFn: (s) => (punicSprings(s) ? 'Take the waters at the springs of Caere.' : 'Take the waters at the springs of Campania.'), hint: () => `−${fmtMoney(CURE)} denarii; health +15, stress −20; you lose next month's actions`,
         hidden: (_s, c) => c.kind === 'drink',
         blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : null) ?? away(s) ?? (player(s).exiled ? 'An exile cannot go to Campania.' : afar(s) ? 'Campania is too far from here.' : s.player.money < CURE ? `You need ${fmtMoney(CURE)} denarii.` : null),
-        effect: (s) => { seen(s); return fx.join(s.year < -100 ? 'You take a house by the hot springs at Cumae and sit in the sulphur water until your skin wrinkles.' : 'You take a house at Baiae, sweat in the sulphur caves above the bay and are rubbed down twice a day.', fx.money(s, -CURE), fx.health(s, 15), fx.stress(s, -20), loseMonth(s)); } },
+        effect: (s) => { seen(s); return fx.join(punicSprings(s) ? 'You take a house at Caere, on the safe side of the Tiber, and sit in the hot water until your skin wrinkles.' : s.year < -100 ? 'You take a house by the hot springs at Cumae and sit in the sulphur water until your skin wrinkles.' : 'You take a house at Baiae, sweat in the sulphur caves above the bay and are rubbed down twice a day.', fx.money(s, -CURE), fx.health(s, 15), fx.stress(s, -20), loseMonth(s)); } },
       { label: 'Go to the camp hospital.', hint: () => 'Health +8, stress −10; you lose next month\'s actions',
         hidden: (s) => !s.player.soldier, blocked: (s) => (s.player.soldier ? null : 'Only in camp.'),
         effect: (s) => { seen(s); return fx.join('A week on a cot in the valetudinarium, with barley water and a medic who hums.', fx.health(s, 8), fx.stress(s, -10), loseMonth(s)); } },

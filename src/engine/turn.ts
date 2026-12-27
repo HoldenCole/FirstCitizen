@@ -30,6 +30,7 @@ import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted, isPrinceps,
   trimLog,
 } from './util';
+import { rulerWords } from './rulerWords';
 import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
 import { petitioMonthly } from './comitia';
@@ -938,7 +939,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
 
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
-  for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
+  // the book has them in the words of their year, so they are looked for in those (R837: in 218 BC every cargo and every lesson stood there twice)
+  for (const l of report.lines) if (!logged.has(l) && !logged.has(rulerWords(s, l))) log(s, l, reportTone(l));
   queue.sweep();
   versuraeMonthly(s); // one of his men has fallen, or the mountain has burst (engine/versurae.ts, R542)
   exitusMonthly(s); // the deaths of the month: the nearest is a scene, the far ones are named in it, the rest come after (engine/exitus.ts, R542)

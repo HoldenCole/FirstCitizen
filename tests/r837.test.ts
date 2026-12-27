@@ -9,6 +9,10 @@ import { answer } from '../src/engine/conquest/ask';
 import { openWar } from '../src/engine/conquest/begin';
 import { shutRoad } from '../src/engine/conquest/boons';
 import { near } from '../src/engine/conquest/state';
+import { newConquest } from '../src/engine/conquest/rules';
+import { ventureBlocked } from '../src/engine/commerce';
+import { EVENTS } from '../src/engine/events';
+import { manArt } from '../src/ui/conquestArt';
 import { exilePlayer } from '../src/engine/courts';
 import { creditorsMonthly } from '../src/engine/creditors';
 import { fits } from '../src/engine/fortuna';
@@ -16,6 +20,7 @@ import { createNewGame } from '../src/engine/newgame';
 import type { GameState } from '../src/engine/types';
 import { absMonth } from '../src/engine/courts';
 import { player } from '../src/engine/util';
+import { endMonth } from '../src/engine/turn';
 
 const life = (scenario = 'gracchi', seed = 5): GameState => { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario, background: 'nobilis', startAge: 34 } as Parameters<typeof createNewGame>[0]); s.pending = []; return s; };
 
@@ -69,5 +74,28 @@ describe('R837: the casual buyer of 27 December', () => {
       const l = `140 BC: M. Volumnius ${t('Sex. Sulpicius Galba', 'the pontiffs')}.`; expect(l).not.toMatch(/undefined/);
       if (k !== 'recall' && k !== 'citizen') expect(CERT_LINE.test(l), l).toBe(true);
     }
+  });
+});
+
+describe('R837: the history buyer of 27 December', () => {
+  it('the people of a place that is nobody\'s are drawn as themselves', () => {
+    const c = newConquest('hannibal', 1, 'even', 11), foot = manArt(c, 0, 'foot'), own = manArt(c, 0, 'foot', undefined, 'riders');
+    expect(own).not.toBe(foot); expect(manArt(c, 0, 'foot', undefined, 'romans')).toBe(foot);
+  });
+  it('no captain sails for Spain while the war with Carthage is there, and none for Egypt in the winter', () => {
+    const s = life(); s.player.money = 1e6; s.month = 5; s.year = -216;
+    expect(ventureBlocked(s, 'oil_spain')).toMatch(/Spain/); expect(ventureBlocked(s, 'grain_sicily')).toBeNull();
+    s.year = -139; expect(ventureBlocked(s, 'oil_spain')).toBeNull();
+    const f = FORS.fo_ms_share; expect(f.when!(s)).toBe(true); s.month = 0; expect(f.when!(s)).toBe(false);
+  });
+  it('nobody takes the waters in Campania while Hannibal is there', () => {
+    const o = EVENTS.valetudo.options.find((x) => /springs/.test(x.label))!, s = life(); expect(o.labelFn!(s, {})).toMatch(/Campania/); s.year = -213; expect(o.labelFn!(s, {})).toMatch(/Caere/);
+  });
+  it('what the month brought home stands once in the day-book, also where its words are those of 218 BC', () => {
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: 'hannibal' }); s.player.money = 1e6;
+    s.month = 5; s.player.ventures = [{ kind: 'wine_gaul', stake: 20000, due: absMonth(s), odds: 1, ship: 'Aurora' }] as never;
+    const kid = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer)!; kid.birthYear = s.year - 13; kid.diplomas = ['letters']; kid.studying = { course: 'grammar', months: 999 };
+    for (let i = 0; i < 2; i++) { s.pending = []; endMonth(s); }
+    for (const re of [/^Wine for Gaul: /, / finishes Grammar/]) expect(s.log.filter((l) => re.test(l.text)).map((l) => l.text), String(re)).toHaveLength(1);
   });
 });

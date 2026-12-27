@@ -384,6 +384,7 @@ export function ventureBlocked(s: GameState, kind: string): string | null {
   const v = VENTURES[kind];
   if ((s.player.ventures?.length ?? 0) >= MAX_VENTURES) return `You already have ${MAX_VENTURES} ventures out.`;
   if (v.sea && SAILING_CLOSED.has(s.month)) return 'The sea is closed for winter: no ship sails until April.';
+  if ((kind === 'oil_spain' || kind === 'tin_britain') && s.year >= -217 && s.year <= -205) return 'There is war with Carthage in Spain, and no captain will go.'; // 218 to 206 BC
   if (s.player.money < v.stake) return `Needs ${fmtMoney(v.stake)} denarii.`;
   return null;
 }

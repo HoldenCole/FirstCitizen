@@ -31,7 +31,7 @@ export const FREED_WORDS: readonly (readonly [string, string])[] = [
 
 export const DAYS_REPUBLIC: DayScene[] = [
   // ——— the war with Hannibal ———
-  day('h_callers_lists', 'callers', -217, -202, 'The Lists at the Door',
+  day('h_callers_lists', 'callers', -216, -202, 'The Lists at the Door',
     'Nobody has come for money this morning. The praetor is to read out the names from the army at the third hour, and your clients do not want to hear them alone. There are more women than men in the atrium. One of them, the wife of a harness-maker, asks if you would stand where she can see your face, since you will be nearer, and will know first.',
     sure('Go down with them, and stand where she can see you.', { popularity: 2, stress: 3, clients: 1 }, 'It takes until noon to read. When his name comes you do not have to do anything with your face. She thanks you, and goes home to put out the fire'),
     risk('Send to a scribe you know for the names beforehand.', 'intrigue', 7, { clients: 3, influence: 1 }, 'You have them by the second hour, on a scrap of wax, and tell each of them in the corridor with the curtain drawn. It is a thing they do not forget', { stress: 4 }, 'The scribe has given you last month\'s list. You tell a woman that her son is living, and at noon she hears otherwise'),

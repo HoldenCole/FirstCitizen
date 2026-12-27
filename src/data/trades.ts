@@ -50,7 +50,7 @@ export const CALLINGS: Record<string, CallingDef> = {
   },
   agricola: {
     id: 'agricola', name: 'Gentleman Farmer', latin: 'Agricola', stat: 'stewardship', minStat: 5, senatorial: true, variance: 0,
-    desc: 'Cato\'s way: ride round your estates, read the agronomists, sell the old oxen and the sick slaves. The most respectable money there is.',
+    desc: 'Ride round your estates, look into every jar, sell the old oxen and the sick slaves. The most respectable money there is.',
     pay: [0, 0, 0, 0, 0], ranks: ['Landowner', 'Careful farmer', 'Improver', 'Agronomist', 'A second Cato'],
     perk: 'Your farms, vineyards, olive groves and estates earn 5% more for each rank. Needs a rural property.',
   },
