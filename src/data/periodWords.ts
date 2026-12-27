@@ -73,7 +73,7 @@ export const ACTION_WORDS: Record<string, Words> = {
     christian: { desc: 'Seven guests on the one curved couch. You must know which of them fast, and on what days, and which of them pour wine to the gods. A house where both will dine is noticed.' },
   },
   receive_callers: {
-    hannibalic: { desc: 'Sit in the atrium at dawn, on your father\'s chair, and hear what your people have come about: a son at the war, a debt, a boundary, a day in the praetor\'s court. Grant it and he is yours by name; refuse, and he remembers that too.' },
+    hannibalic: { desc: 'Sit in the atrium at dawn, in the master\'s chair, and hear what your people have come about: a son at the war, a debt, a boundary, a day in the praetor\'s court. Grant it and he is yours by name; refuse, and he remembers that too.' },
     tetrarchy: { desc: 'Hear what your people have come about before you go yourself to wait in some official\'s outer room. It is mostly the tax. Grant it and he is yours by name; refuse, and he remembers that too.' },
     christian: { desc: 'Hear what your people have come about: the tax, a son\'s place, a word to the bishop. Grant it and he is yours by name; refuse, and he remembers that too.' },
   },

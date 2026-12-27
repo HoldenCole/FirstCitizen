@@ -466,13 +466,14 @@ export function Republic({ s }: { s: GameState }) {
 
 // ————————————————— Help —————————————————
 export function Help({ s }: { s: GameState }) {
+  const caesars = imperialNames(s); // no Republic is left to fall (R848)
   const old = marchYear(addYears(pollYear(s), 1)); // before 153 BC the consuls' year began in March (engine/romanYear.ts)
   return (
     <div>
       <Section title="How to Play" latin="Praecepta" />
       <div class="card">
         <h3>The goal</h3>
-        <p>Raise your house to glory across generations. Climb the <b>cursus honorum</b> — military tribune, quaestor, aedile, praetor, consul, censor — shape Rome with laws, win wars and triumphs, and perhaps, when the Republic falls, become its <b>First Citizen</b>. Your <b>legacy score</b> measures the glory of your house.</p>
+        <p>Raise your house to glory across generations. Climb the <b>cursus honorum</b> — military tribune, quaestor, aedile, praetor, consul, censor — shape Rome with laws, win wars and triumphs, and perhaps{caesars ? ', one day,' : ', when the Republic falls,'} become its <b>First Citizen</b>. Your <b>legacy score</b> measures the glory of your house.</p>
         <h3>Each month</h3>
         <ul>
           <li>You have <b>{s.difficulty === 'easy' ? 4 : 3} actions</b> (no more than 2 while your stress is above 90, and fewer after a month lost to illness or a journey). Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
@@ -484,11 +485,11 @@ export function Help({ s }: { s: GameState }) {
         <h3>Elections</h3>
         {threeHold(s) || listed(s, 'praetor') ? <p>{praeturaLine(s) ?? tresviriLine(s) ?? ''} {ladderNote(s)}</p> : <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : `From January to ${s.year === -59 ? 'September' : 'June'} you may declare candidacy (Career page) for any office you are eligible for. Elections are held in ${s.year === -59 ? 'October this year, by the edict of the consul Bibulus' : s.year < -44 ? 'Quintilis (July)' : 'July'}; you take office in January.`} {ladderNote(s)} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>}
         <h3>The Senate</h3>
-        <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
+        <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change {caesars ? 'the state' : 'the Republic'}: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>
         <p>Marry to gain a dowry and an allied house. Have sons — or adopt one — so that when you die, you continue as your heir. Educate your children. A house with no heir ends the game.</p>
         <h3>Tutorial and cheats</h3>
-        <p>The <b>menu</b> (the game's title at the top left, or Escape) can replay the <b>tutorial</b>, a two-minute guided first month. It also has <b>cheats</b>: money, skills, a past office to skip ahead on the ladder, becoming Princeps, skipping a year. A game that uses cheats is marked as cheated, in the menu and on its final legacy.</p>
+        <p>The <b>menu</b> (the three lines at the top left, or Escape) can replay the <b>tutorial</b>, a two-minute guided first month. It also has <b>cheats</b>: money, skills, a past office to skip ahead on the ladder, becoming Princeps, skipping a year. A game that uses cheats is marked as cheated, in the menu and on its final legacy.</p>
         <h3>Courts</h3>
         <p>Pleading cases is how young Romans make their name. Prosecuting a senator can make you famous — or give you a mortal enemy. Governors who plunder their provinces, and candidates who bribe, risk prosecution themselves.</p>
         <p>On the day you argue your case before five benches, turn by turn, against the other side's speaker. If you would rather settle it quickly (Settings), a trial takes three scenes in one month. First the <b>witnesses</b>: call your own (better the more you prepared), break theirs, or read out letters you bought. Then the <b>speech</b>: argue the law, move their hearts, or pay an advocate to speak for you. Then the <b>verdict</b>: await it, have friends call on the jurors' patrons, or bribe them. Every bought jury makes the next one dearer and more talked of. The greater the man you accuse, the better his advocates and the dearer yours. No one can be charged while he holds office or governs a province. Bring four prosecutions in ten years and the Forum calls you a <i>delator</i>, an informer: juries trust you less, and each conviction earns less. A condemned man loses his seat in the Senate and goes into exile for years.</p>
@@ -526,10 +527,10 @@ export function Help({ s }: { s: GameState }) {
         <p>As a young man serve as a <b>military tribune</b>: in wartime you choose whose army to join and hold part of the line in his battles; in peace there is the levy, the watch, the roads and the quarrels of the camp. A former praetor or consul need not wait for the lot: <b>Ask the Senate for a War</b> (Optimate standing, dignitas, influence) or <b>Have a Tribune Give You a War</b> (popularity, the Populares, and the Optimates' lasting anger).</p>
         <p>You fight a battle by giving orders, turn by turn, to your left, your centre and your right. <b>Practice</b>, on the title page, teaches you to read one. If you would rather settle your battles (Settings), a battle takes three scenes. <b>The ground:</b> until you have advanced into enemy country the enemy chooses it; after that your scouts offer two or three places. <b>The deployment:</b> charge, hold the line or fortify a camp. What works depends on the enemy: horsemen ride down a slow line on an open plain, a tribal war-host breaks on a camp and is deadly in the woods, a phalanx cannot fight on broken ground, raiders vanish into the hills unless caught in the open. <b>The crisis of the day:</b> send in the reserve, lead them yourself (at a risk to your life), send a legate round the flank, or trust your veterans' drill. Every choice shows its odds.</p>
         <p>One battle does not win a war. When they are beaten often enough their envoys come to ask for terms; otherwise the war ends when you take one of their strongholds by siege. You may <b>Lay Down Your Command</b> at any time to come home and stand for office, but leaving a war unfinished costs dignitas.</p>
-        <h3>The fall of the Republic</h3>
-        <p>Watch <b>stability</b>. Unrest, discontent, corruption and the slow strain of empire drag it down. Below 33 the Republic is in crisis; deeper still, men with loyal legions march on Rome. Choose your side — or cross the Rubicon yourself.</p>
+        <h3>{caesars ? 'When the peace breaks' : 'The fall of the Republic'}</h3>
+        <p>Watch <b>stability</b>. Unrest, discontent, corruption and the slow strain of empire drag it down. Below 33 {caesars ? 'the empire' : 'the Republic'} is in crisis; deeper still, men with loyal legions march on Rome. {caesars ? 'Choose your side, or march yourself.' : 'Choose your side — or cross the Rubicon yourself.'}</p>
         <h3>Saving</h3>
-        <p>The game saves itself after every action. The menu (the title at the top left, or Escape) opens <b>Saved games</b>: six places to keep a life, with its name, date and rank, and a code or a file to carry it to another machine.</p>
+        <p>The game saves itself after every action. The menu (the three lines at the top left, or Escape) opens <b>Saved games</b>: six places to keep a life, with its name, date and rank, and a code or a file to carry it to another machine.</p>
       </div>
     </div>
   );

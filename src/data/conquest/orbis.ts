@@ -34,7 +34,7 @@ export const COUNTRIES: Record<string, Land> = {
   africa: { name: 'Carthage', at: [10.1, 36.6], worth: 3, ground: 'plain', walls: true, port: true, dry: true, gives: 'docks', tag: 'b', folk: 'Carthage', look: 'punic', style: 'punic' },
   tripolis: { name: 'Tripolis', at: [13.6, 32.6], worth: 1, ground: 'plain', port: true, dry: true, tag: 'b', folk: 'The Garamantes', ...N },
   cyrene: { name: 'Cyrene', at: [21.7, 32.4], worth: 1, ground: 'hills', port: true, dry: true, tag: 'b', folk: 'Cyrene', ...G },
-  aegyptus: { name: 'Egypt', town: 'Alexandria', at: [30.4, 30.7], worth: 3, ground: 'river', walls: true, port: true, dry: true, gives: 'corn', tag: 'b', folk: 'The Egyptians', ...G },
+  aegyptus: { name: 'Egypt', town: 'Alexandria', at: [30.4, 30.7], worth: 3, ground: 'river', walls: true, port: true, dry: true, gives: 'corn', tag: 'l', folk: 'The Egyptians', ...G },
   judaea: { name: 'Judaea', at: [35.1, 31.8], worth: 1, ground: 'hills', walls: true, port: true, dry: true, tag: 'r', folk: 'The Jews', ...G },
   syria: { name: 'Syria', town: 'Antioch', at: [36.6, 35.7], worth: 3, ground: 'river', walls: true, port: true, tag: 'l', folk: 'The Syrians', ...G },
   cyprus: { name: 'Cyprus', at: [33.1, 35], worth: 1, ground: 'plain', port: true, gives: 'docks', tag: 'b', folk: 'The Cypriots', ...G },

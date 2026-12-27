@@ -768,7 +768,7 @@ ACTIONS.push(
       const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
       // a danger he asked for is his to fight, whatever he has set for the small fights that come by themselves
       s.pending.push({ eventId: 'soldier_fight', ctx });
-      return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
+      return `${sol.rank >= 3 ? 'You put your own century down for it' : 'The centurion writes your name down'}. Officers' regard +2. You will be in the thick of it.`;
     },
   },
   {
