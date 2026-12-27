@@ -599,7 +599,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     text: togaText,
     options: [
       { label: 'I will serve the Republic, as my ancestors did.', labelFn: (s) => introServeLabel(s), hint: () => 'Optimates +5; dignitas +2', effect: (s) => said(s, 0, fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
-      { label: 'I will serve the people of Rome.', hint: () => 'Populares +5; popularity +3', effect: (s) => said(s, 1, fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
+      { label: 'I will serve the people of Rome.', labelFn: (s) => (imperialNames(s) ? 'I will serve Caesar, and the people of Rome.' : 'I will serve the people of Rome.'), hint: () => 'Populares +5; popularity +3', effect: (s) => said(s, 1, fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
       { label: 'I will serve my own house first.', hint: () => '+500 denarii; influence +3', effect: (s) => said(s, 2, fx.money(s, 500), fx.influence(s, 3)) },
     ],
   },

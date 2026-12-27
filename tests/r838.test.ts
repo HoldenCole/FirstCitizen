@@ -13,6 +13,7 @@ import { lisOf } from '../src/engine/lisState';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState, LogEntry } from '../src/engine/types';
 import { yearBehind } from '../src/ui/accounts';
+import { monthSaid } from '../src/ui/monthSaid';
 import { beyondLine, warsSummary } from '../src/ui/mapTemper';
 import { readChoice, readResult } from '../src/ui/facts';
 
@@ -43,6 +44,11 @@ describe('R838', () => {
     for (let i = 0; i < 80; i++) { s.pending = []; s.stats.monthsPlayed += 50; lettersMonthly(s); expect(s.pending).toHaveLength(0); }
     s.player.stress = 40; let n = 0; for (let i = 0; i < 80 && !n; i++) { s.pending = []; s.stats.monthsPlayed += 50; lettersMonthly(s); n = s.pending.length; }
     expect(s.pending[0]?.ctx.kind).toBe('counsel');
+  });
+  it('nobody at home says the same thing twice about the same kind of news', () => {
+    const s = life(4, 'gracchi', 'nobilis'); const heard: string[] = [];
+    for (let i = 0; i < 12; i++) { const text = `Son ${i} finishes Letters.`; const w = monthSaid(s, [text]); if (w) heard.push(w.words); expect(monthSaid(s, [text])).toEqual(w); s.log.push({ year: s.year, month: i, text } as never); }
+    expect(heard.length).toBeGreaterThan(0); expect(new Set(heard).size).toBe(heard.length);
   });
   it('nobody whom history makes consul soon buys up your debts', () => {
     for (let seed = 1; seed <= 40; seed++) for (const sc of ['catiline', 'gracchi']) {

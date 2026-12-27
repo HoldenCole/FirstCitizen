@@ -65,7 +65,7 @@ export const URBS: Fors[] = [
       text: () => 'He was only going to look something up. He has a bed, a brazier, and your second-best cloak. He is on book fourteen.',
       opts: [risk('Set him to teach the servants.', 0.6, (s) => j('Your cook now writes better than he does', str(s, -5), pop(s, 2)), (s) => j('Now there are five poets', str(s, 6))),
         risk('Give him to an enemy.', check('intrigue', 6), (s) => { lose(s, 'a poet of your own'); return j('With a ribbon on. You hear screaming', str(s, -7), inf(s, 4)); }, (s) => j('He is back by night, with an ode to loyalty', str(s, 5)))] },
-    { id: 'fo_up_good', p: 0.5, when: (s) => kept(s, 'a poet of your own'), cast: man(), image: '✒', title: 'This One Is Good', place: 'desk', after: ['fo_up_fame'],
+    { id: 'fo_up_good', p: 0.5, when: (s) => kept(s, 'a poet of your own'), cast: man(), image: '✒', title: 'Eleven Lines on a Potsherd', place: 'desk', after: ['fo_up_fame'],
       text: (s, c) => `Eleven lines, on a potsherd, and the hair stands up on your neck. They are about ${nm(s, c)}, by name, and they would ruin him.`,
       opts: [sure('Publish them.', (s, c) => j('Children sing them behind him', likes(s, who(s, c), -40), inf(s, 7), pop(s, 4))),
         sure('Send him the potsherd.', (s, c) => { later(s, 'fo_up_fame', 9); return j('He does not sleep for a week. Then he thanks you', likes(s, who(s, c), 25)); }),

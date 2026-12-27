@@ -74,13 +74,16 @@ export interface Said { who?: Person; name: string; words: string }
 /** One of his own, on the weightiest piece of the month's news that any of them has a word for. */
 export function monthSaid(s: GameState, news: string[]): Said | undefined {
   const near = there(s), pc = player(s), away = !s.player.inRome || !!pc.exiled || !!s.player.command || !!s.player.staffPost;
-  const order: Who[] = ['wife', 'friend', 'mother', 'patron', 'steward'], turn = s.year * 12 + s.month;
+  const order: Who[] = ['wife', 'friend', 'mother', 'patron', 'steward'];
   for (const t of news) {
     const about = ABOUT.find((a) => a.of.test(t)); if (!about) continue;
     // the dead do not speak of themselves, nor does she of what was done to her
     const can = order.filter((w) => { const p = near[w]; return about.says[w] && p && (p === true || !t.includes(p.nomen + ' ') || !t.includes(shortName(p))); });
     if (!can.length) continue;
-    const w = can[Math.abs(turn) % can.length], p = near[w], lines = about.says[w]!, words = lines[Math.abs(Math.floor(turn / 5)) % lines.length];
+    // the day-book knows how often such news has come: each time the next voice or the next line, and after the last nobody says it again
+    const lines = can.flatMap((w) => about.says[w]!.map((words) => ({ w, words }))), before = s.log.filter((l) => !news.includes(l.text) && about.of.test(l.text)).length;
+    if (before >= lines.length) continue;
+    const { w, words } = lines[before], p = near[w];
     const tie = w === 'wife' ? 'your wife' : w === 'mother' ? 'your mother' : w === 'patron' ? 'your patron' : 'your friend';
     if (p === true) return { name: away ? 'Your steward writes' : 'Your steward', words };
     return { who: p, name: `${shortName(p!)}, ${tie}${away ? ', in a letter' : ''}`, words };

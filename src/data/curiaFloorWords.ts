@@ -12,7 +12,7 @@ export const WITH_YOU = 'They are with you already. Call for the vote, or make s
 export const VOTE = 'Call for the vote';
 /** What he is about to do; `at` is the group, by the man who leads it. */
 export function willWalk(w: FloorWill, at: string, theirs: boolean): string {
-  return w.k === 'call' ? 'He is going to call for the vote' : w.k === 'name' ? 'He is about to go for your family' : w.k === 'offer' ? `He will make ${at} an offer` : theirs ? `He is going to ${at}, who is yours` : `He is going over to ${at}`;
+  return w.k === 'call' ? 'He is going to call for the vote' : w.k === 'name' ? 'He is about to speak against your family' : w.k === 'offer' ? `He will make ${at} an offer` : theirs ? `He is going to ${at}, who is yours` : `He is going over to ${at}`;
 }
 export function heWalked(h: FloorBeat['his'][number], at: string): string {
   const w = h.will;
