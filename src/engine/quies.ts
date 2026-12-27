@@ -118,7 +118,7 @@ const FIGURE = /(?:dignitas|popularity|influence|clients|stress|health|pietas|me
 function givenAs(label: string): string {
   const one = (sentences(label)[0] ?? label).replace(/["“”.]/g, '').trim(), parts = one.split(/[,:;] /);
   let out = parts[0]; for (const p of parts.slice(1)) { if (wordCount(`${out} ${p}`) > 11) break; out += `, ${p}`; }
-  const w = out.split(' '); return (w.length > 12 ? w.slice(0, 12).join(' ') + '…' : out).replace(/[,;:]$/, '');
+  return out.split(' ').length > 12 ? '' : out.replace(/[,;:]$/, ''); // an answer cut off in the middle says nothing (R849)
 }
 /** One line for the log: what it was, what the household chose for him, and what changed (R728). */
 const lineOf = (title: string, chose: string, out: string, abroad = false, camp = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : camp ? 'it took its usual course' : chose ? 'your household answered' : 'your household saw to it'}${chose ? `${abroad || camp ? '. The answer was' : ''} "${chose.charAt(0).toUpperCase()}${chose.slice(1)}"` : ''}${f.length ? ` (${f.join(', ')})` : ''}.`; };
@@ -253,6 +253,8 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
   const ev = EVENTS[pe.eventId], known = s.quies?.read[pe.eventId], stale = !!known && wordsKnown(s, pe), own = !stale && wordCount(full) > SHORT ? byHand(pe.eventId, full) : undefined;
   const say = ev ? ev.options.filter((o) => !o.hidden?.(s, pe.ctx)).map((o) => optionLabel(s, o, pe.ctx)) : [];
   if (own) return own;
+  // an evening at home that he asked for himself, three with each of them in a life: folded, it lost the line that it turns on (R849)
+  if (pe.eventId === 'sessio' && wordCount(full) <= 85) return full;
   // a conversation is told in full up to eighty words: shortened, it spoke of "it" and "this" when the thing itself had gone (R828). What the
   // last thing brought him stands before it, and is not a sentence of the scene
   if (pe.eventId === 'sermo') {

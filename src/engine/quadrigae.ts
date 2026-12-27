@@ -294,7 +294,7 @@ export function offers(s: GameState, d: Day, t: number): Offer[] {
   return out;
 }
 const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-export const windWord = (w: number, lap: number): string => { const x = w - (100 - 12 * lap); return w < 12 ? 'blown' : x > 12 ? 'very fresh' : x > 3 ? 'fresh' : x > -6 ? 'as you would expect' : x > -16 ? 'tired' : 'nearly blown'; };
+export const windWord = (w: number, lap: number): string => { const x = w - (100 - 12 * lap); return w < 12 ? 'blown' : x > 12 ? 'very fresh' : x > 3 ? 'fresh' : x > -6 ? 'neither fresh nor tired' : x > -16 ? 'tired' : 'nearly blown'; };
 export const planWord = (s: GameState, d: Day, p: Plan): string => { const a = p.go === 'hold' ? 'hold them back' : p.go === 'whip' ? 'use the whip' : 'let them run', b = p.post === 'cut' ? 'shave the post' : p.post === 'wide' ? 'swing wide' : p.post === 'foul' && p.at !== undefined ? `drive at ${driver(s, d.teams[p.at]).name}` : ''; return b ? `${a} and ${b}` : a; };
 function look(s: GameState, d: Day, t: number): void { const x = d.teams[t]; x.eye = d.lap; x.saw = x.wind; driver(s, x).sure += 2; if (x.wheel === 1) d.says.push('There is a crack in the wheel'); }
 
@@ -316,7 +316,7 @@ export function before(s: GameState, k: Before, t: number): boolean {
     if (what === 'way') who.m.sure = Math.max(who.m.sure, KNOWN);
   } else if (k === 'bribe') { pay(d.unit * 2); if (chance(s, o!.odds!)) { x.sold = true; d.says.push(`${man.name} takes the money, and looks at nobody`); } else d.says.push(`He takes the money, and tells everybody. ${fx.popularity(s, -2)}`); }
   else if (k === 'wager') { const w = wagerOf(s, d); d.foe!.wager = w.stake; d.foe!.wins = w.wins; d.says.push(`${shortName(foeMan(s, d)!)} smiles at you across the sand`); }
-  else if (k === 'back') { pay(BACKING); st.mine = man.id; man.sure = Math.max(man.sure, KNOWN); if (!d.cheer) d.cheer = man.co; d.says.push(`${man.name} will look to you at every lap`); if (d.foe) seatFoe(s, d); }
+  else if (k === 'back') { pay(BACKING); st.mine = man.id; man.sure = Math.max(man.sure, KNOWN); if (!d.cheer) d.cheer = man.co; d.says.push(`${man.name} will look to you at every lap`); if (d.foe && d.teams[d.foe.t].who === man.id) seatFoe(s, d); } // he keeps the man he came for, unless that is the man you have bought (R849)
   const ts = runners(s, d); if (x.sold) x.next = plan(ts, t, 1, () => rand(s));
   d.phase = 'run'; d.odds = crowd(s, d);
   return true;

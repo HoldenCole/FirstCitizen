@@ -24,7 +24,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     const land = way === 'sea' ? offer?.p : undefined;
     const met = way && a && !foe && seenAt(c, aim) === undefined ? meets(c, a, aim) : undefined, comes = !!met && (met.as.worst ?? met.p) < 0.75 && met.as.now !== undefined; // one man is spoken of once
     const warn = [!comes && threat(c, aim), way && a && !eats(c, a, aim) && 'No bread there: one man in seven lost each turn.', way && a && lairSay(c, a, aim), way && a && roadSay(c, a, aim)].filter(Boolean);
-    if (met && comes && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} can be there next turn: ${met.as.worst === undefined ? chanceSay(met.as) : `${pct(met.as.now)} for you, ${pct(met.as.worst)} at worst`}.`);
+    if (met && comes && met.as.now !== undefined) warn.unshift(`${surname(met.who.chief.name)} may come: ${met.as.worst === undefined ? chanceSay(met.as) : `${pct(met.as.now)} for you, ${pct(met.as.worst)} with ${[met.as.men && 'more men', met.as.lair && 'an ambush'].filter(Boolean).join(' and ')}`}.`);
     // nothing is counted silently, and what is not counted is said (R789b)
     if (foe && offer?.with) warn.push(`${TRICKS[offer.with][0]} of his is counted in your chance.`); else if (offer?.lair !== undefined) warn.push(`If he has laid an ambush, your chance is ${pct(offer.lair)}.`);
     return <>

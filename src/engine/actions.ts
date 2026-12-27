@@ -32,7 +32,7 @@ import { pollMonth, pollYear } from './romanYear';
 import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
-import { tell, tellIndex } from './told';
+import { tell, tellIndex, type Line } from './told';
 import { sideLine } from './magnusState';
 import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
@@ -238,12 +238,14 @@ const TREASURY_FAILS = ['The scribes of the treasury have lost the key to the ch
 export const proposeHooks: ((s: GameState) => void)[] = [];
 
 /** What the Forum does when a tribune denounces the few. */
-const ROUSED = [
+const ROUSED: Line[] = [
   'The crowd roars against the "few".',
-  'You name three men and their fishponds. The Forum laughs, and it is not a kind laugh.',
+  [-110, 9999, 'You name three men and their fishponds. The Forum laughs, and it is not a kind laugh.'],
+  [-9999, -111, 'You name three men, and how many of the people\'s acres each of them has under the plough. The Forum laughs, and it is not a kind laugh.'],
   'They carry you home on their shoulders, by the longest way.',
   'You ask who has eaten meat this month. Nobody answers, and then everybody does.',
-  'A senator\'s litter turns back at the corner of the Forum when they hear you.',
+  [-150, 9999, 'A senator\'s litter turns back at the corner of the Forum when they hear you.'],
+  [-9999, -151, 'A senator on his way down to the Forum hears you, and goes home by another street.'],
   'You hold up a loaf and tell them what it cost. They know. They shout it back at you.',
   'An old soldier is lifted up beside you, and says it better than you did.',
   'By evening your words are on the walls of the Subura, spelled four ways.',

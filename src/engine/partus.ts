@@ -11,7 +11,7 @@ import { wifeAtHome } from './exsiliumState';
 type Ctx = Record<string, string | number>;
 const childOf = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.childId)];
 const herOf = (s: GameState, c: Ctx): Person | undefined => { const k = childOf(s, c), w = k && s.people[k.motherId ?? '']; return w?.alive ? w : undefined; };
-const atHand = (s: GameState): boolean => s.player.inRome && !player(s).exiled && s.flags.cannaeArmy !== 1; // he rides with the consuls in Apulia
+const atHand = (s: GameState): boolean => s.player.inRome && !player(s).exiled; // from the day the column leaves for Cannae he is not (engine/cannaeEquites.ts columnMonthly): until then he is at home
 /** She can be spoken to: he is at home, or she went with him into exile. */
 export const withHer = (s: GameState, c: Ctx): boolean => !!herOf(s, c) && (atHand(s) || (!!player(s).exiled && !wifeAtHome(s, herOf(s, c)!)) || (s.sflags.novaRoma === 'went' && s.year >= 330));
 

@@ -106,7 +106,8 @@ export const WANTS: Record<string, Want> = {
   match: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && childrenNow(s).some((k) => f(k) && !k.spouseId && age(s, k) >= 9 && age(s, k) < WED_AGE), page: () => 'a say in whom her daughter marries',
     asks: () => '"I was told at the Kalends, and married by the Ides. I do not complain of it. But when it is our girl, I want to be asked before the man is, and not after."',
     give: { label: () => 'Give her your word on it', run: () => 'You give her your hand on it, as you would to a man' }, met: 'gave her a say in her daughter\'s marriage', about: 'her daughter\'s marriage, settled over her head' },
-  mother: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && !!birthHouse(s, p) && age(s, p) < 45, page: () => 'her widowed mother under your roof',
+  mother: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && !!birthHouse(s, p) && age(s, p) < 45 && !(p.fatherId && s.people[p.fatherId]?.alive), // her father may be alive, and then nobody is a widow (R849)
+    page: () => 'her widowed mother under your roof',
     asks: () => '"My mother is alone in that house with a cook who robs her. I would like to bring her here. You will say that she talks. She does talk."',
     give: { label: () => 'Send the litter for her mother', cost: 300, run: (s) => fx.join('Her mother arrives with nine chests and an opinion of your cook', fx.stress(s, 2)) }, met: 'took her mother in', about: 'her mother, who died alone' },
   // ——— …and more of them (R711), so that no wife of a life has to say what another said ———
@@ -213,7 +214,7 @@ function meet(s: GameState, p: Person): string {
   settle(s, p, true);
   delete m.feud;
   keepInMind(s, p, w.met.replace('{him}', him(p)), MET + (kept ? 4 : 0));
-  return `${His(p)} opinion +${MET + (kept ? 4 : 0)}${kept ? ': you kept your word' : ''}`;
+  return kept ? `You kept your word (${his(p)} opinion +${MET + 4})` : `${His(p)} opinion +${MET}`;
 }
 const near = (s: GameState): Person[] => [wifeNow(s), motherNow(s), ...childrenNow(s).filter((k) => age(s, k) >= 7).slice(0, 4), bestFriend(s)].filter((p): p is Person => !!p);
 
@@ -263,11 +264,11 @@ function giveNow(s: GameState, p: Person): string {
   return fx.join(g.run(s, p), g.cost ? fx.money(s, -g.cost) : '', g.influence ? fx.influence(s, -g.influence) : '', meet(s, p));
 }
 /** How each of them comes to you when it has been done. */
-const GIVEN: Record<Tie, (p: Person) => string> = {
-  wife: () => 'She comes in with the lamp when the slaves have gone, and does not put it down. For once she has not got her sentence ready.',
-  mother: () => 'She has told the cook, and the neighbour, and the neighbour\'s cook. To you she says that you look thin, and stays where she is, in the doorway.',
+const GIVEN: Record<Tie, (p: Person, n: number) => string> = {
+  wife: (_p, n) => ['She comes in with the lamp when the slaves have gone, and does not put it down. For once she has not got her sentence ready.', 'She has told nobody. She goes about the house with it all day, and at dinner she gives you the best piece, and looks at the wall.', 'You find her walking up and down in the passage. She was going to thank you, she says, and has been trying to think how her mother did it.'][n % 3],
+  mother: (_p, n) => ['She has told the cook, and the neighbour, and the neighbour\'s cook. To you she says that you look thin, and stays where she is, in the doorway.', 'She says that there was no need. She says it three times, and each time she sits down a little nearer to you.', 'She sends you a dish of the thing you liked when you were six. You have not liked it since. She has come to see you eat it.'][n % 3],
   child: (p) => `There is a noise at your door, of somebody trying to make none. ${He(p)} has been told to go to bed twice, and has come to look at you first.`,
-  friend: () => 'He has walked over after dinner, without a slave, and stands about in your hall and reads the names under the masks.',
+  friend: (_p, n) => ['He has walked over after dinner, without a slave, and stands about in your hall and reads the names under the masks.', 'He comes at dawn with your callers, and stands in the line with them, and will not be let in first. When it is his turn he has forgotten what he meant to say.', 'He has brought a jar of something from his own farm. It is not good, and you both know it, and you open it.'][n % 3],
 };
 const until = (s: GameState): string => { const a = s.year * 12 + s.month + PROMISE; let y = Math.floor(a / 12); if (s.year < 0 && y >= 0) y += 1; return yearLabel(y); };
 function promise(s: GameState, p: Person): string {
@@ -403,7 +404,7 @@ const EV: Record<string, EventDef> = {
   near_given: {
     id: 'near_given', image: '🕯', title: (s, c) => (P(s, c)?.gender === 'f' ? 'What She Had Asked For' : 'What He Had Asked For'),
     valid: (s, c) => !!P(s, c)?.alive && calmTime(s),
-    text: (s, c) => { const p = P(s, c)!; return `${nameOf(p)} had wanted ${c.what}, and today you saw to it. ${GIVEN[c.k as Tie](p)}`; },
+    text: (s, c) => { const p = P(s, c)!; return `${nameOf(p)} had wanted ${c.what}, and today you saw to it. ${GIVEN[c.k as Tie](p, String(c.what ?? '').length)}`; },
     options: [
       { label: 'Ask what was expected of you.', labelFn: (s, c) => `Ask ${P(s, c) ? him(P(s, c)!) : 'them'} what ${P(s, c) ? he(P(s, c)!) : 'they'} thought that you would say.`, hint: (s, c) => `${P(s, c) ? His(P(s, c)!) : 'Their'} opinion +2`,
         effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `asked ${him(p)} what ${he(p)} had expected of you`, 2); return `"That you would forget," ${he(p)} says. "I had all of it ready, what I should say to you when you had." ${He(p)} seems a little sorry to lose it (${his(p)} opinion +2)`; } },

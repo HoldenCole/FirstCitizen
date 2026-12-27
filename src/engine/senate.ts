@@ -179,6 +179,7 @@ function kingMay(s: GameState, k: { kingdom: string }): boolean {
  *  a king Rome knows and is not fighting (kingMay). (Under the emperors kings are Caesar's business: routineBusiness asks
  *  for none.) */
 export const clientKings = (s: GameState): typeof KINGS => KINGS.filter((k) => s.year >= k.from && s.year <= k.to && !s.flags[`amicusRex_${k.key}`] && kingMay(s, k));
+/** Every one of these had a temple vowed to him in the Republic. Two were first vowed later than the game's first years: Fortuna Equestris in 180 BC (Livy 40.40.10), Hercules Victor after Corinth (CIL I² 626) (R850). */
 const GODS = ['Hercules Victor', 'Mars Gradivus', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
 /** The colonies of citizens and Latins, each in the years when the House could have been asked for it (Livy 21.25, 32.29,
  *  34.45, 35.40, 37.57, 39.44, 39.55, 40.29, 40.34, 41.13; Velleius 1.15). None is founded where none was (R543). */
@@ -268,7 +269,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   const generals = imperialNames(s) || grave ? [] : freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
   if (generals.length) options.push([2, () => {
     const g = pick(s, generals);
-    const god = pick(s, GODS);
+    const drawn = pick(s, GODS), god = drawn === 'Fortuna Equestris' && s.year < -180 ? 'Fortuna Primigenia' : drawn === 'Hercules Victor' && s.year < -146 ? 'Hercules of the Great Circus' : drawn;
     const m = makeDecreeMotion(s, 'temple', presiding, { general: g.id, effects: `Treasury −500,000; stability +2; ${shortName(g)} gains dignitas (+20).` }, `Build ${shortName(g)}'s Temple of ${god}`);
     const st = stanceToward(s, g);
     return withStance(s, m, { optimates: 0.3 + st.optimates * 0.4, moderates: 0.35 + st.moderates * 0.3, populares: 0.1 + st.populares * 0.4 });

@@ -13,7 +13,7 @@ import { deathAt, postFor, stoodAt } from '../src/engine/locus';
 import { battleKind, beginPost, beginPugna, deedPugna, endPugna, leavePost, orderPugna, pugnaOver, settlePugna } from '../src/engine/pugna';
 import type { GameState } from '../src/engine/types';
 
-const DAYS: Record<string, [number, number, number, string?]> = { hg_cann_horse: [-216, 7, 4], hg_zam_lanes: [-202, 9, 1], hg_fin_fourth: [-48, 7, 4], hg_bed_field: [69, 3, 1], metaurus: [-207, 5, 3, 'hannibal'], aquae: [-102, 8, 3, 'cimbri'], carrhae: [-53, 5, 3, 'carrhae'] };
+const DAYS: Record<string, [number, number, number, string?]> = { hg_cann_horse: [-216, 7, 4], han_field_won: [-216, 8, 4], hg_zam_lanes: [-202, 9, 1], hg_fin_fourth: [-48, 7, 4], hg_bed_field: [69, 3, 1], metaurus: [-207, 5, 3, 'hannibal'], aquae: [-102, 8, 3, 'cimbri'], carrhae: [-53, 5, 3, 'carrhae'] };
 function day(id: string, seed = 7, over: Record<string, unknown> = {}): GameState {
   const [y, m, , war] = DAYS[id], s = createNewGame({ praenomen: 'Gaius', nomen: 'Valerius', cognomen: 'Varro', background: 'nobilis', seed, scenario: 'gracchi' } as never), p = s.people[s.playerId];
   s.year = y; s.month = m; p.birthYear = y - 30;

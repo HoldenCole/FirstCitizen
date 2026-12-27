@@ -16,7 +16,7 @@ export function upcoming(s: GameState, horizon = 6): Coming[] {
   const add = (months: number, text: string) => { if (months >= 0 && months <= horizon) out.push({ months, text }); };
   const adult = age(s, pc) >= 18 && !pc.exiled;
   if (adult && s.player.inRome) {
-    add(marketWait(s), 'market day');
+    add(marketWait(s), 'a busy market day'); // there was one every eighth day: this is one that brings him something (R850)
     if (age(s, pc) >= 20) add(s.flags.compitaliaYear === s.year ? 12 - s.month : s.month === 0 ? 0 : 12 - s.month, 'the Compitalia');
     if (s.year < 390 && !(s.month === 9 && s.flags.octoberKept === s.year)) add(until(s, 9), 'the October Horse');
   }

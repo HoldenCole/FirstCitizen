@@ -124,35 +124,36 @@ export const TIES: Tie[] = [
   // the soldier's father and the Numidian horse that served with every Roman army in Africa and Spain
   { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true, plain: true,
     how: (_s, _b, f) => `Your father served in Africa beside the Numidian horse, and shared his bread with ${f} when their column was cut off in the hills; the Numidian swore to repay it, and his letters still find your mother's door` },
+  // (a man of the plebs has it from an uncle: what his own father did is told in the story of his name, data/lis.ts, R850)
   // wine up the Rhône and the Saône, "a slave for a jar" (Diodorus 5.26)
   { id: 'rhone_wine', power: 'gauls', from: -150, to: -51, bgs: TRADE, regard: 15, friend: true, plain: true,
-    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father carried' : 'Your father sold'} Campanian wine up the Rhône and the Saône, where the Gauls pay a slave for a jar, and ${f}, at ${t}, still owes your house the price of forty jars and a friendship he means to repay` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother carried' : 'Your father sold'} Campanian wine up the Rhône and the Saône, where the Gauls pay a slave for a jar, and ${f}, at ${t}, still owes your house the price of forty jars and a friendship he means to repay` },
   { id: 'alexandria_oil', power: 'ptolemies', from: -218, to: -31, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, b, f) => `${b === 'plebs' ? 'Your father loaded' : "Your father's ships carried"} Campanian oil and wine for Alexandria, and ${f}, who bought it for the king's table, counts your house a friend` },
+    how: (_s, b, f) => `${b === 'plebs' ? 'Your father\'s brother loaded' : "Your father's ships carried"} Campanian oil and wine for Alexandria, and ${f}, who bought it for the king's table, counts your house a friend` },
   { id: 'antioch_glass', power: 'seleucids', from: -160, to: -65, bgs: TRADE, regard: 8, friend: true, plain: true,
-    how: (_s, b, f, t) => `A Syrian glass-seller lodged ${b === 'plebs' ? "above your father's shop in the Subura" : "in your father's house"} for twelve years before he went home rich; ${f} still writes from ${t}, and your house is welcome at his door` },
+    how: (_s, b, f, t) => `A Syrian glass-seller lodged ${b === 'plebs' ? "above your uncle's shop in the Subura" : "in your father's house"} for twelve years before he went home rich; ${f} still writes from ${t}, and your house is welcome at his door` },
   // from 65 BC, when Rome first dealt with the Nabataeans (data/firstContact.ts; R468)
   { id: 'incense', power: 'nabataeans', from: -65, to: 105, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, _b, f, t) => `Your father bought frankincense and myrrh at Puteoli from the Nabataean caravan-men for twenty years, and ${f}, a merchant of ${t}, calls your house friend` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother' : 'Your father'} bought frankincense and myrrh at Puteoli from the Nabataean caravan-men for twenty years, and ${f}, a merchant of ${t}, calls your house friend` },
   // the monsoon run from Myos Hormos to India (Strabo 2.5.12: 120 ships a year under Augustus)
   { id: 'pepper', power: 'india', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your uncle sailed with the monsoon from Myos Hormos to the pepper coast and came home rich enough to buy a farm, and ${f}, a merchant of ${t}, still writes to your house` },
   { id: 'bosporus_grain', power: 'bosporus', from: -63, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father unloaded the ships that brought' : 'Your father shipped'} Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother unloaded the ships that brought' : 'Your father shipped'} Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
   // R468: the trades of the empire's starts beside the grain of the Bosporus.
   // The amber road: a Roman knight sent by the man who gave Nero's games went from Carnuntum to the amber coast, some
   // 600 miles, and brought back amber enough to stud the nets of the arena (Pliny, Natural History 37.45); the Aestii
   // gather it in the shallows and marvel at the price they are paid (Tacitus, Germania 45.4–5)
   { id: 'amber', power: 'germans', from: 14, to: 350, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, b, f) => `${b === 'plebs' ? 'Your father drove the wagons' : "Your father's agents went"} north from Carnuntum on the amber road to the shore of the northern sea, where amber is gathered from the shallows, and ${f}, the German whose people saw the wagons safely through their country, still sends word by the traders who come down to the Danube` },
+    how: (_s, b, f) => `${b === 'plebs' ? 'Your father\'s brother drove the wagons' : "Your father's agents went"} north from Carnuntum on the amber road to the shore of the northern sea, where amber is gathered from the shallows, and ${f}, the German whose people saw the wagons safely through their country, still sends word by the traders who come down to the Danube` },
   // Muza, the Arab port of the Red Sea, "crowded with Arab shipowners and seamen", selling myrrh and frankincense to the
   // ships from Egypt (Periplus of the Erythraean Sea 21–24); the ships sailed from Myos Hormos and Berenice (Strabo
   // 2.5.12, 17.1.45)
   { id: 'myrrh', power: 'arabia_felix', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father sailed' : "Your father's ships sailed"} from Berenice down the Red Sea to Muza, the Arab port crowded with shipowners and seamen, for myrrh and frankincense, and ${f}, a merchant of ${t}, still sends your house the first myrrh of the year` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother sailed' : "Your father's ships sailed"} from Berenice down the Red Sea to Muza, the Arab port crowded with shipowners and seamen, for myrrh and frankincense, and ${f}, a merchant of ${t}, still sends your house the first myrrh of the year` },
   // the peace of AD 298 made Nisibis the one place where the two empires traded (Peter the Patrician, fragment 14)
   { id: 'nisibis_silk', power: 'persia', from: 299, to: 336, bgs: TRADE, regard: 8, friend: true, plain: true,
-    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father kept a stall' : 'Your father kept a counting-house'} at Nisibis, where since the peace of AD 298 all trade between the empires must pass, and bought silk there from ${f}, a merchant of ${t}, who counts your house a friend` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother kept a stall' : 'Your father kept a counting-house'} at Nisibis, where since the peace of AD 298 all trade between the empires must pass, and bought silk there from ${f}, a merchant of ${t}, who counts your house a friend` },
   // the Italians of Delos, a free port from 166 BC (Polybius 30.31; Strabo 10.5.4)
   ...(['seleucids', 'pontus', 'bithynia', 'ptolemies'] as const).map((power): Tie => ({
     id: `delos_${power}`, power, from: -166, to: -89, bgs: ['socius'], regard: 10, friend: true, plain: true,

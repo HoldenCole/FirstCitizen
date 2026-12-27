@@ -310,19 +310,20 @@ const SHORT_LBL: Record<string, string> = { Influence: 'Influ.', Popularity: 'Po
 
 /** What a figure at the top has changed by, shown under it for a few seconds: it waits while a window is read, so that the
  *  change is seen when the page is. */
-function useChange(n: number): number {
-  const st = useStore(), was = useRef(n), [d, setD] = useState(0), waits = st.notesWait;
-  useEffect(() => { const by = n - was.current; was.current = n; if (by) setD((x) => x + by); }, [n]);
+/** What has changed, and over how many months: half a year passed at once is one figure (R849). */
+function useChange(n: number): [by: number, months: number] {
+  const st = useStore(), was = useRef(n), [d, setD] = useState(0), waits = st.notesWait, now = st.game?.stats.monthsPlayed ?? 0, seen = useRef(now), from = useRef(now);
+  useEffect(() => { const by = n - was.current; was.current = n; if (by) { if (!d) from.current = seen.current; setD((x) => x + by); } seen.current = now; }, [n, now]);
   useEffect(() => { if (!d || waits) return; const h = setTimeout(() => setD(0), 5000); return () => clearTimeout(h); }, [d, waits]);
-  return waits ? 0 : d;
+  return [waits ? 0 : d, now - from.current];
 }
 function Res({ k, lbl, val, tip, bad, n, worse }: { k: string; lbl: string; val: string; tip: string; bad?: boolean; n: number; worse?: boolean }) {
-  const d = useChange(n);
+  const [d, over] = useChange(n);
   return (
     <div class="res-item" data-res={k} data-tip={tip}>
       <span class="lbl"><span class="lbl-long">{lbl}</span><span class="lbl-short">{SHORT_LBL[lbl] ?? lbl}</span></span>
       <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
-      {d ? <span class={`res-by ${(d > 0) !== !!worse ? 'up' : 'down'}`} key={`${n}`}>{d > 0 ? '+' : '−'}{coins(Math.abs(d))}</span> : null}
+      {d ? <span class={`res-by ${(d > 0) !== !!worse ? 'up' : 'down'}`} key={`${n}`}>{d > 0 ? '+' : '−'}{coins(Math.abs(d))}{over > 1 ? ` in ${over} months` : ''}</span> : null}
     </div>
   );
 }

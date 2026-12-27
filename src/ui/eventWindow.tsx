@@ -13,17 +13,18 @@ import { hintWords } from './hintWords';
 import { EVENTS, optionLabel, resolveEvent, talkGoesOn } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { traitMark } from '../engine/nature';
-import { scenePlace } from '../engine/place';
+import { scenePlace, withTheEight } from '../engine/place';
+import type { PlaceId } from './placeArt';
 import { rulerWords } from '../engine/rulerWords';
 import { sceneDate } from '../engine/sceneDate';
 import { talkMark } from '../engine/sermo';
-import { age, shortName, yearLabel } from '../engine/util';
+import { age, influenceCap, shortName, yearLabel } from '../engine/util';
 import { noteOf, sourceOf } from '../data/sources';
 import { monthsFor } from '../data/world';
 import { Modal, Portrait, Face, facesShown } from './common';
 import { lastChosen, longAgo, type Chosen } from '../engine/sui';
 import { ChoiceFacts, Facts } from './factList';
-import { readChoice, readResult, shutLine } from './facts';
+import { atLimit, readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { INDOORS, placePlate, type PlaceView } from './placeArt';
@@ -31,7 +32,7 @@ import { meOf } from './stageMe';
 import { subjectPlate, type Shape, type Subject } from './setPieces';
 import { DARK, DAYLIT, subjectOf } from './subjects';
 import type { MeLook } from '../engine/stage';
-import { darkens, tallPlate, type Self } from './placeTall';
+import { ARMED, darkens, tallPlate, type Self } from './placeTall';
 import { castWords, type Troupe } from './castWords';
 import { showNext } from './placeTurn';
 import { canStand, sceneOf, type Told } from './places';
@@ -50,7 +51,7 @@ const sinceOf = (s: GameState, c: Chosen | undefined): string | undefined => c &
 
 const strip = (t: string): string => t.replace(/<[^>]*>/g, '');
 /** a boy in his bordered toga, a man of the ranks in his tunic, or the man himself */
-const selfOf = (s: GameState): Self => (age(s, s.people[s.playerId]) < 14 ? 'boy' : s.player.soldier ? 'soldier' : 'man');
+const selfOf = (s: GameState, place: PlaceId): Self => (age(s, s.people[s.playerId]) < 14 ? 'boy' : s.player.soldier || (ARMED.has(place) && (s.player.command || s.player.staffPost || withTheEight(s))) ? 'soldier' : 'man');
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
   const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = pe.eventId === 'magna_post' && pe.ctx.k === 'cla' ? 'at Misenum' : scenePlace(s, pe.eventId, pe.ctx).where; // the prefect of the fleet lives where it lies
@@ -61,7 +62,7 @@ function sceneNow(s: GameState): EventScene | undefined {
   const said = strip(`${title} ${tale.text}`), first = (p: Person): number => { const i = [shortName(p), p.praenomen, p.nomen].map((n) => (n ? said.indexOf(n) : -1)).filter((x) => x >= 0); return i.length ? Math.min(...i) : 1e6; };
   const cast = presentIn(pe.eventId, tale.text, castOf(s, pe.eventId, pe.ctx).filter((p) => !p.alive || s.year - p.birthYear > 1) /* no portrait is as young as a newborn */.sort((a, b) => first(a) - first(b)), (p) => first(p) < 1e6, ev.image === '✉'), pc = s.people[s.playerId];
   return {
-    id: pe.eventId, title, view, cast, troupe: castWords(title, tale.text), self: selfOf(s), ...(pc?.gender === 'm' ? { me: meOf(s, pc) } : {}), subject: subjectOf(tale, view.place), stood: Object.fromEntries(cast.map((p) => [p.id, p.opinion])), letter: ev.image === '✉',
+    id: pe.eventId, title, view, cast, troupe: castWords(title, tale.text), self: selfOf(s, view.place), ...(pc?.gender === 'm' ? { me: meOf(s, pc) } : {}), subject: subjectOf(tale, view.place), stood: Object.fromEntries(cast.map((p) => [p.id, p.opinion])), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
     // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
     where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${monthsFor(y)[m]}, ${yearLabel(y)}`,
@@ -234,7 +235,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           return (
             <button class="btn opt" disabled={!!why} key={i} data-tip={full && !figures && full !== raw ? hintWords(print(full)) : undefined} onClick={() => choose(i)}>
               <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe!.ctx)}<NatureMark s={s} id={pe!.eventId} i={i} ctx={pe!.ctx} /></span></span>
-              {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), figures ? 'figures' : 'words', optionLabel(s, o, pe!.ctx))} /> : null}
+              {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={atLimit(readChoice(print(raw), figures ? 'figures' : 'words', optionLabel(s, o, pe!.ctx)), s.player.influence >= influenceCap(s))} /> : null}
             </button>
           );
         })}

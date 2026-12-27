@@ -10,7 +10,7 @@ import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/event
 import { eraFactionWords } from '../engine/factionNames';
 import { hintLine } from '../engine/effects';
 import { ChoiceFacts, Facts } from './factList';
-import { readChoice, readResult } from './facts';
+import { atLimit, readChoice, readResult } from './facts';
 import { shutLine } from './facts';
 import { rulerWords } from '../engine/rulerWords';
 import { closeWord, digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
@@ -21,7 +21,7 @@ import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
 import { lawTally } from '../engine/honos';
 import { byVoice, fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
-import { shortName } from '../engine/util';
+import { influenceCap, shortName } from '../engine/util';
 import { Modal, Portrait } from './common';
 import { Telling } from './telling';
 import { SourceLine } from './eventWindow';
@@ -292,7 +292,7 @@ export function StageWindow({ s }: { s: GameState }) {
                   return (
                     <button class="btn opt" disabled={!!why} key={`${pe.eventId}${i}`} onClick={() => choose(i)}>
                       <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe.ctx)}</span></span>
-                      {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? ''))}</span> : o.hint ? <ChoiceFacts parts={readChoice(words(eraFactionWords(s, hintLine(o.hint(s, pe.ctx) ?? ''))), isSolemn(pe.eventId) ? 'words' : store.prefs.effects, optionLabel(s, o, pe.ctx))} /> : null}
+                      {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? ''))}</span> : o.hint ? <ChoiceFacts parts={atLimit(readChoice(words(eraFactionWords(s, hintLine(o.hint(s, pe.ctx) ?? ''))), isSolemn(pe.eventId) ? 'words' : store.prefs.effects, optionLabel(s, o, pe.ctx)), s.player.influence >= influenceCap(s))} /> : null}
                     </button>
                   );
                 })}

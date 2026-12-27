@@ -445,7 +445,7 @@ export function nextGoals(s: GameState): string[] {
     const n = step ? yearsBetween(s.year, step.year) : 0;
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}.`);
   }
-  if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
+  if (pc.senator && s.senate.motion && p.inRome) out.push(s.senate.motion.route === 'senate' ? `The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.` : `"${s.senate.motion.title}" goes to the people at the end of the month. The Senate page says how the tribes stand.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !currentHeir(s) && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
   if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);

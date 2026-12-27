@@ -225,7 +225,7 @@ export function callingBlocked(s: GameState, id: string): string | null {
   if (pc.exiled) return exileBar(s);
   if (isPrinceps(s)) return 'You are Princeps: the world is your calling.';
   if (s.player.soldier) return 'You are serving in the ranks.';
-  if (pc.senator && !c.senatorial) return 'Senators are barred from trade (or think themselves above it).';
+  if (pc.senator && !c.senatorial) return 'Not for a senator.';
   const min = id === 'jurist' ? juristMin(s) : c.minStat;
   if (stat(pc, c.stat) < min) return `Needs ${c.stat} ${min}.`;
   if ((id === 'scriba' || id === 'teacher' || id === 'jurist') && !studied(s, 'letters')) return 'You must be able to read (Letters).';

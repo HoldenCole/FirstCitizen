@@ -37,8 +37,8 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
     say('befriend', 44, 'Whoever knows your face at twenty votes for it at thirty');
   }
   // the card of Plead a Case warns a poor speaker off the courts (courtsCost): then the page sends him to school first
-  const poor = courtsCost(s);
-  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar && !p.soldier ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
+  const poor = courtsCost(s), heard = (s.flags[`pleas${s.year}`] ?? 0) >= 3;
+  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar && !p.soldier ? (heard ? 'You have pleaded three times this year already, and a fourth pays half' : 'At your odds the courts would cost you more than they give: learn first') : 'Courts and elections are won by speaking well');
   if (stat(pc, 'martial') < 6 && a >= 16 && a < 40 && !p.soldier && !pc.offices.length && !isFreedman(s)) say('train_arms', 48, 'You may be sent to a war before you stand for anything');
   if (p.clients < 20) say('patronage', 54, Math.round(p.clients) < 1 ? 'Nobody greets you in the morning' : `Only ${Math.round(p.clients)} ${Math.round(p.clients) === 1 ? 'man greets' : 'men greet'} you in the morning`);
   if (!poor) say('plead_case', 58, 'A won case brings clients and a name');
@@ -48,7 +48,8 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   for (const [id, why] of FEASTS) say(id, 64, why);
   if (p.trial === undefined && p.popularity < 40 && !p.soldier) say('speech_rostra', p.candidacy ? 60 : 39, `The people hardly know you: popularity ${Math.round(p.popularity)}`);
   if (p.money > 20000) say('finance_venture', 37, `Money at rest earns nothing: ${p.money.toLocaleString('en-US')} denarii`);
-  if (p.money > 5000 && !p.calling) say('take_calling', 34, 'You have no calling yet, and one would pay');
+  if (!p.calling && p.money < 1000) say('take_calling', 84, 'It pays every month, and you have nothing else that does');
+  else if (p.money > 5000 && !p.calling) say('take_calling', 34, 'You have no calling yet, and one would pay');
   if (!p.command && p.influence >= 40) say('endorsement', 35, 'You have favours enough to spend one');
   say('near_talk', 33, 'An hour with your own people is seldom wasted');
   say('enrol_course', 32, 'A teacher would do more than a book');

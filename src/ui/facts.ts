@@ -188,6 +188,11 @@ export function readChoice(hint: string, mode: Mode, say?: string): Part[] {
   }
   return [{ facts: flat(text) }];
 }
+/** Influence stops at what his rank allows: a choice that promises more of it says so beforehand, and not only after (R849). */
+export function atLimit(parts: Part[], full: boolean): Part[] {
+  const one = (f: Fact): Fact => (f.label === 'Influence' && f.cls === 'up' && f.value ? { ...f, value: 'at its limit', cls: undefined } : f);
+  return full ? parts.map((p) => ('facts' in p ? { facts: p.facts.map(one) } : { fork: { ...p.fork, a: p.fork.a.map(one), b: p.fork.b.map(one) } })) : parts;
+}
 /** brackets and quotations blanked, so that a chance inside them is not taken for the choice's own */
 const shield = (t: string): string => t.replace(/\([^()]*\)/g, (m) => '_'.repeat(m.length)).replace(/“[^”]*”/g, (m) => '_'.repeat(m.length));
 

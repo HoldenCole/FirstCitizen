@@ -439,6 +439,9 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
   gr_bill: [
     [/^The new tribune ((?:[A-Z]\S* )*[A-Z][\w-]*) speaks from the Rostra/, '"The men who fight and die for Italy have nothing but the air and the light," the new tribune $1 tells a packed Forum. His bill would take back public land held above 500 iugera and share it among the poor. Half the Senate holds such land. Your friends are watching to see where you stand.'],
   ],
+  han_field_won: [
+    [/this time he has listened/, 'Hannibal\'s centre bows back before the legions, inviting them in. This time the consul has listened to you and the young officers: the legions stop where they stand. Now it hangs on the horse, out on the wings.'],
+  ],
   han_election: [
     [/they have made Gaius Terentius Varro consul/, 'The people have made Varro consul, a butcher\'s son who promises to finish Hannibal the day he sees him. To hold him back the nobles have given him Paullus for a colleague, a careful man of the old school. They are to have eight legions, the largest army Rome has ever raised, and the young men of every great house are going.'],
   ],

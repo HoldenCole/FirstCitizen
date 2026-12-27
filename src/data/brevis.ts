@@ -223,6 +223,7 @@ export const BREVIS: Record<string, Way[]> = {
   // —— the long quarrel at law ——
   // who holds the papers may be a man or a woman, and who brought him up need not be his mother: both are read from the long telling (R805)
   lis_nomen_1: [
+    [/"I'm (.+?)\. Of the [\s\S]*?I know you, my dear\.[\s\S]*?(He|She) lays them out/, 'In a cookshop somebody small and quick pats the bench. "Sit down, have an olive." It is $1. "I know you, my dear. I\'ve been buying you." $2 lays out nineteen papers, every one with your father\'s name on it. "It took me three years!" $2 tells you the number.'],
     [/"I'm (.+?)\. Yes, one of those[\s\S]*?(He|She) lays them out/, 'In a cookshop somebody small and quick pats the bench. "Sit down, have an olive." It is $1. "I\'ve been buying you." $2 lays out nineteen papers, every one with your father\'s name on it: all that he ever owed. "It took me three years!" $2 tells you the number.'],
   ],
   lis_nomen_2: [

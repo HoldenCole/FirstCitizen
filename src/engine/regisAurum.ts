@@ -134,7 +134,7 @@ const EV: Record<string, EventDef> = {
   regis_aurum: {
     id: 'regis_aurum', image: '👑', title: () => 'A King\'s Gold in a Rival\'s Purse',
     valid: (s, c) => inHouse(s) && !!headIn(s, c) && courts(s).includes(pidOf(c)),
-    text: (s, c) => `${openingText(OPEN, s, c)} ${!rivalOf(s, c) ? 'His house is set against you' : planNow(s, c) > 0 ? `His house is ${planNow(s, c)}/100 along its plan against you` : 'His house has no plan against you yet, and the king\'s friends could give it one'}; the court's regard for you stands at ${num(youNow(s, c))}.`,
+    text: (s, c) => `${openingText(OPEN, s, c)} ${!rivalOf(s, c) ? 'His house is set against you' : planNow(s, c) > 0 ? `His house has a plan against you, ${planNow(s, c) < 34 ? 'and has only begun on it' : planNow(s, c) < 67 ? 'and is about half way with it' : 'and it is nearly ready'} (${planNow(s, c)}%)` : 'His house has no plan against you yet, and the king\'s friends could give it one'}; the court's regard for you stands at ${num(youNow(s, c))}.`,
     options: [
       { label: 'Expose the king\'s gold in the House.',
         hint: (s, c) => `Oratory check ${pct(odds(s))}: ${planHint(s, c, GOLD.exposePlan)}dignitas ${sg(GOLD.exposeDig)}, and the court's regard for you ${sg(GOLD.exposeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.exposeRegard))}); if not, dignitas ${sg(GOLD.failDig)}, his plan ${sg(GOLD.failPlan)} (${planNow(s, c)} → ${planAfter(s, c, GOLD.failPlan)}) and the court's regard ${sg(GOLD.failRegard)}`,

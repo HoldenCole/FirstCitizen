@@ -5,6 +5,7 @@ import type { StageAsk } from './stage';
 
 const B = (x: Omit<StageAsk, 'kind'>): StageAsk => ({ kind: 'battle', step: 1, of: 1, ...x });
 const STAGED: Record<string, StageAsk> = {
+  han_field_won: B({ title: 'Cannae', place: 'Apulia', ground: 'river', sky: 'dust', foe: 'punic', against: 'Hannibal\'s horse', tide: 0.5 }),
   hg_cann_horse: B({ title: 'Cannae', place: 'Apulia', ground: 'river', sky: 'dust', foe: 'punic', against: 'Hannibal\'s horse', tide: 0.28 }),
   hg_mar_tolenus: B({ title: 'The Tolenus', place: 'The country of the Marsi', ground: 'river', foe: 'romans', against: 'The Marsi', tide: 0.45 }),
   hg_mar_asculum: B({ title: 'Asculum', place: 'Picenum', ground: 'walls', foe: 'romans', against: 'The men of Asculum', tide: 0.85, moment: 'won' }),

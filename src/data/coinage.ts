@@ -55,7 +55,7 @@ const ownPurse = (text: string, n: string): boolean => text.replace(/(\b[Tt]reas
 /** A text's sums as they were counted in that year. */
 export function coinWords(text: string, year: number): string {
   let t = text;
-  if (/reasury/.test(t)) t = t.replace(STATE, (_m, w: string, gap: string, sign: string, n: string, k: string, unit?: string) => `${w}${DONE}${gap}${sign}${short(num(n, k) * (ownPurse(text, n + k) ? (inGold(year) ? 1 / RATE : 1) : treasuryScale(year)))}${unit ? (inGold(year) ? ' solidi' : unit) : ''}`);
+  if (/reasury/.test(t)) t = t.replace(STATE, (_m, w: string, gap: string, sign: string, n: string, k: string) => `${w}${DONE}${gap}${sign}${short(num(n, k) * (ownPurse(text, n + k) ? (inGold(year) ? 1 / RATE : 1) : treasuryScale(year)))}${inGold(year) ? ' solidi' : ' denarii'}`);
   if (!inGold(year) || !/[Dd]enari|den\.|\d\/mo/.test(t)) return t;
   return t
     .replace(RANGE, (_m, a: string, ak: string, mid: string, b: string, bk: string) => (num(a, ak) < RATE ? `${sum(num(a, ak || bk))}${mid}${sum(num(b, bk))}` : `${gold(num(a, ak) / RATE)}${mid}${sum(num(b, bk))}`))

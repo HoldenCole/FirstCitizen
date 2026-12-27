@@ -15,6 +15,7 @@ import { imperialNames } from './factionNames';
 import { chance, clamp, pick, rand, shuffle } from './rng';
 import { addOpinion, addRelation, addYears, age, fullName, log, logWithVote, player, shortName, stat, yearLabel } from './util';
 import { PRAENOMINA_M } from '../data/names';
+import { FASTI } from '../data/fasti';
 import { makePerson } from './newgame';
 import { assignCommand } from './military';
 import { fieldBar } from './oldAgeState';
@@ -33,12 +34,22 @@ function kindOf(s: GameState): HonKind | undefined {
   if (o === 'aedile') return 'aedilis';
   return o === 'praetor' || (o === 'consul' && s.year < 284) ? (s.year >= 284 ? 'ludi' : 'praetor') : undefined;
 }
+/** The name of a man who was consul within a lifetime of his birth: the man against you is made up, and may not pass for the Nero of the Metaurus (R850). */
+const consulsName = (p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen' | 'birthYear'>): boolean => {
+  const name = [p.praenomen, p.nomen, p.cognomen?.split(' ')[0]].filter(Boolean).join('|');
+  for (let y = p.birthYear + 20; y <= p.birthYear + 75; y++) if (FASTI[y]?.some((x) => x.split('|').slice(0, p.cognomen ? 3 : 2).join('|') === name)) return true;
+  return false;
+};
+const namesFor = (s: GameState, fam: { nomen: string; cognomen?: string }, taken: Set<string>): string[] => {
+  const free = PRAENOMINA_M.filter((n) => !taken.has(n)).concat(taken.size > 12 ? PRAENOMINA_M : []), own = free.filter((n) => !consulsName({ praenomen: n, nomen: fam.nomen, cognomen: fam.cognomen, birthYear: s.year - 44 }));
+  return own.length ? own : free;
+};
 function enemy(s: GameState): Person {
   const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== s.people[s.princepsId ?? '']?.familyId);
   const fam = s.families[s.sflags.inheritedFoe ?? ''] ?? houses.sort((a, b) => a.relation - b.relation || (a.id < b.id ? -1 : 1))[0];
-  const fit = Object.values(s.people).filter((p) => p.familyId === fam.id && p.gender === 'm' && p.alive && !p.hist && !p.exiled && !p.currentOffice && p.senator && age(s, p) >= 36 && age(s, p) <= 58);
+  const fit = Object.values(s.people).filter((p) => p.familyId === fam.id && p.gender === 'm' && p.alive && !p.hist && !p.exiled && !p.currentOffice && p.senator && age(s, p) >= 36 && age(s, p) <= 58 && !consulsName(p));
   const taken = new Set(Object.values(s.people).filter((p) => p.nomen === fam.nomen).map((p) => p.praenomen));
-  const one = fit[0] ?? makePerson(s, { familyId: fam.id, gender: 'm', birthYear: s.year - 44 - (s.year > 0 && s.year <= 44 ? 1 : 0), nomen: fam.nomen, cognomen: fam.cognomen, praenomen: pick(s, PRAENOMINA_M.filter((n) => !taken.has(n)).concat(taken.size > 12 ? PRAENOMINA_M : [])), dignitas: Math.min(120, (headOf(s, fam)?.dignitas ?? 121) - 1), health: 88 });
+  const one = fit[0] ?? makePerson(s, { familyId: fam.id, gender: 'm', birthYear: s.year - 44 - (s.year > 0 && s.year <= 44 ? 1 : 0), nomen: fam.nomen, cognomen: fam.cognomen, praenomen: pick(s, namesFor(s, fam, taken)), dignitas: Math.min(120, (headOf(s, fam)?.dignitas ?? 121) - 1), health: 88 });
   one.senator = true; one.health = Math.max(one.health, 85);
   // he speaks in the House, so he has held the office that lets a man speak there (R848)
   if (!one.offices.some((o) => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul'].includes(o.office) && o.year < s.year)) one.offices.unshift({ office: 'quaestor', year: Math.min(addYears(one.birthYear, 31), addYears(s.year, -1)) });

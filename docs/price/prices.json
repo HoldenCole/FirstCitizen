@@ -939,5 +939,45 @@
    "too_dear": 36
   },
   "same_buyers_gave_it": 18.0
+ },
+ {
+  "build": "27 Dec, 8th",
+  "title": "the eighth version of 27 December",
+  "what": "Repairs only: three testers' faults put right, and the phone screens",
+  "before": "27 Dec, 7th",
+  "casual": {
+   "pay": 18,
+   "buy_at_10": 88,
+   "buy_at_15": 68,
+   "buy_at_20": 36,
+   "refund": 12,
+   "too_cheap": 4,
+   "bargain": 12,
+   "dear": 18,
+   "too_dear": 25
+  },
+  "rpg": {
+   "pay": 20,
+   "buy_at_10": 92,
+   "buy_at_15": 84,
+   "buy_at_20": 62,
+   "refund": 8,
+   "too_cheap": 5,
+   "bargain": 13,
+   "dear": 24,
+   "too_dear": 34
+  },
+  "history": {
+   "pay": 18,
+   "buy_at_10": 82,
+   "buy_at_15": 63,
+   "buy_at_20": 36,
+   "refund": 13,
+   "too_cheap": 6,
+   "bargain": 13,
+   "dear": 22,
+   "too_dear": 30
+  },
+  "same_buyers_gave_it": 18.333333333333332
  }
 ]

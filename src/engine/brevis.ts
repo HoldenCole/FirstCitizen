@@ -115,6 +115,8 @@ function listed(text: string): string {
 export function resultLine(prose: string, limit = 26, end = true): string {
   const all = paragraphs(prose).flatMap(sentences); let out = '', n = 0;
   if (wordCount(prose) <= limit + 6) return prose.trim();
+  // what came of it stands first, and what was told besides comes after: the first is not cut up to make room for the second (R849)
+  const [head, ...more] = paragraphs(prose); if (end && more.length && wordCount(head) >= 12 && wordCount(head) <= limit + 14) return head;
   if (end && all.length > 1) {
     const last = all[all.length - 1], room = limit - wordCount(last); let i = 1; out = all[0]; n = wordCount(out);
     while (i < all.length - 1 && n + wordCount(all[i]) <= room) { out += ` ${all[i]}`; n += wordCount(all[i++]); }

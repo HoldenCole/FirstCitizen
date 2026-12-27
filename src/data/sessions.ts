@@ -236,7 +236,7 @@ export const SESSIONS: Record<SessionKind, ((t: SatWith) => Beat)[]> = {
  *  places left out fit everybody. */
 export const SESSION_FIT: Record<SessionKind, Partial<Record<number, (t: SatWith) => boolean>>> = {
   mater: {}, // engine/matresState.ts draws the woman, and her three evenings come with her
-  uxor: { 0: (t) => !!t.slaves && !t.long, 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !t.freed, 5: (t) => !t.freed, 6: (t) => !t.freed, 7: (t) => !t.freed, 10: (t) => t.father, 11: (t) => !t.freed },
+  uxor: { 0: (t) => !!t.slaves && !t.long, 1: (t) => !!t.hall && !!t.long, 2: (t) => !!t.hall, 3: (t) => !t.freed, 5: (t) => !t.freed, 6: (t) => !t.freed, 7: (t) => !t.freed, 10: (t) => t.father, 11: (t) => !t.freed },
   parvus: { 0: (t) => !!t.slaves, 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !!t.hall, 5: (t) => !!t.slaves },
   grandis: { 1: (t) => !!t.hall, 2: (t) => !!t.hall, 3: (t) => !!t.slaves, 4: (t) => !!t.slaves },
 };

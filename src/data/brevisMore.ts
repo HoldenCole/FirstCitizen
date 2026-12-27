@@ -44,8 +44,12 @@ export const BREVIS_MORE: Record<string, Way[]> = {
   lis_limes_7: [
     [/They have brought the stone\.[\s\S]*?((?:[A-Z]\S* )*[A-Z][\w-]*) has been told by his advocate not to say a word/, 'They have brought the stone to court, with grass still on it. $1 holds on to his bench, for he has been told not to say a word. The surveyor has sworn, and answered exactly what he was asked. "Now I\'d like to hear from the boy," says the judge.'],
   ],
+  aevi_sabbata: [
+    [/^Jason has the lamp stall\./, 'Jason, who has the lamp stall, is a Jew. One evening of the week he lights a lamp and does not work. Now there is a man at the fountain with a list: he wants four thousand of them for the army in Sardinia. Jason is nineteen. It is that evening, and his lamp is lit.'],
+  ],
   lis_servus_1: [
-    [/"I am ((?:[A-Z]\S* )*[A-Z][\w-]*)\. Your mother was called (\w+)/, 'A tall, grey, tidy man in the street asks to see your left hand. "Burn, base of the thumb. Yes," he says, and his boy makes a mark. "I am $1. Your mother, $2, ran from my father\'s house, seven months gone. The child of a slave is a slave. You are still on the list."'],
+    [/"Show me your left hand,"[\s\S]*?"I am ([^.]+)\. You are (\S+)\. You were born[\s\S]*?lost you at dice to ([^.]+)\./, '"Show me your left hand," says a tall, grey, tidy man in the street. You have held it out before you think. "Yes. I am $1. You are $2. My father lost you at dice to $3, and the dice were loaded. So he did not own you, and could not free you. You are still on the list."'],
+    [/"I am ((?:[A-Z]\S* )*[A-Z][\w-]*)\. Your mother was called (\w+)/, '"Show me your left hand," says a tall, grey, tidy man in the street. You have held it out before you think. "Burn, base of the thumb. Yes," he says, and his boy makes a mark. "I am $1. Your mother, $2, ran from my father\'s house, seven months gone. The child of a slave is a slave. You are still on the list."'],
   ],
   lis_servus_2: [
     [/^They take you in broad daylight\./, 'Four men take you, outside the baths, and put you in a cellar under a number. "He gives you soup," says the old man on the next shelf. He had run away once, and had a shop at Ostia for thirty years. There is a grating at the level of the street. You can see feet.'],

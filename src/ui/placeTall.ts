@@ -562,6 +562,8 @@ const SEATED: ReadonlySet<PlaceId> = new Set<PlaceId>(['morning', 'hall']);
 const TALK: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'basilica', 'comitium', 'rostra', 'circus', 'arena', 'theatre', 'church', 'baths', 'cloakroom', 'dinner', 'summer', 'ship', 'field', 'siege']);
 /** no sacks in the Senate, no oxen in a bedroom: beasts and loads stand where they could */
 const fits = (v: PlaceView, k: ThingKind): boolean => (/^(letter|scroll|sword)$/.test(k) || (!TALK.has(v.place) && !((INDOORS.has(v.place) || v.place === 'hall' || v.place === 'school') && /^(horse|mule|ox|cart|fire)$/.test(k))));
+/** where men are under arms: a consul there is a general, and nobody goes about in a toga (R850) */
+export const ARMED: ReadonlySet<PlaceId> = new Set<PlaceId>(['camp', 'tent', 'watchfires', 'field', 'siege', 'river']);
 export type Self = 'man' | 'boy' | 'soldier';
 /** who fills the picture: the people and things of the telling (ui/castWords.ts), or an empty place behind a large face */
 export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean; /** the player's own looks */ me?: MeLook }
@@ -570,7 +572,7 @@ const oneself = (v: PlaceView, k: Self, x: number, y: number): string => (k === 
 const lifted = (low: boolean | undefined, d: string): string => (low ? `<g transform="translate(0 -52)">${d}</g>` : d);
 function company(v: PlaceView, c: Company): string {
   const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v) || !!t.beard, soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? (t.thing === 'cart' ? 776 : 796) : 818, keeps = KEEPS.has(v.place);
-  const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
+  const folk = t.who.filter((k) => k !== 'crowd').map((k) => (k === 'senator' && ARMED.has(v.place) ? 'officer' : k)), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
   const thing = t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '', far = /^(horse|mule|ox)$/.test(t.thing ?? '');
   return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps || (SEATED.has(v.place) && (c.self ?? 'man') === 'man') ? '' : lifted(c.low && c.self === 'boy', oneself(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);

@@ -54,7 +54,7 @@ export const LAWS: Record<string, LawDef> = {
     desc: 'Reclaim public land occupied by the rich and redistribute it in small allotments to landless citizens.',
     stance: { optimates: -0.85, populares: 0.9, moderates: -0.1 }, plebs: 0.95,
     onEnact: { plebUnrest: -15, stability: -6, militaryStrength: 6, popularPower: 8, treasury: -2_000_000 },
-    effectsText: 'Plebeian unrest −15, stability −6; more men qualify for the legions (strength +6). Treasury −2,000,000, and the great landowners are furious. The people\'s power +8.',
+    effectsText: 'Plebeian unrest −15, stability −6; more men qualify for the legions (strength +6). Treasury −2,000,000. The great landowners are furious. The people\'s power +8.',
   },
   lex_frumentaria: {
     id: 'lex_frumentaria', name: 'Lex Frumentaria', short: 'Grain Law', category: 'grain', from: -123 /* C. Gracchus' grain law, 123 BC */,

@@ -340,15 +340,15 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (certain(withDay(s, 0)) ? CERTAIN : spentOut(withDay(s, 0), withDay(s, GREET), 'One more handshake would change nothing now')),
         effect: (s) => { applyOmen(s); s.player.candidacy!.effort += GREET; return fx.join('All day you shake hands and remember names: the men see a candidate who knows them', fx.stress(s, 5)); } },
       { label: 'Have a friendly augur hear thunder, and put the vote off a day.', hint: (s) => `Influence −10; the bad omen is undone: ${chanceAfter(withDay(s, 0), withDay(s, 0, true))}. 25% it is exposed: dignitas −5, and the false omen is remembered`,
-        hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : certain(withDay(s, 0)) ? CERTAIN : s.player.influence < 10 ? 'You need 10 influence.' : spentOut(withDay(s, 0), withDay(s, 0, true), 'The others would vote as they mean to vote')),
+        hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first vote went to you.' : certain(withDay(s, 0)) ? CERTAIN : s.player.influence < 10 ? 'You need 10 influence.' : spentOut(withDay(s, 0), withDay(s, 0, true), 'The others would vote as they mean to vote')),
         effect: (s) => {
           s.flags.omenYear = s.year; // the bad omen never lands
           s.flags.falseOmens = (s.flags.falseOmens ?? 0) + 1;
           const out = fx.influence(s, -10);
           if (chance(s, 0.25)) return fx.join('The augur hears thunder from a clear sky, and everyone knows who asked him to', out, fx.dignitas(s, -5));
-          return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, and the omen of the first century is forgotten', out);
+          return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, and the omen of the first vote is forgotten', out);
         } },
-      { label: 'Withdraw with grace before the count.', hint: (s) => `You do not stand this year; dignitas +2${liveRival(s) ? `; ${shortName(s.people[liveRival(s)!.id])}'s opinion of you +15` : ''}`, hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : null),
+      { label: 'Withdraw with grace before the count.', hint: (s) => `You do not stand this year; dignitas +2${liveRival(s) ? `; ${shortName(s.people[liveRival(s)!.id])}'s opinion of you +15` : ''}`, hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first vote went to you.' : null),
         effect: (s) => { s.flags.omenYear = s.year; const r = liveRival(s); if (r) addOpinion(s.people[r.id], 15, 'You withdrew with grace'); s.player.candidacy = undefined; return fx.join('You walk to the tribunal and withdraw your name. Men who expected a bad loser see a gentleman', fx.dignitas(s, 2)); } },
     ],
   },

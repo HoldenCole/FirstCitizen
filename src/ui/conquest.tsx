@@ -13,7 +13,7 @@ import { Ask, AskKey } from './conquestAsk';
 import { Teach, unlearn } from './conquestLearn';
 import { Staff } from './conquestStaff';
 import { foretell, handOver, hisStep } from '../engine/conquest/foe';
-import { canGo, canStorm, FIRM, firmOf, march, masters, newConquest, oneMore, seatOf, toWin } from '../engine/conquest/rules';
+import { canGo, canStorm, FIRM, firmOf, march, masters, musters, newConquest, oneMore, priceOf, seatOf, toWin } from '../engine/conquest/rules';
 import { best, praises } from '../engine/conquest/save';
 import { armiesOf, armyAt, eats, green, greenAt, held, income, other, placeOf, seasonAt, sideOf, war, yearAt, type Conquest, type Level, type News, type Who } from '../engine/conquest/state';
 import { yearLabel } from '../engine/util';
@@ -219,6 +219,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
   if (field.current) return <><Battle key={nth.current} life={!!life && !life.road} menu={() => setPage('menu')} c={c} f={field.current} commit={done} close={(t) => { field.current = undefined; /* who came out of nowhere while you fought: the last levy of a beaten side is told, and not only seen */ const up = c.news.filter((n) => !since.current.has(n) && n.by === he && (n.kind === 'join' || n.kind === 'word')).slice(-2); setLine(t ? { t } : up.length ? { t: up.map((n) => `${n.text}.`).join(' '), bad: up[0].good === false, at: up[0].at } : undefined); setBeat((n) => n + 1); done(); }} />{pages}</>;
   if (c.phase === 'over') return life ? life.end : <End c={c} leave={leave} again={again} live={toLife} home={home} road={road} world={world} />;
   const mineTurn = c.phase === 'mine', places = held(c, c.me).length, all = Object.keys(c.towns).length;
+  const camp = !c.column && !c.armies.some((x) => x.side === c.me) ? musters(c, c.me)[0] : undefined, raise = !!camp && c.silver[c.me] >= priceOf(c, { what: 'army', at: camp }); // with every army lost and 55 silver in hand it said that there was nothing to do (R849)
   const spare = mayOrder(c).filter((x) => x.steps > 0 || canStorm(c, x)), hunger = life && !life.road ? undefined : hungerIn(c, a);
   return (
     <div class="cq cq-war" style={colours(w, c.me)} ref={root}>
@@ -235,7 +236,7 @@ export function Campaign({ c, leave, again, live: toLife = () => {}, life, road,
       {line && <News key={line.t} t={line.t.replace(/([^.])$/, '$1.')} bad={line.bad} />}{life?.say && <p class="vw-say" role="status">{life.say}</p>}</div>
       <div class="cq-foot">
         {mineTurn && !aim && asked(c) ? <Asked c={c} act={act} /> : mineTurn ? <Foot c={v} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] && trickSeen(c) ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
-        <div class="cq-end"><button class={`btn ${(spare.length || asked(c)) && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button>{mineTurn && spare.length ? <button class="linkish cq-next" title="Go to the next of them (N)" onClick={() => { const i = spare.findIndex((x) => x.id === a?.id), n = spare[(i + 1) % spare.length]; setSel(n.id); setAim(undefined); setLine(undefined); play('click'); }}>{`${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act`}</button> : <span>{!mineTurn ? 'His turn' : asked(c) ? 'You have not answered yet' : 'Nobody has anything left to do'}</span>}{mineTurn && sorry && <button class="linkish cq-waiton" title="Nobody saw it, and nothing has changed (Z)" onClick={back}>Take the march back</button>}{mineTurn && hunger !== undefined && <button class="linkish cq-waiton" onClick={waitOn}>Wait on, until hunger opens the gate: {hunger} {hunger === 1 ? 'turn' : 'turns'}</button>}</div>
+        <div class="cq-end"><button class={`btn ${(spare.length || asked(c)) && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button>{mineTurn && spare.length ? <button class="linkish cq-next" title="Go to the next of them (N)" onClick={() => { const i = spare.findIndex((x) => x.id === a?.id), n = spare[(i + 1) % spare.length]; setSel(n.id); setAim(undefined); setLine(undefined); play('click'); }}>{`${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act`}</button> : <span>{!mineTurn ? 'His turn' : asked(c) ? 'You have not answered yet' : raise ? 'You have no army, and the silver for one' : 'Nobody has anything left to do'}</span>}{mineTurn && sorry && <button class="linkish cq-waiton" title="Nobody saw it, and nothing has changed (Z)" onClick={back}>Take the march back</button>}{mineTurn && hunger !== undefined && <button class="linkish cq-waiton" onClick={waitOn}>Wait on, until hunger opens the gate: {hunger} {hunger === 1 ? 'turn' : 'turns'}</button>}</div>
       </div>
       {page === 'levy' && <Levy c={v} a={a} pick={(x) => setSel(x)} act={act} close={() => setPage(undefined)} />}
       {pages}

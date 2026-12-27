@@ -14,7 +14,7 @@ export const FINES: Partial<Record<CertKey, { won?: Fine; lost?: Fine }>> = {
       text: (f) => `It is hardly light. Two mules stand in the lane behind the house that was ${f}'s. He comes out last, with a box under his arm. He looks along the wall, and sees who is standing at the corner.`,
       opts: (f) => [
         { say: `Uncover your head as ${f} goes by.`, dues: { foe: 15, dig: 3 }, then: 'He stops, and uncovers his own, and gets up behind the mules. Nobody else was in the lane. By noon all Rome can describe it' },
-        { say: 'Buy the house. It is going cheap.', dues: { pay: 0.05, inf: 6, foe: -10 }, then: `The cook stays on with you. On a doorpost, one above another, you find knife-marks with a year beside each: how tall ${f} was, up to twelve` },
+        { say: 'Buy what is left in the house. It is going cheap.', dues: { pay: 0.05, inf: 6, foe: -10 }, then: `The cook stays on with you. On a doorpost, one above another, you find knife-marks with a year beside each: how tall ${f} was, up to twelve` },
         { say: 'Have the boys sing him to the gate.', dues: { pop: 5, dig: -2, foe: -15 }, then: 'It is a good song, and they sing it all the way to the first milestone. One of the mules sits down. He waits beside it until it is ready, and does not turn round' },
       ] },
     lost: { title: 'A Basket of Figs', place: 'doorstep', at: 'rome', gone: true,
@@ -141,10 +141,10 @@ export const FINES: Partial<Record<CertKey, { won?: Fine; lost?: Fine }>> = {
         { say: 'Go home before the end.', dues: { str: -3 }, then: 'You walk quite fast. The last thing that you hear is a name, and then the hammer' },
       ] },
     lost: { title: 'A Door in the Wall', place: 'yard', at: 'rome',
-      text: (f) => `${f} has bought the warehouse next to yours. This morning he is having a door made in the wall between, from his side. He puts his head through. "It'll save going round," he says, "when you come to sell."`,
+      text: (f) => `${f} has bought the place next to yours. This morning he is having a door made in the wall between, from his side. He puts his head through. "It'll save going round," he says, "when you come to sell."`,
       opts: () => [
         { say: 'Ask him what he would give for it now.', dues: { get: 0.05, dig: -2, str: 3 }, then: 'He names a sum so quickly that he must have had it ready. It is not even a bad one. You shake hands through the hole' },
-        { say: 'Have it bricked up again by night.', dues: { pay: 0.01, pop: 4, foe: -15 }, then: 'Your man does it from your side, and does it well, and leaves the head of a small stone lion looking through. The whole quay comes to see' },
+        { say: 'Have it bricked up again by night.', dues: { pay: 0.01, pop: 4, foe: -15 }, then: 'Your man does it from your side, and does it well, and leaves the head of a small stone lion looking through. The whole street comes to see' },
         { say: 'Hand him a cup of wine through it.', dues: { foe: 18, str: -3 }, then: 'He drinks it with his elbows on the bricks. "I nearly had to stop in the spring," he says. "You didn\'t know that, did you?"' },
       ] },
   },

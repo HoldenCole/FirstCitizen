@@ -200,6 +200,11 @@ function heldStroke(s: GameState, i: number): Stroke[] {
 export function ruinBar(s: GameState, p: Person): string | null {
   return certamenOf(s) ? 'You are fighting for something already: one thing at a time.' : plotNow(s) ? 'You have one plot on foot already.' : busy(s) ? (s.player.candidacy ? 'You are standing for office: finish that first.' : 'Your law is on the count: finish that first.') : !mayStrive(s) || !great(s) ? 'You are not in a place to ruin anybody.' : s.player.certPast?.foe === p.id && now(s) - s.player.certPast.at < 12 ? 'You have made an end of it with him this year.' : p.hist ? 'Too many people need him where he is.' : age(s, p) < 22 || age(s, p) > 72 ? 'He is of no age to be fought.' : null;
 }
+/** The one he is contending for is won there, and not by a word to her father in the same month (R849). */
+export function contestedBy(s: GameState, id: string): string | null {
+  const c = certamenOf(s); if (c?.key !== 'match' || (c.bride?.person.id ?? c.aim2) !== id) return null; const p = certFoe(s, c);
+  return `${p ? shortName(p) : 'Another'} is asking too. Your contest settles it.`;
+}
 /** The contest of the season, chosen from the card of the man himself. */
 export function ruinHim(s: GameState, p: Person): string {
   if (ruinBar(s, p)) return '';
@@ -447,8 +452,9 @@ function blow(s: GameState, b: Props, f: string): string {
 }
 
 // ——— the end ———
-function past(s: GameState, c: Certamen, won: boolean | undefined, line: string): void {
+function past(s: GameState, c: Certamen, won: boolean | undefined, line: string, seen = false): void {
   delete s.player.certamen;
+  if (!seen) log(s, line, 'info'); // where no scene shows the end of it, the month says it: the page of his contests may have something else on it (R850)
   s.player.certPast = { at: now(s), key: c.key, won: won === undefined ? undefined : won ? 1 : 0, line, foe: c.foe, foeP: c.foeP, last: c.key };
 }
 export function finish(s: GameState, c: Certamen, won: boolean): void {
@@ -460,11 +466,11 @@ export function finish(s: GameState, c: Certamen, won: boolean): void {
   if (won && vowOf(s) && d.serves.includes(vowOf(s)!)) { s.flags.vowSteps = Math.min(3, (s.flags.vowSteps ?? 0) + 1); got.push('a step nearer to what you want', fx.stress(s, -4)); }
   const line = fx.minus(`${(won ? d.won : d.lost)(f, about)} ${sentence(got)}`.trim());
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} ${CERT_TOLD[c.key][won ? 0 : 1](f, about)}.`);
-  past(s, c, won, line);
+  const told = `${c.key}${won ? '+' : '-'}`, had = (s.sflags.finesTold ?? '').split('|'), scene = !had.includes(told) && !!FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled));
+  past(s, c, won, line, scene);
   // and then it is seen (engine/certFinis.ts): a man who is dead or gone is not in the picture, unless that is what it shows
   // once in a man's life: the second time he has the line on his page, and not the same scene word for word (R835)
-  const told = `${c.key}${won ? '+' : '-'}`, had = (s.sflags.finesTold ?? '').split('|');
-  if (!had.includes(told) && FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled))) { s.sflags.finesTold = [...had, told].filter(Boolean).join('|'); s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } }); }
+  if (scene) { s.sflags.finesTold = [...had, told].filter(Boolean).join('|'); s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } }); }
 }
 const sentence = (x: string[]): string => { const t = x.filter(Boolean).map((y, i) => (i ? y.replace(/^(?:Influence|Popularity|Dignitas|Clients|Stress) (?=is )/, (w) => w.toLowerCase()) : y)).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
 /** He has his seat: what it is called, once, and what it lets him do. */

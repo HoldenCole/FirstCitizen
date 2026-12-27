@@ -26,7 +26,7 @@ export function Gods({ s }: { s: GameState }) {
       <div class="grid2">
         <div class="card">
           <h3>Rome and her gods</h3>
-          <Meter label={`Peace with the gods (pax deorum): ${paxLabel(r.pax)}`} value={r.pax} tip="A matter of state. Prodigies erode it; expiations, sacrifices and a dutiful Pontifex Maximus restore it. It adds to or takes from the Republic's stability, and when it falls low, plague follows." />
+          <Meter label={`Pax deorum: ${paxLabel(r.pax).replace(/^[AT]/, (c) => c.toLowerCase())}`} value={r.pax} tip="A matter of state. Prodigies erode it; expiations, sacrifices and a dutiful Pontifex Maximus restore it. It adds to or takes from the Republic's stability, and when it falls low, plague follows." />
           <div class="small muted">Stability effect: {r.pax >= 50 ? '+' : ''}{Math.round((r.pax - 50) * 1.2) / 10}</div>
           {pm && s.people[pm] && <p class="small"><b>Pontifex Maximus:</b> {pm === s.playerId ? 'you' : shortName(s.people[pm])}</p>}
           {r.christians > 0.005 && <p class="small"><b>Christians:</b> {shareAbout(r.christians)} of the Empire{s.flags.persecution ? ', under persecution' : ''}.</p>}

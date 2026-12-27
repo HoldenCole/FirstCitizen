@@ -38,7 +38,7 @@ export interface Post {
   his?: true;
 }
 export type RankPost = Post & { rank?: Rank };
-interface Told { /** a line for the house's record */ record?: Partial<Record<Stood, string>>; say: Record<Stood, string>; gain: Record<Stood, Gain>; how: string; first?: (s: GameState) => void; then?: string }
+interface Told { /** a line for the house's record */ record?: Partial<Record<Stood, string>>; say: Record<Stood, string>; gain: Record<Stood, Gain>; how: string; first?: (s: GameState) => void; then?: string; /** nothing comes after it: what the written answers put away is put away here too */ ends?: true }
 
 const POSTS: Record<string, Post & Told> = {
   hg_cann_horse: {
@@ -51,6 +51,18 @@ const POSTS: Record<string, Post & Told> = {
       thrown: 'The wing went, all at once, as a bank goes in a flood. You came to the infantry on somebody else\'s horse',
     },
     gain: { turned: { dig: 7, up: 'martial', health: -4 }, held: { dig: 5, health: -5 }, long: { dig: 2, health: -8, stress: 4 }, thrown: { dig: -1, health: -10, stress: 6 } },
+  },
+  // the day went the other way in this life: the consul did not walk into the ring, and the bank had to be held (R850)
+  han_field_won: {
+    id: 'cannae', me: 0, lane: 4, fate: 'won', place: 'Lead the Roman horse by the river', line: 'The legions have stopped. The bank is yours to hold.',
+    does: [[2, 'own', 1]], ends: true, how: 'killed at Cannae, by the river, on the day that Hannibal was sent back over it', first: (s) => { delete s.flags.cannaeArmy; },
+    say: {
+      turned: 'The Spaniards broke before you, and there was nobody left to ride round behind the legions. By evening Hannibal was going back across the river',
+      held: 'You did not give them the bank. His wings closed on empty ground, and by evening he was going back across the river',
+      long: 'A few score of you were still in the saddle at the end of it. It was enough. By evening Hannibal was going back across the river',
+      thrown: 'The wing went, all at once, as a bank goes in a flood. The rear ranks faced about and shut the gap, and by evening Hannibal was going back across the river without you',
+    },
+    gain: { turned: { dig: 8, up: 'martial' }, held: { dig: 6, health: -3 }, long: { dig: 3, health: -6, stress: 3 }, thrown: { dig: -2, health: -8, stress: 5 } },
   },
   hg_zam_lanes: {
     id: 'zama', me: 0, lane: 1, fate: 'won', place: 'Lead the left, by the lanes', line: 'Scipio has the middle. The left is yours, lanes and all.',
@@ -144,7 +156,7 @@ export const deathAt = (a: Acies): number => { const f = a.fate ?? 'won', how = 
 export function endPost(s: GameState, id: string, c: Ctx, a: Acies | undefined, o?: Ordo): string {
   const p = POSTS[id], how = o ? stoodIn(o) : stoodAt(a!);
   if (o ? o.dead : chance(s, deathAt(a!))) { p.first?.(s); playerDies(s, p.how); return ''; }
-  if (o) p.first?.(s); // what the written answers note of him
+  if (o || p.ends) p.first?.(s); // what the written answers note of him
   if (p.record?.[how]) s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${p.record[how]}`);
   const g = p.gain[how], text = fx.join(p.say[how], give(s, o ? { ...g, ...(o.hurt >= 1 ? { health: -Math.round(o.hurt) } : {}) } : a!.hits ? { ...g, health: (g.health ?? 0) - randInt(s, 6, 12) } : g, true));
   if (p.then && !s.gameOver) s.pending.unshift({ eventId: p.then, ctx: { ...c } });

@@ -107,7 +107,7 @@ it('the Senate\'s vote under the emperors keeps the same setting, and an open ra
 
 it('the calendar promises market day only when it will come', () => {
   const s = adult();
-  const market = () => upcoming(s, 60).find((c) => c.text === 'market day')?.months;
+  const market = () => upcoming(s, 60).find((c) => c.text === 'a busy market day')?.months;
   expect(market()).toBe(0);
   s.flags[`nundinaeL_${s.playerId}`] = 5; s.flags.nundinaeAt = s.stats.monthsPlayed;
   expect(market()).toBe(24);

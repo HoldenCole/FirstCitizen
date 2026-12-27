@@ -28,6 +28,8 @@ export function Wish({ s }: { s: GameState }) {
 }
 function FaceOf({ s, p, w }: { s: GameState; p?: Person; w: number }) { return p && facesShown() ? <Face p={p} s={s} w={w} close /> : null; }
 
+/** The months for which the first question stands alone. */
+const WAITS = 3;
 export function Certamen({ s }: { s: GameState }) {
   const c = certamenOf(s), now = s.stats.monthsPlayed;
   if (c) return <Running s={s} c={c} />;
@@ -38,17 +40,18 @@ export function Certamen({ s }: { s: GameState }) {
   );
   if (!mayStrive(s) || busy(s)) return null;
   const past = s.player.certPast, h = honosOf(s), law = h?.got && h.gotAt === now ? h : undefined, foe = s.people[h?.foe ?? ''];
-  if (askable(s)) { const w = wish(s), his = hisWish(s); return (
+  const w = wish(s), his = hisWish(s), asks = askable(s), ask = asks && (
     <section class="ce" aria-label="What you want">
       <h3>What do you want of your life?</h3>
-      <p>Say it, or put it off: then you see what there is to fight for.</p>
+      <p>{s.stats.monthsPlayed < WAITS ? 'Say it, or put it off: then you see what there is to fight for.' : 'Say it, or put it off.'}</p>
       <div class="ce-list">{offered(s).map((k) => <button key={k} class="ce-offer" onClick={() => done(() => store.toldHere(s, () => swear(s, k)))}><b>{VOWS[k].head(w)}</b><span>{k === his ? 'He wanted it before you. ' : ''}{cap(VOWS[k].means(w))}.</span></button>)}</div>
       <button class="linkish" onClick={() => done(() => notYet(s))}>I shall say when I know</button>
-    </section>
-  ); }
+    </section>);
+  // the question may stay where it is; what there is to fight for does not wait for the answer for ever (R850)
+  if (ask && s.stats.monthsPlayed < WAITS) return ask;
   const list = offers(s), end = past?.at === now && past.line ? past : undefined;
-  if (!list.length && !end && !law) return null;
-  return (
+  if (!list.length && !end && !law) return ask || null;
+  return (<>{ask}
     <section class="ce" aria-label="What to fight for">
       {law && foe && <div class={`ce-end ${law.won ? 'won' : 'lost'}`} aria-live="polite"><FaceOf s={s} p={foe} w={44} /><p><b>{law.won ? 'Won.' : 'Lost.'}</b> You {law.won ? 'carried' : 'lost'} {billName(law)} against {shortName(foe)}. {cap(law.got!)}.</p></div>}
       {end && <div class={`ce-end ${end.won === 1 ? 'won' : end.won === 0 ? 'lost' : ''}`} aria-live="polite"><FaceOf s={s} p={certFoe(s, end)} w={44} /><p>{end.won !== undefined && <b>{end.won ? 'Won.' : 'Lost.'} </b>}{end.line}</p></div>}
@@ -58,7 +61,7 @@ export function Certamen({ s }: { s: GameState }) {
             <FaceOf s={s} p={p} w={46} />
             <span class="ce-of"><b>{offerTitle(s, o)}</b><span>{d.goal(untilName(s, o.until))} Against {shortName(p)}.</span><i>To win: {d.prize}{o.serves ? '; a step to what you want' : ''}.</i></span></button>); })}</div>
         <button class="linkish" onClick={() => done(() => refuse(s))}>None of them this month</button></>}
-    </section>
+    </section></>
   );
 }
 

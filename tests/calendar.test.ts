@@ -9,8 +9,8 @@ it('the calendar ahead lists the fixed dates of the next six months, soonest fir
   s.month = 8; s.flags.compitaliaYear = s.year; s.flags.nundinaeAt = s.stats.monthsPlayed - 2;
   const cal = upcoming(s);
   const texts = cal.map((c) => c.text);
-  expect(texts).toContain('market day');
-  expect(cal.find((c) => c.text === 'market day')!.months).toBe(2);
+  expect(texts).toContain('a busy market day');
+  expect(cal.find((c) => c.text === 'a busy market day')!.months).toBe(2);
   expect(cal.find((c) => c.text === 'the October Horse')!.months).toBe(1);
   expect(cal.find((c) => c.text === 'the Compitalia')!.months).toBe(4);
   for (let i = 1; i < cal.length; i++) expect(cal[i].months).toBeGreaterThanOrEqual(cal[i - 1].months);

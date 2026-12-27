@@ -29,6 +29,8 @@ function choosePlan(s: GameState, r: Rival): RivalPlan {
   if (head.traits.includes('deceitful') || head.traits.includes('wrathful')) w.prosecution += 2;
   if (!hasHeld(head, 'praetor') || hasHeld(head, 'consul') || age(s, head) < 38) w.consulship = 0;
   if (!player(s).senator) { w.prosecution *= 0.3; w.coalition = 0; }
+  // he took you to court a while ago, and found no crime: he does not go to the same witnesses again at once (R849)
+  if (s.flags[`suit_${r.famId}`] !== undefined && s.year - s.flags[`suit_${r.famId}`] < SUIT_ANY_GAP && Math.max(s.player.repetundaeRisk, s.player.bribeRisk) < 15) w.prosecution = 0;
   if (r.plan) w[r.plan] *= 0.3; // not the same plan twice running
   const total = Object.values(w).reduce((a, b) => a + b, 0);
   let x = rand(s) * total;

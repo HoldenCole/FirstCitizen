@@ -137,12 +137,12 @@ const EV: Record<string, EventDef> = {
     ],
   },
   han_field_won: {
-    id: 'han_field_won', image: '🦅', arc: tag(4), title: () => 'Cannae',
+    id: 'han_field_won', image: '🦅', date: [-216, 7], arc: tag(4), title: () => 'Cannae',
     valid: (s) => player(s).alive,
-    text: () => 'A hot plain by the river Aufidus. Hannibal\'s centre bowed back before the legions, inviting them in, and the consul would not go in after it. By evening Hannibal\'s wings had closed on empty ground, and his army was falling back across the river.\n\nIt is not a great victory. But the largest army Rome ever raised is still alive, and so are you.',
+    text: () => 'The second of August, on a hot plain by the river Aufidus. Hannibal\'s centre bows back before the legions, inviting them in. You and half the young officers have told the consul since dawn what that means, and this time he has listened: the legions stop where they stand.\n\nNow it hangs on the wings. If the Roman horse holds the river bank, the trap will close on empty ground.',
     options: [
-      { label: 'Ride in the pursuit.', hint: () => 'Martial +1, dignitas +6', effect: (s) => { delete s.flags.cannaeArmy; return fx.join('You harry his rearguard to the river', fx.improve(s, 'martial'), fx.dignitas(s, 6)); } },
-      { label: 'See to the wounded.', hint: () => 'Popularity +4, clients +2', effect: (s) => { delete s.flags.cannaeArmy; return fx.join('The men of your tribe remember who carried them off the field', fx.popularity(s, 4), fx.clients(s, 2)); } },
+      { label: 'Ride with the horse, and after him when he goes.', hint: () => 'Martial +1, dignitas +6', effect: (s) => { delete s.flags.cannaeArmy; return fx.join('By evening his wings have closed on nothing, and he falls back across the river with you behind him. The largest army that Rome ever raised is still alive', fx.improve(s, 'martial'), fx.dignitas(s, 6)); } },
+      { label: 'Stay with the legions, and carry in the wounded.', hint: () => 'Popularity +4, clients +2', effect: (s) => { delete s.flags.cannaeArmy; return fx.join('By evening Hannibal has gone back across the river, and the largest army that Rome ever raised is still alive. The men of your tribe remember who carried them off the field', fx.popularity(s, 4), fx.clients(s, 2)); } },
     ],
   },
   han_mourning: {

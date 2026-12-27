@@ -212,7 +212,7 @@ describe('gold after 370, and the state on its own scale', () => {
     expect(treasuryShown(5_000_000, -157)).toBe('25.0M');
     expect(treasuryShown(27_000_000, 14)).toBe('540.0M');
     expect(treasuryShown(6_000_000, 420).replace('\u2060', '')).toBe('300k');
-    expect(coinWords('Treasury −300,000; plebeian unrest −4.', 100).replace('\u2060', '')).toBe('Treasury −6.00M; plebeian unrest −4.');
-    expect(coinWords('Treasury −300,000; plebeian unrest −4.', 420).replace('\u2060', '')).toBe('Treasury −15,000; plebeian unrest −4.');
+    expect(coinWords('Treasury −300,000; plebeian unrest −4.', 100).replace('\u2060', '')).toBe('Treasury −6.00M denarii; plebeian unrest −4.');
+    expect(coinWords('Treasury −300,000; plebeian unrest −4.', 420).replace('\u2060', '')).toBe('Treasury −15,000 solidi; plebeian unrest −4.');
   });
 });

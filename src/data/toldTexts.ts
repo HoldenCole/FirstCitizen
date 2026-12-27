@@ -205,7 +205,7 @@ export const BOUGHT: Line[] = [
 ];
 export const RODE_OUT: Line[] = [
   'Three days in the country: the vines, the smell of the press, a dinner of beans and bacon. You come back to Rome lighter.',
-  'You walk the ditches with him in borrowed boots. Nothing you say about the drains is of any use to him. You sleep as you have not slept since the spring.',
+  'You walk the ditches with him in borrowed boots. Nothing you say about the drains is of any use to anybody. You sleep as you have not slept since the spring.',
   'You had meant to look at the accounts. You sit under the fig tree, and somebody\'s child explains to you about the goats. It is quite enough.',
   'It rains for the three days. You help to mend a wall, badly, and an old man mends it again behind you when he thinks that you have gone in.',
 ];

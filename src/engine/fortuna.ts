@@ -152,7 +152,7 @@ function shadow(s: GameState): GameState {
   return { ...s, player: copy(s.player), flags: { ...s.flags }, sflags: { ...s.sflags }, world: copy(s.world), religion: copy(s.religion), rivals: copy(s.rivals), senate: copy(s.senate), fortuna: copy(s.fortuna), provinces: copy(s.provinces), quies: undefined, heard: undefined, pending: [], log: [], people: lazy(s.people), families: lazy(s.families) };
 }
 /** The figures of a line, which a choice shows beforehand; what else it says is told when it comes. */
-const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence no higher' : x === 'It is yours no longer' ? 'you lose the building' : x === 'It is yours' ? 'it is yours to keep' : x)).filter((x) => /[+−]\d|^influence no higher$|^you lose the building$|^it is yours to keep$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
+const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence stays at its limit' : x === 'It is yours no longer' ? 'you lose the building' : x === 'It is yours' ? 'it is yours to keep' : x)).filter((x) => /[+−]\d|^influence stays at its limit$|^you lose the building$|^it is yours to keep$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
 const ahead = new WeakMap<Ctx, string[]>();
 function hintsOf(s: GameState, f: Fors, c: Ctx): string[] {
   const had = ahead.get(c); if (had) return had;

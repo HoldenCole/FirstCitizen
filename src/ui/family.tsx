@@ -32,6 +32,7 @@ import { imperialNames } from '../engine/factionNames';
 import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { canMarry } from '../engine/ring';
+import { contestedBy } from '../engine/certamen';
 import { knownHouse, metBefore, YOUNG_BRIDE, YOUNG_MAN } from '../engine/sponsae';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
@@ -122,7 +123,7 @@ export function Family({ s }: { s: GameState }) {
   const heir = currentHeir(s);
   const [matchFor, setMatchFor] = useState<string | null>(null);
   const [adopting, setAdopting] = useState(false);
-  const [canAct, spend] = useAction(s);
+  const [canAct, spend] = useAction(s), noMatchNow = matchBar(s, pc.id);
   return (
     <div>
       <Section title={`The House of the ${gentes(s.families[s.playerFamilyId].nomen)}`} latin="Domus" />
@@ -144,7 +145,7 @@ export function Family({ s }: { s: GameState }) {
         </div>
       </div>
       {!pc.spouseId && age(s, pc) >= WED_AGE && (
-        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</div></div>
+        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct || !!noMatchNow} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">{noMatchNow ?? 'You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.'}</div></div>
       )}
       {!pc.spouseId && age(s, pc) < WED_AGE && (
         <p class="small muted">Nobody will talk to you about a wife yet. The houses begin to listen when you are {WED_AGE}, in {yearLabel(addYears(s.year, WED_AGE - age(s, pc)))}.</p>
@@ -287,7 +288,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
       {matches.length === 0 && <p class="muted">{matchBar(s, forId) ?? (wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.')}</p>}
       <div class="matches">
         {(all || matches.length <= 6 ? matches : hooks.map((x) => x.m)).map((m) => {
-          const p = m.person, hook = hooks.find((x) => x.m === m)?.why, no = refusedLately(s, p.id), fam = s.families[m.houseId ?? p.familyId];
+          const p = m.person, hook = hooks.find((x) => x.m === m)?.why, no = contestedBy(s, p.id) ?? refusedLately(s, p.id), fam = s.families[m.houseId ?? p.familyId];
           const senators = m.station ? 0 : Object.values(s.people).filter((x) => x.familyId === fam.id && x.alive && x.senator).length;
           const gifts = STAT_KEYS.filter((k) => stat(p, k) >= 7).map((k) => `${STAT_NAMES[k]} ${stat(p, k)}`);
           return (
