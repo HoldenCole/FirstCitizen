@@ -74,6 +74,16 @@ describe('R843: his own place in the line', () => {
     }
     expect(fell).toBeGreaterThan(2); expect(dead / N).toBeLessThan(0.2); expect(ran / N).toBeLessThan(0.4);
   });
+  it('at the Milvian Bridge the Praetorians can be broken, and the house remembers it', () => {
+    const how: Record<string, number> = {}; const N = 40; let wrote = 0;
+    for (let k = 0; k < N; k++) {
+      const s = day('hg_cann_horse', 160 + k); s.year = 312; s.month = 9; s.people[s.playerId].birthYear = 284; s.pending = [{ eventId: 'hg_pons_charge', ctx: {} }]; s.flags.hgx_labarum = 1;
+      const g = beginPost(s)!; while (!pugnaOver(g)) deedPugna(s, wiseDeed(g.o!));
+      const over = g.o!.dead ? 'dead' : g.o!.over!; how[over] = (how[over] ?? 0) + 1; endPugna(s);
+      const told = s.player.houseHistory.some((l) => /AD 312: .* broke the Praetorians/.test(l)); if (told) wrote++; expect(told).toBe(over === 'broke');
+    }
+    expect(wrote, JSON.stringify(how)).toBeGreaterThan(3); expect(wrote, JSON.stringify(how)).toBeLessThan(N * 0.8);
+  });
   it('nobody of seventeen leads, no general is under a general, and a wall is no field', () => {
     const s = day('hg_cann_horse'); s.people[s.playerId].birthYear = s.year - 17; expect(postFor(s)).toBeUndefined();
     expect(postFor(day('metaurus', 7, { walls: 1 }))).toBeUndefined(); expect(postFor(day('metaurus', 7, { ch: 'delay' }))).toBeUndefined();
