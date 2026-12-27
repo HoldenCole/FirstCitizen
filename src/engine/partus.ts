@@ -6,13 +6,14 @@ import { tellIndex } from './told';
 import { age, fullName, player } from './util';
 import type { GameState, Person } from './types';
 import * as fx from './effects';
+import { wifeAtHome } from './exsiliumState';
 
 type Ctx = Record<string, string | number>;
 const childOf = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.childId)];
 const herOf = (s: GameState, c: Ctx): Person | undefined => { const k = childOf(s, c), w = k && s.people[k.motherId ?? '']; return w?.alive ? w : undefined; };
 const atHand = (s: GameState): boolean => s.player.inRome && !player(s).exiled && s.flags.cannaeArmy !== 1; // he rides with the consuls in Apulia
 /** She can be spoken to: he is at home, or she went with him into exile. */
-export const withHer = (s: GameState, c: Ctx): boolean => !!herOf(s, c) && (atHand(s) || !!player(s).exiled || (s.sflags.novaRoma === 'went' && s.year >= 330));
+export const withHer = (s: GameState, c: Ctx): boolean => !!herOf(s, c) && (atHand(s) || (!!player(s).exiled && !wifeAtHome(s, herOf(s, c)!)) || (s.sflags.novaRoma === 'went' && s.year >= 330));
 
 function cradle(s: GameState, k: Person, w: Person, far = 'far from home', stand = 'your brother'): Cradle {
   const all = w.childrenIds.map((id) => s.people[id]).filter((x): x is Person => !!x && x.id !== k.id), alive = all.filter((x) => x.alive);
@@ -27,7 +28,7 @@ function cradle(s: GameState, k: Person, w: Person, far = 'far from home', stand
   };
 }
 const fits = (s: GameState, c: Cradle): number[] => {
-  const at = player(s).exiled ? 'exile' : atHand(s) || (s.sflags.novaRoma === 'went' && s.year >= 330) ? 'home' : 'away';
+  const w = s.people[player(s).spouseId ?? ''], at = player(s).exiled && !(w && wifeAtHome(s, w)) ? 'exile' : atHand(s) || (s.sflags.novaRoma === 'went' && s.year >= 330) ? 'home' : 'away';
   return BIRTHS.flatMap((b, i) => (b.at === at && (b.ok?.(c) ?? true) ? [i] : []));
 };
 /** Which telling, settled when the child is born: what is true of this birth alone before what is true of any. */

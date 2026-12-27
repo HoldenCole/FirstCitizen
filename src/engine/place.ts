@@ -419,7 +419,7 @@ export function placeLine(s: GameState): string {
   const p = placeOf(s);
   if (!p.text || s.pending[0]?.eventId === 'debt_gate') return ''; // his baggage is loaded, and he is still in Rome (R835)
   const sinceFirst = p.kind === 'court' || p.kind === 'exile' || p.kind === 'camp' || p.kind === 'prisoner';
-  const tail = p.note ?? (sinceFirst && p.since ? `since ${dateLabel(p.since)}` : p.until ? untilText(p.until) : p.since ? `since ${dateLabel(p.since)}` : '');
+  const tail = p.note ?? (sinceFirst && p.since && !(p.kind === 'exile' && p.until) /* the day he may go home is what he counts (R839) */ ? `since ${dateLabel(p.since)}` : p.until ? untilText(p.until) : p.since ? `since ${dateLabel(p.since)}` : '');
   return tail ? `${p.text}, ${tail}` : p.text;
 }
 

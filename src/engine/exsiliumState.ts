@@ -12,7 +12,7 @@
 // A man condemned lost whatever office, post or service he held, and a second sentence while he was away lengthened
 // the first. Registers no events, so that engine/courts.ts, engine/arcs.ts and engine/abroadState.ts (which
 // engine/family.ts imports) can call it; the letters and the places' own scenes are engine/exsilium.ts.
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
 import { isCaptive } from './captiveState';
 import { rand } from './rng';
 import { player, shortName } from './util';
@@ -178,4 +178,12 @@ export function quitService(s: GameState): string {
   if (!out.length) return '';
   const t = out.join('; ');
   return `${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
+}
+
+/** His wife kept the house at Rome when he was sent away: she said so at the gate (data/vitae.ts GATE), and writes on the Kalends. A man who
+ *  withdrew of his own will, and a wife wed since, are together (R839). */
+export function wifeAtHome(s: GameState, w: Person): boolean {
+  if (!player(s).exiled || !s.sflags.exLeft || player(s).spouseId !== w.id) return false;
+  const wed = s.flags[`wed_${w.id}`];
+  return wed === undefined || Math.floor(wed / 12) <= Number(s.sflags.exLeft.split('|')[0]);
 }

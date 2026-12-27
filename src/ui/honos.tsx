@@ -33,7 +33,7 @@ export function HonosCount({ s }: { s: GameState }) {
   if (!h || !foe || !foe.alive || foe.exiled || h.phase === 'over' || !honosMine(s, h) || (h.phase === 'court' && !suitRuns(s, h)) || (h.phase === 'count' && !h.bill)) return null;
   const f = shortName(foe), me = player(s), faces = facesShown();
   const done = (go: () => void) => { go(); store.commit(); };
-  const left = `${['No errands', 'One errand', 'Two errands', 'Three errands'][h.left]} left this month`;
+  const left = `${['No errands', 'One errand', 'Two errands', 'Three errands'][h.left]} left in this contest this month`;
   const months = Math.max(0, h.day - s.stats.monthsPlayed);
   // the wait for the judge is one line, and another contest may be fought beside it (R724)
   if (h.phase !== 'count' && !open1) return (

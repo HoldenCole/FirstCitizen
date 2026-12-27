@@ -13,6 +13,11 @@ import { lisOf } from '../src/engine/lisState';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState, LogEntry } from '../src/engine/types';
 import { yearBehind } from '../src/ui/accounts';
+import { BIRTHS } from '../src/data/partus';
+import { EVENTS } from '../src/engine/events';
+import { wifeAtHome } from '../src/engine/exsiliumState';
+import { placeLine } from '../src/engine/place';
+import { birthCtx } from '../src/engine/partus';
 import { monthSaid } from '../src/ui/monthSaid';
 import { beyondLine, warsSummary } from '../src/ui/mapTemper';
 import { readChoice, readResult } from '../src/ui/facts';
@@ -49,6 +54,16 @@ describe('R838', () => {
     const s = life(4, 'gracchi', 'nobilis'); const heard: string[] = [];
     for (let i = 0; i < 12; i++) { const text = `Son ${i} finishes Letters.`; const w = monthSaid(s, [text]); if (w) heard.push(w.words); expect(monthSaid(s, [text])).toEqual(w); s.log.push({ year: s.year, month: i, text } as never); }
     expect(heard.length).toBeGreaterThan(0); expect(new Set(heard).size).toBe(heard.length);
+  });
+  it('a wife who kept the house at Rome is not brought to bed on the island', () => {
+    const s = life(9, 'nero', 'nobilis'), pc = s.people[s.playerId];
+    const w = Object.values(s.people).find((p) => p.gender === 'f' && p.alive && p.id !== pc.motherId && p.familyId !== s.playerFamilyId && !p.spouseId)!;
+    w.birthYear = s.year - 24; pc.birthYear = s.year - 30; pc.spouseId = w.id; w.spouseId = pc.id; pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 4;
+    expect(wifeAtHome(s, w)).toBe(false); s.sflags.exLeft = `${s.year}|||`; expect(wifeAtHome(s, w)).toBe(true);
+    const kid = { ...w, id: 'kid', fatherId: pc.id, motherId: w.id, birthYear: s.year, gender: 'f' as const, childrenIds: [], spouseId: undefined }; s.people.kid = kid; w.childrenIds.push('kid');
+    const at = (): string => BIRTHS[Number(birthCtx(s, kid).v)].at;
+    expect(at()).toBe('away'); expect(EVENTS.birth.text(s, birthCtx(s, kid))).not.toMatch(/followed you|hired bed/); delete s.sflags.exLeft; expect(at()).toBe('exile');
+    s.flags.exsExileAt = s.year * 12 + s.month; expect(placeLine(s)).toMatch(/until/);
   });
   it('nobody whom history makes consul soon buys up your debts', () => {
     for (let seed = 1; seed <= 40; seed++) for (const sc of ['catiline', 'gracchi']) {

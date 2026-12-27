@@ -26,7 +26,7 @@ import {
   addHonour, addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import { forget } from './memo';
 import * as fx from './effects';
-import { inExileCamp, isCaptive } from './exsiliumState';
+import { inExileCamp, isCaptive, wifeAtHome } from './exsiliumState';
 import { said, togaText } from './togaDay';
 import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
@@ -689,7 +689,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
       const him = Number(c.male) ? 'him' : 'her';
       const open = atHome(s) || inNewRome(s)
         ? `The midwife washes the child and lays ${him} on the floor${lararium(s)}, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.`
-        : player(s).exiled
+        : player(s).exiled && !(s.people[player(s).spouseId ?? ''] && wifeAtHome(s, s.people[player(s).spouseId!]))
         // she followed him into exile (the day-book says the same: engine/family.ts birthTick)
         ? `The child is born here, ${farFromHome(s)}, for your wife followed you into exile. There is no altar of your own to lay ${him} before: the midwife puts ${him} down on a blanket, on a hired floor, and you take up ${fullName(kid)} in your arms as your father did with you. The naming day comes and goes with four guests.`
         : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor${lararium(s)}, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;

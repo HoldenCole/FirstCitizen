@@ -38,7 +38,7 @@ import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetu
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
 import { ownClassMatches } from './ownClass';
-import { captiveBar, exileAt, exileSeat, exileTerm, exileTown } from './exsiliumState';
+import { captiveBar, exileAt, exileSeat, exileTerm, exileTown, wifeAtHome } from './exsiliumState';
 import { atDeath } from './atDeath';
 import { FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
@@ -307,6 +307,7 @@ export function birthTick(s: GameState): void {
     if (w.gender !== 'f' || !w.spouseId) continue;
     const h = s.people[w.spouseId];
     if (!h?.alive || (away && h.id === s.playerId)) continue;
+    const apart = h.id === s.playerId && wifeAtHome(s, w); // she kept the house: a child got before he went is born there
     const a = age(s, w);
     if (a < 15 || a > 44) continue;
     const kids = w.childrenIds.length;
@@ -345,7 +346,7 @@ export function birthTick(s: GameState): void {
       // a wife of the head of the house is a scene of her own (engine/contubernium.ts, R529); a son's wife the plain Mourning
       s.pending.push(kinDeathScene(s, w, rel, { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.`, how: 'childbirth', kid: kid.id }));
     } else {
-      log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.${mine && h.exiled ? ` ${w.nomen} had followed you into exile, and the child is born there.` : ''}`, 'family');
+      log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.${mine && h.exiled && !apart ? ` ${w.nomen} had followed you into exile, and the child is born there.` : ''}`, 'family');
       if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: birthCtx(s, kid) }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
     }
   }

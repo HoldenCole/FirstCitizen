@@ -118,7 +118,7 @@ export interface Errand { way: Way; name: string; p: number; cost: string; why?:
 const priceOf = (s: GameState, h: HonosState, w: number): number => Math.round(w * 150 * (1 + 0.6 * (h.paid ?? 0)) * (s.sflags.background === 'plebs' ? 0.35 : 1));
 /** What can be done about one part of the count, with its chance and its price; `why` when it cannot. */
 export function errandsFor(s: GameState, h: HonosState, i: number): Errand[] {
-  const pc = player(s), w = partsOf(h)[i][1], his = h.side[i] === -1 ? -0.2 : 0, none = h.left <= 0 ? 'No errands left this month.' : h.tried.includes(i) ? 'You have been there this month.' : undefined;
+  const pc = player(s), w = partsOf(h)[i][1], his = h.side[i] === -1 ? -0.2 : 0, none = h.left <= 0 ? 'No errands left in this contest this month.' : h.tried.includes(i) ? 'You have been there this month.' : undefined;
   if (h.side[i] === 1) return [{ way: 'guard', name: 'Stand by them', p: 1, cost: 'he cannot turn them this month', why: none ?? (h.marks.includes(i) ? undefined : 'He is not working on them.') }];
   const is = (x: Way) => h.want[i] === x, pay = priceOf(s, h, w), inf = w * 2;
   const c = (x: number) => clamp(x + his, 0.05, 0.95);
@@ -132,7 +132,7 @@ export function errandsFor(s: GameState, h: HonosState, i: number): Errand[] {
 export const suitRuns = (s: GameState, h: HonosState): boolean => h.phase !== 'court' || (s.player.trial?.prosecutorId === h.foe && !h.end);
 /** What can be done about the enemy himself. */
 export function errandsAtFoe(s: GameState, h: HonosState): Errand[] {
-  const pc = player(s), none = h.left <= 0 ? 'No errands left this month.' : undefined, pay = Math.round((s.sflags.background === 'plebs' ? 0.4 : 1) * 400);
+  const pc = player(s), none = h.left <= 0 ? 'No errands left in this contest this month.' : undefined, pay = Math.round((s.sflags.background === 'plebs' ? 0.4 : 1) * 400);
   const expose: Errand = { way: 'expose', name: 'Tell Rome what he is', p: clamp(0.32 + stat(pc, 'intrigue') * 0.03, 0.1, 0.9), cost: `his standing −15; if it fails, your popularity −2`, why: none ?? (h.power <= 10 ? 'He has none left to lose.' : undefined) };
   if (h.phase === 'count') return [expose];
   return [
