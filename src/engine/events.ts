@@ -1665,7 +1665,9 @@ export function resolveEvent(s: GameState, answer: number | EventOption): string
   note(title, label);
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
-  if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label}${out ? ' — ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
+  // the court has written its verdict into the day-book word for word: it is not written there again under the scene (R841)
+  const once = pe.eventId !== 'trial_verdict' ? out : s.log.slice(lines).reduce((t, l) => (l.text.length > 60 && t.includes(l.text) ? t.replace(l.text, '').trim() : t), out), rest = /[A-Za-z0-9]/.test(once) ? once : '';
+  if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label}${rest ? ' — ' + rest.replace(/\n\n/g, ' ') : ''}`, 'event');
   fileUnder(s, at, lines);
   // the next beat of the same day comes straight after this one: it has the same date, and how the day came out waits for it (R610)
   const on = s.pending[0];

@@ -144,5 +144,5 @@ export function vowLine(s: GameState): { head: string; means: string; state: str
   const k = vowOf(s);
   if (!k) return undefined;
   const w = wish(s), n = s.flags.vowDone ? 2 : stands(s, k);
-  return { head: VOWS[k].head(w), means: VOWS[k].means(w), state: ['You have none of it yet.', 'You have some of it.', 'You have it.'][n], settle: n < 2 ? ` What would settle it: ${VOWS[k].means(w)}.` : '' };
+  return { head: VOWS[k].head(w), means: VOWS[k].means(w), state: [s.flags.vowSteps ? 'You are a step nearer to it than you were.' : 'You have none of it yet.', 'You have some of it.', 'You have it.'][n], settle: n < 2 ? ` What would settle it: ${VOWS[k].means(w)}.` : '' };
 }

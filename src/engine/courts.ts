@@ -483,7 +483,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       s.player.money -= damages;
       pc.dignitas = Math.max(0, pc.dignitas + STAKES.civilLost);
       if (opp) addOpinion(opp, 5, 'He won his suit against you');
-      const txt = `${p > 0.7 ? 'Your friends had begun to congratulate you. The judge confers with his advisers, and finds against you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${loan ? `him the ${damages.toLocaleString()} denarii that you owed` : `${damages.toLocaleString()} denarii in damages`}, and the Forum enjoys it (dignitas −5).`;
+      const txt = `${p > 0.7 ? 'The judge confers with his advisers, and finds against you, when your friends had already begun to congratulate you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${loan ? `him the ${damages.toLocaleString()} denarii that you owed` : `${damages.toLocaleString()} denarii in damages`}, and the Forum enjoys it (dignitas −5).`;
       log(s, txt, 'bad');
       return { won, text: fx.join(txt, ...paid) };
     }

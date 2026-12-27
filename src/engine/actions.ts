@@ -926,7 +926,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   const text = eraFactionWords(s, fx.tidy(withCause(actionName(s, a), () => a.run(s, arg))));
   // an evening that is played writes itself down, with what it was worth, when it is over (engine/sessions.ts)
   if (!(id === 'near_talk' && s.pending[0]?.eventId === 'sessio')) log(s, `${actionName(s, a)}: ${text}`, 'info');
-  const moved = CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)
+  const moved = id === 'feud_dirt' && !/^You hold /.test(text) ? '' : CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)
   noteRepeat(s, id); // the second time in a month, one of them may have a face (engine/casus.ts)
   return moved ? `${text} ${moved}` : text;
 }

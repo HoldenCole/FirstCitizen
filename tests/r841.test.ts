@@ -4,6 +4,11 @@ import '../src/engine/conquest/modules';
 import '../src/engine/game';
 import { annalLine } from '../src/engine/annals';
 import { logWithVote, log } from '../src/engine/util';
+import { EVENTS, resolveEvent } from '../src/engine/events';
+import { ACTIONS } from '../src/engine/actions';
+import { vowLine } from '../src/engine/propositumState';
+import { readFileSync } from 'node:fs';
+import { build, type Recipe } from './fixtures/eventStates';
 import { warPlace } from '../src/ui/mapTemper';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState } from '../src/engine/types';
@@ -26,5 +31,15 @@ describe('R841', () => {
     logWithVote(s, 'Lex Agraria', 'It has your name on it (dignitas +15).', 'good'); logWithVote(s, 'Lex Agraria', 'You have won.', 'good');
     expect(s.log.length).toBe(n + 1); expect(s.log[n].text).toMatch(/51 against\)\. It has your name on it \(dignitas \+15\)\. You have won\.$/);
     logWithVote(s, 'Lex Aqua', 'You have won.', 'good', 'You have won: the Lex Aqua.'); expect(s.log[n + 1].text).toBe('You have won: the Lex Aqua.');
+  });
+  it('a verdict stands once in the day-book', () => {
+    const s = build((JSON.parse(readFileSync('tests/fixtures/allEvents.json', 'utf8')) as Recipe[]).find((r) => r.id === 'trial_verdict')!), n = s.log.length;
+    expect(EVENTS.trial_verdict).toBeTruthy(); const out = resolveEvent(s, 0); expect(out.length).toBeGreaterThan(40);
+    expect(s.log.slice(n).filter((l) => l.text.includes(out.slice(0, 40))).length).toBe(1);
+  });
+  it('a wish that has been brought nearer says so', () => {
+    const s = life(3, 'gracchi'); s.sflags.vow = 'mask'; expect(vowLine(s)!.state).toBe('You have none of it yet.');
+    s.flags.vowSteps = 1; expect(vowLine(s)!.state).not.toMatch(/none of it/);
+    expect(ACTIONS.some((a) => a.id === 'feud_dirt')).toBe(true);
   });
 });
