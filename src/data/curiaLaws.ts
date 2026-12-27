@@ -116,8 +116,8 @@ export const LAW_WORDS: Record<string, Words> = {
 
 export const DECREE_WORDS: Record<string, Words> = {
   raise_legions: w(
-    ['We are being beaten, Fathers. I use the word because the despatch did not.', 'Two legions now, or four next year, and in another part of the country.', 'The recruits are already standing in the Forum. It would be a pity to send them home.'],
-    ['We have lost good men through a bad commander. You propose to send him more.', 'Every plough that you stop this spring will be bread that you have not got in the winter.', 'It is not the number. Ask what the ones we have had been given to eat.'],
+    ['We have not men enough, Fathers. I say it because the despatch did not.', 'Two legions now, or four next year, and in another part of the country.', 'The recruits are already standing in the Forum. It would be a pity to send them home.'],
+    ['Good men have been lost before now through a bad commander. Ask who would lead these.', 'Every plough that you stop this spring will be bread that you have not got in the winter.', 'It is not the number. Ask what the ones we have had been given to eat.'],
     ['I want what the general wants. I should be glad to know what the general wants.']),
   buy_grain: w(
     ['There are nine days\' bread in the granaries. I asked, and then I asked again.', 'Pay what they ask in Sicily. We can be angry about the price when we have eaten.', 'They are quiet out there today. I like it less than the shouting.'],

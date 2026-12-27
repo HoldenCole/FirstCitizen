@@ -186,6 +186,8 @@ type Mem = NonNullable<GameState['fortuna']>;
 const mem = (s: GameState): Mem | undefined => s.fortuna;
 /** has this one been, in this life? */
 export function been(s: GameState, id: string): boolean { return mem(s)?.had[id] !== undefined; }
+/** …and not longer ago than that: the mud is not lying in the street seven months after the river (R840) */
+export function lately(s: GameState, id: string, months: number): boolean { const h = mem(s)?.had[id], at = h === undefined ? undefined : /@(\d+)$/.exec(h)?.[1]; return h !== undefined && (at === undefined || s.stats.monthsPlayed - Number(at) <= months); }
 /** he gave this answer to it (0 is the first), and it went well or badly if that is asked */
 export function chose(s: GameState, id: string, i: number, well?: boolean): boolean { const h = mem(s)?.had[id]; return !!h && h[0] === String(i) && (well === undefined || h[1] === (well ? '+' : '-')); }
 /** he keeps a thing, a mark on his body, a name in the street: "a wolf's tooth". Shown on his own page */

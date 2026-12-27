@@ -14,7 +14,7 @@ export const ROLES: Record<ServantRole, RoleDef> = {
     effect: (k) => `Upkeep −${Math.round(k * 1.5)}%. A disloyal steward steals` },
   medicus: { name: 'Greek Doctor', latin: 'medicus', price: 12000, desc: 'A physician trained at Alexandria or Cos, for you and your family.',
     effect: (k) => `Your health +${(k * 0.025).toFixed(2)} a month; deaths in your family ${Math.round(k * 2.5)}% less likely` },
-  scriba: { name: 'Secretary', latin: 'a manu', price: 5000, desc: 'Takes your letters in shorthand and keeps your correspondence moving.',
+  scriba: { name: 'Secretary', latin: 'a manu', price: 5000, desc: 'Takes down your letters and keeps your correspondence moving.',
     effect: (k) => (k >= 7 ? 'Influence +1 a month' : 'Influence +1 every other month') },
   nomenclator: { name: 'Name-Caller', latin: 'nomenclator', price: 9000, desc: 'Walks at your elbow in the Forum and whispers the name, tribe and family of every voter you meet.',
     effect: (k) => `Votes +${Math.ceil(k / 3)} when you stand for office, while he is loyal (under 30 loyalty he sells his memory to your rivals: −3)` },

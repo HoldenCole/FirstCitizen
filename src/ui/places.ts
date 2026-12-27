@@ -10,6 +10,7 @@ import { MAGNAE } from '../data/magnaeProvinciae';
 import { airOf } from '../engine/sceneAir';
 import { inFort } from '../engine/castellumState';
 import { placeOf, scenePlace, type Place, type PlaceKind } from '../engine/place';
+import { hasAtrium } from '../engine/house';
 import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
 import type { PageView, Season } from './pageArt';
 import { evePlace } from '../engine/evePlace';
@@ -332,6 +333,7 @@ export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId
   // the camps, the fields and the ships of the histories are where they were, though the man in them counts as an exile in
   // some town (with Pompey in Greece, with Brutus at Philippi); a soldier in the ranks has his own share of a tent below
   if (tale && said.score === 99 && at.kind !== 'camp' && at.kind !== 'prisoner' && (WAR.has(p) || p === 'tavern' || /^hg_act_/.test(e.id))) return p;
+  if (e.id === 'fo_ferrea_billet' && !hasAtrium(s)) return 'kitchen'; // they eat where he does, and he has one room (R840)
   if (e.id === 'contub_kin' && at.home) return 'atrium'; // the death that a soldier hears of in his tent is seen by a man at home
   // a man at home in Rome goes to no camp of a sudden: only a matter that is all of war is shown there, or an hour of the
   // histories (hg_), which is told where it happened

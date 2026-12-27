@@ -24,11 +24,11 @@ const sheet = (c: Cast, body: string, cls = ''): string => plate(cls, c.defs() +
 const bandsLeft = (c: Conquest, mine: boolean): { k: 'foot' | 'guard' | 'horse' | 'light' | 'beasts'; name?: string }[] => { const l = armiesOf(c, mine ? c.me : other(c.me)).flatMap((a) => a.units); return l.length ? l : [{ k: 'foot' }, { k: 'foot' }, { k: 'horse' }]; };
 
 /** Which picture a war ends with. Nobody had a triumph over Romans. */
-export const endKind = (c: Conquest): 'triumph' | 'entry' | 'flight' => (c.won !== c.me ? 'flight' : sideOf(c, c.me).look === 'romans' && sideOf(c, other(c.me)).look !== 'romans' ? 'triumph' : 'entry');
+export const endKind = (c: Conquest): 'triumph' | 'entry' | 'flight' => (c.won !== c.me ? 'flight' : sideOf(c, c.me).look === 'romans' && sideOf(c, other(c.me)).look !== 'romans' && deedsOf(c).some((d) => d.won) /* nor for a war without a battle (R840) */ ? 'triumph' : 'entry');
 export function endPlate(c: Conquest): string {
-  const kind = endKind(c), he = other(c.me), seat = placeOf(c, seatOf(c, kind === 'flight' ? c.me : he)), key = 'we';
+  const kind = endKind(c), he = other(c.me), own = kind === 'flight' || c.towns[seatOf(c, he)]?.owner !== c.me /* his town never fell: they come home */, at = seatOf(c, own ? c.me : he), seat = placeOf(c, at), lost = deedsOf(c).some((d) => !d.won), key = 'we';
   if (kind === 'triumph') return asPlate(stagePlate({ kind: 'triumph', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'crowd', groups: [], says: '', look: lookOf(c, 'clear') } as unknown as StageView, key));
-  const cast = new Cast(key), r = series(Math.abs(war(c).year) * 3 + 11), k = wallKind({ name: seat.name, look: sideOf(c, kind === 'flight' ? c.me : he).look }), side = c.me, man = (u: { k: Parameters<typeof manArt>[2]; name?: string }) => () => manArt(c, side, u.k, u.name);
+  const cast = new Cast(key), r = series(Math.abs(war(c).year) * 3 + 11), k = wallKind({ name: seat.name, look: sideOf(c, own ? c.me : he).look }), side = c.me, man = (u: { k: Parameters<typeof manArt>[2]; name?: string }) => () => manArt(c, side, u.k, u.name);
   let o = country(lookOf(c, kind === 'flight' ? 'dusk' : 'clear'), r, cast);
   const walls = (x: number, foot: number, s: number, fire: boolean) => `<g transform="translate(${x} ${foot}) scale(${s})">${town(k, -270, 270, -84, 7, seat.name, false, war(c).year)}${stretch(k, 0, 270, 0, 92, 5)}${gate(k, 0, 0, 92)}${[-250, -92, 92, 250].map((a) => tower(k, a, 4, 92, 27)).join('')}${fire ? burning(-130, -96, 1.7, 1) + burning(70, -120, 2.1, 3) + burning(190, -92, 1.4, 5) : ''}</g>`;
   if (kind === 'entry') {
@@ -42,9 +42,9 @@ export function endPlate(c: Conquest): string {
     return sheet(cast, o);
   }
   // the flight: the town burns against the last light, and what is left of the army goes the other way
-  o += walls(1200, 398, 0.95, true); const l = bandsLeft(c, true).slice(0, 5); let men = '';
+  o += walls(1200, 398, 0.95, c.towns[at]?.owner !== c.me); const l = bandsLeft(c, true).slice(0, 5); let men = '';
   l.forEach((u, i) => { for (let q = 0; q < (u.k === 'horse' ? 1 : 3); q++) { const x = 640 + i * 108 + q * 38 + (r() - 0.5) * 24, y = 440 + (i % 3) * 22 + r() * 16; men += cast.put(`r${u.k}${(u.name ?? '').length}`, () => F.g(manArt(c, side, u.k, u.name), 'rotate(9)'), x, y, 0.82 + (i % 3) * 0.1, true); } });
-  o += `<g transform="scale(2.1)">${fallen({ look: sideOf(c, side).look, year: war(c).year, side: 'our' }, Array.from({ length: 26 }, () => ({ x: (420 + r() * 960) / 2.1, y: (410 + r() * 180) / 2.1, v: r() })).sort((a, b) => a.y - b.y))}</g>` + men;
+  o += `<g transform="scale(2.1)">${!lost ? '' : fallen({ look: sideOf(c, side).look, year: war(c).year, side: 'our' }, Array.from({ length: 26 }, () => ({ x: (420 + r() * 960) / 2.1, y: (410 + r() * 180) / 2.1, v: r() })).sort((a, b) => a.y - b.y))}</g>` + men;
   // his standard, broken off and left in the ground
   o += F.g(line('M0 0L6 -92', 7) + line('M0 0L6 -92', 3.4, 1, 'roof') + line('M6 -92l-9 -9M6 -92l8 -12', 3), 'translate(1010 584) scale(1.3)') + F.g(F.banner('cq-mine'), 'translate(1170 598) rotate(-84) scale(1.35)') + cast.put('chief', () => F.g(chiefArt(c, side), 'rotate(4)'), 560, 566, 1.9, true) + drawn(rect(0, 612, W, 12), 'near', 0.5);
   return sheet(cast, o + (lookOf(c, '').winter ? falling('snow') : ''), 'st-sky-dusk');
@@ -60,9 +60,9 @@ export function EndScene({ c }: { c: Conquest }) {
 }
 /** The battles by number, as they are marked on the map beside them, and the men who led. */
 export function Story({ c }: { c: Conquest }) {
-  const l = deedsOf(c), f = fates(c).slice(0, 8);
+  const l = deedsOf(c), f = fates(c).slice(0, 8), says = l.map((d) => lineOf(c, d)), nth = (i: number): string => ['', ', again', ', a third time', ', a fourth time', ', once more'][Math.min(4, says.slice(0, i).filter((x) => x === says[i]).length)];
   return <div class="ws-story">
-    {l.length > 0 && <div><h2>Your battles</h2><ol>{l.slice(-9).map((d, i) => <li key={i} class={d.won ? 'won' : 'lost'} value={Math.max(0, l.length - 9) + i + 1}><b>{lineOf(c, d)}</b> <span>turn {d.turn}{d.lost[0] || d.lost[1] ? `, bands lost ${d.lost[0]} to ${d.lost[1]}` : ''}</span></li>)}</ol></div>}
+    {l.length > 0 && <div><h2>Your battles</h2><ol>{l.slice(-9).map((d, k) => [d, Math.max(0, l.length - 9) + k] as const).map(([d, i]) => <li key={i} class={d.won ? 'won' : 'lost'} value={i + 1}><b>{says[i]}{nth(i)}</b> <span>turn {d.turn}{d.lost[0] || d.lost[1] ? `, bands lost ${d.lost[0]} to ${d.lost[1]}` : ''}</span></li>)}</ol></div>}
     <div><h2>Those who led</h2><ul>{f.map((x) => <li key={x.name + x.mine} class={x.mine ? 'mine' : 'his'}><b>{x.name}</b> <span>{x.here}</span>{x.truth && <small>In truth he {x.truth}.</small>}</li>)}</ul></div>
   </div>;
 }

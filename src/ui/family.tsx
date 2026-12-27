@@ -435,7 +435,7 @@ export function Republic({ s }: { s: GameState }) {
         {westTroubles(s).map((x) => <p class="small" key={x.line}>{x.line}</p>)}
         {w.wars.length === 0 ? (westTroubles(s).length ? null : <p class="muted small">{beyondLine(s) ? `The provinces are at peace. ${beyondLine(s)}` : 'Rome is at peace — for now.'}</p>) : (
           <table><thead><tr><th>Enemy</th><th>Province</th><th>Severity</th><th>Progress</th><th>Commander</th></tr></thead><tbody>
-            {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x, s)}</div> : null}</td><td>{PROVINCES[x.province]?.name}</td><td class="signs" title={['', 'A small war', 'A serious war', 'A great war'][x.severity] ?? 'A great war'}>{Array.from({ length: x.severity }, (_, i) => <Sign name="swords" key={i} />)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : commanderOf(s, x.id).replace(/^t/, 'T')}</td></tr>)}
+            {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x)}</div> : null}</td><td>{PROVINCES[x.province]?.name}</td><td class="signs" title={['', 'A small war', 'A serious war', 'A great war'][x.severity] ?? 'A great war'}>{Array.from({ length: x.severity }, (_, i) => <Sign name="swords" key={i} />)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : commanderOf(s, x.id).replace(/^t/, 'T')}</td></tr>)}
           </tbody></table>
         )}
       </div>

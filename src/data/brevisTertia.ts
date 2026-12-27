@@ -2,6 +2,187 @@
 // name it all in sixty words. Each names who speaks, the thing, and the question. The same form as data/brevis.ts. A leaf.
 type Way = [RegExp, string];
 export const BREVIS_TERTIA: Record<string, Way[]> = {
+  hg_cann_quarrel: [
+    [/^High summer, in Apulia\. Hannibal broke camp/, 'The army is marching after Hannibal through Apulia. The consuls command on alternate days: Paullus halts at noon and digs, and Varro does thirty miles. Tonight they are shouting at each other before the officers. Paullus does not mind who is brave tomorrow. He would like to know where the enemy\'s horse is tonight.'],
+  ],
+  hg_cann_water: [
+    [/^The first of August\. There are two Roman camps on the Aufidus/, 'Hannibal\'s Numidians have crossed the Aufidus and are chasing the men who fetch water up to the gate of the lesser camp. On the rampart eighty thousand men look on, and shout for battle. Paullus commands until sunset, and he will not give the word.'],
+  ],
+  sessio: [
+    [/^(\S+(?: \S+)?) has cooked it herself, and she stands[\s\S]*?very great deal of mint/, '$1 has cooked it herself, and watches you take the first mouthful. There is a very great deal of mint in it. "It is my mother\'s," she says. "You make it for your husband the first time that he is in a bad temper." You have still not swallowed.'],
+    [/^"My sister has been here," says ([^,]+), and you can hear/, '"My sister has been here," says $1, in a rage. "She said that I had done well, considering. Considering! And she looked at my curtain, and she only touched it, like this, and I said THANK YOU to her, and now she has gone home." She is holding a ladle.'],
+  ],
+  idom_woman_charged: [
+    [/^(.+?) says it openly in the Forum: (your \w+ .+?) has a lover[\s\S]*?too often\./, '$1 says it openly in the Forum: $2 has a lover, a young knight who rides past your door too often. No court in Rome tries a woman for that: her own house judges her. If you will not, the aediles may summon her before the people.'],
+    [/^Your household has whispered it for months[^:]*: (your \w+ .+?) has a lover[\s\S]*?too often\./, 'The Forum says aloud what your household has whispered for months: $1 has a lover, a young knight who rides past your door too often. No court in Rome tries a woman for that: her own house judges her. If you will not, the aediles may summon her before the people.'],
+    [/^(.+? has) laid a charge against (your \w+ .+?): she ([^.]+)\. Since the Senate's decree[\s\S]*If you will not judge her, (.+?) will\.$/, '$1 laid a charge against $2: she $3. Since the Senate\'s decree that is a crime, and the women are handed to their own families to punish. If you will not judge her, $4 will.'],
+    [/^(.+? has) laid a charge against (your \w+ .+?): she ([^.]+)\.[\s\S]*If you will not judge her, (.+?) will\.$/, '$1 laid a charge against $2: she $3. The magistrates would rather leave her to the head of her house. If you will not judge her, $4 will.'],
+  ],
+  patron_petition: [
+    [/^An embassy from (.+?), your clients, has come to Rome\.[\s\S]*?quartered troops on them[\s\S]*?twice the legal rate/, 'An embassy from $1, your clients, has come to Rome. The new governor has quartered troops on them for the winter, and wants a "gift" to move them; and a company of publicani takes twice the legal harbour dues. They ask their patron to raise it in the Senate.'],
+  ],
+  conviva_crystal: [
+    [/As the boy who pours reaches past (.+?) for a cup, one of your cups of rock crystal/, '$1 is dining with you. The boy who pours lets one of your crystal cups fall, and it breaks. The room goes silent. Your lampreys are in the pond outside, some of them as long as a man\'s arm. The boy is on his knees, looking not at you but at $1, whose face shows nothing at all.'],
+  ],
+  comes_pluvia: [
+    [/^Deep in the country of the Quadi the army is caught[\s\S]*?Arnuphis[\s\S]*?rain comes down in sheets/, 'The Quadi hold the springs, and the army stands in the heat, falling from thirst. Arnuphis, a magician of Egypt, calls on Hermes of the air; the Christians of the Twelfth kneel and pray. Then the sky goes black, and the rain comes down in sheets. The soldiers drink out of their shields, and the Quadi come on at last.'],
+  ],
+  theatre_verdict: [
+    [/When you walk in, the benches rise and applaud\. A moment later (.+?) comes in, and the same benches hiss/, 'At the games the benches rise and applaud when you walk in. A moment later $1 comes in, and they hiss, louder and louder, with whistles from the top rows. He stands at his seat, red to the ears. Everyone is watching you to see what you do.'],
+  ],
+  hiberna_march: [
+    [/^You march at dawn with (.+?) cohorts, perhaps ([\d,]+) men, and send a horseman ahead with a letter for (.+?) tied to[\s\S]*?coming to meet you, ([\d,]+) against/, 'You march to relieve $3 with $1 cohorts, perhaps $2 men. On the second day you see the smoke of the enemy\'s fires. They have left the siege and are coming to meet you, $4 against your handful, and a valley with a stream in it lies between.'],
+  ],
+  soror_fama: [
+    [/^(.+?) is prosecuting a friend of (.+?)'s?, and has made her the case\./, '$1 is prosecuting a friend of your sister $2, and has made her the case. Before the court he calls her a drunkard, a gambler and worse, and the crowd roars at each new name he finds for her. A brother\'s name goes with his sister\'s. They are laughing at you too.'],
+  ],
+  veterani_marsh: [
+    [/^Some months after you laid down your command in (.+?), a letter comes from the winter camp of (.+?), written/, 'The men you led in $1 have written to you, from the winter camp of $2. Their twenty-five years are up, and they are kept with the standards; or they are paid late, or given a farm that nobody else would work. They ask you to say a word for them where words are heard.'],
+  ],
+  hortensia_list: [
+    [/your wife (.+?) shows you a copy of the list\. Her name is on it/, 'The triumvirs have taxed the fourteen hundred richest women of Rome, to pay for the war. Your wife $1 shows you the list: her name is on it. The women mean to go to Octavia, to Antony\'s mother and to his wife Fulvia; and if that fails, to the Forum, where Hortensia will speak for them. She asks what she should do.'],
+  ],
+  circus_masters: [
+    [/they want ([\d,]+) denarii for their teams, twice what the last man paid[\s\S]*?Aulus Fabricius did as praetor/, 'The masters of the four colours want $1 denarii to race at your games, twice the old fee, or not a horse will run. Aulus Fabricius refused them under Nero, and trained dogs to pull the chariots. The Reds and the Whites came running back at once; the Greens and the Blues held out.'],
+  ],
+  circus_curse: [
+    [/^A stable boy brings you a thin sheet of lead[\s\S]*?bind (\w+), driver of the (\w+),/, 'The sweepers have dug up a sheet of lead under the starting gates, folded small, with a nail through it. It calls on the spirits below to bind $1, driver of the $2, and his horses: that they stumble at the turning post, and fall, and drag him. $1 has not slept since he heard.'],
+  ],
+  mater_fever: [
+    [/^(.+?) has a fever, and it has gone to her chest\.[\s\S]*?blue hands/, 'Your mother $1 has a fever, and it has gone to her chest. A man is asleep in the chair by her bed, with blue hands. He has been here every night, and goes from here to the vats. "Do not wake him," she says. "I should have liked to see the two of you quarrel over a wooden sword."'],
+  ],
+  tent_saving: [
+    [/^Second watch, you and Sparrow[\s\S]*?He has ([\w-]+) denarii/, 'Second watch, on the wall with Sparrow. He has been sewing money into his belt since the summer, and the whole mess knows it. "A cookshop," he says. "Two benches and a counter with holes in it for the pots. Chickpeas. A cat. I have it down to the cat." He has $1 denarii. He thinks that it wants three hundred.'],
+  ],
+  ver_idus: [
+    [/^Nobody would touch him\. He lay there until the afternoon/, 'Caesar lay there until the afternoon, for nobody would touch him. Then three slaves took him home in a litter, with one arm hanging down over the side. You were one of his men, and have letters of his. His house is dark, but for one window. On the Capitol, by torchlight, the men who did it are waiting for somebody to come up and cheer.'],
+  ],
+  heres_novus: [
+    [/^(.+?) stops you in the Forum[\s\S]*?small matter of a wall/, '$1 stops you in the Forum, before thirty people, to say how sorry he is. "There was a small matter of a wall. The old master had given me his word that it should come down, a yard or so." There was never any such word. Everyone is looking at you, to see how much of a head the house has.'],
+  ],
+  orb_vesperae: [
+    [/^King Mithridates sent the same letter to every city in Asia/, 'King Mithridates sent one letter to every city in Asia, to be opened on the thirtieth day. On that day they were to kill whoever spoke Latin: men, women and children, slaves too. They say eighty thousand. The ones who lived had put off the toga that same night. It is a great way off. You had a banker at Ephesus.'],
+  ],
+  orb_caesar: [
+    [/^There is a river on the way to Ariminum/, 'Caesar has crossed the little river on the way to Ariminum, with one legion, at night, and Pompey has left Rome. Now Caesar is bringing the exiles home. It is given out as a kindness: whoever was condemned under Pompey\'s law, or anybody else\'s, need only write and say whose man he is.'],
+  ],
+  orb_tiberius: [
+    [/^It is a young man with a law-book who tells you/, 'A young man with a law-book tells you, and does not know whom he is telling. The tribune Gracchus wanted the public land for the poor. On the day of the vote the senators broke up the benches, and killed him on the Capitol with the legs, and three hundred with him. He thinks that this is a point in law.'],
+  ],
+  hg_st_valerian: [
+    [/^It has never happened before, and there is no word for it\. The emperor has been taken/, 'The emperor has been taken. Not killed: taken. Valerian went out from Edessa to talk to the king of the Persians, and did not come back. His son Gallienus, emperor as well, has said only that he knew his father was mortal. And there is a milestone to be set up. The mason has cut the whole of it but the first line.'],
+  ],
+  hg_st_bones: [
+    [/^Germanicus has brought the army across the Rhine/, 'Germanicus has taken the army to the place where Varus fell. The bones lie white between the two camps, in heaps where they had stood and scattered where they had run, and there are skulls nailed up on the trees. Six men who got away show you where. "Which are ours?" says the Mule. Nobody can tell.'],
+  ],
+  pue_foe3s: [
+    [/Bucco does it\. He takes off his shoes/, 'They say that a good jumper could cross the lane to the dyer\'s roof. Bucco tries it, and he is across, nearly. The tiles go. Now he has both arms over the edge and the rest of him hanging down, five floors up. You can hear his nails. The others have all gone down the stair as fast as they can.'],
+  ],
+  hg_zam_lanes: [
+    [/^Three lines of foot, as always[\s\S]*?Rome's odds today: (\d+%)/, 'Scipio has left straight lanes through all three lines, and hidden them with light troops. On the other side there are eighty elephants. "What\'s he left holes for?" says Pacuvius, a centurion of the third line. "You\'re staff, you explain it. They\'re coming down here, past me, and I\'m to stand and look at them go by?" Rome\'s odds today: $1.'],
+  ],
+  hg_ale_outer: [
+    [/^They came four days ago, and covered the plain[\s\S]*?Rome's odds today: (\d+%)/, 'Sixty thousand picked Gauls have come over the hill at the one bad place in the outer wall, and Vercingetorix is climbing the inner one with hooks and ladders. Caesar has just given Labienus six cohorts. "Six! For that!" he says, running. "You know the forts along here, who\'s sitting on his backside in them?" Rome\'s odds today: $1.'],
+  ],
+  aevi_elephas: [
+    [/^Hannibal is said to have elephants/, 'Hannibal is said to have elephants. Only old Calvus the smith has seen one, at Panormus, so he has had to make one: a hay-cart, with four hides over it, a pole in front and eight men inside. It is coming down the slope at you. "You open the line," shouts Calvus. "You let it through!" The Mule says that it has no brake.'],
+  ],
+  aevi_aes_2: [
+    [/^The wagon has lost a wheel in a ford/, 'The wagon has lost a wheel in a ford, with the enemy a day off, and the rest have gone by. Matrona sits in the water on her box, thirty years of good silver, and will not leave it. One man could carry it, or one man could carry her. "You have a back," says Matrona. "I have seen it."'],
+  ],
+  aevi_vitrum_2: [
+    [/^Eucarpus put on his good tunic/, 'Eucarpus went up to the palace to show Caesar the glass that does not break. Asked who else knew how it was done, he said, "Nobody." That was four days ago. His boy Thallus has come to you by the roofs, with something in a sack. There were two cups, it turns out. He had held the pipe, that day.'],
+  ],
+  aevi_cerasus: [
+    [/^A man is selling a new thing from a basket/, 'A man is selling a new thing: red, as large as an eye, a denarius for ten. Lucullus brought the tree home from the war with Mithridates. Nobody knows what one does with the stone. Little Naevia from the corner has made a hole in the road. "You put it in, and then you wait." She is looking at your cheek.'],
+  ],
+  aevi_quattuor_2: [
+    [/^One man in the next century would not swear at all/, 'A Christian in the next century put down his belt before the standards and would not swear. It did not take long. Bithus had to hold his cloak, and has come to you with it over his arm. "He knew it, though," says Bithus. "He said all four for me, in the right order, twice." He has not sung anything since.'],
+  ],
+  hg_dan_carnuntum: [
+    [/^November, at Carnuntum/, 'Six men say that they are emperor of something, so they have asked old Diocletian to come to Carnuntum and settle it. Maximian begged him to take the purple again. "If you could see the cabbages that I have planted at Salona, you would not ask me that." They are to mend the shrine of Mithras. The new Augustus is called Licinius.'],
+  ],
+  hg_cic_house: [
+    [/^He went on foot, in the night, by the Appian road/, 'Cicero is gone, by night, and by noon they are pulling his house down. The consuls are having the columns and the trees; up on the roof they have started with fire. The public picks over the rest: a small table, eleven spoons, a great many books. You have dined here. A boy goes past with an armful of rolls for kindling.'],
+  ],
+  hg_bed_mutina: [
+    [/^You are left behind at Mutina/, 'The Senate, left behind, waits to hear which emperor has won. They have shouted at Marcellus Eprius for his opinion, and got none. In comes Otho\'s freedman Coenus, at a gallop. Otho is alive, he says, and Vitellius\' army is cut to pieces! He has a bundle of post-warrants in his hand that are good only for as long as Otho is.'],
+  ],
+  hg_as_leaving: [
+    [/^The people upstairs across the street are going to live in the new city\.[\s\S]*?Vibia has all this/, 'Vibia across the street is going to live in Constantine\'s new city, with her husband the plasterer, five children and a hen. Vindicianus, who is a deacon now, has the money for the ship in a belt. She wants a hundred for the bed. And her mother is staying: she wants someone to look in on her.'],
+  ],
+  lib_balneum: [
+    [/^In your clothes you are a man like another/, 'In your clothes you are a man like another. In the hot room there are four long marks across your back, from the summer you were fourteen. An old soldier on the bench opposite, with marks of his own, asks what campaign you had those in. He is not joking. Three or four others have stopped talking to hear.'],
+  ],
+  lis_comitia: [
+    [/you have called a butcher by the wrong name[\s\S]*?They are (.+?)'s? people, (\w+) of them/, 'It is the first time that you have asked anybody for their vote. "Is it true, what they say about you?" asks the butcher. $1 has $2 men in the street, one to every corner, telling it to anyone who stops: what the judge said, and how you looked. He is sitting across the way himself. He lifts his cup to you.'],
+  ],
+  prim_lectus: [
+    [/^He has your bed, he tells you, and your hook/, 'He is perhaps nineteen, and they bought him to do your old work. He has your bed, and your hook. "They only say that you never had to be told." Which step is it that creaks? What does it mean when your patron takes off his ring? At the end he goes rather red, and wants to know how you got out.'],
+  ],
+  prim_municipes_2: [
+    [/^The town council has voted you a statue/, 'The town council has voted you a statue, for the road. The eldest cousin has come with a drawing. You are on a horse, with your hand out, as if you had just that moment thought of the road. They have the base. They have, so to speak, the horse as far as the knees. It wants four hundred denarii.'],
+  ],
+  cst_seal: [
+    [/^You have been sent up the road to the small fort with a bag of silver/, 'You have carried a sealed bag of silver eleven miles in the rain, inside your shirt, to pay thirty men for their hay. At the gate the little box is open, and the wax of the seal has come off on your shirt. The Mule says to count it before you knock. He says it very quietly.'],
+  ],
+  robigalia: [
+    [/^A letter catches up with you away from Rome[\s\S]*?The rust has come to the wheat on the farm in (\w+)/, 'A note from your steward finds you away from Rome. The rust has come to the wheat on the farm in $1. He has done what he can; the rest is for you, or for the weather. It is the week of the Robigalia, when the flamen kills a red dog for the god of the rust.'],
+  ],
+  casus_contio: [
+    [/^Nobody calls the people together any longer\. They call themselves, in the theatre/, 'The people call themselves together now, in the theatre, before Caesar\'s box. Today it is the corn. It begins high up, a word, then the word in time, then feet. It wants somebody to stand up in a clean toga, and put it to the box as a sentence. The men on both sides of you have begun to look at you.'],
+  ],
+  hg_tribute_boy: [
+    [/^Half the slaves sold in Rome these two years have been Goths/, 'There is a Gothic boy of eleven in the fuller\'s shop below you, sold for a dog on the Danube. Now the Goths have killed the emperor. In Asia the general had all the young Goths called into the squares to be paid, and had archers on the roofs. This evening men at the fuller\'s door would like to see the boy.'],
+  ],
+  silanian: [
+    [/^(.+?) was murdered by one of his slaves[\s\S]*?There were (\d+) of them/, 'A slave has murdered $1, and by the old law every slave under his roof dies: $2 of them, women and children too. The plebs is outside the Senate house with stones and torches, shouting for mercy. An old jurist speaks for the law: "You will not restrain that scum except by fear." The consul asks your opinion next.'],
+  ],
+  senex_bride: [
+    [/stop beside (.+?), who was your clerk[\s\S]*?his daughter (.+?), who is (\d+)[\s\S]*?You are (\d+), and you have buried your wife\. Your son (.+?), (\d+),/, 'You hear yourself ask your old clerk $1 whether he has found a husband for his daughter $2, who is $3. He would not choose one without asking you. You are $4, and you have buried your wife. Your son $5, $6, has always been the only son of this house. Young children would mean a second share of everything.'],
+  ],
+  hg_soc_bier: [
+    [/^They have brought the consul Rutilius in from the Tolenus/, 'The consul Rutilius has been killed at the Tolenus, and they are bringing home all the men of family, by cart, through the streets. A wail goes up as each comes to its own door. By evening the recruiting tables on the Campus are empty, and the Senate is asking whether this should ever be done again.'],
+  ],
+  forum_statue: [
+    [/^The Senate has asked the emperor if you may have a statue/, 'You are to have a statue in the Forum of Trajan. There is not much room. On your right will be an old general, whose family has died out, and whose head comes off. "It is done a good deal," says Lampadius. "One would save the bronze. One would have more for the gold." The Senate does not pay for the gilding.'],
+  ],
+  pue_greek4: [
+    [/^You knock with the soup, and he does not say/, 'You knock with the soup, and the old Greek does not answer. He is lying on his bed with his hands folded. He has washed, and put on a good tunic. "Oh dear," says the landlord\'s man, behind you. "I shall have to send for the cart. They go in the pit, you know, if there isn\'t anybody."'],
+  ],
+  ripa_trader: [
+    [/^A trader called (\w+) went over with a mule-load of cups, and the mule has come back\. (.+?) sends you his ring/, 'A trader called $1 went over the river with a mule-load of cups, and the mule has come back. $2 sends you the dead man\'s ring, and the names of two men. Do you want the men, or the fine? In his country one pays for a man in cattle, since the widow can milk them.'],
+  ],
+  hg_pun_field: [
+    [/^There is an auction in the Forum[\s\S]*?land by the Anio/, 'At the auction in the Forum they are selling the land by the Anio that Hannibal is camped on. "Lot three. Eleven iugera, well watered. At present let." "I\'ve got half, I\'ve been saving it for a mill!" says Fundanius, who bakes at your corner, quite red. "Who\'ll come in with me? Nobody\'s giving him an as!"'],
+  ],
+  echo_clerk: [
+    [/^You need a copy of a deed[\s\S]*?his name, which is (.+?), and that he came to you once\.[\s\S]*?\"It was (.+?) ago/, 'You need a deed copied by noon, and the clerk is in no hurry. He is $1, and he came to you once. "He sent me home from his hall with nothing," he says to the next desk. "It was $2 ago. It was raining." He has your paper under his elbow. He would like you to see it.'],
+  ],
+  echo_kept: [
+    [/^It is one of those days when everybody[\s\S]*?It is (.+?)\. He is not a man for scenes/, 'A ring of men has you under the portico, and is sneering at you, when somebody pushes through. It is $1, quite red. "He gave it to me in a bad year, and never spoke of it. I ought to have told everyone. What did any of you ever do?" It costs him something: two of them are men he needs.'],
+  ],
+  hg_fin_phil1: [
+    [/^It has begun by mistake/, 'Brutus\' wing did not wait for the word. It has run over the young Caesar\'s lines and into his camp. His litter was empty: the boy is ill, and had gone to sit in a marsh. So you have won, and men go by with his saucepans. But there is a great deal of dust over on the left, where Cassius is.'],
+  ],
+  novicius_rounds: [
+    [/^There are four of them, on horses/, 'The rounds come by in the night, on horses, and a man found asleep is lost. You have the third watch, by the ditch. The next post is Button\'s. You have called across to him twice, softly, and there was no answer; and now, a long way down the line, you can hear a horse blow through its nose.'],
+  ],
+  novicius_lingua: [
+    [/^There is an old soldier in the cohort who has two months to go/, 'An old soldier from your own valley goes home in two months, and he has forgotten the language. All of it. He has a sister. "She will come to the door," he says, "and I shall have nothing to say to her." He has got the word for "dog". He has eighty denarii that nobody knows of, and would give you something for the rest.'],
+  ],
+  prim_fugitivus_2: [
+    [/^There is a man on a mule in the street/, 'A man on a mule goes by with onions, and whistles two notes, very low. It is the one who ran. He has a wife now, and a new name, and has brought back your cloak. And there is another one, a girl of twelve, in the same kitchen, and she has dropped a dish.'],
+  ],
+  lib_census: [
+    [/^You have done the sum three times/, 'You have a hundred thousand denarii, which is what a knight must have. The clerk in Caesar\'s office has not seen so much all week, and is very pleasant, until he comes to the line below. "Father?" he says. You have none. No sum will do it: you were born a slave. Only Caesar can give a man like you the gold ring.'],
+  ],
+  prim_signum_2: [
+    [/^There is a man in the yard as wide as a door/, '"My name is on that," says Eros, and puts a jar handle down on your table. There were three hundred of them, in a ship, full of oil, and they sweated until the sailors had to bale. "They have come to me for it. I do not mind being robbed. Your father robbed me for years. But I never leaked."'],
+  ],
+  pue_last: [
+    [/^Your place on the bench has been given to somebody else/, 'You had only come back to school for your knife. A boy of seven has your place on the bench, with his finger in the initials that you cut there. "Is that you?" he says. "The others said that whoever did that was dead." He has a black eye, quite a fresh one, and he puts his hand over it.'],
+  ],
   hg_tri_boards: [
     [/comes the head of Pompey, larger than life/, 'Pompey\'s third triumph, the first day. A thousand forts, nine hundred cities, a mountain of gold. After the boards, on a litter by itself, comes the head of Pompey, larger than life, the hair swept back as he wears it, all in pearls. It goes by at the height of your own. Nobody is sure about this one.'],
   ],

@@ -133,7 +133,7 @@ describe('what it says and what it leaves', () => {
   it('a hint is what the answer does: price and figures, the state untouched', () => {
     const s = build(RECIPES.get('fo_purse_found')!), c = s.pending[0].ctx, was = JSON.stringify(s), o = EVENTS.fo_purse_found.options;
     expect(o[0].hint!(s, c)).toMatch(/^70%: .*\+\d+ .*; otherwise .*\d/); expect(JSON.stringify(s)).toBe(was);
-    const t = build(RECIPES.get('fo_bees')!), m = t.player.money; t.player.money = 1000; void m; resolveEvent(t, 1); expect(t.player.money).toBeLessThan(1000); expect(t.fortuna!.had.fo_bees).toBe('1+');
+    const t = build(RECIPES.get('fo_bees')!), m = t.player.money; t.player.money = 1000; void m; resolveEvent(t, 1); expect(t.player.money).toBeLessThan(1000); expect(t.fortuna!.had.fo_bees).toBe(`1+@${t.stats.monthsPlayed}`);
   });
   it('a third and more leave something behind, or bring something on', () => {
     const lasting = FORTUNA.filter((f) => f.mark || f.after?.length || f.opts.some((o) => /keep\)?\(|later\)?\(|gainProperty|owe\)?\(/.test(`${o.good}${o.bad ?? ''}`)));

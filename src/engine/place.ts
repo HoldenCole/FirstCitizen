@@ -207,6 +207,7 @@ function toldAt(id: string, ctx: Record<string, unknown>): ToldAt | undefined {
   if (id === 'iter_mare_clausum') return ctx.port ? { where: `at ${String(ctx.port)}`, pin: String(ctx.port) } : { where: 'on the coast' };
   if (/^fo_navis_(chest|lots|sail|drunk|over)$/.test(id)) return { where: 'at sea' };
   if (id === 'mors_subita' && ctx.ev === 'road') return { where: 'on the road' };
+  if (id === 'mors_subita' && /^(?:at|before|in|on) [A-Z]|^(?:in|on) the /.test(String(ctx.eAt ?? ''))) return { where: String(ctx.eAt) };
   return TOLD[id];
 }
 const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', home: true, pin: ROME_PIN, text: '' });

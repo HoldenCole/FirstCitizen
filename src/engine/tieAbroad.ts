@@ -138,7 +138,7 @@ export const TIES: Tie[] = [
   { id: 'pepper', power: 'india', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your uncle sailed with the monsoon from Myos Hormos to the pepper coast and came home rich enough to buy a farm, and ${f}, a merchant of ${t}, still writes to your house` },
   { id: 'bosporus_grain', power: 'bosporus', from: -63, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
-    how: (_s, _b, f, t) => `Your father shipped Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father unloaded the ships that brought' : 'Your father shipped'} Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
   // R468: the trades of the empire's starts beside the grain of the Bosporus.
   // The amber road: a Roman knight sent by the man who gave Nero's games went from Carnuntum to the amber coast, some
   // 600 miles, and brought back amber enough to stud the nets of the arena (Pliny, Natural History 37.45); the Aestii

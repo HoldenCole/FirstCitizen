@@ -17,6 +17,7 @@ import { store } from './store';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sign = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+const facesOf = (n: number) => `${sign(n)} ${Math.abs(n) === 1 ? 'face' : 'faces'}`;
 const DEEDS = ['story', 'hush', 'answer', 'throw'] as const;
 
 /** The people, and the man on the platform. */
@@ -88,7 +89,7 @@ export function Rostra({ s, o, settle, finish }: { s: GameState; o: Oratio; sett
   const heads = o.benches.reduce((a, b) => a + b.n, 0), faces = shown.benches.reduce((a, b) => a + menFor(b), 0), hit = w ? hisCrowd(s, o) : [], said = (i?: number) => (i === undefined ? '' : benchSaid(s, o.benches[i]));
   const risk = riotAt(after ?? Math.max(0, Math.min(100, c.heat + hisHeat(w) - 5))), say = (a: CrowdAct, i: number, name: string, used: boolean) => {
     const why = used ? 'said' : unheard(o, a), x = why ? undefined : lookCrowd(s, o, a), n = x ? Math.round(sumOf(o, x.win) * heads) : 0;
-    return <button key={i} type="button" class={`btn opt tb-say ${same(a, sel) ? 'on' : ''}`} disabled={!!why || !!o.over} aria-pressed={same(a, sel)} onClick={() => pick(a)}><kbd class="key">{(i + 1) % 10}</kbd><span class="or-name">{name}</span><span class="or-use">{why ?? <>{x!.p < 1 ? `${pct(x!.p)}, ` : ''}{a.do === 'speak' ? `${sign(n)} faces, ` : ''}<em class={x!.heat > 0 ? 'hot' : 'cool'}>{x!.heat > 0 ? 'heat' : 'cools'} {sign(x!.heat)}</em></>}</span></button>;
+    return <button key={i} type="button" class={`btn opt tb-say ${same(a, sel) ? 'on' : ''}`} disabled={!!why || !!o.over} aria-pressed={same(a, sel)} onClick={() => pick(a)}><kbd class="key">{(i + 1) % 10}</kbd><span class="or-name">{name}</span><span class="or-use">{why ?? <>{x!.p < 1 ? `${pct(x!.p)}, ` : ''}{a.do === 'speak' ? `${facesOf(n)}, ` : ''}<em class={x!.heat > 0 ? 'hot' : 'cool'}>{x!.heat > 0 ? 'heat' : 'cools'} {sign(x!.heat)}</em></>}</span></button>;
   };
   return (
     <Modal size="stage">
@@ -114,7 +115,7 @@ export function Rostra({ s, o, settle, finish }: { s: GameState; o: Oratio; sett
             <div class="tb-says">{all.map((t: Theme, i) => say({ do: 'speak', on: t }, i, SPEAK[t].name, !c.themes.includes(t)))}</div>
             <div class="tb-says deeds">{DEEDS.map((k, i) => say({ do: k }, all.length + i, DO[k].name, false))}</div>
             <p class="or-next">
-              {sel && l ? <><button type="button" class="btn primary" onClick={() => done()}>{sel.do === 'speak' ? 'Say it' : DO[sel.do].name}</button><span>{sel.do === 'speak' ? `${pct(l.p)}: ${sign(Math.round(sumOf(o, l.win) * heads))} faces` : DO[sel.do].use}{risk > 0 ? `; then a riot, ${pct(risk)}` : ''}</span></>
+              {sel && l ? <><button type="button" class="btn primary" onClick={() => done()}>{sel.do === 'speak' ? 'Say it' : DO[sel.do].name}</button><span>{sel.do === 'speak' ? `${pct(l.p)}: ${facesOf(Math.round(sumOf(o, l.win) * heads))}` : DO[sel.do].use}{risk > 0 ? `; then a riot, ${pct(risk)}` : ''}</span></>
                 : !o.over && <button type="button" class="btn tb-down" onClick={down}>{o.turn === 1 ? SETTLE : DOWN}{o.turn > 1 && <small>{c.heat >= HOT - 8 ? 'they carry you home' : `canvass ${sign(canvassOf(o)) || '0'}`}</small>}</button>}
             </p>
           </div>

@@ -24,7 +24,7 @@ import { isChristian } from './religionState';
 import { veiled } from './virgoState';
 import { isWard } from './childState';
 import { onThrone } from './whoNow';
-import { PLANS, rivals } from './rivalState';
+import { planVerb, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
 import { bondYears } from './bonds';
@@ -527,7 +527,7 @@ function counselOf(s: GameState, p: Person): string {
   const out: string[] = [];
   const pc = player(s);
   const r = rivals(s)[0];
-  if (r && s.families[r.famId]) out.push(`"The ${gentes(s.families[r.famId].nomen)} are ${PLANS[r.plan].verb}. ${r.progress >= 70 ? 'They are nearly there. I would not wait' : r.progress >= 35 ? 'They are about half way' : 'It is only talk as yet, but it is their talk'}."`);
+  if (r && s.families[r.famId]) out.push(`"The ${gentes(s.families[r.famId].nomen)} are ${planVerb(s, r.plan)}. ${r.progress >= 70 ? 'They are nearly there. I would not wait' : r.progress >= 35 ? 'They are about half way' : 'It is only talk as yet, but it is their talk'}."`);
   const thief = (s.player.household ?? []).find((x) => (x as { thief?: boolean }).thief);
   if (thief) out.push(`"${thief.name} has new shoes. Look at his accounts. I say no more."`);
   const men = Object.values(s.people).filter((x) => x.alive && x.senator && !x.exiled && x.familyId !== s.playerFamilyId && x.dignitas > 80);

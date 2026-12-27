@@ -175,10 +175,10 @@ function asOption(f: Fors, o: ForsOpt, i: number): EventOption {
     label: typeof o.say === 'string' ? o.say : '',
     ...(typeof o.say === 'function' ? { labelFn: o.say } : {}),
     hint: (s, c) => hintsOf(s, f, c)[i],
-    blocked: (s, c) => { const n = costOf(s, o, c); return n > 0 && s.player.money < n ? `Costs ${den(n)}` : o.block?.(s, c) ?? null; },
+    blocked: (s, c) => { const n = costOf(s, o, c); return n > 0 && s.player.money < n ? `You have not the ${den(n)} it costs` : o.block?.(s, c) ?? null; },
     effect: (s, c) => {
       const paid = costOf(s, o, c), well = !o.p || !o.bad || chance(s, oddsOf(s, o, c));
-      if (s.fortuna) s.fortuna.had[f.id] = `${i}${well ? '+' : '-'}`;
+      if (s.fortuna) s.fortuna.had[f.id] = `${i}${well ? '+' : '-'}@${s.stats.monthsPlayed}`;
       s.player.money -= paid;
       const him = manIn(s, c), say = MEMINIT[f.id]?.[i];
       const t = remembering(him, say, () => (well ? o.good : o.bad!)(s, c));

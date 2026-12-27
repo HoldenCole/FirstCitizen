@@ -461,7 +461,7 @@ function funeralView(s: GameState, c: Ctx, id: string, v: StageView, home: boole
   v.tide = clamp((v.look.rite === 'noble' ? 0.42 : 0.2) + prestige / 220 + (own ? s.player.popularity / 400 : 0), 0.1, 0.92);
   v.place = v.look.set === 'forum' ? 'The Forum' : v.look.set === 'house' ? 'Your atrium' : s.player.inRome ? 'The road outside the walls' : 'Far from Rome';
   v.us[0].role = own ? 'head of the house' : s.princepsId === s.playerId ? 'the Princeps' : 'in the crowd';
-  if (dead) v.them.push({ id: dead.id, role: c.age ? `died at ${c.age}` : dead.deathYear !== undefined ? `died at ${Math.max(0, dead.deathYear - dead.birthYear - (dead.birthYear < 0 && dead.deathYear > 0 ? 1 : 0))}` : 'the dead' });
+  if (dead) v.them.push({ id: dead.id, role: c.age ? `died at ${c.age}` : dead.deathYear !== undefined ? `died at ${Math.max(0, dead.deathYear - dead.birthYear - (dead.birthYear < 0 && dead.deathYear > 0 ? 1 : 0) - (dead.deathYear === s.year && s.month < dead.birthMonth ? 1 : 0))}` : 'the dead' });
   else v.against = String(c.name ?? c.deceased ?? (id === 'mask_funeral' ? 'Your aunt' : 'One of the house'));
   if (alive(s, c.heir)) v.us.push({ id: String(c.heir), role: 'the heir' });
 }

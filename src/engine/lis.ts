@@ -195,7 +195,7 @@ function ended(s: GameState, end: LisEnd): string {
   s.flags.lisEndAt = now(s);
   if (end === 'victus') {
     const gone = farmLost(s, l.key);
-    if (gone) { s.player.properties = s.player.properties.filter((x) => x.id !== gone.id); out.push(`You lose the case, and the farm at ${l.town} is no longer yours.`); } else out.push('You lose the case.');
+    if (gone) { s.player.properties = s.player.properties.filter((x) => x.id !== gone.id); out.push(`You lose the case, and the farm at ${l.town} is no longer yours.`); } else out.push(l.key === 'servus' ? 'You lose the case. By the evening the street has bought you from him, and he has freed you in the proper form.' : 'You lose the case.');
     if (foe) { foe.dignitas += 40; foe.ambition = Math.max(foe.ambition, 0.9); addOpinion(foe, 5, `Beat you in the matter of ${was}`); }
     if (fam) { fam.prestige += 2; fam.wealth = Math.round(fam.wealth * 1.1); }
   } else if (end === 'vici') {

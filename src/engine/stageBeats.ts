@@ -18,6 +18,7 @@ import * as T from '../data/battleTexts';
 import { fieldOf, fieldTags } from './stageField';
 import { tellIndex, untold } from './told';
 import { openPrima } from './primaComitia';
+import { fellAt } from './mortesState';
 import { homeward } from './exReditus';
 import { hasTurn, surprise } from './trialTurn';
 
@@ -38,7 +39,7 @@ function leadsOf(s: GameState, pe: PendingEvent): string[] {
   if (id === 'exile_ends' && homeward(s, c)) return ['ex_home'];
   if (id === 'triumph') return ['stage_gate', 'stage_way'];
   if (id === 'death_in_family') return s.player.inRome && Number(c.age ?? 99) >= 12 ? ['stage_atrium'] : [];
-  if (id === 'succession') return !c.where || inRomeWords(c.where) || /in his house/.test(String(c.where)) ? ['stage_heir'] : []; // a man who died in Gaul does not lie in his hall that night (R835)
+  if (id === 'succession') return fellAt(String(c.cause ?? '')) ? [] : !c.where || inRomeWords(c.where) || /in his house/.test(String(c.where)) ? ['stage_heir'] : []; // a man who died in Gaul does not lie in his hall that night (R835)
   if (id === 'rival_funeral' || id === 'tiro_funeral') return ['stage_bier'];
   return [];
 }

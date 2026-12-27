@@ -56,6 +56,8 @@ export function mannerOf(cause: string): Manner | undefined {
   if (/^killed (?:at|in the Teutoburg|on the Po|fighting)|^leading his|front rank|^riding to bring|the eagle of (?:his|the) legion|^cut down with/.test(cause) && !/parley|Capitol|Aventine/.test(cause)) return 'battle';
   return undefined;
 }
+/** Where a man fell, when the manner of his end names it: "killed at Cannae, in the river" is at Cannae. */
+export const fellAt = (cause: string): string | undefined => (mannerOf(cause) === 'battle' ? /\b(?:at|before|in the|on the) [A-Z][a-z]+(?: [A-Z][a-z]+)*/.exec(cause)?.[0] ?? 'on the field' : undefined);
 /** What the scene is told: the facts of his last day, taken while they are still his. Nothing for a boy. */
 export function eveOf(s: GameState, heir: Person, heirRel: string, cause: string): Ctx {
   const pc = player(s), d = DEATH_OF.get(cause), manner = d ? undefined : mannerOf(cause);
@@ -74,6 +76,6 @@ export function eveOf(s: GameState, heir: Person, heirRel: string, cause: string
   return {
     ev: d?.id ?? manner!, vi: manner ? houseTurn(s, `fall_${manner}`, FALLS[manner].length) : 0, n: rest ? 0 : 1, ...(rest ? { rest } : {}), book: houseTurn(s, 'daybook', BOOKS),
     ...(of ? { restPid: of.id, restName: rest === 'wish' ? nameOf(of) : shortName(of) } : rest === 'slave' ? { restPid: slave.id, restName: slave.name.split(' ').pop()! } : {}),
-    eWife: wife ? nameOf(wife) : '', eFriend: friend ? shortName(friend) : '', eFoe: foe ? shortName(foe) : '', eSlave: slave?.name.split(' ').pop() ?? '', eSt: a.steward, eHeir: nameOf(heir), eBack: home ? 'near' : manner === 'murder' || manner === 'taken' ? 'near' : 'far',
+    eWife: wife ? nameOf(wife) : '', eFriend: friend ? shortName(friend) : '', eFoe: foe ? shortName(foe) : '', eSlave: slave?.name.split(' ').pop() ?? '', eSt: a.steward, eHeir: nameOf(heir), ...(manner === 'battle' ? { eAt: fellAt(cause)! } : {}), eBack: home ? 'near' : manner === 'murder' || manner === 'taken' ? 'near' : 'far',
   };
 }

@@ -1665,14 +1665,18 @@ export function resolveEvent(s: GameState, answer: number | EventOption): string
   note(title, label);
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
-  if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
+  if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label}${out ? ' — ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
   fileUnder(s, at, lines);
   // the next beat of the same day comes straight after this one: it has the same date, and how the day came out waits for it (R610)
   const on = s.pending[0];
   if (on && on !== behind && !s.gameOver && s.playerId === man && EVENTS[on.eventId]) {
     if (pe.then) on.then = [...pe.then, ...(on.then ?? [])];
     if (pe.at && EVENTS[pe.eventId].arc?.id === EVENTS[on.eventId].arc?.id) on.at ??= pe.at;
-  } else if (pe.then) fileLines(s, pe.then);
+  } else {
+    if (pe.then) fileLines(s, pe.then);
+    // he fell on that day, and his last hours are told under its month (R840)
+    if (on?.eventId === 'mors_subita' && on !== behind && (at[0] !== s.year || at[1] !== s.month)) on.at ??= at;
+  }
   return out;
 }
 

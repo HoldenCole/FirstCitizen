@@ -9,7 +9,7 @@ import { fieldMeans, wallMeans } from '../signa';
 import { asSeen, short } from './read';
 import { fewOrders, firstDay } from './firstDay';
 import { canGo, canLevy, canStorm, missing, oddsAt, oddsGoing } from './rules';
-import { armyAt, dice, eats, near, other, placeOf, type Army, type Conquest } from './state';
+import { armyAt, dice, eats, near, other, placeOf, steps, type Army, type Conquest } from './state';
 
 const strength = (a: Army): number => a.units.reduce((n, u) => n + u.men, 0);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -79,5 +79,6 @@ export function mapOpinion(c: Conquest, a: Army | undefined): string {
   if (by) { const p = oddsGoing(c, a, by.at); return p === undefined ? `${short(by.chief.name)} is near. We would not turn our back on him` : p >= 0.6 !== off ? `${short(by.chief.name)} is near, and weaker. We would fight him: ${pct(p)}` : `${short(by.chief.name)} is near, and strong. We would keep behind walls`; }
   const open = canGo(c, a).filter((x) => x.way === 'take' && eats(c, a, x.to)).sort((x, y) => placeOf(c, y.to).worth - placeOf(c, x.to).worth), pick = open[off ? open.length - 1 : 0];
   if (pick) return `${placeOf(c, pick.to).name} lies open, and nobody guards it`;
-  return he.length ? `Nobody is near ${who}. This is the time to march` : 'He has no army left. We would go for his towns';
+  const far = steps(c, a.at), goal = Object.keys(c.towns).filter((k) => c.towns[k].owner === other(a.side) && far[k]).sort((x, y) => far[x] - far[y])[off ? 1 : 0];
+  return he.length ? `Nobody is near ${who}.${goal ? ` We would march on ${placeOf(c, goal).name}` : ' This is the time to march'}` : 'He has no army left. We would go for his towns';
 }

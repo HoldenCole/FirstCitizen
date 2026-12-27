@@ -816,6 +816,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'rouse_plebs', name: 'Harangue the Plebs', category: 'office', desc: 'As tribune, summon the people and denounce the arrogance of the nobles.',
+    gain: () => 'Popularity +7. The People\'s men +4, the Nobles −4. The city is a little less quiet.',
     visible: (s) => player(s).currentOffice === 'tribune_plebs', blocked: notInRome,
     run: (s) => {
       s.world.popularPower = clamp(s.world.popularPower + 1, 0, 100);

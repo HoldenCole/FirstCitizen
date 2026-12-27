@@ -106,7 +106,7 @@ ACTIONS.push(
       s.world.plebUnrest = clamp(s.world.plebUnrest - 1.5, 0, 100);
       const fines = randInt(s, 2, 8) * 1000;
       s.world.treasury += fines * 10;
-      return `The city is a little cleaner and the fines fill the treasury (+${fmtMoney(fines * 10)} denarii). ${fx.join(fx.dignitas(s, 2), fx.popularity(s, 2), fx.stress(s, 3))}`;
+      return `The city is a little cleaner and the fines go to the treasury, ${fmtMoney(fines * 10)} denarii of them. ${fx.join(fx.dignitas(s, 2), fx.popularity(s, 2), fx.stress(s, 3))}`;
     },
   },
   // ——— Quaestor ———

@@ -190,6 +190,8 @@ export function heartOf(text: string, choices: string[] = [], known?: Set<string
   // one speech, which is never cut, may be longer than all that: then it stands with the opening, or by itself
   if (missed(kept)) for (let k = 0; k < units.length; k++) for (const l of units[k].needs && k ? [[0, k], [k - 1, k], [k]] : [[0, k], [k]]) if (new Set(l).size === l.length && missed(l) < missed(kept)) kept = l;
   if (!kept.length || total <= LONG + 5 && size(kept) > total - 12) return text.trim();
+  // the opening names the matter, and is put back where there is room for it: "the boy is on his knees", and nobody had said what he broke (R840)
+  const head = units[0]; if (!kept.includes(0) && !head.old && head.n >= 5 && !orphan(head.t) && !idle(head.t) && size(kept) + head.n <= WHOLE) kept = [0, ...kept];
   let out = '', par = -1;
   kept.forEach((k) => { out += out ? (units[k].par !== par && units[k].t.startsWith('"') ? '\n\n' : ' ') : ''; out += units[k].t; par = units[k].par; });
   if (choices.length && lacks(text, out, choices).length) { if (total <= WHOLE) return text.trim(); if (limit < ROOM) return heartOf(text, choices, known, ROOM); }

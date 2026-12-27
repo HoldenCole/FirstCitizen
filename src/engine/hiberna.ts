@@ -67,7 +67,8 @@ const warOf = (s: GameState, c: Ctx) => s.world.wars.find((w) => w.id === String
 const L = (s: GameState, c: Ctx) => s.people[String(c.lid)];
 const Ln = (s: GameState, c: Ctx) => { const l = L(s, c); return l ? shortName(l) : 'your legate'; };
 const kin = (s: GameState, c: Ctx) => L(s, c)?.familyId === s.playerFamilyId;
-const host = (s: GameState, c: Ctx) => `${[20, 20, 40, 60][warOf(s, c)?.severity ?? 1] ?? 40},000`;
+/** The Numantines were some eight thousand men in all (Appian, Spanish Wars 97) */
+const host = (s: GameState, c: Ctx) => /numant/i.test(warOf(s, c)?.name ?? '') ? '8,000' : `${[20, 20, 40, 60][warOf(s, c)?.severity ?? 1] ?? 40},000`;
 const enemy = (s: GameState, c: Ctx) => warOf(s, c)?.name ?? 'the enemy';
 const gov = (s: GameState) => (s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined);
 const Gn = (s: GameState) => { const g = gov(s); return g && g.id !== s.playerId ? shortName(g) : 'the governor'; };

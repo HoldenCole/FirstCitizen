@@ -32,5 +32,5 @@ export function youWalked(a: FloorAct, ok: boolean, at: string, sent: string, wa
     case 'talk': return ok ? 'You talk, and the sun goes down a little' : 'They talk over you';
   }
 }
-export const HOME = 'The sun is down, and the consul sends them home';
+export const HOME = 'The sun is down, and the House goes home';
 export const ENDS = { with: 'With you', against: 'Against you' };

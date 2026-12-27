@@ -1,5 +1,5 @@
 // The sets of the street (R726): for any grown man at his own hearth, rich or poor. Each life draws four.
-import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
+import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, lately, later, lose, man, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const here = (s: GameState): boolean => home(s) && !s.player.soldier;
@@ -34,15 +34,15 @@ export const URBS: Fors[] = [
       text: () => 'It came up in the night without a sound. A table goes by, with a dog on it. On the roofs people are waving sheets.',
       opts: [risk('Tie two doors together, and go.', edge('stewardship', 6, young), (s) => { keep(s, 'a raft made of two doors'); return j('Nineteen people, one by one', pop(s, 11), hp(s, -3)); }, (s) => j('Doors come apart. You are fetched too', hp(s, -11), pop(s, 4))),
         risk('Save your own cellar.', check('stewardship', 5), (s) => j('Dry, and a little ashamed', str(s, 3)), (s, c) => j('The river has found it already', coin(s, c, -160)))] },
-    { id: 'fo_ur_boat', p: 0.8, image: '⛵', title: 'He Charges by the Head', place: 'street', when: (s) => been(s, 'fo_ur_up'),
+    { id: 'fo_ur_boat', p: 0.8, image: '⛵', title: 'He Charges by the Head', place: 'street', when: (s) => lately(s, 'fo_ur_up', 2),
       text: () => 'A ferryman has worked out that the poor cannot swim. He wants a week\'s wage for each, and he has an oar to argue with.',
       opts: [risk('Take the oar from him.', check('martial', 7), (s) => j('You row until dark', pop(s, 9), hp(s, -2)), (s) => j('He knows how to use an oar', hp(s, -10))),
         sure('Pay for everybody.', (s) => j('He bows at every one of them', pop(s, 8), cl(s, 2)), costs(160))] },
-    { id: 'fo_ur_after', p: 0.8, image: '🗿', title: 'What the River Left', place: 'yard', when: (s) => been(s, 'fo_ur_up'),
+    { id: 'fo_ur_after', p: 0.8, image: '🗿', title: 'What the River Left', place: 'yard', when: (s) => lately(s, 'fo_ur_up', 2),
       text: () => 'Mud to the knee, a dead sheep, and, standing upright in your yard as if it had walked there, a bronze boy, with one arm.',
       opts: [sure('Wash him, and keep him.', (s) => { keep(s, 'a bronze boy with one arm'); return j('He looks well by the door', dig(s, 4)); }),
         risk('Sell him to a dealer.', check('stewardship', 6), (s, c) => j('Greek, and very old', coin(s, c, 800)), (s, c) => j('The dealer says that he is a lamp', coin(s, c, 70)))] },
-    { id: 'fo_ur_grain', p: 0.6, image: '🌾', title: 'The Wet Sacks', place: 'docks', when: (s) => been(s, 'fo_ur_up'),
+    { id: 'fo_ur_grain', p: 0.6, image: '🌾', title: 'The Wet Sacks', place: 'docks', when: (s) => lately(s, 'fo_ur_up', 2),
       text: () => 'Four hundred sacks of drowned grain, and they are drying them, to sell. In a week half the quarter will be ill.',
       opts: [risk('Stand in front of the carts.', check('oratory', 6), (s) => j('The carts turn round', pop(s, 7), dig(s, 2)), (s) => j('The carts do not', hp(s, -9))),
         risk('Buy the lot, for pigs.', 0.7, (s, c) => j('The pigs are delighted', coin(s, c, 260), pop(s, 3)), (s) => j('The pigs die', str(s, 3)), costs(120))] },

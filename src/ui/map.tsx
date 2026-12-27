@@ -1770,7 +1770,7 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
   return (
     <>
       <b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'} {h.theatre ? '' : ` · ${s.year >= 284 ? `under a ${civilTitle(h.id, s.year)}` : imperialNames(s) ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}`}
-      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war, s)}</div> : null}</> : troubles.length ? <div>{troubles.map((x) => x.line).join(' ')}</div> : <span class="muted"> · at peace</span>}
+      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : troubles.length ? <div>{troubles.map((x) => x.line).join(' ')}</div> : <span class="muted"> · at peace</span>}
       {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions ? `${cmd.legions} ${cmd.legions === 1 ? 'legion' : 'legions'}, loyalty ${Math.round(cmd.loyalty)}` : 'no legions'})</>}
       {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · {taxFarmers(s)} {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
       {regard ? <DeedsLine s={s} id={h.id} /> : <>

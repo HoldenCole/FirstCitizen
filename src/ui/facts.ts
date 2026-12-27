@@ -155,8 +155,8 @@ function namesOf(a: Fact[], b: Fact[], x: { by?: string; good?: 'a' | 'b'; alt?:
   // "It does not" is an answer to "It goes well": under any other name it says that there is nothing to lose
   const told = (fs: Fact[]): Fact[] => (fs.length > 1 ? fs.filter((f) => f.value || !NOTHING.test(f.label)) : fs.map((f) => (!f.value && /^it does not$/i.test(f.label) && otherName !== 'It does not' ? { ...f, label: 'Nothing changes' } : f)));
   const rest = told(O && otherName === O.name ? O.rest : B);
-  // "It does not 65%" is no name for a side: that side is where nothing comes of it (R834)
-  if (/^it does not$/i.test(otherName) && !/^it goes well$/i.test(name) || /^it does not$/i.test(otherName) && !rest.length) return { name, otherName: well ? 'It fails' : 'It goes well', a: told(A?.rest ?? a), b: rest.length ? rest : [{ label: 'Nothing changes' }] };
+  // "It does not 65%" is no name for a side: that side is where nothing comes of it (R834), or the good one, when this one is the javelin (R840)
+  if (/^it does not$/i.test(otherName) && !/^it goes well$/i.test(name) || /^it does not$/i.test(otherName) && !rest.length) return { name, otherName: !well || ILL.test(name) || rest.some((f) => f.cls === 'up') && !rest.some((f) => f.cls === 'down') && (a.some((f) => f.cls === 'down') || !a.some((f) => f.cls === 'up')) ? 'It goes well' : 'It fails', a: told(A?.rest ?? a), b: rest.length ? rest : [{ label: 'Nothing changes' }] };
   return { name, otherName, a: told(A?.rest ?? a), b: rest };
 }
 
