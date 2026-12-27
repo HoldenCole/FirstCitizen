@@ -81,7 +81,7 @@ export function OpusWindow({ s }: { s: GameState }) {
     </div> : <>
       {o.last && <p class={`op-last${good === false ? ' no' : ''}`} role="status">{o.last}</p>}
       <div class="op-under">
-        <div class="op-parts" role="group" aria-label="The parts of it, from the top">{[3, 2, 1, 0].map((i) => { const p = o.parts[i], need = needOf(o, i), odds = i < 3 ? crackOdds(o, i) : 0, can = canWork(o, i), fin = partDone(o, i); return (
+        <div role="group" aria-label="The parts of it, from the top">{[3, 2, 1, 0].map((i) => { const p = o.parts[i], need = needOf(o, i), odds = i < 3 ? crackOdds(o, i) : 0, can = canWork(o, i), fin = partDone(o, i); return (
           <div key={i} class={`op-part${i === part ? ' on' : ''}${o.crack === i ? ' broke' : ''}`}>
             <button class="op-pick" aria-pressed={i === part} onClick={() => setOn(i)}><b>{names[i][0]}{p.flaw ? ', clamped' : ''}</b><i role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((p.done / need) * 100)} aria-label={`${names[i][0]} built`}><u style={{ width: `${(p.done / need) * 100}%` }} /><s style={{ left: `${((p.done - p.green) / need) * 100}%`, width: `${(p.green / need) * 100}%` }} /></i>
               <span>{o.crack === i ? 'Cracked' : fin ? (p.green > 0.1 ? 'Up, but not set' : 'Up, and set') : p.done > 0 ? `${Math.round((p.done / need) * 100)}% up${p.green > 0.1 ? `, ${p.green > p.done * 0.6 ? 'all still wet' : p.green > p.done * 0.25 ? 'half of it wet' : 'nearly set'}` : ', and set'}` : can ? 'Can be begun' : `Waits for the ${names[Math.max(0, i - 1)][0].toLowerCase()}`}</span></button>

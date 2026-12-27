@@ -243,6 +243,7 @@ export function openOpus(s: GameState, who: OpusName, feast = false): { fell: bo
 
 ACTIONS.push({
   id: 'great_work', name: 'Raise a Great Work', category: 'politics', desc: 'Choose what and where, and run the building of it: your gangs, your stone, and a rival across the street who wants to open first. The builder can see to it all, if you would rather.',
+  visible: (s) => !isWard(s) && !s.player.soldier && !isCaptive(s),
   blocked: (s) => notInRome(s) ?? hisPart(s) ?? (s.player.opus ? `The ${s.player.opus.name} is still being built.` : null),
   arg: { kind: 'route', label: 'What will you raise?', options: (s) => kindsNow(s).map((k) => ({ value: k, label: KINDS[k].name, detail: `About ${fmtMoney(Math.round(par(s, k)))} denarii, over ${k === 'shrine' ? 'three or four months' : `${Math.round(KINDS[k].parts.reduce((n, p) => n + p[1], 0) / 3)} months or so`}. ${KINDS[k].does}`, disabled: kindBar(s, k) ?? undefined })) },
   run: (s, k) => { s.player.opus = newOpus(s, k as OpusKind); return 'You send for a builder, and look for ground.'; },

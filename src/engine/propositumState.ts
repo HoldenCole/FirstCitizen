@@ -46,7 +46,7 @@ export function stands(s: GameState, key: VowKey): 0 | 1 | 2 {
       const n = p.properties.filter((x) => LAND.includes(x.type)).length;
       return w.rich ? half(n, 4, 2) : n ? 2 : p.money >= 15_000 ? 1 : 0;
     }
-    case 'own': return half([(p.works?.length ?? 0) > 0, (s.flags.casesWon ?? 0) >= 15, ownTriumphs(s) + honours(s) > 0, !!s.flags[`memoir_${s.playerId}`]].filter(Boolean).length, 2, 1);
+    case 'own': return half([(p.works ?? []).some((w) => w.kind !== 'shrine'), (s.flags.casesWon ?? 0) >= 15, ownTriumphs(s) + honours(s) > 0, !!s.flags[`memoir_${s.playerId}`]].filter(Boolean).length, 2, 1);
     case 'home': {
       const wife = s.people[pc.spouseId ?? ''];
       return half((wife?.alive && wife.opinion >= 40 ? 1 : 0) + (kids.some((c) => age(s, c) >= 4 && c.opinion >= 40) ? 1 : 0), 2, 1);
@@ -72,7 +72,7 @@ export function vowMarks(s: GameState): number {
   const has: Record<VowKey, () => number> = {
     mask: () => step, first: () => part(step, 0.8),
     land: () => (w.rich ? part(p.properties.filter((x) => LAND.includes(x.type)).length, 4) : part(p.money, 30_000)),
-    own: () => (part(s.flags.casesWon ?? 0, 15) + (p.works?.length ? 1 : 0) + (ownTriumphs(s) + honours(s) > 0 ? 1 : 0) + (s.flags[`memoir_${s.playerId}`] ? 1 : 0)) / 2,
+    own: () => (part(s.flags.casesWon ?? 0, 15) + ((p.works ?? []).some((w) => w.kind !== 'shrine') ? 1 : 0) + (ownTriumphs(s) + honours(s) > 0 ? 1 : 0) + (s.flags[`memoir_${s.playerId}`] ? 1 : 0)) / 2,
     home: () => ((wife?.alive ? 0.4 + part(wife.opinion, 40) * 0.6 : 0) + (kids.length ? 0.3 + part(boy, 4) * 0.4 : 0)) / 2,
     safe: () => part(money, w.rich ? 400_000 : 50_000), named: () => Math.max(part(p.popularity, 60), part(p.clients, 150)),
     bronze: () => (s.flags.latinus ? 0.5 : 0), cap: () => (part(boy, 16) + part(money, 50_000)) / 2, child: () => (part(boy, 16) + (w.rich ? part(pc.dignitas, 100) : part(money, 20_000))) / 2,

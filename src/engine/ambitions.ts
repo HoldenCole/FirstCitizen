@@ -75,7 +75,7 @@ export const AMBITIONS: AmbitionDef[] = [
     rewardText: 'Influence +8, dignitas +4, and an alliance with the house',
     reward: (s, a) => { if (a.target) s.flags[`alliance_${a.target}`] = 1; return fx.join(fx.influence(s, 8), fx.dignitas(s, 4)); } },
   { id: 'builder', name: 'A Name in Stone', desc: 'Raise a public building that bears your family\'s name.', goal: 1, counted: true, unit: 'buildings',
-    measure: (s) => s.player.works?.length ?? 0,
+    measure: (s) => (s.player.works ?? []).filter((w) => w.kind !== 'shrine').length,
     rewardText: 'Dignitas +10, popularity +6',
     reward: (s) => fx.join(fx.dignitas(s, 10), fx.popularity(s, 6)) },
   { id: 'suo_anno', name: 'Consul in Your Year', desc: 'Hold the quaestorship, the praetorship and the consulship by the first age that the law, or custom, gives a man of your birth.', note: (s) => `For you that is ${suoAnno(s)}.`, goal: 3, unit: 'of the three offices',

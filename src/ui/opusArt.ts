@@ -72,6 +72,10 @@ const raised = (k: OpusKind): Raised => { let r = HELD.get(k); if (!r) HELD.set(
 /** The finished thing by itself, standing on the line 0, for the pictures of the city and the Forum. */
 export const standing = (k: OpusKind, bare = false): { d: string; w: number; h: number } => { const r = raised(k); return { d: r.draw.slice(0, bare ? 3 : 4).join(''), w: r.w, h: -Math.min(...r.at.map((a) => a[1])) }; };
 
+/** One that is being built, for the picture of the city: as far as it is, with its timber round it. */
+export function halfUp(k: OpusKind, done: number[], key: string): { d: string; w: number; h: number } {
+  const r = raised(k), up = rising(k, done, [0, 0, 0, 0], key), top = Math.min(up.top, -40); return { d: timber(r.w, top) + up.d + crane(r.w / 2 + 40, top, -top * 0.6), w: r.w * 1.16, h: Math.max(230, -top + 60) };
+}
 /** How it looks half done: each part drawn up to the course that has been reached. */
 function rising(k: OpusKind, done: number[], green: number[], key: string): { d: string; top: number } {
   const r = raised(k); let d = '', top = 0;

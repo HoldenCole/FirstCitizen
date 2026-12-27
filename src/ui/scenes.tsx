@@ -10,6 +10,8 @@ import { factionName } from '../engine/factionNames';
 import { houseHasMasks, playerHouseAll, shortName, yearLabel } from '../engine/util';
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 import { vignetteFor } from './vignettes';
+import type { OpusKind } from '../data/opera';
+import { onGround as far } from './cityHills';
 import { ForumBuilding, ForumPlate, PLATE, type ForumKind } from './forumArt';
 
 // ————————————————— Election night —————————————————
@@ -150,8 +152,8 @@ export const MARBLE = -20;
 /** what stood there in a year */
 export const forumIn = (year: number): Landmark[] => FORUM.filter((l) => year >= l.from && (l.to === undefined || year <= l.to));
 
-/** the Forum's own small drawings, for what a house may raise */
-const forumKind = (k: string): ForumKind => (k === 'temple' || k === 'portico' || k === 'basilica' ? k : k === 'shrine' ? 'column' : k === 'market' ? 'round' : k === 'library' ? 'temple' : 'basilica');
+/** one of his own on the slope, as the city draws it (ui/cityHills.ts), with its flag */
+const onHill = (w: { kind: OpusKind; name: string; bare?: 1 }, x: number, wd: number): string => far({ kind: w.name.startsWith('Theatre of') ? 'theatre' : w.kind, bare: !!w.bare }, x + wd / 2, PLATE.hill, wd, 104);
 /** The Forum as it stands this year, with the buildings your house has raised among the old ones. */
 export function ForumView({ s }: { s: GameState }) {
   const now = forumIn(s.year);
@@ -167,7 +169,7 @@ export function ForumView({ s }: { s: GameState }) {
           <ForumPlate year={s.year} back={slots.map((w, i) => (
             <g key={i} class="fa-place" {...tell(`${w.name} (${yearLabel(w.year)}): built by your house`)}>
               <rect x={w.x - 8} y={PLATE.hill} width={w.wd + 16} height="60" class="fa-terrace" />
-              <g transform={`translate(${(w.x * 0.18).toFixed(1)} ${(PLATE.hill * 0.18).toFixed(1)}) scale(.82)`}><ForumBuilding kind={forumKind(w.kind)} x={w.x + w.wd * 0.11} w={w.wd} base={PLATE.hill} m="mine" /></g>
+              <g dangerouslySetInnerHTML={{ __html: onHill(w, w.x, w.wd) }} />
               <rect x={w.x - 8} y={PLATE.hill - 136} width={w.wd + 16} height="152" fill="transparent" />
             </g>
           ))}>
@@ -180,7 +182,7 @@ export function ForumView({ s }: { s: GameState }) {
           </ForumPlate>
         </svg>
       </div>
-      <div class="small forum-caption">{told ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here, ${mine.length > 1 ? 'those' : 'the one'} in gold on the hill.` : 'Endow a public building (Actions) to see your name in stone here.'} Point at a building, or press it, to read of it.`}</div>
+      <div class="small forum-caption">{told ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here, ${mine.length > 1 ? 'those' : 'the one'} with a red flag on the hill.` : 'Endow a public building (Actions) to see your name in stone here.'} Point at a building, or press it, to read of it.`}</div>
     </div>
   );
 }
