@@ -214,7 +214,7 @@ function closeCourt(s: GameState, o: Oratio): Ended {
   s.pending = [{ ...(pe ?? {}), eventId: 'trial_verdict', ctx: { charge: t.charge, o: 0 } }, ...s.pending.filter((p) => p !== pe)];
   const text = resolveEvent(s, 0), won = s.stats.trialsWon > was, half = Math.floor(all / 2), at = Math.round(share(o) * all), tilt = Math.round(Math.abs(at - all / 2) * 0.35);
   // the doubters at the urn: the count agrees with the verdict, and is near what the benches showed
-  return { k: 'court', won, text, yours: won ? Math.max(half + 1 + (at > half ? 0 : tilt % 3), at) : Math.min(half - (at <= half ? 0 : tilt % 3), at), all, after, ...(accuser ? { accuser } : {}) };
+  return { k: 'court', won, text, yours: won ? Math.max(half + 1 + (at > half ? 0 : tilt % 3), at) : Math.min(Math.ceil(all / 2) - 1 - (at <= half ? 0 : tilt % 3), at), all, after, ...(accuser ? { accuser } : {}) };
 }
 function closeCuria(s: GameState, o: Oratio): Ended {
   const m = s.senate.motion;

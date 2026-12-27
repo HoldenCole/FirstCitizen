@@ -1383,7 +1383,7 @@ function plagueText(s: GameState, c: Ctx): string {
         : role === 'army'
           ? 'Sickness has come into the camp. It began in the lines nearest the water, a fever and then the flux; now men die in the hospital tents faster than the burial parties can dig, and the rest look at the ground and mutter that it is cursed.'
           : openingText(PLAGUE_ABROAD_OPEN, s, c);
-  const ask = role === 'army' ? 'The camp prefect and the surgeons are waiting outside your tent for orders.'
+  const ask = role === 'army' ? s.year < -26 ? 'The senior tribune and the surgeons are waiting outside your tent for orders.' : 'The camp prefect and the surgeons are waiting outside your tent for orders.'
     : role === 'governor' ? 'The councils of the cities send to the governor\'s residence to ask what he will do.'
       : PLAGUE_NEAR[(Number(c.n) || 0) % PLAGUE_NEAR.length];
   return `${what}\n\n${ask}`;

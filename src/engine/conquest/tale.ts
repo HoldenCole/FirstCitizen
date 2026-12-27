@@ -26,14 +26,14 @@ const mineOf = (t: string): string => t.replace(/^the horse on the (left|right)$
 
 // —— the field: what this order meets in that act ——
 const ILL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
-  press: { charge: 'pressed into a charge', stand: 'pressed men who waited, and paid dear', press: 'pressed men who came on too', feign: 'ran after a false flight', beasts: 'pressed on to the elephants', shoot: 'pressed on under their volleys', flank: 'pressed on, and was ridden round', close: 'went in too deep, alone', any: 'pressed, and got the worse of it' },
-  hold: { charge: 'held, and the charge went in', press: 'held, and was pushed', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', flank: 'held, and was ridden round', any: 'held, and nobody came' },
+  press: { charge: 'pressed into a charge', stand: 'pressed men who waited, but too weakly', press: 'pressed men who came on too', feign: 'ran after a false flight', beasts: 'pressed on to the elephants', shoot: 'pressed on under their volleys', flank: 'pressed on, and was ridden round', close: 'went in too deep, alone', any: 'pressed, and got the worse of it' },
+  hold: { charge: 'held, and the charge went in', press: 'held, but they were too many', shoot: 'stood still under their volleys', beasts: "stood in the elephants' way", rest: 'held, and let them rest', close: 'was shut in on both sides', flank: 'held, and was ridden round', any: 'held, and nobody came' },
   give: { flank: 'gave ground, and was ridden round', close: 'gave ground, and was shut in', rest: 'gave ground, and let them rest', charge: 'gave ground, but was caught', beasts: 'opened too late for the elephants', press: 'gave ground, though nobody charged', shoot: 'gave ground under their volleys', any: 'gave ground, though nobody came' },
   wheel: { charge: 'turned aside before a charge', press: 'turned aside while they came on', any: 'turned aside, for little' },
   stand: { flank: 'was ridden round, without an order', charge: 'took a charge without an order', press: 'was pushed back, without an order', shoot: 'stood under their volleys', beasts: 'met the elephants without an order', rest: 'let them rest', close: 'was shut in on both sides', any: 'was worn down where it stood' },
 };
 const WELL: Record<Act, Partial<Record<FoeAct | 'any', string>>> = {
-  press: { rest: 'caught them drawing breath', stand: 'pressed men who only waited', press: 'pressed harder than they did', charge: 'threw their charge back', shoot: 'ran in under their volleys', flank: 'caught their riders turning', feign: 'caught them as they drew back', beasts: 'stopped the elephants', close: 'cut its way through', any: 'pressed, and drove them' },
+  press: { rest: 'caught them drawing breath', stand: 'caught them only waiting', press: 'pressed harder than they did', charge: 'threw their charge back', shoot: 'ran in under their volleys', flank: 'caught their riders turning', feign: 'caught them as they drew back', beasts: 'stopped the elephants', close: 'cut its way through', any: 'pressed, and drove them' },
   hold: { charge: 'held, and broke their charge', press: 'held, and wore them out', beasts: 'stood against the elephants', rest: 'held, and got its breath back', any: 'held, and lost little' },
   give: { charge: 'let their charge run out', beasts: 'let the elephants run through', any: 'gave ground, and lost little' },
   wheel: { any: 'struck them in the side' },

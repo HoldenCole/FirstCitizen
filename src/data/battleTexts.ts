@@ -212,7 +212,7 @@ export const R_UNHEARD: FieldLine[] = [
 // ————— officers —————
 export const DAWN: FieldLine[] = [
   g('The tribunes are at your tent before it is light. The scouts have been out all night, and they do not agree. Somebody has lit a second lamp and put the wax tablets under it, and everyone is waiting for you to speak.'),
-  g('You have slept in your boots. Outside, the men are eating standing up, which they do when they know. The camp prefect reports that the bread has gone round, and your officers would like their orders.'),
+  g('You have slept in your boots. Outside, the men are eating standing up, which they do when they know. One of the tribunes reports that the bread has gone round, and your officers would like their orders.'),
   g('The trumpet for the second watch woke you, and you have not slept since. Now it is grey enough to see the other camp, and the smoke over it is thicker than it was yesterday. Your officers come in one after another, and nobody sits.'),
   g('A prisoner was brought in during the night, and has told three different officers three different things. You have had them write all three down. The lamp smokes. The officers look at the tablets, and then at you.'),
   g('Your bodyservant has laid out the red cloak, without being told to. When you come out in it a sort of sigh goes across the camp. The legates are already standing round the table with the sand on it.'),

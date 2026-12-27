@@ -533,7 +533,7 @@ function counselOf(s: GameState, p: Person): string {
   const men = Object.values(s.people).filter((x) => x.alive && x.senator && !x.exiled && x.familyId !== s.playerFamilyId && x.dignitas > 80);
   const foe = men.slice().sort((a, b) => a.opinion - b.opinion)[0], well = men.slice().sort((a, b) => b.opinion - a.opinion || b.dignitas - a.dignitas)[0];
   if (foe && foe.opinion < -15) out.push(`"Of all the great men, the one who truly dislikes you is ${shortName(foe)}. He smiles too much when you are named."`);
-  if (well && well.opinion > 10) out.push(`"You think that ${shortName(well)} is only being polite. He is not. He likes you. Use it, or at least answer his letters."`);
+  if (well && well.opinion > 10) out.push(`"${shortName(well)} is not only being polite, as you think. He likes you. Use it, or at least answer his letters."`);
   if (s.player.candidacy) { const k = s.player.popularity; out.push(k >= 45 ? '"They know your face in the Subura. Ask the rich for their votes; the poor have made up their minds."' : '"Nobody in the bakeries has an opinion about you. That is worse than a bad one. Give them something to look at."'); }
   const k = childrenNow(s).find((x) => ofAge(s, x));
   if (k && k.id !== p.id) { const m = best(s, k); if (m) out.push(`"For ${nameOf(k)}, I would look at the ${gentes(m.familyName)}. They would say yes, more likely than not."`); }

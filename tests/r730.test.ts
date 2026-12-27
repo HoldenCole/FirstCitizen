@@ -65,7 +65,7 @@ describe('the court: the numbers behind it', () => {
   });
   it('gives the verdict by the chance the benches show, and counts votes that agree with it', () => {
     let won = 0, sum = 0; const n = 160;
-    for (let i = 0; i < n; i++) { const s = court('gracchi', i); openCourt(s); argue(s, i % 2 ? anyPlea : goodPlea, i); sum += standing(s.oratio!); const e = close(s)!; if (e.won) won++; expect(e.won).toBe(e.yours * 2 > e.all); expect(s.player.trial).toBeUndefined(); expect(s.oratio).toBeUndefined(); expect(s.pending.some((p) => /^trial_/.test(p.eventId))).toBe(false); }
+    for (let i = 0; i < n; i++) { const s = court('gracchi', i); openCourt(s); argue(s, i % 2 ? anyPlea : goodPlea, i); sum += standing(s.oratio!); const e = close(s)!; if (e.won) won++; expect(e.won).toBe(e.yours * 2 > e.all); expect(e.yours * 2, 'half of the bench does not condemn (R841)').not.toBe(e.all); expect(s.player.trial).toBeUndefined(); expect(s.oratio).toBeUndefined(); expect(s.pending.some((p) => /^trial_/.test(p.eventId))).toBe(false); }
     expect(Math.abs(won / n - sum / n)).toBeLessThan(0.1);
   });
   it('shows the odds it keeps, for a proof and for questions', () => {

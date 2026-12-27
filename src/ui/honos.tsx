@@ -60,7 +60,7 @@ export function HonosCount({ s }: { s: GameState }) {
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}<b>{mine}</b></div>
         <div class="hc-what"><h3>{billName(h).replace(/^the /, 'The ')}</h3>
           <div class="hc-tally" aria-hidden="true"><u class="a" style={{ flexGrow: mine }} /><u class="o" style={{ flexGrow: open }} /><u class="z" style={{ flexGrow: his }} /><em /></div>
-          <p>{h.kind === 'ludi' ? `${MOST} of 35 rows make the day yours. ` : `${MOST} of 35 carry it. `}{months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : h.kind === 'ludi' ? 'The day is at the end of this month.' : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(chanceNow(s, h, true))}</b>.</p></div>
+          <p>{h.kind === 'ludi' ? `${MOST} of 35 rows make the day yours. ` : h.kind === 'caesaris' || h.kind === 'praetor' ? `${MOST} of the 35 benches carry it. ` : `${MOST} of 35 carry it. `}{months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : h.kind === 'ludi' ? 'The day is at the end of this month.' : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(chanceNow(s, h, true))}</b>.</p></div>
         <button class="hc-foe" onClick={() => store.showPerson(foe.id)} aria-label={f}><b>{his}</b>{faces && <Face p={foe} s={s} w={52} close />}</button></div>
       <div class="hc-parts">{list.map(([name, n], i) => {
         const side = h.side[i], coming = h.marks.includes(i) && !h.held.includes(i) && side !== -1;

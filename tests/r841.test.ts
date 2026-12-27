@@ -42,4 +42,7 @@ describe('R841', () => {
     s.flags.vowSteps = 1; expect(vowLine(s)!.state).not.toMatch(/none of it/);
     expect(ACTIONS.some((a) => a.id === 'feud_dirt')).toBe(true);
   });
+  it('what a press order did to men who waited never reads as though the order were wrong', () => {
+    const t = readFileSync('src/engine/conquest/tale.ts', 'utf8'); expect(t).not.toMatch(/men who waited, and paid dear/);
+  });
 });

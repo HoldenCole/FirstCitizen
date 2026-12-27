@@ -171,7 +171,7 @@ const aboutOf = (s: GameState, c: Certamen): string => {
   return '';
 };
 /** What the month brings, in a line. */
-export const turnWords = (s: GameState, c: Certamen): string => { if (!c.turn) return ''; const l = MONTH_TURNS[c.turn]; return l[c.key === 'army' ? 0 : now(s) % l.length].replace('{f}', shortName(certFoe(s, c)!)); };
+export const turnWords = (s: GameState, c: Certamen): string => { if (!c.turn) return ''; const l = MONTH_TURNS[c.turn]; return l[c.key === 'army' ? 0 : (c.turn === 'ill' ? c.ills ?? now(s) : now(s)) % l.length].replace('{f}', shortName(certFoe(s, c)!)); };
 export const certTitle = (s: GameState, c: Certamen): string => CERTAMINA[c.key].name(shortName(certFoe(s, c)!), aboutOf(s, c));
 export const offerTitle = (s: GameState, o: Offer): string => CERTAMINA[o.key].name(shortName(o.foeP ?? s.people[o.foe]), o.about);
 export const columnsOf = (s: GameState, c: Certamen): [string, StatKey][] => COLUMNS[c.key === 'throne' ? 'throne' : c.foeP || !great(s) ? 'small' : 'great'];
@@ -430,7 +430,7 @@ function turnOf(s: GameState, c: Certamen | undefined): void {
   }
   c.his = said.trim(); c.last = ''; delete c.ok;
   // what the next month brings: two months in three something, and never the same twice running (R821)
-  const may = TURNS_ON[b.t].filter((x) => x !== c.turned); delete c.turn; if (chance(s, 0.67)) c.turned = c.turn = may[randInt(s, 0, may.length - 1)]; else delete c.turned;
+  const may = TURNS_ON[b.t].filter((x) => x !== c.turned); delete c.turn; if (chance(s, 0.67)) c.turned = c.turn = may[randInt(s, 0, may.length - 1)]; else delete c.turned; if (c.turn === 'ill') c.ills = (c.ills ?? now(s)) + 1;
   reached(s, c);
   if (certamenOf(s) !== c || now(s) < c.until) return;
   if (c.key === 'match' && matchBar(s, c.aim!) && now(s) < c.until + 3) return; // nobody marries in February or in May: the day is put off

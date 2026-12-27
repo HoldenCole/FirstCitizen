@@ -194,7 +194,7 @@ export function openWar(s: GameState): Vita | undefined {
   if (whyNoMap(s)) return undefined;
   const st = warOfStaff(s), w = st ?? warOfMine(s)!, cmd = s.player.command, me = player(s), chief = st ? s.people[s.player.staffPost!.governorId] : me, k = mapKind(s, w)!, big = bigMap(w), t = theatreFor(w.province, w.name, s.year), roster = st || !cmd ? hisLegions(w, !!big) : ensureRoster(s, cmd), men = st ? [] : officers(s);
   const look = foeLook(w.name), base = big ? structuredClone(big) : undefined;
-  const mine: Chief[] = [...men.map((p) => ({ name: shortName(p), gift: giftOf(p) })), { name: 'A legate', gift: 'foot' }, { name: 'A tribune', gift: 'march' }, { name: 'The camp prefect', gift: 'walls' }];
+  const mine: Chief[] = [...men.map((p) => ({ name: shortName(p), gift: giftOf(p) })), { name: 'A legate', gift: 'foot' }, { name: 'A tribune', gift: 'march' }, { name: s.year < -26 ? 'The chief engineer' : 'The camp prefect', gift: 'walls' }];
   const seat = (of: 0 | 1, m: Pick<WarMap, 'places'>) => Object.keys(m.places).find((q) => m.places[q].rank === 'seat' && m.places[q].of === of)!;
   const parts = base ?? smallMap(t!), roman = base?.sides[0];
   const us: Side = { name: st ? 'Rome' : 'You', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: roman?.silver ?? 3, ships: roman?.ships ?? 3, general: { name: st && shortName(chief) === shortName(me) ? 'The general' : shortName(chief), gift: giftOf(chief) }, chiefs: mine, armies: [], units: { foot: 'Legionaries', guard: 'Veterans', horse: 'Horse', light: 'Slingers' }, say: '' };

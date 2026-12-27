@@ -41,7 +41,7 @@ export const HON: Record<HonKind, HonStory> = {
         { say: 'Tell the Forum what sort of wall it was.', then: 'They laugh for a week. He hears it wherever he goes', g: { popularity: 5 }, m: { foe: -12, con: 1 } },
       ] },
     claim: 'over a garden wall that he says your men pulled down when they nailed your bill to it',
-    vici: (t) => `The wall is still down. ${t.F} has sold the garden to pay his lawyers. He meets you at the corner, and for the first time it is he who steps aside.`,
+    vici: (t) => `The wall is still down. ${t.F} has sold the garden to pay what he owed. He meets you at the corner, and for the first time it is he who steps aside.`,
     victus: (t) => `You have paid for the wall. ${t.F} is having it built higher than before, and he asks you, before a good many people, whether you like the colour.`,
   },
   aedilis: {
