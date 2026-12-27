@@ -819,5 +819,45 @@
    "too_dear": 28
   },
   "same_buyers_gave_it": 18.3333
+ },
+ {
+  "build": "27 Dec, 5th",
+  "title": "the fifth version of 27 December",
+  "what": "Eleventh bug hunt: stories in order, great battles in the annals, peace and war agreeing, heads in pictures",
+  "before": "27 Dec, 4th",
+  "casual": {
+   "pay": 15,
+   "buy_at_10": 75,
+   "buy_at_15": 50,
+   "buy_at_20": 22,
+   "refund": 14,
+   "too_cheap": 4,
+   "bargain": 10,
+   "dear": 18,
+   "too_dear": 25
+  },
+  "rpg": {
+   "pay": 22,
+   "buy_at_10": 95,
+   "buy_at_15": 89,
+   "buy_at_20": 74,
+   "refund": 7,
+   "too_cheap": 5,
+   "bargain": 14,
+   "dear": 27,
+   "too_dear": 38
+  },
+  "history": {
+   "pay": 19,
+   "buy_at_10": 88,
+   "buy_at_15": 70,
+   "buy_at_20": 42,
+   "refund": 8,
+   "too_cheap": 6,
+   "bargain": 13,
+   "dear": 25,
+   "too_dear": 35
+  },
+  "same_buyers_gave_it": 18.666666666666668
  }
 ]
