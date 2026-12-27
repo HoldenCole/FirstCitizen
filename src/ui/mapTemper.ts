@@ -89,7 +89,7 @@ const andList = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.s
  *  knows of, each in a line, at most three. A war among peoples known only by hearsay is neither drawn nor told
  *  (R463), so it is not counted either. */
 /** The peoples whom Rome fights beyond its provinces (Pompey's war in the East, 66-63 BC): no war of a province, and no peace either (R838). */
-export const foesBeyond = (s: GameState): string[] => Object.values(POWER_DEFS).filter((d) => temperOf(s, d.id) && (atWarWithRome(s, d.id) || footingNow(s, d) === 'war')).slice(0, 5).map((d) => nameIn(d, s.year));
+export const foesBeyond = (s: GameState): string[] => Object.values(POWER_DEFS).filter((d) => s.year >= d.from && (d.to === undefined || s.year <= d.to) /* Carthage has been ash for eighty years in 63 BC (R846) */ && temperOf(s, d.id) && (atWarWithRome(s, d.id) || footingNow(s, d) === 'war')).slice(0, 5).map((d) => nameIn(d, s.year));
 export const beyondLine = (s: GameState): string => { const f = s.world.wars.length ? [] : foesBeyond(s); return f.length ? `Beyond them Rome is at war with ${andList(f)}.` : ''; };
 /** Where one of Rome's wars is fought, as Rome knows it this month: Hannibal is not yet over the Alps before the autumn of 218 BC (Polybius 3.54-56). */
 export const warPlace = (s: GameState, w: { name: string; province: string }): string => (w.name === 'Hannibal of Carthage' && s.year === -218 && s.month < 9 ? ', on his way to Italia by land' : `, in ${provinceNameIn(w.province, s.year)}`);

@@ -25,7 +25,7 @@ const EV: Record<string, EventDef> = {
     id: 'maiden_speech', image: '🗣', title: () => 'Your First Sentence in the Senate',
     text: (s) => `The consul has gone down the benches all morning, consulars first, then the praetorii, and every one of them has said the same thing at length. It is late; the light through the high windows has moved halfway across the floor. Then, astonishingly, he says your name. The back benches turn to look. ${carthage(s) ? 'Old Cato, in the front row, ends every speech he makes, whatever the subject, with the words "and Carthage must be destroyed." ' : ''}${s.year < -81 ? 'Three hundred' : s.year < -44 ? 'Six hundred' : s.year < -28 ? 'Nine hundred' : 'Six hundred'} men are waiting to see what kind of senator you are going to be.`,
     options: [
-      { label: 'Disagree with the consulars, and say why.', hint: (s) => `Oratory check (${pct(boldOdds(s))}): a name made in one speech (dignitas +6, influence +3); or a young man who should have waited (dignitas −4)`,
+      { label: 'Disagree with the consulars, and say why.', hint: (s) => `Oratory check (${pct(boldOdds(s))}): a name made in one speech (dignitas +6, influence +3); or a new voice that should have waited (dignitas −4)`,
         effect: (s) => {
           if (fx.roll(s, boldOdds(s))) return fx.join('You take the argument the consulars made and turn it inside out, briefly, and sit down before they have finished frowning. In the vestibule afterwards, men you have never met want to shake your hand.', fx.dignitas(s, 6), fx.influence(s, 3));
           return fx.join('You disagree, and go on disagreeing, and lose your thread in front of the whole Senate. A consular asks drily whether the young senator has finished.', fx.dignitas(s, -4));

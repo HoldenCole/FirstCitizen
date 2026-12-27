@@ -73,7 +73,7 @@ export const HIS_SFLAGS = [
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
   'stageAir', 'insKind', 'insFoe', 'insDid', 'gubAt', 'gubDid', 'gubSeen', 'casesMine', 'ashSoldier', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'materNupta', 'rcSpoken', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'artes', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
-  'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'finesTold', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
+  'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'finesTold', 'brideLost', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'matres', // who his mother is, and what she remembers (matresState.ts, R702)
   'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)

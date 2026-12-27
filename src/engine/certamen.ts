@@ -84,7 +84,7 @@ function matchFor(s: GameState): { who: Person; m: Match } | undefined {
   const list = [...(!waits && !pc.spouseId && age(s, pc) >= 18 && age(s, pc) < 55 && !pc.exiled && s.player.inRome ? [pc] : []), ...kids];
   for (const who of list) {
     if (matchBar(s, who.id)) continue;
-    const own = ownClassMatches(s, who.id), all = [...own, ...marriageCandidates(s, who.id).filter((m) => m.acceptChance >= 0.12 && !m.person.hist)];
+    const own = ownClassMatches(s, who.id), all = [...own, ...marriageCandidates(s, who.id).filter((m) => m.acceptChance >= 0.12 && !m.person.hist)].filter((m) => m.person.id !== s.sflags.brideLost);
     const m = all.sort((a, b) => b.acceptChance * (b.station ? 0.5 : 1) - a.acceptChance * (a.station ? 0.5 : 1))[0];
     if (m) return { who, m };
   }
@@ -97,8 +97,9 @@ export function allOffers(s: GameState): Offer[] {
   if (!mayStrive(s)) return [];
   const pc = player(s), big = great(s), throne = onThrone(s), vow = vowOf(s), row = big ? rivalsOf(s) : [], used = new Set<string>(), out: Offer[] = [];
   const away = !!(s.player.command || s.player.staffPost), rome = s.player.inRome && !pc.exiled, past = s.player.certPast;
+  const foeFor = (p: Person): boolean => p.opinion < 20; // nobody ruins the man whose hand he has just taken (R846)
   const add = (key: CertKey, score: number, o: Partial<Offer> & { man?: Person; about?: string } = {}) => {
-    const d = CERTAMINA[key], man = o.man ?? row.find((p) => !used.has(p.id) && p.id !== o.aim), serves = !!vow && d.serves.includes(vow);
+    const d = CERTAMINA[key], man = o.man ?? row.find((p) => !used.has(p.id) && p.id !== o.aim && (key !== 'ruin' || foeFor(p)) && (key !== 'match' || !p.spouseId)) ?? (key === 'match' ? row.find((p) => !used.has(p.id)) : undefined), serves = !!vow && d.serves.includes(vow);
     if (big && !man) return;
     if (man) used.add(man.id);
     out.push({ key, foe: man?.id ?? '', foeP: man ? undefined : streetFoe(s, key), aim: o.aim, aim2: o.aim2, bride: o.bride, about: o.about ?? '', until: now(s) + d.months - 1, serves,
@@ -108,7 +109,7 @@ export function allOffers(s: GameState): Offer[] {
   if (!throne && big && his && !his.hist && !pc.exiled) add('avenge', 4, { man: his });
   if (throne) { const p = row.filter((x) => x.senator).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0]; if (p) add('throne', 4, { man: p }); }
   else if (pc.exiled) { const c = condemner(s); add('ruin', 3, c && !c.exiled && big && !c.hist && !wearsPurple(s, c) /* nobody ruins the emperor from an island */ ? { man: c } : {}); }
-  else if (!(his && sworn?.id === his.id)) add('ruin', big && sworn ? 4 : 2, sworn && big && !sworn.hist ? { man: sworn } : {});
+  else if (!(his && sworn?.id === his.id) && (big || age(s, pc) >= 18)) add('ruin', big && sworn && foeFor(sworn) ? 4 : 2, sworn && big && !sworn.hist && foeFor(sworn) ? { man: sworn } : {});
   // he came to terms with all three, and they gave him two years: nobody buys the notes before they fall due
   if (owes(s) > 0 && !throne && s.player.money < owes(s) /* who can pay it all has nothing to fight for */ && (s.player.money < 0 || (s.player.debts ?? []).some((d) => d.due - now(s) < 24))) add('debt', 5);
   if (honosFree(s) && billsOf(s).length) add('law', 5, { about: billWords(billsOf(s)[0].id) });
@@ -508,6 +509,11 @@ function price(s: GameState, c: Certamen, p: Person): string[] {
       const out = [fx.dignitas(s, -5), fx.popularity(s, -3)];
       if (b.t === 'props' && b.err >= 3 && !c.foeP && canBeTried(s)) { scheduleTrial(s, { charge: 'civil', prosecutorId: p.id, defendantId: s.playerId, playerRole: 'defendant', strength: 55 }); out.push('he is taking you to court'); }
       return out;
+    }
+    case 'match': { // she is married to him, if he had no wife; and she is not asked for again (R846)
+      const x = c.bride ? undefined : s.people[c.aim2 ?? '']; s.sflags.brideLost = c.bride?.person.id ?? c.aim2 ?? '';
+      if (x?.alive && !x.spouseId && !c.foeP && p.alive && !p.spouseId && p.gender !== x.gender && p.familyId !== x.familyId) { x.spouseId = p.id; p.spouseId = x.id; delete x.betrothedTo; }
+      return [fx.dignitas(s, -3), fx.stress(s, 3)];
     }
     case 'throne': s.world.stability = clamp(s.world.stability - 3, 0, 100); return ['stability −3', fx.stress(s, 4)];
     case 'command': s.flags.warAskedYear = s.year; return [fx.dignitas(s, -3)];

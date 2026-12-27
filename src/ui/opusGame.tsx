@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { KINDS, SIGNS, SITES, type OpusSite } from '../data/opera';
-import { allNeed, canOpen, canWork, chooseSite, crackOdds, feastCost, foeOf, frost, groundCost, hisPart, idle, ironCost, laid, leaveOpus, mendCrack, monthCost, needOf, openOpus, openRisk, opusStrike, opusStrokes, opusTurn, partDone, setCrew, setGang, wage, worthOf, type OpusName } from '../engine/opus';
+import { allNeed, canOpen, canWork, chooseSite, crackOdds, feastCost, foeOf, frost, gone, groundCost, hisPart, idle, ironCost, laid, leaveOpus, mendCrack, monthCost, needOf, openOpus, openRisk, opusStrike, opusStrokes, opusTurn, partDone, setCrew, setGang, wage, worthOf, type OpusName } from '../engine/opus';
 import { opusOf, type Opus } from '../engine/opusState';
 import { monthsFor } from '../data/world';
 import { shortName } from '../engine/util';
@@ -96,7 +96,7 @@ export function OpusWindow({ s }: { s: GameState }) {
             <button class="op-stroke" onClick={() => { mendCrack(s, 'lay'); tell(true); }}><b>Take it down and lay it again</b><span>All that stood on it is half lost. It will be sound.</span></button>
             <button class="op-stroke" disabled={s.player.money < ironCost(s, o)} onClick={() => { mendCrack(s, 'iron'); tell(); }}><b>Clamp it with iron</b><span>{coins(ironCost(s, o))}, and nothing is lost. It may fall on the day you open it (15%).</span></button></div>
           : <div class="op-strokes">{strokes.map((x, i) => <button key={x.id} class="op-stroke" disabled={!!x.why} onClick={() => tell(opusStrike(s, x.id, part))}><b><kbd class="key">{i + 1}</kbd>{x.name}{x.p < 1 && !x.why && <em class={oddsClass(x.p)}>{pct(x.p)}</em>}</b><span>{x.why ?? x.does}</span></button>)}</div>}
-          {f && o.his && <p class="op-his"><b>{shortName(f)}</b> {o.his.open !== undefined ? 'has opened his, and is thanked for it in the street.' : `has ${Math.round((o.his.done / allNeed(o)) * 100)}% of his up, with ${o.his.crew} gang${o.his.crew > 1 ? 's' : ''}. ${o.his.last ?? ''}`}{o.his.open === undefined && <em> {SIGNS[o.his.sign].say}. {SIGNS[o.his.sign].may}.</em>}</p>}
+          {f && o.his && <p class="op-his"><b>{shortName(f)}</b> {o.his.open !== undefined ? 'has opened his, and is thanked for it in the street.' : `has ${Math.round((o.his.done / allNeed(o)) * 100)}% of his up${gone(f) ? '' : `, with ${o.his.crew} gang${o.his.crew > 1 ? 's' : ''}`}. ${o.his.last ?? ''}`}{o.his.open === undefined && !gone(f) && <em> {SIGNS[o.his.sign].say}. {SIGNS[o.his.sign].may}.</em>}</p>}
         </div>
       </div>
       <div class="op-foot">

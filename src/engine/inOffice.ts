@@ -120,7 +120,8 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
   if (lender && !poor) {
     const amount = Math.round(p.money * 0.25 / 100) * 100;
     p.money += Math.round(amount / 2);
-    (p.debts ??= []).push({ personId: lender.id, amount, due: s.year * 12 + s.month + 20 });
+    (p.debts ??= []).push({ personId: lender.id, amount, due: s.year * 12 + s.month + 20, seat: 1 });
+    log(s, `Your canvass was not paid for out of your own chest: you owe ${shortName(lender)} ${amount.toLocaleString('en-US')} denarii, and he will want it in twenty months.`, 'info');
   }
   log(s, `${pc.praenomen} ${pc.nomen} is ${led ? 'forty, was praetor last year, and has an army' : !seat ? `${st.age}, and has asked for a place on a general's staff` : `${st.age}, and ${{ tribune_plebs: 'tribune of the plebs', aedile: 'aedile', praetor: 'praetor', centurion: '' }[seat]} this year`}.`, 'event');
 }

@@ -70,11 +70,11 @@ export function opusStrokes(s: GameState, i: number): OpusStroke[] {
   const shore = Math.round(par(s, o.kind) * 0.015), feed = Math.round(wages(s, o) * 0.4), lure = Math.round(wage(s, o) * 1.2), buy = 5 * loadCost(s, o), house = player(s).senator;
   const l: (OpusStroke | false)[] = [
     { id: 'walk', name: 'Stand over the work', p: fx.checkChance(s, 'stewardship', 8), does: `A month of one gang more on the ${part}. Nobody can say that you do not look after it.`, why: canWork(o, i) ? undefined : `Nothing can be laid on the ${part} now.` },
-    { id: 'shore', name: `Shore up the ${part}`, p: 1, does: `−${fmtMoney(shore)}. It is far likelier to hold: what is wet there counts for less than half.`, why: green < 0.2 ? 'It has set.' : poor(shore) ?? undefined },
+    { id: 'shore', name: `Shore up the ${part}`, p: 1, does: `−${fmtMoney(shore)}. It is far likelier to hold: what is wet there counts for less than half.`, why: (o.parts[i]?.done ?? 0) <= 0 ? 'Nothing of it is up yet.' : green < 0.2 ? 'It has set.' : poor(shore) ?? undefined },
     { id: 'buy', name: 'Lay in stone', p: 1, does: `−${fmtMoney(buy)} for 5 loads. Stone is ${o.price > 1.15 ? 'dear' : o.price < 0.9 ? 'cheap' : 'at its usual price'}.`, why: o.stone >= 12 ? 'The yard is full.' : poor(buy) ?? undefined },
     !onThrone(s) && { id: 'ask', name: house ? 'Ask the Senate for money' : 'Go round with the box', p: askOdds(s), does: `+${fmtMoney(shareOf(s, o))}, one of the ${o.purse} shares left this year. The people will count it as theirs.`, why: o.purse < 1 ? 'It is all given out till January.' : o.mine > (laid(o) / allNeed(o)) * 4 ? 'They want to see more of it standing first.' : undefined },
-    !!f && !o.his!.open && { id: 'lure', name: 'Win a gang from him', p: lureOdds(s, f), does: `−${fmtMoney(lure)}. He has ${o.his!.crew}; otherwise ${shortName(f)} hears of it.`, why: o.crew >= 6 ? 'You have no room for more.' : partDone(o, 3) ? 'There is nothing left for them to do.' : o.his!.crew < 2 ? 'He has only one left.' : poor(lure) ?? undefined },
-    !!f && !o.his!.open && { id: 'feed', name: 'Feed your men well', p: 1, does: `−${fmtMoney(feed)}. No gang goes over to him this month.`, why: poor(feed) ?? undefined },
+    !!f && !gone(f) && !o.his!.open && { id: 'lure', name: 'Win a gang from him', p: lureOdds(s, f), does: `−${fmtMoney(lure)}. He has ${o.his!.crew}; otherwise ${shortName(f)} hears of it.`, why: o.crew >= 6 ? 'You have no room for more.' : partDone(o, 3) ? 'There is nothing left for them to do.' : o.his!.crew < 2 ? 'He has only one left.' : poor(lure) ?? undefined },
+    !!f && !gone(f) && !o.his!.open && { id: 'feed', name: 'Feed your men well', p: 1, does: `−${fmtMoney(feed)}. No gang goes over to him this month.`, why: poor(feed) ?? undefined },
   ];
   return l.filter((x): x is OpusStroke => !!x).map((x) => ({ ...x, why: bar ?? done(x.id) ?? x.why ?? acts ?? undefined }));
 }
@@ -153,9 +153,15 @@ function plan(s: GameState, o: Opus): void {
   const first = rand(s) < 0.67 ? 0 : 1, fit = SIGNS.map((x, i) => (x.plans[first] === h.plan && (i !== h.sign || SIGNS.filter((y) => y.plans[first] === h.plan).length < 2) ? i : -1)).filter((i) => i >= 0);
   h.sign = fit[Math.floor(rand(s) * fit.length)];
 }
+/** Dead or in exile: he plans nothing more, and there are no signs to read. */
+export const gone = (f: Person | undefined): boolean => !f?.alive || !!f.exiled;
 function hisMonth(s: GameState, o: Opus): string {
   const h = o.his!, f = foeOf(s, o); if (h.open !== undefined) return '';
-  if (!f || !f.alive || f.exiled) { h.done += 0.8; return 'Over there his heirs go on with it, slowly'; }
+  if (!f || gone(f)) { // a man in exile builds nothing in Rome; a dead man's heirs finish what he began, without his tricks
+    if (f?.alive /* in exile */) return `${shortName(f)} is in exile, and nobody has been on his scaffold since`;
+    h.done = Math.min(allNeed(o), h.done + 0.8); if (h.done < allNeed(o) - 0.01) return 'Over there his heirs go on with it, slowly';
+    h.open = now(s); return 'His heirs have opened it, in his name';
+  }
   const fed = o.did.m === now(s) && o.did.l.includes('feed'), seen = o.did.m === now(s) && o.did.l.includes('walk'), n = shortName(f);
   let t = '', step = h.crew * (0.62 + rand(s) * 0.26);
   if (h.plan === 'haste') { if (chance(s, 0.16)) { step = -Math.min(h.done, 4); t = `${n} hurried, and a wall of his came down`; } else { step += 1.4; t = `${n} worked by night as well`; } }
@@ -237,7 +243,7 @@ export function openOpus(s: GameState, who: OpusName, feast = false): { fell: bo
   if (o.kind === 'temple' && !s.sflags.templeDone) { s.sflags.templeDone = o.god ?? 'the god'; s.flags.templeYear = s.year; s.flags.templeMonth = s.month; }
   const whose = who === 'own' ? 'Your name is over the door' : who === 'father' ? 'Your father\'s name is over the door, and yours is not' : 'Over the door it says that the People built it';
   if (f && w.first) addOpinion(f, -5);
-  const text = both([paid, whose, f ? (w.first ? `${shortName(f)} is still on his scaffold` : `${shortName(f)} was before you`) : '', fx.dignitas(s, w.dig), fx.popularity(s, w.pop), o.kind === 'temple' ? pietas(s, 5) : '', `house prestige +${w.prestige}`]);
+  const text = both([paid, whose, f ? (w.first ? (gone(f) ? '' : `${shortName(f)} is still on his scaffold`) : `${shortName(f)} was before you`) : '', fx.dignitas(s, w.dig), fx.popularity(s, w.pop), o.kind === 'temple' ? pietas(s, 5) : '', `house prestige +${w.prestige}`]);
   log(s, `The ${o.name} is opened. ${text}`, 'good'); delete s.player.opus; return { fell: false, text };
 }
 

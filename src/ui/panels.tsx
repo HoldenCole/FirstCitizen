@@ -59,6 +59,7 @@ import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { emperorNames } from '../engine/historyLock';
+import { dayChance } from '../engine/comitia';
 import { candidateScore, eligibility, gone, imperialTribunes, ladder, ladderNote, leastAge, listed, needsLine, projectedWinChance, projectRace, quaestorAge, rungsNow, threeHold, winChance } from '../engine/elections';
 import { isPatrician } from '../engine/decisionState';
 import { praeturaLine } from '../engine/praetura';
@@ -424,7 +425,7 @@ export function nextGoals(s: GameState): string[] {
   if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${entersIn(s)}.`);
   const placeLine = praeturaLine(s) ?? tresviriLine(s);
   if (placeLine) out.push(placeLine);
-  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[pollMonth(s)]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
+  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[pollMonth(s)]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(p.candidacy.play?.day ? dayChance(s) : winChance(s, p.candidacy.office))}.`);
   else if (caesar) { /* he gives the offices */ } else if (declaring(s) && !pc.exiled && !p.command) {
     // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
