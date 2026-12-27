@@ -659,5 +659,45 @@
    "too_dear": 29
   },
   "same_buyers_gave_it": 15.6667
+ },
+ {
+  "build": "27 Dec",
+  "title": "the version of 27 December",
+  "what": "Bug hunts and clean-up: loans, guardians, heirs, sieges, wording",
+  "before": "26 Dec, 6th",
+  "casual": {
+   "pay": 17,
+   "buy_at_10": 80,
+   "buy_at_15": 62,
+   "buy_at_20": 36,
+   "refund": 10,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 20,
+   "too_dear": 27
+  },
+  "rpg": {
+   "pay": 22,
+   "buy_at_10": 92,
+   "buy_at_15": 81,
+   "buy_at_20": 63,
+   "refund": 8,
+   "too_cheap": 8,
+   "bargain": 15,
+   "dear": 28,
+   "too_dear": 36
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 78,
+   "buy_at_15": 48,
+   "buy_at_20": 17,
+   "refund": 10,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 18,
+   "too_dear": 25
+  },
+  "same_buyers_gave_it": 18.0
  }
 ]
