@@ -779,5 +779,45 @@
    "too_dear": 28
   },
   "same_buyers_gave_it": 16.6667
+ },
+ {
+  "build": "27 Dec, 4th",
+  "title": "the fourth version of 27 December",
+  "what": "Tenth bug hunt: news told twice, lost priesthoods, seasons of trade, answers without their subject",
+  "before": "27 Dec, 3rd",
+  "casual": {
+   "pay": 16,
+   "buy_at_10": 72,
+   "buy_at_15": 48,
+   "buy_at_20": 23,
+   "refund": 16,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "rpg": {
+   "pay": 24,
+   "buy_at_10": 92,
+   "buy_at_15": 85,
+   "buy_at_20": 71,
+   "refund": 6,
+   "too_cheap": 7,
+   "bargain": 14,
+   "dear": 28,
+   "too_dear": 40
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 78,
+   "buy_at_15": 54,
+   "buy_at_20": 20,
+   "refund": 10,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "same_buyers_gave_it": 18.3333
  }
 ]

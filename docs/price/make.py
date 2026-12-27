@@ -24,6 +24,7 @@ page = page.replace('{{CQ}}', usd(cm(C[-1], 'adds')))
 page = page.replace('{{EARLIER}}', usd(mean(R[-2], 'pay'))).replace('{{UPDATED}}', datetime.datetime.now(datetime.timezone.utc).strftime('%-d %B %Y, %H:%M UTC')).replace('{{OPEN}}', 'They had played about three quarters of the test when it was paused, so this point can still move. ' if R[-1].get('unfinished') else '')
 crow = [f"| {c['check']}, {c['when']} | {c['what']} | {' | '.join(usd(c[b]['adds']) for b in W)} | **{usd(cm(c, 'adds'))}** | {cm(c, 'whole'):.1f} |" for c in C]
 t = open(md).read(); t = re.sub(r'<!-- conquest -->.*?<!-- end conquest -->', lambda m: '<!-- conquest -->\n| Check | What was new | Action | History | Strategy | Adds on average | Conquest, out of 10 |\n|---|---|---|---|---|---|---|\n' + '\n'.join(crow) + '\n<!-- end conquest -->', t, flags=re.S); open(md, 'w').write(t)
+if gain(R[-1]) == '+$0.00': page = page.replace('trend, up {{UP}} on', 'trend, unchanged since')
 page = page.replace('{{CHANGE}}', gain(R[-1]))
 page = page.replace('{{UP}}', gain(R[-1]).replace('+', '')).replace('{{B20}}', f"{mean(R[-1], 'buy_at_20'):.0f}%")
 page = page.replace('{{B10}}', f"{mean(R[-1], 'buy_at_10'):.0f}%").replace('{{A10}}', f"{mean(R[0], 'buy_at_10'):.0f}%").replace('{{RF}}', f"{mean(R[-1], 'refund'):.0f}%").replace('{{RA}}', f"{mean(R[0], 'refund'):.0f}%")
