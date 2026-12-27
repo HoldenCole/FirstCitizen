@@ -7,6 +7,7 @@ import * as fx from '../../engine/effects';
 import { whoNow } from '../../engine/whoNow';
 import { hasAtrium } from '../../engine/house';
 import { homeTownMan, placeOf } from '../../engine/place';
+import { isChristian } from '../../engine/religionState';
 import { clamp } from '../../engine/rng';
 import { addOpinion, age, isPrinceps, netWorth, player, playerFamilyMembers, shortName, stat, wearsPurple } from '../../engine/util';
 import type { Role } from '../ranks';
@@ -86,6 +87,8 @@ export function manor(s: GameState): boolean { return home(s) && hasAtrium(s); }
 /** serving or governing away from Italy */
 export function abroad(s: GameState): boolean { return !placeOf(s).home; }
 export function years(s: GameState, from: number, to = 9999): boolean { return s.year >= from && s.year <= to; }
+/** he has the old gods, and they have their altars: no Christian is asked for a second ox (R835) */
+export function oldFaith(s: GameState): boolean { return pagan(s) && !isChristian(s); }
 /** the old gods still have their altars */
 export function pagan(s: GameState): boolean { return s.year < 391; }
 /** months: 0 is January */
@@ -109,6 +112,7 @@ export function repair(s: GameState, d: number, name: string, ...types: string[]
   const was = p.condition; p.condition = clamp(p.condition + d, 0, 100); const n = Math.round(p.condition - was);
   return n ? `${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}% condition` : '';
 }
+// a choice says these beforehand too, though there is no figure in them (engine/fortuna.ts figures)
 /** a property comes to him for nothing */
 export function gainProperty(s: GameState, type: string, condition = 60): string { s.player.properties.push({ id: `pr${s.nextId++}`, type, name: '', condition, boughtYear: s.year }); return 'It is yours, under Estates'; }
 export function loseProperty(s: GameState, ...types: string[]): string { const i = s.player.properties.findIndex((x) => types.includes(x.type)); if (i >= 0) s.player.properties.splice(i, 1); return i >= 0 ? 'It is yours no longer' : ''; }
@@ -211,6 +215,10 @@ export function skill(s: GameState, k: StatKey, d = 1): string { return fx.impro
 export function group(name: string, base: (s: GameState) => boolean, list: Omit<Fors, 'set'>[]): Fors[] { return list.map((f) => ({ ...f, set: name, when: (s) => base(s) && (!f.when || f.when(s)) })); }
 /** the same man all through a set, once `later` has carried him on; otherwise a great man of this kind */
 export function man(from = -100, to = 100): (s: GameState) => Ctx | undefined { return (s) => { const m = greatMan(s, from, to); return m && { who: m.id }; }; }
+/** an old man of the House: nobody calls a man of twenty-six its lion (R835) */
+export function elder(from: number): (s: GameState) => Ctx | undefined { return (s) => { const old = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= from && !p.hist && !wearsPurple(s, p) && age(s, p) >= 58 && age(s, p) < 90); const m = one(s, old, `elder${from}`); return m && { who: m.id }; }; }
 /** he has fields of some kind */
-export function land(s: GameState): boolean { return !s.player.soldier && owns(s, 'farm', 'olive', 'vineyard', 'latifundium', 'villa'); }
+/** what "your land" is */
+export const LAND = ['farm', 'olive', 'vineyard', 'latifundium', 'villa'] as const;
+export function land(s: GameState): boolean { return !s.player.soldier && owns(s, ...LAND); }
 export function side(s: GameState, f: 'optimates' | 'populares' | 'moderates', d: number): string { return fx.standing(s, f, d); }

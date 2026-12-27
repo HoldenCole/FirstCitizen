@@ -142,7 +142,7 @@ function shadow(s: GameState): GameState {
   return { ...s, player: copy(s.player), flags: { ...s.flags }, sflags: { ...s.sflags }, world: copy(s.world), religion: copy(s.religion), rivals: copy(s.rivals), senate: copy(s.senate), fortuna: copy(s.fortuna), provinces: copy(s.provinces), quies: undefined, heard: undefined, pending: [], log: [], people: lazy(s.people), families: lazy(s.families) };
 }
 /** The figures of a line, which a choice shows beforehand; what else it says is told when it comes. */
-const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence no higher' : x)).filter((x) => /[+−]\d|^influence no higher$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
+const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence no higher' : x === 'It is yours no longer' ? 'you lose the building' : x === 'It is yours' ? 'it is yours to keep' : x)).filter((x) => /[+−]\d|^influence no higher$|^you lose the building$|^it is yours to keep$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
 const ahead = new WeakMap<Ctx, string[]>();
 function hintsOf(s: GameState, f: Fors, c: Ctx): string[] {
   const had = ahead.get(c); if (had) return had;
@@ -163,7 +163,7 @@ export function lastTime(s: GameState, id: string, c: Ctx): string {
   if (!MEMINIT[id] || id === 'fo_name_forgotten') return ''; // there he does not know who it is
   const [was, i, at] = s.fortuna?.met?.[manIn(s, c) ?? '']?.split('|') ?? [], say = was === id ? undefined : MEMINIT[was]?.[Number(i)]; if (!say) return '';
   const n = Math.floor((s.year * 12 + s.month - Number(at)) / 12);
-  return `${n < 1 ? 'Not a year ago' : n === 1 ? 'A year ago' : n === 2 ? 'Two years ago' : n === 3 ? 'Three years ago' : 'Years ago'} ${say}.`;
+  return `${s.year * 12 + s.month - Number(at) < 3 ? 'Not long ago' : n < 1 ? 'Not a year ago' : n === 1 ? 'A year ago' : n === 2 ? 'Two years ago' : n === 3 ? 'Three years ago' : 'Years ago'} ${say}.`;
 }
 function asOption(f: Fors, o: ForsOpt, i: number): EventOption {
   return {
@@ -177,7 +177,7 @@ function asOption(f: Fors, o: ForsOpt, i: number): EventOption {
       s.player.money -= paid;
       const him = manIn(s, c), say = MEMINIT[f.id]?.[i];
       const t = remembering(him, say, () => (well ? o.good : o.bad!)(s, c));
-      if (s.fortuna && him && say) (s.fortuna.met ??= {})[him] = `${f.id}|${i}|${s.year * 12 + s.month}`;
+      if (s.fortuna && him && say && well) (s.fortuna.met ??= {})[him] = `${f.id}|${i}|${s.year * 12 + s.month}`;
       return paid ? fx.join(t, `−${den(paid)}`) : t;
     },
   };

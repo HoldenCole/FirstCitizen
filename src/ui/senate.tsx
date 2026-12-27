@@ -1,6 +1,7 @@
 import { cannotRise, openCuria } from '../engine/oratio';
 import { bonded, boundSenators, pledgeOf } from '../engine/bonds';
-import { eraFactionWords } from '../engine/factionNames';
+import { eraFactionWords, imperialNames } from '../engine/factionNames';
+import { ACTIONS } from '../engine/actions';
 import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
@@ -252,7 +253,7 @@ export function Senate({ s }: { s: GameState }) {
           ) : null}
         </div>
       ) : (
-        pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? <p class="muted"><PageLink t="As a magistrate you may propose one (Actions: Propose a Law)." /></p> : null
+        pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose && ACTIONS.find((a) => a.id === 'propose_law')?.visible?.(s) !== false ? <p class="muted"><PageLink t="As a magistrate you may propose one (Actions: Propose a Law)." /></p> : null
       )}
 
       </div>
@@ -317,7 +318,7 @@ function MotionSupport({ s }: { s: GameState }) {
           {followers(s).some((p) => p.senator) && <tr><td>Your following</td><td class="small">{senators(followers(s).filter((p) => p.senator).length)}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'cross the floor with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{senators(debtorSenators(s))}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {boundSenators(s).length > 0 && <tr><td>Bound to you</td><td class="small" title={boundSenators(s).map(shortName).join(', ')}>{boundSenators(s).length === 1 ? '1 man sworn to you or in your debt' : `${boundSenators(s).length} men sworn to you or in your debt`}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
-          {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
+          {m.lawId && !imperialNames(s) && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>
       </table>}
     </div>

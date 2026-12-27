@@ -6,6 +6,7 @@ import { freedHouse, isFreedSon } from './libertusState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, rand } from './rng';
+import { ritesBanned } from './riteLaw';
 import { gentes, hasWife, player, shortName, stat } from './util';
 import { rivals, headHere, headOf, remember } from './rivalState';
 import { dirtW, spendHold } from './indicia';
@@ -47,6 +48,8 @@ export const DEBATES: [string, string][] = [
   ['a motion to decree thanksgivings to the gods', 'the thanksgivings'],
   ['a report on the state of the sewers', 'the sewers'],
 ];
+/** the same list, in a year that decrees nothing to the gods */
+const debate = (s: GameState, i: unknown): [string, string] => { const d = at(DEBATES, i); return ritesBanned(s) && /to the gods/.test(d[0]) ? ['a motion to thank the emperor for his letter', 'the emperor\'s letter'] : ritesBanned(s) && /temple/.test(d[0]) ? ['a dispute over the boundaries of a public estate', 'the boundaries'] : d; };
 const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
 /** one of the indices `ok` allows, avoiding the last `keep` remembered under `key` (key_1 the latest) */
 function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: number) => boolean = () => true): number {
@@ -80,7 +83,7 @@ const EV: Record<string, EventDef> = {
   rival_invective: {
     id: 'rival_invective', image: '🗣', title: (s, c) => `${shortName(him(s, c)!)} Attacks You in the Senate`,
     valid: (s, c) => !!him(s, c)?.alive && player(s).senator,
-    text: (s, c) => `The Senate is half asleep over ${at(DEBATES, c.d)[0]} when ${shortName(him(s, c)!)} of the ${gentes(s.families[String(c.fam)].nomen)} asks leave to speak, and turns to face you. For an hour he speaks of ${String(c.taunt)}. The benches are awake now, and looking at you.`,
+    text: (s, c) => `The Senate is half asleep over ${debate(s, c.d)[0]} when ${shortName(him(s, c)!)} of the ${gentes(s.families[String(c.fam)].nomen)} asks leave to speak, and turns to face you. For an hour he speaks of ${String(c.taunt)}. The benches are awake now, and looking at you.`,
     options: [
       { label: 'Rise and answer him in kind.', hint: (s, c) => `Oratory against his: ${pct(answerOdds(s, him(s, c)!))}. Win: dignitas +5 and his house's plan against you set back (−30). Lose: dignitas −5 and his plan advances (+10)`,
         effect: (s, c) => {
@@ -93,7 +96,7 @@ const EV: Record<string, EventDef> = {
         hidden: (s, c) => !dirtW(s, him(s, c)), blocked: (s, c) => (dirtW(s, him(s, c)) ? null : 'You hold nothing against him.'),
         effect: (s, c) => { const p = him(s, c)!; const r = rival(s, c); p.dignitas = Math.max(0, p.dignitas - 15); if (r) r.progress = 0; spendHold(s, p); return fx.join(`You do not answer. You read, in a level voice, a letter in ${shortName(p)}'s own hand. He leaves the Curia before you finish`, `${shortName(p)}'s dignitas −15`, r ? 'their plan ruined' : ''); } },
       { label: 'Keep a dignified silence.', hint: () => 'Dignitas −1; the Silent Benches admire your restraint (+4)',
-        effect: (s, c) => fx.join(`You let him talk himself out, and then ask the consul to return to ${at(DEBATES, c.d)[1]}`, fx.dignitas(s, -1), fx.standing(s, 'moderates', 4)) },
+        effect: (s, c) => fx.join(`You let him talk himself out, and then ask the consul to return to ${debate(s, c.d)[1]}`, fx.dignitas(s, -1), fx.standing(s, 'moderates', 4)) },
       { label: 'Walk out, and take the quarrel to the Forum.', hint: () => 'Popularity +3; Optimates −4',
         effect: (s) => fx.join('You walk out in the middle of his speech, and give your answer from the Rostra to a crowd that likes it better', fx.popularity(s, 3), fx.standing(s, 'optimates', -4)) },
     ],

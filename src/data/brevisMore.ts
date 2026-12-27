@@ -102,7 +102,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/you live inside its noise\./, 'There is a bath under your windows, and all day you live inside its noise: men with weights, the slap of the masseur\'s hand, the shriek of the hair-plucker. The philosophers say that the noise is all outside you. There is room for a bath of your own at your farm in Latium.'],
   ],
   balneae_cenipeta: [
-    [/^(?:There is one bath|You cannot shake off (\S+) at the baths)/, 'Selius is always at the baths before you. He fetches your ball out of the dust, and tells you that you wear your hair as Achilles did. He has not dined since the day before yesterday. He does not mention it. He asks what your cook is called.'],
+    [/^(?:There is one bath[^.]*?\. (?=(\S+) is always in it)|You cannot shake off (?=(\S+) at the baths))/, '$1$2 is always at the baths before you. He fetches your ball out of the dust, and tells you that you wear your hair as Achilles did. He has not dined since the day before yesterday. He does not mention it. He asks what your cook is called.'],
   ],
   centumviri_brief: [
     [/^(\w+), a daughter of the (\w+), comes to your morning door/, '$1, of the $2, comes to your door with her husband. Her father married again in his last year, and left everything to the young wife, and to his daughter nothing, not even a reason. She wants to break the will before the Hundred Men, and asks you to speak for her.'],

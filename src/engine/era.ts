@@ -1,3 +1,4 @@
+import { isCaptive } from './captiveState';
 import { beginThrone, throneScenes } from './throneRoad';
 import { isWard } from './childState';
 import { isCitizen } from './citizenState';
@@ -374,7 +375,7 @@ function crownSuccessor(s: GameState, next: Person, text: string, how: Accession
   if (next.hist && CALLED_CAESAR[next.hist]) next.styled ??= CALLED_CAESAR[next.hist]; // Rome calls him by one name from now on
   if (next.hist && s.sflags.scenario === 'tiberius' && CALLED_JULIAN[next.hist]) next.styled ??= CALLED_JULIAN[next.hist];
   const kin = dead ? kinWord(s, dead, next) : undefined;
-  s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id, how, ...(dead ? { dead: dead.id } : {}), ...(kin ? { kin } : {}) } });
+  if (!isCaptive(s)) s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id, how, ...(dead ? { dead: dead.id } : {}), ...(kin ? { kin } : {}) } });
 }
 
 const KIN_ORDER = ['son', 'grandson', 'brother', 'nephew', 'cousin'];

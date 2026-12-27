@@ -111,7 +111,8 @@ const anothersNow = (s: GameState, prov: string): boolean => !!s.princepsId && s
 
 function computeGovernors(s: GameState): Record<string, Person> {
   const last = magYear(s) - 1; // the men whose year of office is over
-  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !anothersNow(s, p.id) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
+  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !anothersNow(s, p.id) && !(p.id === 'aegyptus' && s.year < 284) && // a knight governs Egypt, and no senator (engine/galliae.ts senatorsShut, R835)
+     !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
   const out: Record<string, Person> = {};
   for (const p of active) { const g = sent(s, p.id); if (g) out[p.id] = g; }
   const gone = new Set(Object.values(out).map((p) => p.id));

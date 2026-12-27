@@ -1024,7 +1024,7 @@ const EV: Record<string, EventDef> = {
   suffect_offer: {
     id: 'suffect_offer', image: '🪑', title: () => 'A Suffect Consulship',
     valid: (s) => !hasHeld(player(s), 'consul') && !!reigning(s),
-    text: (s) => `${shortName(reigning(s)!)} has put your name on the list: you will be suffect consul for the autumn months, after the ordinary consuls step down. It is not the January consulship that names the year, but it is the consulship, and your house will have its consular mask.`,
+    text: (s) => `${shortName(reigning(s)!)} has put your name on the list: you will be suffect consul for two months of this year, when the ordinary consuls step down. It is not the January consulship that names the year, but it is the consulship, and your house will have its consular mask.`,
     options: [
       { label: 'Accept the fasces.', hint: () => 'You become consul (suffect): dignitas +60, influence +10; his opinion +3', effect: (s) => { const pc = player(s); pc.offices.push({ office: 'consul', year: s.year }); addOpinion(reigning(s)!, 3); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} was suffect consul.`); return fx.join('You are consul (suffect)', fx.dignitas(s, 60), fx.influence(s, 10)); } },
       { label: 'Decline, with thanks: a man should earn the January fasces.', hint: () => 'His opinion −6; the people admire the modesty (popularity +2).', effect: (s) => { addOpinion(reigning(s)!, -6); return fx.join(`${shortName(reigning(s)!)}'s opinion −6`, fx.popularity(s, 2)); } },

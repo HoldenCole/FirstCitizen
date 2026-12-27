@@ -32,14 +32,14 @@ export function addBond(s: GameState, kind: BondKind, pid: string, why: string):
   (s.player.bonds ??= []).push({ kind, pid, since: s.stats.monthsPlayed, why });
   // the first bond of each kind explains itself, once a life
   const seen = `bondSeen_${kind}`;
-  if (!s.flags[seen]) { s.flags[seen] = 1; log(s, `${BOND_NAME[kind]}: ${EXPLAIN[kind]} (Threads, on the Overview, keeps the ledger.)`, 'event'); }
+  if (!s.flags[seen]) { s.flags[seen] = 1; log(s, `${BOND_NAME[kind]}: ${shortName(s.people[pid])}. ${EXPLAIN[kind]} (Threads, on the Overview, keeps the ledger.)`, 'event'); }
 }
 /** What each kind of bond means, said once, the first time you make one. */
 export const EXPLAIN: Record<BondKind, string> = {
-  amicitia: 'a sworn friend canvasses for you, sits on your benches at trial and remembers you in his will. Votes against him cost his regard; prosecute him or savage him in the Senate and you break faith, which every man bound to you hears about.',
-  gratia: 'you owe him a service. After a year he may call it in: a vote, his son brought forward, money. Refusing is ingratitude, a breach. If he dies, his son inherits the claim.',
-  fides: 'you have given your word. Abandon him and you break faith.',
-  beneficium: 'he owes you. Call it in from Politics: votes at your election, his following, or a purse. He sits on your benches at trial.',
+  amicitia: 'A sworn friend canvasses for you, sits on your benches at trial and remembers you in his will. Votes against him cost his regard; prosecute him or savage him in the Senate and you break faith, which every man bound to you hears about.',
+  gratia: 'After a year he may call in the service: a vote, his son brought forward, money. Refusing is ingratitude, a breach. If he dies, his son inherits the claim.',
+  fides: 'Abandon him and you break faith.',
+  beneficium: 'Call it in from Politics: votes at your election, his following, or a purse. He sits on your benches at trial.',
 };
 
 /** A debt of gratia repaid: the bond is discharged with honour. */
@@ -152,7 +152,7 @@ const tidyGen = (t: string) => t
 function retell(deed: string, side: BondHeir): string {
   let out: string;
   if (side === 'yours') {
-    out = deed.replace(/\b(you were|you are|you have|yourself|yours|your|you)\b/gi, (w) => {
+    out = deed.replace(/\bthe oath you swore as boys\b/, 'the oath your father swore with him as a boy').replace(/\b(you were|you are|you have|yourself|yours|your|you)\b/gi, (w) => {
       const k = w.toLowerCase();
       const to = k === 'you were' ? 'your father was' : k === 'you are' ? 'your father is' : k === 'you have' ? 'your father has' : k === 'yourself' ? 'in person' : k === 'you' ? 'your father' : "your father's";
       return cap1(to, w);

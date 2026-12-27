@@ -201,6 +201,12 @@ export function applyWorldDeltas(s: GameState, deltas: Partial<Record<WorldNum, 
   for (const [k, v] of Object.entries(deltas)) adjustWorld(s, k as WorldNum, (v as number) * scale);
 }
 
+/** Honorius closed the shows of gladiators at Rome in AD 404, after the monk Telemachus was killed in the arena (Theodoret 5.26). */
+export const LAST_MUNUS = 404;
+/** Whose it is: "Metellus'", "Cato's". */
+export const whoseName = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
+/** The name of a man called after another: "Megabates the Younger", and his heir in turn "Megabates the Third" (R835). */
+export const calledAfter = (name: string): string => { const m = / the (Younger|Third|Fourth|Fifth)$/.exec(name); return m ? name.replace(/ the \w+$/, ` the ${{ Younger: 'Third', Third: 'Fourth', Fourth: 'Fifth', Fifth: 'Sixth' }[m[1]]}`) : `${name} the Younger`; };
 export function yearLabel(y: number): string {
   return y < 0 ? `${-y} BC` : `AD ${y}`;
 }

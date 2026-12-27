@@ -29,7 +29,7 @@
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp } from './rng';
-import { age, isPrinceps, log, player, playerFamilyMembers, rankOf } from './util';
+import { age, isPrinceps, log, player, playerFamilyMembers, rankOf, whoseName } from './util';
 import { caesarsWar } from './timeline';
 import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
@@ -396,7 +396,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   regius_debts: {
-    id: 'regius_debts', image: '💰', title: (_s, c) => `${defOf(c.id)?.name ?? 'The Prince'}’s Debts`,
+    id: 'regius_debts', image: '💰', title: (_s, c) => `${whoseName(defOf(c.id)?.name ?? 'The Prince')} Debts`,
     valid: (s, c) => here(s, c),
     text: (_s, c) => { const d = defOf(c.id)!; return `A banker from the arches of Janus in the Forum waits in your atrium with tablets: ${d.name} has borrowed ${den(DEBTS)} on the strength of a crown he does not yet wear, for horses, a racing team and the friends who come with them. The banker would rather be paid by you than complain to ${d.by === 'caesar' ? 'Caesar' : 'the Senate'}.`; },
     options: [

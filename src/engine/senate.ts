@@ -462,13 +462,16 @@ export function leadershipMonthly(s: GameState): void {
   const f = playerLeads(s);
   const was = s.sflags.leaderOf as Faction | undefined;
   if (f) s.player.influence += 2;
+  if (f) delete s.flags.leadGone;
   if (f && f !== was) {
     s.sflags.leaderOf = f;
     // the scene plays the first time you take a bloc; later the lead changes hands with a line in the log
     const key = `ledOnce_${f}`;
     if (!s.flags[key]) { s.flags[key] = 1; s.pending.push({ eventId: 'faction_leader', ctx: { f } }); }
     else log(s, `The ${factionName(s, f)} look to you again. Your vote swings theirs.`, 'good');
-  } else if (!f && was) {
+  } else if (!f && was && !s.flags.leadGone) s.flags.leadGone = 1; // one month behind by a hair is no news: he may have it again before the page is turned (R835)
+  else if (!f && was) {
+    delete s.flags.leadGone;
     delete s.sflags.leaderOf;
     log(s, `Another man now leads the ${factionName(s, was)}. Your word no longer moves the bloc.`, 'bad');
   }

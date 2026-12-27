@@ -65,7 +65,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/left to a boy of (\d+)\.[\s\S]*?a guardian manages everything: ([^,]+),[\s\S]*?The estate stands at ([^.]+)\./, 'Your father is dead, and his house is left to you, a boy of $1. Until you take the toga of manhood your guardian $2 manages everything. The estate stands at $3. Guardians have been known to help themselves: learn to read the accounts.'],
   ],
   child_toga: [
-    [/You are (\d+), and a man\. Your guardian ([\s\S]+?) hands back the estate: ([^.]+)\./, 'You put off the boy\'s toga and hang up your bulla for the household gods. You are $1, and a man. Your guardian $2 hands back the estate: $3.'],
+    [/You are (\d+), and a man\. Your guardian ([\s\S]+?) hands back the estate: ([^.]+)\./, 'You put off the boy\'s toga, and your bulla with it. You are $1, and a man. Your guardian $2 hands back the estate: $3.'],
   ],
   inim_mater: [
     [/The head of the (\S+) is ([^,]+), who is \d+[\s\S]*?And there is ([^,]+), who is \d+\. It is s?he who has been asking about you\./, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and now it is $3 who asks about you. "They will not come with sticks. They will wait until there is something that you want."'],
@@ -95,7 +95,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/It is the middle of the night, and somebody is standing beside your bed, breathing\. It is ([^.]+)\. There is something in the corner, (he|she) says\./, 'In the middle of the night $1 is standing beside your bed. There is something in the corner, $2 says. It has a lot of legs, and it has asked for somebody by name. A small hand has got hold of your blanket.'],
   ],
   sponsa_loquitur: [
-    [/gets? out of it by herself[\s\S]*?(\w+) is (\d+)\./, '$1 has come by herself, in a closed litter, the day before the wedding. She is $2. "Our houses have talked for two months about a dowry, and nobody has told either of us anything of use," she says. "Is there something you wish to ask me, or to say?"'],
+    [/gets? out of it by herself[\s\S]*?(\w+) is (\d+)\./, '$1 has come by herself, in a closed litter, the day before the wedding. She is $2. "Our houses have talked of nothing but a dowry, and nobody has told either of us anything of use," she says. "Is there something you wish to ask me, or to say?"'],
   ],
   nuptiae_meae: [
     [/You ask her what she hopes for\.\s*("[^"]+")/, 'The guests have gone, and the two of you sit by the hearth. You ask her what she hopes for.\n\n$1'],
@@ -166,7 +166,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/Now the speeches\. Your chance now: (\d+%)/, 'The witnesses have been heard. Now the speeches. Your chance now: $1.'],
   ],
   trial_verdict: [
-    [/Your chance: (\d+%)\.?$/, 'The speeches are over, and the jurors have their tablets. Your chance: $1.'],
+    [/Your chance: (\d+%)\.?$/, 'The speeches are over, and it remains to be decided. Your chance: $1.'],
   ],
   ver_accusator: [
     [/^You have won\.[\s\S]*?([A-Z][^.]*?\.?[^.]*?) comes out with a small box/, 'You have won, and people ask for copies of the speech. Your way home goes past his house. There is a cart at the open door. $1 comes out with a small box that he will not give to anyone to carry. He sees you.'],
@@ -321,7 +321,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/They have come out for him[\s\S]*?He saw ([\s\S]+?) come down the Sacred Way with the head of the (\w+)/, 'Your rival $1 came down the Sacred Way arm in arm with the head of the $2, at the hour when everybody is there to see. The clients of the $2 in the tribes will know what to do about that.'],
   ],
   rc_slander: [
-    [/He's with ([^"]+?)\. We've got to do it till dinner/, 'Two boys on the wall opposite your door are singing that you owe money to half the bankers of the Forum. "A man gave us an as each," says one. "He\'s with $1." He asks if you would like the second verse.'],
+    [/He's with ([^"]+?)\. We've got to do it till dinner/, 'Two boys on the wall opposite your door are singing it at the tops of their voices. "A man gave us an as each," says one. "He\'s with $1." He asks if you would like the second verse.'],
   ],
   // —— a boy's days ——
   pue_tooth: [[/^Your front tooth has come out\./, 'Your front tooth has come out, and never touched the ground. That keeps off pain, and you wear it in a bracelet. The big worried woman from across the way wants it for her hip. "I\'d give you five for it," she says. "Denarii. You\'ll get others."']],

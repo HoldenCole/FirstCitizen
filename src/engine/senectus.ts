@@ -28,7 +28,7 @@
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { clamp, randInt } from './rng';
-import { age, log, player, yearLabel } from './util';
+import { age, calledAfter, log, player, yearLabel } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow, warOwner } from './foreignState';
 import { POWER_DEFS, atSeat, civicPower, type RulerDef } from '../data/powers';
@@ -202,7 +202,7 @@ function heirOf(s: GameState, pid: string, x: Exterus): { name: string; known: b
   if (kin) return { name: kin.name, known: true };
   const fresh = youngNames(s, pid, x.name).filter((n) => !exterus(s, pid, n));
   const list = fresh; // with every name of his people used, he is called after the old man: a Greek name is not for a German
-  return { name: list.length ? list[randInt(s, 0, list.length - 1)] : `${x.name} the Younger`, known: false };
+  return { name: list.length ? list[randInt(s, 0, list.length - 1)] : calledAfter(x.name), known: false };
 }
 
 /** Once a year: the people your house knows abroad who are not its guest-friends and not kings die in their old age,

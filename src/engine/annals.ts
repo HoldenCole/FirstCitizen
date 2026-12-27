@@ -293,7 +293,15 @@ export function digestYear(s: GameState, year: number): string[] {
   const lexOf = (t: string): string | undefined => t.match(/\b[Ll]ex [A-Z]\w+(?: [A-Z]\w+)*/)?.[0].toLowerCase();
   const lexTold = new Set(out.map(lexOf)), lexLast = new Map<string, Item>(); for (const it of items) { const l = lexOf(it.t); if (l) lexLast.set(l, it); }
   const sides = Object.values(s.arcs ?? {}).flatMap((a) => a.stances).filter((x) => x.endsWith(`, ${yearLabel(year)}`)).map((x) => x.slice(0, x.lastIndexOf(',')));
-  const scored = items.filter((it) => { const l = lexOf(it.t); return !(l && (lexTold.has(l) || lexLast.get(l) !== it)) && !(it.scene && saysAgain(it.t, sides, v.names)) && !seenBefore(it.t); });
+  // a death, a post, a new emperor and an adoption are each told once in the year, in the chronicle's words if it has them (R835)
+  const again = (it: Item): boolean => {
+    const gone = /^([A-Z][^,:;]*?)(?:, [^,:;]+,)? (?:died|was dead)\b(?!.*(?:buried|funeral))/.exec(it.t)?.[1], post = /\bwas appointed (.+?)(?: \(| in |\.)/.exec(it.t)?.[1], purple = /^(.+?) was emperor now\b/.exec(it.t)?.[1].split(' ').pop();
+    return (!!gone && out.some((x) => x.startsWith(`${gone},`) && /\b(?:died|laid in the family tomb)\b/.test(x)))
+      || (!!post && out.some((x) => x.includes(` was made ${post}`)))
+      || (!!purple && [...out, ...items.map((x) => x.t)].some((x) => /succeeded (?:him|her) as emperor/.test(x) && x.includes(purple)))
+      || (/^By the ancient rite of adoption\b/.test(it.t) && out.some((x) => /\badopt/.test(x)));
+  };
+  const scored = items.filter((it) => { const l = lexOf(it.t); return !again(it) && !(l && (lexTold.has(l) || lexLast.get(l) !== it)) && !(it.scene && saysAgain(it.t, sides, v.names)) && !seenBefore(it.t); });
   const room = ANNAL_LINES - out.length;
   if (room > 0) {
     // the weightiest lines (the house before the world, and no more than two of the world's), then told in the order they happened

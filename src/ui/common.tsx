@@ -9,6 +9,8 @@ import type { ActionArgSpec } from '../engine/actions';
 import { eraFactionWords } from '../engine/factionNames';
 import { firstChoice, giveBack, lastBy, placeNow } from './keys';
 import { store } from './store';
+import { dated } from '../data/datedThings';
+import { shownYear } from './datedWords';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
 import { castReady, compose, H, W } from './castArt';
@@ -340,7 +342,8 @@ export function oddsClass(p: number): string {
 
 /** Result text with its gains in green and its losses in red. */
 export function Marked({ text }: { text: string }) {
-  return <>{markup(text).map((p, i) => (p.cls ? <b key={i} class={`mk-${p.cls}`}>{p.t}</b> : p.t))}</>;
+  const y = shownYear(); // a fragment's strings are no element's: they are turned to the year here (R835)
+  return <>{markup(y === undefined ? text : dated(text, y)).map((p, i) => (p.cls ? <b key={i} class={`mk-${p.cls}`}>{p.t}</b> : p.t))}</>;
 }
 
 /** Is the paragraph speech from end to end? One that opens and closes with it, and tells a story in between, is not. */

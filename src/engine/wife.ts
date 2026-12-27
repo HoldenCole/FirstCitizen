@@ -1,6 +1,7 @@
 // Your wife, as a person. A Roman wife was her father's daughter as much as her husband's partner: her house could
 // quarrel with yours, her counsel could be sharper than your friends', and a rumour about her (the Bona Dea scandal)
 // could cost you more than any vote. Caesar divorced his wife because Caesar's wife must be above suspicion.
+import { isChristian } from './religionState';
 import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -49,7 +50,7 @@ const EV: Record<string, EventDef> = {
   },
   wife_counsel: {
     id: 'wife_counsel', image: '🕯', title: (s, c) => `${shortName(her(s, c))} Speaks Her Mind`, valid,
-    text: (s, c) => { const r = rivals(s)[0]; return `Late at night, when the household is asleep, ${shortName(her(s, c))} tells you what she has heard from the other wives at the baths and the temple: ${r ? `the ${gentes(s.families[r.famId].nomen)} are further along against you than you think, and she knows who is helping them` : 'two of the men you count as friends speak differently of you at their own tables'}. She is clever, and she has been right before, and wrong.`; },
+    text: (s, c) => { const r = rivals(s)[0]; return `Late at night, when the household is asleep, ${shortName(her(s, c))} tells you what she has heard from the other wives at the baths and ${isChristian(s) ? 'in church' : 'the temple'}: ${r ? `the ${gentes(s.families[r.famId].nomen)} are further along against you than you think, and she knows who is helping them` : 'two of the men you count as friends speak differently of you at their own tables'}. She is clever, and she has been right before, and wrong.`; },
     options: [
       { label: 'Act on what she tells you.', hint: (s, c) => `Her opinion +8. ${pct(counselOdds(her(s, c)))} she is right, from her intrigue: a rival's plan set back (−30) or influence +4; if wrong, influence −3 and dignitas −2 for the man you accused wrongly`,
         effect: (s, c) => {

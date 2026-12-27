@@ -433,9 +433,12 @@ export function choiceVoice(label: string, name: string, who = new Who(name)): s
   // a quotation, perhaps with what was done after it: "Such is fortune." Walk on.
   const q = L.match(/^["“](.+?)["”]\s*(.*)$/);
   if (q) {
+    // words, and the rest of them after "you say" ("He lost," you say. "Somebody does.") (R835)
+    const more = /^you say\.\s*["“](.+)["”]\.?$/.exec(q[2].trim());
+    if (more) return `${saidBy(q[1], who)} “${stop(more[1])}”`;
     const rest = q[2].trim();
     const did = rest ? imperativePast(rest, inner) : null;
-    const and = rest && !did ? rest.match(/^And ([a-z]+)\b(.*)$/) : null;
+    const and = rest && !did ? rest.match(/^(?:And|Then) ([a-z]+)\b(.*)$/) : null;
     if (and && VERBS.has(and[1])) return saidBy(q[1], who, `${pastIn(and[1], '')}${pastVoice(`x${and[2]}`, name, inner).slice(1)}`);
     if (rest && !did) return stop(`${saidBy(q[1], who).replace(/\.$/, '')}: ${pastVoice(rest, name, inner)}`);
     return saidBy(q[1], who, did ?? '');

@@ -29,7 +29,7 @@ export const price = (s: GameState, c: Commodity): number => s.flags[`mkt_${c}`]
 const SHOCKS: Record<Commodity, { up: string[]; down: string[] }> = {
   grain: { up: ['The Sicilian grain fleet is late, and the bakers are hoarding', 'Locusts in Africa: the grain ships come back half empty'], down: ['A glut of Egyptian wheat comes up the Tiber', 'The Sicilian harvest is the best in memory, and it all comes to Rome'] },
   wine: { up: ['Hail flattens the Campanian vines', 'Blight in the Falernian vineyards: the good wine is scarce'], down: ['A wine glut: every cellar in Campania is full', 'The Gallic chiefs stop buying Italian wine this year'] },
-  oil: { up: ['A hard frost kills the young olives across Sabine country', 'The oil fleet from Baetica is lost in a storm'], down: ['A glut of Spanish oil at Ostia', 'Every grove in Italy bears at once, and oil is cheap'] },
+  oil: { up: ['A hard frost kills the young olives across Sabine country', 'The oil fleet is lost in a storm'], down: ['A glut of oil at Ostia', 'Every grove in Italy bears at once, and oil is cheap'] },
 };
 
 /** The harvest for the year to come, rolled each July: good, poor or ordinary. Moves the grain price for a year. */

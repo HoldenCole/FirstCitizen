@@ -238,7 +238,7 @@ export function battleReligion(s: GameState): { total: number; parts: [string, n
 export function electionReligion(s: GameState): [string, number][] {
   const r = rel(s);
   const out: [string, number][] = [];
-  const pv = r.pietas < 20 ? -2 : r.pietas >= 50 ? Math.min(4, 1 + Math.floor((r.pietas - 50) / 15)) : 0;
+  const pv = r.pietas < 20 ? (isChristian(s) ? 0 : -2) : r.pietas >= 50 ? Math.min(4, 1 + Math.floor((r.pietas - 50) / 15)) : 0;
   if (pv) out.push([pv > 0 ? 'Your reputation for piety' : 'Whispers that you neglect the gods', pv]);
   if (r.omen && r.omen.year === s.year) out.push([r.omen.good ? 'The haruspices read favourable omens' : 'The haruspices found the omens dark', r.omen.good ? 3 : -3]);
   if (patron(s) === 'jupiter') out.push(['Jupiter, your patron', 2]);

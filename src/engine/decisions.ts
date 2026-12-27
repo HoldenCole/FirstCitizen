@@ -4,7 +4,7 @@ import { holders, threeHold } from './elections';
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple } from './util';
+import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple, LAST_MUNUS } from './util';
 import { isCaptive } from './captiveState';
 import { forget } from './memo';
 import { eraFactionWords, imperialNames } from './factionNames';
@@ -512,7 +512,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'make_will', name: 'Make Your Will', group: 'personal', cooldown: 6,
-    desc: 'Lodge your will with the Vestal Virgins: name your heir, and leave legacies that outlive you. One clause at a time; a will can be revised.',
+    desc: 'Put your will in writing, under seven seals: name your heir, and leave legacies that outlive you. One clause at a time; a will can be revised.',
     gate: { minAge: 18 },
     arg: { kind: 'route', label: 'Add to your will', options: WILL_OPTIONS },
     run: (s, arg) => {
@@ -837,7 +837,7 @@ export const DECISIONS: DecisionDef[] = [
     id: 'funeral_games', name: 'Give Funeral Games', group: 'regular', cooldown: 36,
     desc: 'Honour a kinsman who died this year or last with gladiators fighting at his pyre, as the great houses do. The people will remember it at the elections.',
     gate: { atRome: true },
-    shown: (s) => Object.values(s.people).some((p) => !p.alive && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year - 1),
+    shown: (s) => s.year < LAST_MUNUS && Object.values(s.people).some((p) => !p.alive && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year - 1),
     cost: () => ({ money: 8000 }),
     run: (s) => {
       // the people remember the grandest games of the last six years, not games long past

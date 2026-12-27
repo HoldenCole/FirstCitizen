@@ -121,7 +121,8 @@ export function religionMonthly(s: GameState): void {
     if (r.christians <= 0) r.christians = christianShare(s.year);
     const st = christianStatus(s);
     // an emperor's favour brings converts of convenience on top: office-seekers, courtiers, whole households
-    r.christians = Math.min(92, r.christians * Math.pow(1 + 0.034 * GROWTH[st], 1 / 12) + (st === 3 ? 0.06 : st === 4 ? 0.2 : 0) / 12);
+    r.christians = Math.min(92, r.christians * Math.pow(1 + 0.034 * GROWTH[st] * (1 - r.christians / 100), 1 / 12) + // the more there are, the fewer are left to win (R835)
+       (st === 3 ? 0.06 : st === 4 ? 0.2 : 0) / 12);
   }
   if (r.pietas < 15 && !isChristian(s)) r.pietas = 15; // a baseline of household rites
 

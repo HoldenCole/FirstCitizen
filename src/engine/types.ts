@@ -523,6 +523,7 @@ export interface Trial {
   strength: number; // evidence strength, 0-100 (favours prosecution)
   prepared: number; // player preparation
   claim?: string; // what a civil suit is about, fixed when it is brought
+  debt?: 1; // it is over money you owe him (creditors.ts): paid, it falls; lost, it is paid
   waiting?: number; // 1 once it has been put off because the defendant holds office
   eve?: number; // 1 once the weeks before the trial have had their moment (courtsEve.ts)
   edge?: number; // what the witnesses and the speech have won or lost so far (courts.ts trialChance)

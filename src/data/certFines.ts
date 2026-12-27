@@ -13,7 +13,7 @@ export const FINES: Partial<Record<CertKey, { won?: Fine; lost?: Fine }>> = {
     won: { title: 'The Cart at the Side Door', place: 'doorstep', at: 'rome',
       text: (f) => `It is hardly light. Two mules stand in the lane behind the house that was ${f}'s. He comes out last, with a box under his arm. He looks along the wall, and sees who is standing at the corner.`,
       opts: (f) => [
-        { say: 'Uncover your head as he goes by.', dues: { foe: 15, dig: 3 }, then: 'He stops, and uncovers his own, and gets up behind the mules. Nobody else was in the lane. By noon all Rome can describe it' },
+        { say: `Uncover your head as ${f} goes by.`, dues: { foe: 15, dig: 3 }, then: 'He stops, and uncovers his own, and gets up behind the mules. Nobody else was in the lane. By noon all Rome can describe it' },
         { say: 'Buy the house. It is going cheap.', dues: { pay: 0.05, inf: 6, foe: -10 }, then: `The cook stays on with you. On a doorpost, one above another, you find knife-marks with a year beside each: how tall ${f} was, up to twelve` },
         { say: 'Have the boys sing him to the gate.', dues: { pop: 5, dig: -2, foe: -15 }, then: 'It is a good song, and they sing it all the way to the first milestone. One of the mules sits down. He waits beside it until it is ready, and does not turn round' },
       ] },

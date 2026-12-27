@@ -100,4 +100,4 @@ day({ id: 'tab_wax', at: [-139, 6], ready: fastiOnRails, scenes: (s) => (votes(s
 day({ id: 'stars', at: [-139, 9], ready: fastiOnRails, scenes: (s) => (votes(s) ? ['hg_stars_notice'] : []),
   news: () => 'The praetor Hispalus gives the astrologers ten days to be out of Rome and out of Italy. Several of them say that they had expected it.' });
 day({ id: 'tab_narrow', at: [-119, 4], ready: fastiOnRails, scenes: (s) => (votes(s) && marked(s, 'tab') ? ['hg_tab_narrow'] : []),
-  news: () => 'The tribune C. Marius has the voting gangways made narrower, so that nobody can stand at the end of one and ask to see a man\'s tablet. The consul Cotta objected, and was threatened with prison.' });
+  news: () => 'The tribune C. Marius has the voting gangways made narrower, so that nobody at the end of one can see a man\'s tablet. The consul Cotta objected, and was threatened with prison.' });

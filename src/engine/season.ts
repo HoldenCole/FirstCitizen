@@ -142,7 +142,7 @@ const muster: EventDef = {
     const sol = s.player.soldier!;
     const war = warHere(s, sol);
     const gov = governorOf(s, sol.province);
-    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for ${sol.warYear !== undefined && sol.warId === war.id && sol.warYear < s.year ? 'another season' : 'a season'} against ${war.name}` : ''}.${whoCommands(s, war, gov)} The centurions are filling the posts for the season: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
+    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for ${sol.warYear !== undefined && sol.warId === war.id && sol.warYear < s.year ? 'another season' : 'a season'} against ${war.name}` : ''}.${whoCommands(s, war, gov)} The posts for the season are being filled: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
   },
   options: ROLE_IDS.map((id) => ({
     label: `${ROLES[id].name}.`,
@@ -360,7 +360,7 @@ const offers: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.soldier && !!s.families[String(c.fam)],
     text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${gentes(f.nomen)}. He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
     options: [
-      { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', hint: (s, c) => { const f = s.families[String(c.fam)]; return `Their house +25, his opinion +20; ${f ? `${f.faction.charAt(0).toUpperCase()}${f.faction.slice(1)} +6; ` : ''}+200 denarii`; }, effect: (s, c) => {
+      { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', hint: (s, c) => { const f = s.families[String(c.fam)]; return `Their house +25, his opinion +20; ${f ? `${factionName(s, f.faction)} +6; ` : ''}+200 denarii`; }, effect: (s, c) => {
         const f = s.families[String(c.fam)]; const h = s.people[f.headId!];
         s.sflags.soldierPatronFamily = f.id;
         addRelation(s, f.id, 25); addOpinion(h, 20);

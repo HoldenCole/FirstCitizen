@@ -33,6 +33,13 @@ export function warOfHis(s: GameState): War | undefined {
   const sol = s.player.soldier, w = sol ? atWar(s, sol) : s.player.staffPost ? s.world.wars.find((x) => x.province === s.player.staffPost!.province) : undefined;
   return w && enemyHere(s, w) && THEIRS.has(foeLook(w.name)) ? w : undefined;
 }
+/** A Goth has a Goth's name and a Sarmatian a Sarmatian's, though they are drawn as the Gauls and the Palmyrenes are (Ammianus 17.12, 31.3–6; Tacitus, Annals 2.62, 11.18). */
+export function championNames(war: string): string[] {
+  if (/sarmat|roxolan|iazyg|\balan/i.test(war)) return ['Zizais', 'Rumo', 'Zinafer', 'Fragiledus', 'Usafer', 'Zanticus', 'Babai', 'Beuca'];
+  if (/persian|parthia/i.test(war)) return ['Surena', 'Mithrenes', 'Vologases', 'Artabanus', 'Narseus', 'Merena', 'Phraates', 'Sinnaces'];
+  if (/cniva|goth|vandal|german|marcoman|quadi|aleman|frank|cimbri|teuton|cherusc|arminius|chatti|sueb|ariovist|jut|saxon/i.test(war)) return ['Respa', 'Veduco', 'Vadomar', 'Hortarius', 'Catualda', 'Gannascus', 'Malorix', 'Saphrax', 'Alatheus', 'Segimer'];
+  return FOREIGN[foeLook(war) as Exclude<FoeLook, 'romans'>];
+}
 const camp = (s: GameState): boolean => s.month >= 10 || s.month <= 1;
 /** He goes out as a man with his skill goes, and a fight by hand can be better than that. */
 export const DEATH = 0.15, WOUND = 20, LATE = 8, GREEN = 24;
@@ -103,5 +110,5 @@ export function provocatioMonthly(s: GameState): void {
   if (s.pending.length > (n ? 0 : 2) || s.pending.some((p) => /fight|battle|siege|storm|hwc_|clades_/.test(p.eventId))) return;
   if (n >= MOST || (n > 0 && now - (s.flags.provAt ?? -1e6) < YEARS * 12) || s.stats.monthsPlayed < FIRST) return;
   s.flags.provN = n + 1; s.flags.provAt = now;
-  const names = FOREIGN[foeLook(w.name) as Exclude<FoeLook, 'romans'>]; s.pending.push({ eventId: 'prov_call', ctx: { war: w.id, foe: names[Math.abs(now * 7 + s.seed) % names.length] } });
+  const names = championNames(w.name); s.pending.push({ eventId: 'prov_call', ctx: { war: w.id, foe: names[Math.abs(now * 7 + s.seed) % names.length] } });
 }

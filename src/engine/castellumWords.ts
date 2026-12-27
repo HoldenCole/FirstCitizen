@@ -58,6 +58,7 @@ const OWN: Record<string, Rule[]> = {
 };
 /** The common words: places first, then the men who share them. */
 const COMMON: Rule[] = [
+  [/\b(on|of) (your|Your|the) (?:tent|Tent) pole\b/g, '$1 $2 doorpost'], [/\bon the roof of your tent\b/g, 'on your roof'], [/\bon Your Tent\b/g, 'on Your Roof'], [/\bthe tent came down\b/g, 'half the roof came down'],
   [/\bin the next tent\b/g, 'in the next room'], [/\bfrom the next tent\b/g, 'from the next room'], [/\bthe nearest tent\b/g, 'the nearest block'],
   [/\bthe straw of the tent next to yours\b/g, 'the straw of the room next to yours'], [/\bthe two tents next to yours\b/g, 'the two rooms next to yours'], [/\bthree tents\b/g, 'three rooms'],
   [/\bfrom tent to tent\b/g, 'from door to door'], [/\bround the tents\b/g, 'round the barracks'], [/\bbetween the tents\b/g, 'between the barracks'], [/\balong the tents\b/g, 'along the block'],

@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'leadGone', // a bloc that has had another leader for a month (senate.ts, R835)
   'heresMane', // (heresMane.ts, R710)
   'provN', 'provAt', // the men who came out before the line, and when the last of them did (provocatio.ts, R791)
   'pugnaAt', // when he last fought on the field (pugna.ts, R719)
@@ -72,7 +73,7 @@ export const HIS_SFLAGS = [
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
   'stageAir', 'insKind', 'insFoe', 'insDid', 'gubAt', 'gubDid', 'gubSeen', 'casesMine', 'ashSoldier', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'materNupta', 'rcSpoken', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'artes', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
-  'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
+  'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'finesTold', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'matres', // who his mother is, and what she remembers (matresState.ts, R702)
   'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)

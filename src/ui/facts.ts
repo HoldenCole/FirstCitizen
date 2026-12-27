@@ -162,7 +162,8 @@ function namesOf(a: Fact[], b: Fact[], x: { by?: string; good?: 'a' | 'b'; alt?:
 
 /** The line under a choice, taken apart: plain facts, and where a die is cast, its two ways. */
 export function readChoice(hint: string, mode: Mode, say?: string): Part[] {
-  const text = hint.replace(/ · /g, '; ').replace(/\s+/g, ' ').trim(); if (!text) return [];
+  // "becomes −20" is where a thing will stand, and not a loss of twenty (R835)
+  const text = hint.replace(/ · /g, '; ').replace(/\s+/g, ' ').replace(/^Safe: /, 'Safe; ').replace(/\bbecomes (?=[−-]\d)/g, 'will stand at ').trim(); if (!text) return [];
   const flat = (t: string): Fact[] => cut(t, /[.;]/).flatMap((p) => list(p.t, mode) ?? []);
   const m = ODDS.exec(shield(text));
   if (m) {
@@ -179,6 +180,9 @@ export function readChoice(hint: string, mode: Mode, say?: string): Part[] {
       const good = m[2] || better(A, B, a) || (alt && !ILL.test(a)) ? 'a' as const : better(B, A, rawB) ? 'b' as const : undefined;
       const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, ...namesOf(A, B, { by: m[2] && cap(m[2]), good, alt: alt && cap(alt[1]), say }), ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(good ? { good } : {}), ...(alt ? { alt: cap(alt[1]) } : {}) };
       const lead = [...flat(before), ...flat(late)];
+      // two sides that say the same are no choice of the dice ("50% Stress a little up, 50% Stress a little up", R835)
+      const line = (xs: Fact[]): string => xs.map((x) => `${x.label}|${x.value ?? ''}|${x.note ?? ''}`).join(';');
+      if (fork.a.length && line(fork.a) === line(fork.b)) return [{ facts: [...lead, ...fork.a] }, ...(after ? readChoice(after, mode) : [])];
       return [...(lead.length ? [{ facts: lead }] : []), { fork }, ...(after ? readChoice(after, mode) : [])];
     }
   }

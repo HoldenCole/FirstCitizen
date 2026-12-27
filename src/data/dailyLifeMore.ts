@@ -48,7 +48,7 @@ export const DAYS_MORE: DayScene[] = [
     risk('Wish the lady good health, and ask her to put her head out.', 'oratory', 6, { popularity: 3, stress: -2 }, '"She is asleep," says the bearer. "Galla, put out your head!" shouts the whole line together. The litter goes off at a trot', { popularity: 1, money: -5 }, 'She puts out her head. She is seventy, and has a cold'),
     sure('Pay both shares.', { money: -10, influence: 1 }, 'He has a list of the houses where it works. You have gone to the top of it'),
     sure('Pay the tribune first, out of his turn.', { money: -10, dignitas: 1, popularity: 1 }, 'He comes up red in the face, and has a joke ready about it. He needs the coins, and you both look at the wall while he takes them')),
-  day('e2_callers_poet', 'callers', 20, 200, 'A Page for the Saturnalia',
+  day('e2_callers_poet', 'callers', 20, 200, 'A Page with Your Name in It',
     'The man with the cough writes epigrams. He has brought you one on your own dinner-table, quite long, with your name in it in the fifth line, where it scans. He has a cloak that one can read through. "I have the same thing for another gentleman," he says, "with his name, if you should not want it. He scans, too, but not so well. He is a Quintilianus."',
     sure('Buy it, and give him a cloak.', { money: -45, dignitas: 2 }, 'In the spring there is a verse about the cloak. It has holes in it already, he says, from people\'s looking'),
     risk('Correct the third line.', 'learning', 7, { dignitas: 1, popularity: 1, influence: 1 }, 'He counts it on his fingers and goes pale. "You are the first patron who has read as far as that," he says', { dignitas: -1 }, 'There was nothing wrong with the third line. There is a new one next week, about people who correct'),

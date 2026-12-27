@@ -10,6 +10,7 @@ import { caesarInRome } from '../engine/presence';
 import { shortName, wearsPurple } from '../engine/util';
 import { barrierArt, carArt, cloth, coShort, crowdArt, farArt, gateX, nearArt, place, sheetOf, waitX, wreckArt, where, type Lap } from './circusArt';
 import { Face, facesShown, Modal } from './common';
+import { coins } from './coins';
 import { Facts } from './factList';
 import { readResult } from './facts';
 import { lastBy, typing } from './keys';
@@ -109,6 +110,7 @@ export function CircusWindow({ s }: { s: GameState }) {
     if (still()) end(); else setRun({ n: d.lap, from, done: end });
     store.commit();
   };
+  const sum = (n: number): string => (d.nuts ? num(n) : coins(n)); // in the coin of the year, as his purse is (R835)
   const settle = () => { setRun(undefined); settleRace(s); done('good'); };
   const leave = () => { closeCircus(s); if (store.sample) store.setGame(undefined); else store.commit(); };
 
@@ -118,8 +120,8 @@ export function CircusWindow({ s }: { s: GameState }) {
   else if (d.phase === 'run') {
     const add = (id: string, name: string, terms: string, a: Act) => { const why = barAct(s, d, a); list.push({ id, name, terms: why ?? terms, why, go: () => act(a) }); }, p = pays(s, d, pick), h = held(d, pick);
     if (pick !== mine) add('watch', `Watch ${man.name}`, 'His wind, his wheels, his next lap', { k: 'watch', t: pick });
-    add('bet', `Put ${num(d.unit)} on ${man.name}`, `${num(d.unit * p)} back if he wins: ${pct(d.odds[pick])}, they say`, { k: 'bet', t: pick });
-    if (h.stake) add('sell', `Sell your bet on ${man.name}`, `${num(saleOf(d, pick))} ${coin} now, for ${num(h.stake)} laid`, { k: 'sell', t: pick });
+    add('bet', `Put ${sum(d.unit)} on ${man.name}`, `${sum(d.unit * p)} back if he wins: ${pct(d.odds[pick])}, they say`, { k: 'bet', t: pick });
+    if (h.stake) add('sell', `Sell your bet on ${man.name}`, `${sum(saleOf(d, pick))} ${coin} now, for ${sum(h.stake)} laid`, { k: 'sell', t: pick });
     if (mine >= 0 && pick === mine) { const m = d.teams[mine], hand = handNow(man, s.year), f = (post: 'even' | 'cut' | 'foul') => pct(fallOf(hand, m.wheel === 1 ? 0 : m.wheel, { go: 'run', post })), next = m.next.post === 'cut' ? f('cut') : f('even');
       const terms: Record<Sign, string> = { hold: `A length lost, wind saved. Falls ${f('even')}`, cut: `Gains at the post. Falls ${f('cut')}`, foul: `The other loses two lengths. Falls ${f('foul')}`, whip: `Two lengths, a quarter of their wind. Falls ${next}` };
       for (const [k, name] of SIGNS) add(k, name, terms[k], { k: 'sign', how: k }); }
@@ -161,7 +163,7 @@ export function CircusWindow({ s }: { s: GameState }) {
             <button class={`cg-line${i === pick && !over ? ' on' : ''}${c && !busy ? ' out' : ''}`} data-i={i} key={i} data-first={i === pick ? true : undefined} aria-pressed={i === pick} disabled={over} onClick={() => setPick(i)}>
               <i class="cg-cloth" style={{ background: cloth(m.co) }} /><b>{m.name}</b><small>{coShort(m.co, year)}</small>
               <span class="cg-see">{busy ? '\u00a0' : over ? `${where1(i)}${['st', 'nd', 'rd'][where1(i) - 1] ?? 'th'}${c ? ', fell' : ''}` : seen(s, d, i, tall && d.teams.length > 4) || (known(m) ? SAY_WAY[m.way].split(',')[0] : 'new to you')}</span>
-              <span class="cg-pays">{busy || c || over || d.phase === 'cloth' ? '' : <>pays <b>{pays(s, d, i)}</b></>}{h.stake > 0 && <em> you {num(h.stake)}</em>}</span>
+              <span class="cg-pays">{busy || c || over || d.phase === 'cloth' ? '' : <>pays <b>{pays(s, d, i)}</b></>}{h.stake > 0 && <em> you {sum(h.stake)}</em>}</span>
             </button>); })}
         </div>
         {over ? (
@@ -182,7 +184,7 @@ export function CircusWindow({ s }: { s: GameState }) {
             </div>
             <div class="cg-go">
               {busy ? <button class="btn" onClick={() => setRun(undefined)}>Skip the lap</button> : go && <button class="btn primary" onClick={go.go}>{go.name}</button>}
-              <span class="cg-left">{d.phase === 'run' && !busy ? `${MARKS - d.laid} mark${MARKS - d.laid === 1 ? '' : 's'} of ${num(d.unit)} left` : ''}</span>
+              <span class="cg-left">{d.phase === 'run' && !busy ? `${MARKS - d.laid} mark${MARKS - d.laid === 1 ? '' : 's'} of ${sum(d.unit)} left` : ''}</span>
               {!busy && go?.terms && <span class="cg-left">{go.terms}</span>}
             </div>
           </div>

@@ -224,7 +224,7 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : 'You held the line');
   const counts = countUp(s, was, men, traits, war, text), cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   // in the ranks: whose day it was, what was asked of him, and the men of the tent by name
-  if (o && !o.dead && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What the centurion asked for', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
+  if (o && !o.dead && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What was asked of you', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
   if (after) for (const n of tent) if (!after.includes(n)) counts.push({ label: `${cap(nickOf(n))} is dead`, up: false }); else if (o?.hurtMen?.includes(nickOf(n))) counts.push({ label: `${cap(nickOf(n))} is with the surgeon`, up: false });
   return { title, ...(head ? { head } : {}), won, text, counts };
 }

@@ -1,5 +1,5 @@
 // The sets of a man of the Senate (R726): the bench, the vote, the envoys, the crowd and the enemy. Each life draws three.
-import { been, check, cl, coin, costs, dig, edge, group, hp, inf, inRome, j, keep, kept, later, likes, lose, man, nm, pagan, pop, risk, senator, side, skill, str, sum, sure, who, years, young, den, type Ctx, type Fors } from './types';
+import { been, check, cl, coin, costs, dig, edge, elder, group, hp, inf, inRome, j, keep, kept, later, likes, lose, man, nm, oldFaith, pop, risk, senator, side, skill, str, sum, sure, who, years, young, den, type Ctx, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const inSenate = (s: GameState): boolean => senator(s) && inRome(s);
@@ -52,9 +52,9 @@ export const SENATOR: Fors[] = [
     { id: 'fo_sl_love', p: 0.7, image: '💌', title: 'A Letter You Never Wrote', place: 'curia', cast: man(-40, 60), after: ['fo_sl_hand'],
       text: (s, c) => `${nm(s, c)} holds it under your nose. It is to his wife. It is in your hand, and it is very well written.`,
       opts: [risk('Write a line, there, beside it.', check('learning', 6), (s, c) => j('The hand is not the same. He begs your pardon', likes(s, who(s, c), 10)), (s, c) => j('The hand is exactly the same', likes(s, who(s, c), -25))),
-        risk('Say that you spell better.', check('oratory', 8), (s, c) => j('He laughs in spite of himself', likes(s, who(s, c), 8)), (s) => j('He does not hit like a scholar', hp(s, -8)))] },
+        risk('Say that your spelling is better.', check('oratory', 8), (s, c) => j('He laughs in spite of himself', likes(s, who(s, c), 8)), (s) => j('He does not hit like a scholar', hp(s, -8)))] },
     { id: 'fo_sl_hand', p: 0.6, image: '✍', title: 'The Man Who Can Write Like You', place: 'desk',
-      text: () => 'You have found him: a little freedman with ink on his ears. He can be you, or Cato, or your bank, in a minute.',
+      text: () => 'You have found him: a little freedman with ink on his ears. He can be you, or a consul, or your bank, in a minute.',
       opts: [risk('Take him into your service.', 0.7, (s) => { keep(s, 'a man who can write any hand'); return j('The post becomes interesting', inf(s, 9)); }, (s, c) => j('He writes to your banker first', coin(s, c, -400))),
         sure('Hand him to the court.', (s) => j('Nine wills are read again', dig(s, 5), pop(s, 2)))] },
   ]),
@@ -187,7 +187,7 @@ export const SENATOR: Fors[] = [
   ]),
   // ————— the old man's last year —————
   ...group('sn_mentor', inSenate, [
-    { id: 'fo_sm_first', p: 1, cast: man(0, 100), image: '👴', title: 'Teach Me to Lose, He Says', place: 'library', after: ['fo_sm_chair', 'fo_sm_names', 'fo_sm_last'],
+    { id: 'fo_sm_first', p: 1, cast: elder(0), image: '👴', title: 'Teach Me to Lose, He Says', place: 'library', after: ['fo_sm_chair', 'fo_sm_names', 'fo_sm_last'],
       text: (s, c) => `${nm(s, c)} was the best speaker of his day. He wants a game of draughts every month, and he plays for secrets.`,
       opts: [risk('Play to win.', check('learning', 7), (s, c) => { later(s, 'fo_sm_names', 6, on(c)); return j('He pays: a name, and a year', inf(s, 8)); }, (s, c) => { later(s, 'fo_sm_names', 6, on(c)); return j('You pay. He is delighted with it', likes(s, who(s, c), 10), str(s, 2)); }),
         sure('Let him win.', (s, c) => j('He knows, and is hurt', likes(s, who(s, c), -5)))] },
@@ -195,11 +195,11 @@ export const SENATOR: Fors[] = [
       text: (s, c) => `${nm(s, c)} has written down the nine men who can be bought, with the price. "I bought them all," he says. "Take it."`,
       opts: [sure('Take the list.', (s) => { keep(s, 'the list of nine names'); return j('One of the nine is your friend', inf(s, 12), str(s, 5)); }),
         sure('Burn it in front of him.', (s, c) => j('"So there is one," he says', likes(s, who(s, c), 25), dig(s, 5)))] },
-    { id: 'fo_sm_chair', p: 0.7, cast: man(0, 100), image: '🗣', title: 'He Has Lost the Thread', place: 'curia', after: ['fo_sm_last'],
+    { id: 'fo_sm_chair', p: 0.7, cast: elder(0), image: '🗣', title: 'He Has Lost the Thread', place: 'curia', after: ['fo_sm_last'],
       text: (s, c) => `${nm(s, c)}, the lion of the House, has stopped in the middle of a sentence. The young men begin to smile. Nobody helps.`,
       opts: [risk('Finish it for him, as if by plan.', check('oratory', 6), (s, c) => j('He bows, as if by plan', likes(s, who(s, c), 25), dig(s, 5)), (s, c) => j('You finish another sentence altogether', likes(s, who(s, c), 5), dig(s, -2))),
         sure('Applaud until all do.', (s, c) => j('He sits down in a storm of it', likes(s, who(s, c), 15), inf(s, 3)))] },
-    { id: 'fo_sm_last', p: 0.4, cast: man(20, 100), image: '🕯', title: 'His Last Joke', place: 'sickroom', when: (s) => been(s, 'fo_sm_first') || been(s, 'fo_sm_chair'),
+    { id: 'fo_sm_last', p: 0.4, cast: elder(20), image: '🕯', title: 'His Last Joke', place: 'sickroom', when: (s) => been(s, 'fo_sm_first') || been(s, 'fo_sm_chair'),
       text: (s, c) => `${nm(s, c)} sends for you by night. He wants to hear his own funeral speech while he can still mend it.`,
       opts: [risk('Give it, with everything in it.', check('oratory', 7), (s, c) => { keep(s, 'an old man\'s signet'); return j('He takes off his ring', likes(s, who(s, c), 30), skill(s, 'oratory')); }, (s, c) => j('He falls asleep at his consulship', likes(s, who(s, c), 8))),
         risk('Tell him what men really say.', 0.6, (s, c) => j('He laughs until he is well again', likes(s, who(s, c), 20), str(s, -5)), (s, c) => j('He turns to the wall', likes(s, who(s, c), -20)))] },
@@ -213,7 +213,7 @@ export const SENATOR: Fors[] = [
         sure('Lose, so that nobody sees it.', (s) => j('He sees it. He is yours for life', inf(s, 9), dig(s, -2)))] },
   ]),
   // ————— the bad year of signs —————
-  ...group('sn_signs', (s) => inSenate(s) && pagan(s), [
+  ...group('sn_signs', (s) => inSenate(s) && oldFaith(s), [
     { id: 'fo_so_calf', p: 1, image: '🔮', title: 'A Calf with Two Heads', place: 'temple', after: ['fo_so_chickens', 'fo_so_book', 'fo_so_bolt'],
       text: () => 'It was born on your land, or near enough. The priests are writing. One head looks at you, and one looks away.',
       opts: [risk('Say what it means before they do.', check('oratory', 7), (s) => j('Two harvests in one year', pop(s, 6), inf(s, 3)), (s) => j('Two consuls dead, they say, and thank you', dig(s, -5))),
@@ -238,7 +238,7 @@ export const SENATOR: Fors[] = [
   // ————— out of the city on duty: rare great ones of his career —————
   ...group('sn_great', inSenate, [
     { id: 'fo_sg_daggers', p: 0.35, great: true, cast: man(0, 100), image: '🗡', title: 'Tonight, They Say', place: 'chamber',
-      text: (s, c) => `${nm(s, c)} has come with a cloak over his head. Nine men will kill the consul at dawn. They have kept a tenth dagger for you.`,
+      text: (s, c) => `${nm(s, c)} has come with a cloak over his head. Nine men will kill the consul's brother at dawn. They have kept a tenth dagger for you.`,
       opts: [risk('Go to the consul, now.', 0.8, (s, c) => { keep(s, 'the thanks of a consul'); return j('Nine arrests before breakfast', dig(s, 22), inf(s, 12), likes(s, who(s, c), -40)); }, (s) => j('They were quicker, and they saw you', hp(s, -22), dig(s, 6))),
         risk('Take the dagger.', 0.3, (s, c) => j('It is done. The new men remember you', inf(s, 25), dig(s, -6), likes(s, who(s, c), 30)), (s) => j('One of the nine was the consul\'s', dig(s, -25), hp(s, -10))),
         sure('You were asleep. You heard nothing.', (s) => j('You hear it with everybody else, at noon', str(s, 15)))] },

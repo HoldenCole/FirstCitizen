@@ -125,7 +125,7 @@ export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'yea
   return t.playerRole === 'prosecutor' ? breach(s, t.defendantId, 'you prosecuted him') : '';
 }
 
-const TRIAL_SCENES = new Set(['trial_day', 'trial_speech', 'trial_verdict']);
+export const TRIAL_SCENES = new Set(['trial_day', 'trial_speech', 'trial_verdict']);
 /** The man on the other side of the trial in hand. */
 const otherParty = (s: GameState, t: Trial): Person | undefined => s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
 
@@ -141,11 +141,13 @@ export function dropDeadTrial(s: GameState): boolean {
     log(s, `The praetor strikes your case against ${shortName(p!)} from the list. He gives no reason, and advises you not to ask for one.`, 'info');
     return true;
   }
-  if (p?.alive) return false;
+  // and a man who has been sent into exile accuses nobody at Rome (R835)
+  const gone = !!p?.alive && !!p.exiled && t.playerRole === 'defendant';
+  if (p?.alive && !gone) return false;
   const name = p ? shortName(p) : 'The other party';
   s.player.trial = undefined;
   s.pending = s.pending.filter((e) => !TRIAL_SCENES.has(e.eventId));
-  log(s, t.playerRole === 'prosecutor' ? `${name} is dead, and the praetor strikes your case against him from the list.` : `${name}, your accuser, is dead: ${t.charge === 'civil' ? 'his heirs let the suit drop' : 'no one takes up his charge, and the praetor strikes it from the list'}.`, 'info');
+  log(s, t.playerRole === 'prosecutor' ? `${name} is dead, and the praetor strikes your case against him from the list.` : `${name}, your accuser, is ${gone ? 'in exile' : 'dead'}: ${t.charge === 'civil' ? gone ? 'there is nobody to bring the suit' : 'his heirs let the suit drop' : 'no one takes up his charge, and the praetor strikes it from the list'}.`, 'info');
   return true;
 }
 
@@ -471,15 +473,17 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       if (t.charge === 'repetundae') s.player.repetundaeRisk = 0;
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
       // a civil suit is heard by one judge (iudex) and his advisers: there is no jury to vote
-      log(s, t.charge === 'civil' ? 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! ${ACQUIT_LOG[courtKind(s, t.charge)]}`, 'good');
+      log(s, t.charge === 'civil' ? t.debt ? 'You win the civil suit: the judge gives you a year from the day he asked to find the money.' : 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! ${ACQUIT_LOG[courtKind(s, t.charge)]}`, 'good');
       return { won, text: fx.join(`${verdict(courtKind(s, t.charge), p)}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
     }
     if (t.charge === 'civil') {
-      const damages = Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
+      const loan = t.debt ? s.player.debts?.find((d) => d.personId === t.prosecutorId) : undefined; // his own money, and no more than that (R835)
+      const damages = loan ? loan.amount : Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
+      if (loan) s.player.debts = s.player.debts!.filter((d) => d !== loan);
       s.player.money -= damages;
       pc.dignitas = Math.max(0, pc.dignitas + STAKES.civilLost);
       if (opp) addOpinion(opp, 5, 'He won his suit against you');
-      const txt = `${p > 0.7 ? 'Your friends had begun to congratulate you. The judge confers with his advisers, and finds against you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${damages.toLocaleString()} denarii in damages, and the Forum enjoys it (dignitas −5).`;
+      const txt = `${p > 0.7 ? 'Your friends had begun to congratulate you. The judge confers with his advisers, and finds against you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${loan ? `him the ${damages.toLocaleString()} denarii that you owed` : `${damages.toLocaleString()} denarii in damages`}, and the Forum enjoys it (dignitas −5).`;
       log(s, txt, 'bad');
       return { won, text: fx.join(txt, ...paid) };
     }

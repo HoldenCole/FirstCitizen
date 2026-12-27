@@ -20,6 +20,7 @@ import { lockedMortality } from './historyLock';
 import { arcScripted } from './arcs';
 import { medicusFactor, tutorBonus } from './householdState';
 import { teacherBonus } from './commerce';
+import { holdOutcome } from './sceneDate';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
@@ -554,7 +555,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const a = age(s, pc);
   // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
   const heirRel = heir ? relationLabel(s, heir) : '';
-  const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
+  const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined, diedAt = deathPlace(s);
   const said = lastWords(s, heir?.id); // and what those he helped and hurt will say at the grave (engine/vitae.ts)
   passWish(s); // what he wanted and never had may be the next man's wish (engine/propositum.ts)
   const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
@@ -610,11 +611,13 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
   s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; if (widow && s.people[widow]?.gender === 'f') s.sflags.heresWidow = widow; // the first years of an heir (engine/heres.ts)
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(exsul && !hostis ? { exsul: 1 } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, where: diedAt, ...(hostis ? { hostis: 1, fine } : {}), ...(exsul && !hostis ? { exsul: 1 } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
-  if (scene) s.pending.unshift(scene);
+  if (scene) { s.pending.unshift(scene); holdOutcome(s, [s.year, s.month], scene.eventId, WILL_READ); } // his will is read when he is dead, and not before (R835)
 }
 
+/** the lines of engine/decisionState.ts applyWill */
+const WILL_READ = /^(?:By his will,|His will frees|His silver plate|He named the Princeps co-heir|He left something to|The will is read:|He is laid in his tomb)/;
 /** What the new head keeps of the old one's: a dead man's friends drift, a living man's word still holds some of them. */
 const KEEPS = { dead: { influence: 0.4, popularity: 0.5, clients: 0.7, standing: 0.5 }, living: { influence: 0.6, popularity: 0.6, clients: 0.9, standing: 0.7 } } as const;
 /** With the seal kept back, the old man's letters still go out in his own name. */
@@ -785,6 +788,7 @@ function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cau
   ctx.unsaid = (s.sflags.aetMemo ?? '').split(',').filter((k) => k === 'refused' || k === 'broke').pop() ?? '';
   // a twentieth of the estate for the people, if there is an estate
   ctx.bequest = s.player.money >= 4_000 ? Math.round(s.player.money / 20) : 0;
+  ctx.willed = `${s.flags.will_people ? 'people ' : ''}${s.flags.will_freedom ? 'freedom' : ''}`; // what stands in his will already
   const slave = (s.player.household ?? []).filter((x) => !x.freed).sort((a, b) => b.loyalty - a.loyalty)[0];
   ctx.slaveId = slave?.id ?? '';
   ctx.slaveName = slave?.name ?? '';

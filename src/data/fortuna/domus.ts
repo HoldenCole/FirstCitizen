@@ -1,7 +1,7 @@
 // The sets of house and family (R726): the neighbour, the wolf, the gambler, the will, the wife, the boy, the girl, the house
 // itself and whoever turns up in it. For any man with a hearth. Each life draws three or four.
 import {
-  freeborn, manor, age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
+  freeborn, manor, age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, oldFaith, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
   type Ctx, type Fors,
 } from './types';
 import type { GameState } from '../../engine/types';
@@ -172,7 +172,7 @@ export const DOMUS: Fors[] = [
       opts: [sure('Give her the horse.', (s, c) => j('She is gone before you finish', likes(s, who(s, c), 28), dig(s, -1))),
         risk('Bet the neighbours on her.', 0.65, (s, c) => j('Past them all, plaits flying', coin(s, c, 340), likes(s, who(s, c), 15), pop(s, 3)), (s, c) => j('Second, and she cries with rage', coin(s, c, -160), likes(s, who(s, c), 8))),
         sure('Forbid it.', (s, c) => j('She rides him at night now', likes(s, who(s, c), -18)))] },
-    { id: 'fo_df_star', p: 0.7, cast: girl(6, 17), image: '✨', title: 'The Household God Has a New Hat', place: 'nursery', when: (s) => pagan(s),
+    { id: 'fo_df_star', p: 0.7, cast: girl(6, 17), image: '✨', title: 'The Household God Has a New Hat', place: 'nursery', when: (s) => oldFaith(s),
       text: (s, c) => `It is a very small hat, and it is wool. ${fn(who(s, c))} says that he told her he was cold. The priest comes at noon.`,
       opts: [risk('Leave it on him.', 0.65, (s, c) => j('The priest has never seen him look so pleased', likes(s, who(s, c), 15), str(s, -5)), (s, c) => j('The priest has. Two rams, please', likes(s, who(s, c), 10), coin(s, c, -130))),
         risk('Ask her what else he said.', 0.4, (s, c) => { keep(s, 'a household god in a hat'); return j('"Look behind me." An old purse', coin(s, c, 420), likes(s, who(s, c), 10)); }, (s, c) => j('"More hats"', likes(s, who(s, c), 10), str(s, -2)))] },

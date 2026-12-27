@@ -294,9 +294,10 @@ const EV_END: Record<string, EventDef> = {
       { label: 'Name your heir before the witnesses, and commend him to them.', hint: () => 'Your heir begins with dignitas +3 and clients +5: the men at the bed will stand by him',
         effect: (s, c) => fx.join(`"${c.heirName} is my heir. Be to him what you were to me." The witnesses swear it with their hands on yours`, fx.dignitas(s, 3), fx.clients(s, 5)) },
       { label: 'Leave a legacy to the people of Rome.', hint: (_s, c) => `−${fmtMoney(legacy(c) || 500)} denarii from the estate (a twentieth); popularity +6 for your heir`,
-        blocked: (s, c) => (!legacy(c) || s.player.money < legacy(c) ? 'The estate cannot spare it.' : null),
+        blocked: (s, c) => (String(c.willed ?? '').includes('people') ? 'They are in your will already.' : !legacy(c) || s.player.money < legacy(c) ? 'The estate cannot spare it.' : null),
         effect: (s, c) => fx.join('A codicil: a sum to every citizen of your tribe, and the garden by the river opened to the people. The Forum will hear it read', fx.money(s, -legacy(c)), fx.popularity(s, 6)) },
       { label: 'Free your faithful slaves in your will.', hint: (_s, c) => `${c.slaveName ? `${c.slaveName} goes free and stays as the house's freedman (loyalty 100)` : 'The slaves who nursed you go free'}; clients +3; the twentieth on freedom, −${MANUMIT} denarii`,
+        blocked: (_s, c) => (String(c.willed ?? '').includes('freedom') ? 'Your will frees them already.' : null),
         effect: (s, c) => {
           const sv = household(s).find((x) => x.id === c.slaveId);
           if (sv) { sv.freed = true; sv.loyalty = 100; }

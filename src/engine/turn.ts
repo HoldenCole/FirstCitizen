@@ -474,10 +474,10 @@ export function economy(s: GameState): MonthReport {
     const was = pr.condition;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
     // a warning as it slips into disrepair (income falls with condition): repair with Manage Your Affairs
-    if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.toLowerCase()} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
+    if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
     if (rand(s) < propertyRisk(pr) && pr.condition >= 5) { // what is a ruin already cannot burn again
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
-      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions: Run Your Estates.)'}`);
+      lines.push(`Disaster strikes your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions: Run Your Estates.)'}`);
     }
   }
   if (skim > 0) s.flags.skimmed = (s.flags.skimmed ?? 0) + Math.round(skim);
@@ -596,10 +596,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
       const val = Math.round(PROPERTY_TYPES[pr.type].cost * 0.5);
       p.properties = p.properties.filter((x) => x !== pr);
       p.money += val;
-      const what = `${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii`;
+      const what = `${PROPERTY_TYPES[pr.type].name.charAt(0).toLowerCase()}${PROPERTY_TYPES[pr.type].name.slice(1)} for ${val.toLocaleString()} denarii`;
       const lost = Math.min(5, pc.dignitas), told = Math.round(lost) > 0 ? ` (dignitas −${Math.round(lost)})` : '';
       report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it${told}.`
-        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after${told}.` : `Your creditors force the sale of your ${what}${told}.`);
+        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after${told}.` : `Your creditors have your ${PROPERTY_TYPES[pr.type].name.charAt(0).toLowerCase()}${PROPERTY_TYPES[pr.type].name.slice(1)} sold for ${val.toLocaleString()} denarii${told}.`);
       pc.dignitas -= lost;
     } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
       // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.

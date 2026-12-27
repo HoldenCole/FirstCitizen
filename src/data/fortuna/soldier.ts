@@ -5,7 +5,7 @@
 // Germania 41); single combat before the lines: Claudius Quadrigarius on Torquatus (Gellius 9.13), Marcellus, Scipio Aemilianus.
 import type { GameState } from '../../engine/types';
 import { been, check, chose, keep, later, lose, luck, winter, type Fors } from './types';
-import { J, at, body, coin, dig, dog, dogless, full, general, joins, loseMate, low, mate, meet, men, nerves, Nick, officer, oldGods, pay, ranks, regard, renown, roomFor, servus, skill, tent, vir, wound } from './manus';
+import { J, at, atWar, body, coin, dig, dog, dogless, full, general, joins, loseMate, low, mate, meet, men, nerves, Nick, officer, oldGods, pay, ranks, regard, renown, roomFor, servus, skill, tent, vir, wound } from './manus';
 
 type S = GameState;
 const where = (s: S): string => s.player.soldier?.province ?? s.player.staffPost?.province ?? s.player.command?.province ?? '';
@@ -89,7 +89,7 @@ const CAMP: Fors[] = [
     text: (_s, c) => `You catch a wrist in the dark. It is ${full(c)} and he is crying. For theft in camp, a man is cudgelled by his own century.`,
     opts: [
       { say: 'Let go of the wrist.', good: (s, c) => J('He pays you back in work', coin(s, 20), tent(s, 4), meet(s, 'centurion', 'the tentmate you saved from the cudgels', 2, String(c.mate))) },
-      { say: 'Call the centurion.', good: (s, c) => J('He does not live through it', regard(s, 5), tent(s, -6), nerves(s, 7), loseMate(s, c)) },
+      { say: 'Call the guard.', good: (s, c) => J('He does not live through it', regard(s, 5), tent(s, -6), nerves(s, 7), loseMate(s, c)) },
       { say: 'Beat him yourself, and tell nobody.', p: check('martial', 7), good: (s) => J('It is settled by morning', coin(s, 40), tent(s, 2)), bad: (s) => J('He had a knife', wound(s, 9), regard(s, -2)) },
     ],
   },
@@ -333,7 +333,7 @@ const CAMP: Fors[] = [
     ],
   },
   {
-    id: 'fo_miles_dog', p: 0.7, image: '🐕', title: 'She Will Not Leave the Body', place: 'field', when: (s) => ranks(s) && dogless(s),
+    id: 'fo_miles_dog', p: 0.7, image: '🐕', title: 'She Will Not Leave the Body', place: 'field', when: (s) => ranks(s) && dogless(s) && atWar(s),
     text: () => 'A big yellow bitch lies across a dead enemy on the edge of the field. She has let nobody near him for two days. She has not eaten.',
     opts: [
       { say: 'Bury him, and sit down beside her.', p: luck(0.75), good: (s) => J('At dark she gets up and follows you. She is Theria now', nerves(s, -5), dog(s, 'Theria')), bad: (s) => J('She goes off across the plain', wound(s, 4), nerves(s, 2)) },
@@ -349,7 +349,7 @@ const CAMP: Fors[] = [
     ],
   },
   {
-    id: 'fo_miles_captive', p: 0.6, image: '⛓', title: 'He Speaks Better Latin Than You', place: 'field', when: (s) => (general(s) || (ranks(s) && s.player.soldier!.rank >= 3)) && roomFor(s, 'medicus'),
+    id: 'fo_miles_captive', p: 0.6, image: '⛓', title: 'He Speaks Better Latin Than You', place: 'field', when: (s) => (general(s) || (ranks(s) && s.player.soldier!.rank >= 3)) && atWar(s) && roomFor(s, 'medicus'),
     text: (s) => `You have taken a man in a ditch. ${servus(s, 'medicus')} is a doctor. He was taken by the enemy last year, and now by you. He asks to be let go.`,
     opts: [
       { say: 'Keep him. A doctor!', good: (s) => J('He dresses your blisters without a word', body(s, 3), joins(s, 'medicus', servus(s, 'medicus'), 6, 30)) },

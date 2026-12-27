@@ -15,6 +15,7 @@
 // honours for Drusilla, AD 38 (Dio 59.11); praetorian insignia for the freedman Pallas, AD 52 (Annals 12.53); thanks
 // for Agrippina's murder, AD 59 (14.12); gifts to the temples for Octavia's death, AD 62 (14.64); thanks to the gods
 // and special honour to the Sun after Piso's conspiracy, AD 65 (15.74). Otherwise the motion is kept generic.
+import { isChristian } from './religionState';
 import type { GameState, Person } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -277,12 +278,12 @@ const EV: Record<string, EventDef> = {
       { label: 'Die among your friends.', hint: (s) => `You die${heirNote(s)}. Dignitas ${signed(DEATH_DIGNITAS)} first, which counts to your house's glory; the house history records the manner of it; a dead man's estate is not confiscated, and his friends will write up his death`,
         effect: (s) => {
           const pc = player(s);
-          const d = fx.dignitas(s, DEATH_DIGNITAS);
+          const d = fx.dignitas(s, DEATH_DIGNITAS), faithful = isChristian(s);
           s.flags.sellaDied = s.year; s.flags.sellaDiedAt = s.stats.monthsPlayed; s.sflags.sellaDiedName = shortName(pc);
           resetArc(s);
-          s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)}, charged with his empty seat in the Senate, died among his friends rather than wait for the verdict, and poured his blood as a libation to Jupiter the Liberator.`);
+          s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)}, charged with his empty seat in the Senate, died among his friends rather than wait for the verdict${isChristian(s) ? '' : ', and poured his blood as a libation to Jupiter the Liberator'}.`);
           playerDies(s, 'by opening his veins among his friends, before the Senate could condemn him');
-          return fx.join('In the evening, in your garden, you talk with a philosopher about the soul while your friends wait. When the consul\'s quaestor comes with the verdict you go into your bedroom and hold out both arms for the veins to be opened. You sprinkle the blood on the floor and say: "We pour this to Jupiter the Liberator"', d);
+          return fx.join(faithful ? 'In the evening, in your garden, you talk with a priest about the soul while your friends wait. He has begged you not to do it, and he stays. When the consul\'s quaestor comes with the verdict you go into your bedroom and hold out both arms for the veins to be opened' : 'In the evening, in your garden, you talk with a philosopher about the soul while your friends wait. When the consul\'s quaestor comes with the verdict you go into your bedroom and hold out both arms for the veins to be opened. You sprinkle the blood on the floor and say: "We pour this to Jupiter the Liberator"', d);
         } },
     ],
   },

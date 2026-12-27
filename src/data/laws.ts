@@ -262,7 +262,7 @@ export interface DecreeDef {
 /** Senatus consulta — routine senatorial business that keeps sessions lively. */
 export const DECREES: Record<string, DecreeDef> = {
   raise_legions: { id: 'raise_legions', name: 'Raise New Legions', desc: 'Levy two fresh legions for the war, paid from the treasury.', stance: { optimates: 0.5, populares: 0.2, moderates: 0.4 } },
-  buy_grain: { id: 'buy_grain', name: 'Emergency Grain Purchase', desc: 'Buy grain from Sicily and Egypt at any price to feed the city.', stance: { optimates: 0.1, populares: 0.8, moderates: 0.6 } },
+  buy_grain: { id: 'buy_grain', name: 'Buy Corn for the City', desc: 'Buy grain from Sicily and Egypt at any price to feed the city.', stance: { optimates: 0.1, populares: 0.8, moderates: 0.6 } },
   triumph: { id: 'triumph', name: 'Grant a Triumph', desc: 'Award a triumphal procession to a victorious general.', stance: { optimates: 0.2, populares: 0.2, moderates: 0.4 } },
   scu: { id: 'scu', name: 'Senatus Consultum Ultimum', desc: '"Let the consuls see to it that the Republic suffers no harm." Martial law against those who disturb the peace.', stance: { optimates: 0.85, populares: -0.95, moderates: 0.1 } },
   games: { id: 'games', name: 'Votive Games', desc: 'Fund public games in thanks to the gods.', stance: { optimates: 0.0, populares: 0.5, moderates: 0.3 } },

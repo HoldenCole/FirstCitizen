@@ -415,7 +415,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Report him, and keep away from the bank.',
         hint: (s) => fx.join(campHint(s, { regard: KIN.reportRegard }), courtHint(KIN.reportYou), `stress ${sgn(KIN.reportStress)}`),
-        effect: (s, c) => fx.join(`You give the centurion his name and turn your back on the ${riverOf(s, c) ? 'water' : 'lines'}. Your mother's people will hear of it`, camp(s, { regard: KIN.reportRegard }), court(s, c, KIN.reportYou), fx.stress(s, KIN.reportStress)) },
+        effect: (s, c) => fx.join(`You give the tribune his name and turn your back on the ${riverOf(s, c) ? 'water' : 'lines'}. Your mother's people will hear of it`, camp(s, { regard: KIN.reportRegard }), court(s, c, KIN.reportYou), fx.stress(s, KIN.reportStress)) },
     ],
   },
   limes_market: {
@@ -436,7 +436,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (serving(s) ? null : 'You are no longer under arms.'),
         hint: (s) => fx.join(`${pct(MARKET.spyOk)}: you find a man counting the fort's towers (${campHint(s, { renown: MARKET.spyRenown, regard: MARKET.spyRegard })})`, `${pct(1 - MARKET.spyOk)}: a long day for nothing (stress ${sgn(MARKET.spyStress)})`),
         effect: (s) => {
-          if (fx.roll(s, MARKET.spyOk)) return fx.join('One of the traders buys nothing and looks at everything, and he cannot say whose man he is. The centurion takes him away', camp(s, { renown: MARKET.spyRenown, regard: MARKET.spyRegard }));
+          if (fx.roll(s, MARKET.spyOk)) return fx.join('One of the traders buys nothing and looks at everything, and he cannot say whose man he is. The guard takes him away', camp(s, { renown: MARKET.spyRenown, regard: MARKET.spyRegard }));
           return fx.join('You watch every face until the market closes, and every man is what he says he is', fx.stress(s, MARKET.spyStress));
         } },
       { label: 'Buy them a drink and hear the news.',
@@ -521,7 +521,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Hold your post and send for the horsemen.',
         hint: (s) => (serving(s) ? campHint(s, { regard: RAID.holdRegard }) : `−${den(RAID.loss)}: two of your cows go with them`),
         effect: (s) => (serving(s)
-          ? fx.join('You keep the gate and send riders for the cavalry. The herd is lost, but the fort is not, and the centurion says you did right', camp(s, { regard: RAID.holdRegard }))
+          ? fx.join('You keep the gate and send riders for the cavalry. The herd is lost, but the fort is not, and the tribune says you did right', camp(s, { regard: RAID.holdRegard }))
           : fx.join('You bar the door and send your son to the fort. The horsemen come at noon, too late for your two cows', fx.money(s, -RAID.loss))) },
     ],
   },

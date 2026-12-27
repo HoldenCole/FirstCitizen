@@ -1,6 +1,6 @@
 // The sets of money (R726): the ship, the partner, the tenement, the land, the lender, the false seal, the steward. For any man
 // with something to lose, in the Senate or out of it. Each life draws three.
-import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
+import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, LAND, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const means = (s: GameState): boolean => home(s) && !s.player.soldier && has$(s, 300);
@@ -63,8 +63,8 @@ export const PECUNIA: Fors[] = [
         risk('Put a nut on the floor.', check('stewardship', 6), (s, c) => { later(s, 'fo_mi_crack', 6); return j('It rolls. You buy at half the price', coin(s, c, -800), gainProperty(s, 'insula', 25)); }, (s) => j('It rolls off, and hits a child', pop(s, -2)), { block: (s) => (s.player.money > 6000 ? null : 'You could not buy it at half the price.') })] },
     { id: 'fo_mi_crack', p: 0.7, when: (s) => owns(s, 'insula'), image: '🧱', title: 'You Can Put a Hand in It', place: 'street',
       text: () => 'The crack runs from the cellar to the pigeons. The builder will not go in. Forty families have come down with their beds.',
-      opts: [sure('Prop it, and rebuild that side.', (s) => j('They carry the beds up again, blessing you', repair(s, 40, 'The tenement'), pop(s, 4)), costs(500)),
-        risk('Plaster, and paint.', 0.5, (s) => j('It looks new', repair(s, 5, 'The tenement')), (s) => j('It comes down at breakfast', loseProperty(s, 'insula'), pop(s, -14)), costs(60))] },
+      opts: [sure('Prop it, and rebuild that side.', (s) => j('They carry the beds up again, blessing you', repair(s, 40, 'The tenement', 'insula'), pop(s, 4)), costs(500)),
+        risk('Plaster, and paint.', 0.5, (s) => j('It looks new', repair(s, 5, 'The tenement', 'insula')), (s) => j('It comes down at breakfast', loseProperty(s, 'insula'), pop(s, -14)), costs(60))] },
     { id: 'fo_mi_top', p: 0.7, when: (s) => owns(s, 'insula'), image: '🕯', title: 'Nobody Has Seen the Sixth Floor', place: 'roofs',
       text: () => 'The man up there pays a year ahead, in gold, and has his food sent up on a rope. The others say that he walks at night.',
       opts: [risk('Go up.', check('intrigue', 7), (s) => { keep(s, 'a dead senator on your sixth floor'); return j('A senator, dead these four years, very glad of company', inf(s, 10)); }, (s) => j('A hammer comes through the door', hp(s, -8))),
@@ -83,9 +83,9 @@ export const PECUNIA: Fors[] = [
   ...group('mo_land', (s) => land(s) && home(s), [
     { id: 'fo_ml_spring', p: 1, image: '💧', title: 'The Spring Has Stopped', place: 'farm', after: ['fo_ml_night', 'fo_ml_rain'],
       text: () => 'It ran for three hundred years. Your bailiff has walked uphill, and there is a new ditch there, and it goes to your neighbour.',
-      opts: [risk('Fill in the ditch by night.', 0.6, (s) => j('It runs again by morning', repair(s, 10, 'Your land')), (s) => j('They were waiting with forks', hp(s, -10))),
-        risk('Take him to law over it.', check('oratory', 6), (s, c) => j('The judge drinks from it, and rules for you', coin(s, c, 200), repair(s, 6, 'Your land')), (s) => j('The judge is his cousin', repair(s, -14, 'Your land'))),
-        risk('Dig a well.', 0.5, (s) => { keep(s, 'a well that never fails'); return j('Sweet water at thirty feet', repair(s, 16, 'Your land')); }, (s) => j('Very dry, all the way down', str(s, 3)), costs(140))] },
+      opts: [risk('Fill in the ditch by night.', 0.6, (s) => j('It runs again by morning', repair(s, 10, 'Your land', ...LAND)), (s) => j('They were waiting with forks', hp(s, -10))),
+        risk('Take him to law over it.', check('oratory', 6), (s, c) => j('The judge drinks from it, and rules for you', coin(s, c, 200), repair(s, 6, 'Your land', ...LAND)), (s) => j('The judge is his cousin', repair(s, -14, 'Your land', ...LAND))),
+        risk('Dig a well.', 0.5, (s) => { keep(s, 'a well that never fails'); return j('Sweet water at thirty feet', repair(s, 16, 'Your land', ...LAND)); }, (s) => j('Very dry, all the way down', str(s, 3)), costs(140))] },
     { id: 'fo_ml_night', p: 0.7, image: '🌾', title: 'Somebody Is Reaping Your Field', place: 'field',
       text: () => 'By moonlight, and very quietly. A dozen of them, with children to carry. They are the people from the burnt village.',
       opts: [sure('Let them finish the row.', (s, c) => j('In autumn they come and dig for you', coin(s, c, -40), pop(s, 4), cl(s, 3))),
@@ -104,8 +104,8 @@ export const PECUNIA: Fors[] = [
         risk('Trust the sky.', 0.4, (s, c) => j('Dry for nine days. You sack the knee', coin(s, c, 260)), (s, c) => j('It pours at noon', coin(s, c, -240)))] },
     { id: 'fo_ml_heirs', p: 0.5, image: '📐', title: 'The Boundary Stone Has Walked', place: 'farm',
       text: () => 'It used to be by the pear tree. The pear tree is now forty paces inside your neighbour. He says that trees move.',
-      opts: [risk('Ask the oldest woman in the valley.', 0.7, (s) => j('She remembers the very spot', repair(s, 8, 'Your land'), pop(s, 2)), (s) => j('She was fond of his grandfather', repair(s, -8, 'Your land'))),
-        risk('Walk it back forty paces.', check('martial', 6), (s) => j('And ten more, for the walk', repair(s, 12, 'Your land')), (s) => j('Stones are heavy, and he has sons', hp(s, -9)))] },
+      opts: [risk('Ask the oldest woman in the valley.', 0.7, (s) => j('She remembers the very spot', repair(s, 8, 'Your land', ...LAND), pop(s, 2)), (s) => j('She was fond of his grandfather', repair(s, -8, 'Your land', ...LAND))),
+        risk('Walk it back forty paces.', check('martial', 6), (s) => j('And ten more, for the walk', repair(s, 12, 'Your land', ...LAND)), (s) => j('Stones are heavy, and he has sons', hp(s, -9)))] },
   ]),
   // ————— the lender —————
   ...group('mo_lender', (s) => home(s) && !s.player.soldier, [

@@ -1,6 +1,6 @@
 // The common stock (R726): what may happen to anybody, anywhere. Open in every life, each at most once in it.
 import {
-  freeborn, manor, abroad, ANYONE, been, check, chose, cl, coin, costs, den, dig, edge, foe, gift, greatMan, has$, home, hp, inf, inRome, j, keep, kept, kin, land, later, likes, lose, me, months, nm, one, pagan, pop, repair, risk, shortName, skill, str, sum, summer, sure, trait, who, wife, winter, young, yrs, type Fors,
+  freeborn, manor, abroad, ANYONE, been, check, chose, cl, coin, costs, den, dig, edge, foe, gift, greatMan, has$, home, hp, inf, inRome, j, keep, kept, kin, LAND, land, later, likes, lose, me, months, nm, oldFaith, one, pagan, pop, repair, risk, shortName, skill, str, sum, summer, sure, trait, who, wife, winter, young, yrs, type Fors,
 } from './types';
 
 export const COMMON: Fors[] = [
@@ -59,7 +59,7 @@ export const COMMON: Fors[] = [
     text: () => 'Snow, dusk, and a wolf on the bank, keeping pace with you. When you stop, it stops. There is a farm light far ahead.',
     opts: [risk('Walk on, and do not run.', 0.75, (s) => j('It leaves you at the gate', str(s, 2), dig(s, 1)), (s) => j('There were three', hp(s, -12))),
       risk('Go at it with your stick.', check('martial', 8), (s) => { keep(s, 'a wolf\'s tooth'); return j('It runs, and leaves you a tooth', pop(s, 3)); }, (s) => j('It lets go in the end', hp(s, -15)))] },
-  { id: 'fo_eagle_hat', p: 0.4, who: ANYONE, when: (s) => pagan(s), image: '🦅', title: 'An Eagle Takes Your Hat', place: 'highway',
+  { id: 'fo_eagle_hat', p: 0.4, who: ANYONE, when: (s) => oldFaith(s), image: '🦅', title: 'An Eagle Takes Your Hat', place: 'highway',
     text: () => 'It drops out of the sun, lifts the hat from your head and is gone over the hill. Forty people saw.',
     opts: [risk('Say what it means.', check('oratory', 8), (s) => { keep(s, 'the story of the eagle'); return j('By night they say you will rule', dig(s, 5), pop(s, 3)); }, (s) => j('"It means you need a hat"', dig(s, -2))),
       sure('Laugh, and buy another.', (s) => j('They like you for it', pop(s, 2)), costs(5))] },
@@ -79,9 +79,9 @@ export const COMMON: Fors[] = [
     text: () => 'A green bird from India has come over the wall. It says "Pay on the Kalends, you pig", in a voice that you know.',
     opts: [sure('Take it back to that house.', (s) => j('He goes red, and then he laughs', inf(s, 3), pop(s, 1))),
       risk('Keep it, and ask it things.', check('intrigue', 6), (s) => j('It lived in a banker\'s bedroom', inf(s, 7)), (s) => j('It learns your voice too', dig(s, -4)))] },
-  { id: 'fo_goat_toga', p: 0.6, when: (s) => !s.player.soldier && inRome(s), image: '🧥', title: 'A Goat Has Eaten Your Hem', place: 'steps',
+  { id: 'fo_goat_toga', p: 0.6, when: (s) => pagan(s) && !s.player.soldier && inRome(s), image: '🧥', title: 'A Goat Has Eaten Your Hem', place: 'steps',
     text: () => 'You turn round, and a hand\'s breadth of your best wool is gone. The goat is still chewing. It is going to sacrifice.',
-    opts: [risk('Demand it from the priest.', check('oratory', 7), (s, c) => j('He pays, for the sake of the goat', coin(s, c, 70)), (s) => j('The crowd is for the goat', pop(s, -3)), { block: (s) => (pagan(s) ? null : 'There are no priests of that kind now.') }),
+    opts: [risk('Demand it from the priest.', check('oratory', 7), (s, c) => j('He pays, for the sake of the goat', coin(s, c, 70)), (s) => j('The crowd is for the goat', pop(s, -3))),
       sure('Wear it so all day.', (s) => j('Somebody asks if it is the fashion', pop(s, 2), dig(s, -1)))] },
 
   // ————— strangers —————
@@ -142,7 +142,7 @@ export const COMMON: Fors[] = [
     text: () => 'You have not slept for three nights. Half your face is the wrong shape, and the tooth has a heart of its own.',
     opts: [risk('Have it pulled in the market.', 0.75, (s) => { keep(s, 'a gap in your teeth'); return j('Out, with a cheer from the crowd', hp(s, -2), str(s, -4)); }, (s) => j('He pulls the one beside it', hp(s, -9)), costs(5)),
       risk('Myrrh, wine, and patience.', 0.4, (s) => j('It gives up before you do', str(s, 3)), (s) => j('Fever, for eleven days', hp(s, -13)))] },
-  { id: 'fo_sneeze', p: 0.6, who: ANYONE, when: (s) => pagan(s), image: '🤫', title: 'You Sneezed', place: 'steps',
+  { id: 'fo_sneeze', p: 0.6, who: ANYONE, when: (s) => oldFaith(s), image: '🤫', title: 'You Sneezed', place: 'steps',
     text: () => 'In the silence before the axe falls, you sneeze. The priest stops. Everybody has turned round.',
     opts: [risk('Say "A good sign" at once.', check('oratory', 6), (s) => j('The priest nods. So it is one', dig(s, 2), pop(s, 2)), (s) => j('It takes three oxen to put right', dig(s, -4))),
       sure('Pay for a second ox.', (s) => j('Done again, in perfect silence', dig(s, 1)), costs(150))] },
@@ -272,7 +272,7 @@ export const COMMON: Fors[] = [
       sure('Roast it here, for everybody.', (s) => j('There is not a tail left', pop(s, 7)), costs(40)), sure('Sell it to a butcher.', (s, c) => j('A good price', coin(s, c, 90)))] },
 
   // ————— the gods, the dead, odd signs —————
-  { id: 'fo_statue_sweats', p: 0.4, when: (s) => pagan(s) && inRome(s), image: '🗿', title: 'The Goddess Is Sweating', place: 'temple', mark: ['temple', 'People run up the temple steps, pointing'],
+  { id: 'fo_statue_sweats', p: 0.4, when: (s) => oldFaith(s) && inRome(s), image: '🗿', title: 'The Goddess Is Sweating', place: 'temple', mark: ['temple', 'People run up the temple steps, pointing'],
     text: () => 'Water runs down the marble face. The crowd is on its knees. You are close enough to see the crack in the roof.',
     opts: [risk('Point to the roof.', check('oratory', 8), (s) => j('A sigh, and then laughter', dig(s, 3)), (s) => j('They would rather have the miracle', pop(s, -5))),
       risk('Kneel, and speak for her.', check('intrigue', 7), (s) => j('She wants what you want, it seems', pop(s, 7)), (s) => j('A priest has seen the crack too', dig(s, -5))),
@@ -355,7 +355,7 @@ export const COMMON: Fors[] = [
       risk('Tell him the other house poisons.', check('intrigue', 6), (s) => j('He goes white, and stays', str(s, -1)), (s) => j('He repeats it there', inf(s, -4)))] },
   { id: 'fo_rats_grain', p: 0.5, when: (s) => land(s), image: '🌾', title: 'The Floor of the Barn Is Moving', place: 'yard',
     text: () => 'Rats, more than you thought there were in the world. A quarter of the grain has gone since the new moon.',
-    opts: [risk('Weasels, four pairs.', 0.65, (s) => j('Silence, in a week', repair(s, 6, 'Your land')), (s) => j('Now you have weasels', repair(s, -6, 'Your land')), costs(40)),
+    opts: [risk('Weasels, four pairs.', 0.65, (s) => j('Silence, in a week', repair(s, 6, 'Your land', ...LAND)), (s) => j('Now you have weasels', repair(s, -6, 'Your land', ...LAND)), costs(40)),
       risk('Sell the grain today, fast.', check('stewardship', 7), (s, c) => j('Nobody looked at the bottom', coin(s, c, 300)), (s) => j('Everybody looked at the bottom', pop(s, -3)))] },
   { id: 'fo_tree_struck', p: 0.45, when: (s) => land(s) && !winter(s), image: '⚡', title: 'The Oak Is Split', place: 'farm',
     text: () => 'Lightning went down the great oak to the root. It killed a sheep and opened the ground. There is a hole, and air coming out.',

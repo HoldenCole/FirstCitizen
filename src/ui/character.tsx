@@ -131,7 +131,7 @@ function Kin({ s, p, shown = [] }: { s: GameState; p: Person; /** already on the
     <dl class="who-kin">
       {row('Father', [p.fatherId])}{row('Mother', [p.motherId])}{row(p.gender === 'm' ? 'Wife' : 'Husband', [p.spouseId])}{row('Betrothed', [p.betrothedTo])}
       {row(sibs.length > 1 ? 'Brothers and sisters' : sibs[0]?.gender === 'm' ? 'Brother' : 'Sister', sibs.map((x) => x.id))}{row(kids.length > 1 ? 'Children' : 'Child', kids.map((x) => x.id))}
-      {none && <dd class="muted">No close family known.</dd>}
+      {none && <dd class="muted">{p.gender === 'm' ? 'His' : 'Her'} family is not known to you.</dd>}
     </dl>
   );
 }

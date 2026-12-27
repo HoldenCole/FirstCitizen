@@ -12,12 +12,13 @@ export function accounts(before: number, after: number, income: number, upkeep: 
   return `${parts.join(', ')}: net ${signed(net)}.`;
 }
 
-/** The year just ended, as his house would tell it: at most three lines, the weightiest, in the order they came. Read on the
+/** What January brought was read on the first of January, beside the year before it, and is not told again a year later (R835).
+ *  The year just ended, as his house would tell it: at most three lines, the weightiest, in the order they came. Read on the
  *  first of January; what this month's own news says already is left out. */
 export function yearBehind(s: GameState, news: string[]): string[] {
   const y = s.year === 1 ? -1 : s.year - 1, seen = new Set(news);
   // a line of the calendar or the Senate is not his year
-  const his = s.log.filter((l) => l.year === y && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs|company's year|the year's accounts|exceed what you can manage/.test(l.text));
+  const his = s.log.filter((l) => l.year === y && l.month !== 0 && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs|company's year|the year's accounts|exceed what you can manage/.test(l.text));
   // where the year did little to his house, the one great thing it did to Rome
   const rome = s.log.filter((l) => l.year === y && l.kind === 'war' && l.text.length <= 150 && !/ — |^You |^The .* begins$/.test(l.text)).map((l) => l.text).sort((a, b) => weightOf(b) - weightOf(a))[0];
   // his quarrels ended are in the annals of his house; lessons are the year only when there was nothing else (R728)

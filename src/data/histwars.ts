@@ -421,7 +421,7 @@ export const HIST_WARS: HistWarDef[] = [
       },
       {
         id: 'respite', title: 'The Barbarians Turn to Spain', at: 4, year: -104, history: 'won', odds: 0.8, swing: [10, 0],
-        news: ['The barbarians wander off into Spain. {gov} uses the respite to rebuild the legions.', 'The barbarians wander off into Spain, but the legions are slow to recover.'],
+        news: ['The barbarians go off into Spain. {gov} uses the respite to rebuild the legions.', 'The barbarians go off into Spain, but the legions are slow to recover.'],
         scene: 'Endless drill and long marches with your kit on your back: the general wants mules, not soldiers.',
         world: [{ militaryStrength: 6 }, {}],
         orders: 'The barbarians have gone west. You have perhaps two years. How will you rebuild the army?',
@@ -1179,7 +1179,7 @@ HIST_WARS.push(
       },
       {
         id: 'revolt', title: 'The East in Flames', at: 2, year: 116, history: 'won', odds: 0.45, swing: [100, -25], final: true,
-        news: ['The revolts in the conquered cities are crushed and the eastern frontier holds.', 'Behind the legions, the conquered cities rise and the Jews of the diaspora revolt from Cyrene to Cyprus. The new provinces are lost.'],
+        news: ['The revolts in the conquered cities are crushed and the eastern frontier is safe.', 'Behind the legions, the conquered cities rise and the Jews of the diaspora revolt from Cyrene to Cyprus. The new provinces are lost.'],
         scene: 'Cities that surrendered a year ago burning behind the army, and the heat killing more men than the enemy.',
         world: [{ stability: 3 }, { stability: -6, treasury: -1_000_000 }],
         orders: 'Behind your lines the conquered cities have risen. Your army is too far east.',

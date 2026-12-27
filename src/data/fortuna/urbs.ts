@@ -1,5 +1,5 @@
 // The sets of the street (R726): for any grown man at his own hearth, rich or poor. Each life draws four.
-import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, me, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
+import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const here = (s: GameState): boolean => home(s) && !s.player.soldier;
@@ -191,7 +191,7 @@ export const URBS: Fors[] = [
       opts: [risk('Eat them.', edge('learning', 5, () => 0.05), (s) => j('The good ones. He was only being polite', str(s, -6), pop(s, 1)), (s) => j('The other ones', hp(s, -20))),
         risk('Sell them at the gate.', 0.7, (s, c) => j('A cook runs off with them, singing', coin(s, c, 60)), (s) => j('Three people are ill, and ask for you', pop(s, -6)))] },
     { id: 'fo_ug_tree', p: 0.7, when: freeborn, image: '🌲', title: 'They Want to Cut It Down', place: 'garden', cast: man(),
-      text: (s, c) => `It was planted the day that ${me(s).praenomen}, your great-grandfather, came home. ${nm(s, c)} wants the ground for his new gate. The men have brought saws.`,
+      text: (s, c) => `It was planted the day that your great-grandfather came home. ${nm(s, c)} wants the ground for his new gate. The men have brought saws.`,
       opts: [risk('Climb it, and stay there.', 0.6, (s, c) => { keep(s, 'the tree you sat in'); return j('Two days. Women send up soup. He gives in', pop(s, 9), likes(s, who(s, c), -6)); }, (s) => j('They saw round you', hp(s, -8), pop(s, 4))),
         sure('Name a price for it.', (s, c) => j('You keep one branch', coin(s, c, 480), str(s, 6), likes(s, who(s, c), 6)))] },
   ]),

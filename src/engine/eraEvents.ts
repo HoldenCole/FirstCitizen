@@ -1,3 +1,4 @@
+import { isCaptive } from './captiveState';
 import { onThrone } from './whoNow';
 import { CIVIL, throneStage, sceneryReady } from './throneRoad';
 import { owesEither } from './owing';
@@ -90,7 +91,7 @@ function princepsLine(s: GameState, c: Record<string, unknown>): string {
     return won ? `You chose the winning side. He has friends of higher rank to reward, and ${beneathWhy(s)} is thanked, and no more.`
       : `You stood against him. But his anger is for men of rank, and ${beneathWhy(s)} is beneath it.`;
   }
-  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You stood against him. He has offered clemency, this time.' : 'You sat out the war. He is coolly polite.';
+  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You stood against him. He has offered clemency, this time.' : player(s).birthYear > s.year - 17 ? 'Nobody asks a child which side he was on.' : 'You sat out the war. He is coolly polite.';
 }
 /** How the Senate takes your part in the war it won (republic_saved). */
 function savedLine(s: GameState, c: Record<string, unknown>): string {
@@ -416,7 +417,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
   // (engine/era.ts crownSuccessor).
   imperial_succession: {
     id: 'imperial_succession', image: '👑', title: () => 'A New Princeps',
-    valid: (s, c) => s.princepsId === String(c.pid) && !!s.people[String(c.pid)]?.alive,
+    valid: (s, c) => s.princepsId === String(c.pid) && !!s.people[String(c.pid)]?.alive && !isCaptive(s), // a man on a chain swears to nobody, and the news of it is in the day-book (R835)
     text: (s, c) => {
       const p = s.people[String(c.pid)];
       const nm = shortName(p);

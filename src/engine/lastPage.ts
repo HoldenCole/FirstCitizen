@@ -80,9 +80,14 @@ function posts(s: GameState, pc: Person): string[] {
     const y = m[1] ? -Number(m[1]) : Number(m[2]);
     if (y >= pc.birthYear + 14 && !out.has(m[5])) out.set(m[5], { y, when: `${m[4] === 'was made' ? 'in' : 'until'} ${yearLabel(y)}` });
   }
+  // the provinces he governed, by the year in which he came home (engine/military.ts)
+  for (const line of s.player.houseHistory) {
+    const g = /^(?:(\d+) BC|AD (\d+)): (.+?) returned from governing (.+?)\.$/.exec(line);
+    if (g && names.includes(g[3])) { const y = g[1] ? -Number(g[1]) : Number(g[2]); if (y >= pc.birthYear + 14) out.set(`governor of ${g[4]}`, { y, when: `until ${yearLabel(y)}` }); }
+  }
   const sol = s.player.soldier;
   if (sol) { out.delete(rankIn(sol).name); out.set(rankIn(sol).name, { y: s.year, when: 'when he died' }); }
-  const small = (k: string): string => (k === 'Miles' ? 'a common soldier' : k.replace(/\b(?!Egypt|Italy|Campania|Vigiles|Augustalis)[A-Z](?=[a-z])/g, (c) => c.toLowerCase()));
+  const small = (k: string): string => (k === 'Miles' ? 'a common soldier' : k.startsWith('governor of ') ? k : k.replace(/\b(?!Egypt|Italy|Campania|Vigiles|Augustalis)[A-Z](?=[a-z])/g, (c) => c.toLowerCase()));
   return [...out].sort((a, b) => a[1].y - b[1].y).slice(-4).map(([k, x]) => `${small(k)} ${x.when}`);
 }
 

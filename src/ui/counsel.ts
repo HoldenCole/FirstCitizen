@@ -18,7 +18,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   if (p.trial) say('prepare_case', 100, `Your trial is near: ${p.trial.prepared} of 3 preparations made`);
   if (p.soldier) {
     say('legion_letters', 50, 'A man who can write is a man they promote');
-    say(p.soldier.rank >= 2 ? 'legion_train' : 'legion_drill', 60, 'Your centurion watches who works');
+    say(p.soldier.rank >= 2 ? 'legion_train' : 'legion_drill', 60, p.soldier.rank >= 3 ? 'The legate looks at how a century stands' : 'Your centurion watches who works');
     say('legion_tentmates', 40, 'These are the men who will drag you out of the press');
   }
   if (pc.health < 50) say('rest', 95, `Your health is down to ${Math.round(pc.health)}`);

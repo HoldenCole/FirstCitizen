@@ -183,7 +183,7 @@ export const SENTENCES: Record<string, string> = {
   'season_end#1': 'You put your thumb where it ought not to be. It is heavier than it looks, all the way back to the tent',
   'civitas_granted#0': 'The clerk writes it down, and reads it to you, and you say yes, that is who you are. Your own is a good deal harder to spell',
   'civitas_granted#1': 'They drink to the new Roman until there are two of him. Somebody asks what you will do with it, now that you have it, and nobody has an answer',
-  'offer_client#1': 'You thank him in three lines. The centurion who wrote them for you whistles, and says that he had never seen that done',
+  'offer_client#1': 'You thank him in three lines. The clerk who wrote them for you whistles, and says that he had never seen that done',
   'offer_crack#1': 'Your tentmates say nothing at all about it. That night somebody else has filled your water skin',
   'moment_supply#0': 'It is done with a nod. The men get their barley a little short, and curse the quartermaster, and you curse him too',
 };

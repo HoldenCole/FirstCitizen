@@ -54,7 +54,7 @@ export const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: 
     title: (s) => `Raise Legions for the War Against ${worstWar(s)?.name ?? 'the enemy'}`,
     params: (s) => ({ war: worstWar(s)?.id ?? '', effects: 'Treasury −1,200,000; military strength +12; the war goes better (+15).' }),
   },
-  { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
+  { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Buy Corn for the City', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
   { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
   { id: 'games', ok: (s) => s.world.treasury > 300_000 && !graveMonth(s), title: (s) => (ritesUnpaid(s) ? 'Games for the Emperors\' Health' : 'Votive Games for Jupiter Optimus Maximus'), params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
   // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: never Hannibal, whose war

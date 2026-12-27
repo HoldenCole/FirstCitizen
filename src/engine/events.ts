@@ -1,3 +1,4 @@
+import { LAST_MUNUS, whoseName } from './util';
 import { notNow } from './malaTempora';
 import { dirtW, spendHold } from './indicia';
 import { sourceOf } from '../data/sources';
@@ -482,7 +483,9 @@ function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = 
     : 'an old friend of the house, speaking for the boy,';
   if (!d) return `${who} ${you ? 'recount' : 'recounts'} the honours of the house.`;
   const seen = new Set<string>();
-  const offices = d.offices.filter((o) => OFFICES[o.office] && o.office !== 'military_tribune' && !seen.has(o.office) && seen.add(o.office)).map((o) => `${OFFICES[o.office].name.toLowerCase()} in ${yearLabel(o.year)}`);
+  // each office once, with every year in which he held it (R835: a second consulship was left out)
+  const again = (o: { office: string; year: number }): string => d.offices.filter((x) => x.office === o.office && x.year !== o.year && ['consul', 'praetor', 'censor', 'dictator', 'tribune_plebs'].includes(x.office)).map((x) => ` and again in ${yearLabel(x.year)}`).slice(0, 3).join('');
+  const offices = d.offices.filter((o) => OFFICES[o.office] && o.office !== 'military_tribune' && !seen.has(o.office) && seen.add(o.office)).map((o) => `${OFFICES[o.office].name.toLowerCase()} in ${yearLabel(o.year)}${again(o)}`);
   const deeds: string[] = [];
   if (offices.length) deeds.push(`he was ${offices.join(', ')}`);
   // his own triumphs and crowns, not the house's (the crowns were taken down from his door at his death and are in the context)
@@ -656,7 +659,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
         hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c),
         blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
         effect: (s, c) => { mourners(s, c); const l = laudator(s)!; addOpinion(l, 15, `He spoke at your ${deadTie(s, c)}'s funeral`); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
-      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => s.year >= LAST_MUNUS || !!c.hostis || slain(c) || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : s.year >= LAST_MUNUS ? 'There are no gladiators any more.' : slain(c) ? 'His killers hold the Forum.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
         effect: (s, c) => { mourners(s, c); return fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)); } },
     ],
   },
@@ -1191,7 +1194,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     ],
   },
   son_debts: {
-    id: 'son_debts', image: '🎲', title: (s, c) => `${shortName(s.people[String(c.pid)])}’s Debts${Number(c.n) >= 1 ? ', Again' : ''}`,
+    id: 'son_debts', image: '🎲', title: (s, c) => `${whoseName(shortName(s.people[String(c.pid)]))} Debts${Number(c.n) >= 1 ? ', Again' : ''}`,
     weight: (s) => (debtorSons(s).length ? 1.5 : 0), cooldown: 36,
     // which son, what for (never one of the last two follies), and how much: the sum grows by half each time he does it again
     ctx: (s) => {
@@ -1658,7 +1661,7 @@ export function resolveEvent(s: GameState, answer: number | EventOption): string
   const regard = regardNow(s), note = noteChoice(s);
   const dress = wordsNow(s, pe.eventId); // the fort's words, or the cohort's, for a man who is in one (R586)
   const told = (): string => { const r = opt.effect(s, pe.ctx); if (s.gameOver) return r; const said = saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); return dress ? dress(said) : said; };
-  const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));
+  const text = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told))))), out = /[A-Za-z0-9]/.test(text) ? text : ''; // (an answer with nothing after it left a dot of its own)
   note(title, label);
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet

@@ -12,7 +12,7 @@ import { newToRome } from './house';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type EventOption, type Opening } from './events';
 import { clamp, randInt, weightedPick } from './rng';
-import { age, hasWife, player, shortName } from './util';
+import { age, calledAfter, hasWife, player, shortName } from './util';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, attitudeWordOne, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
 import { atSeat, POWER_DEFS, rulerIn } from '../data/powers';
@@ -276,7 +276,7 @@ function youngName(s: GameState, pid: string, friend: string): string {
   const all = youngNames(s, pid, friend);
   const fresh = all.filter((n) => !recordsNamed(s, pid, n).length);
   const list = fresh.length ? fresh : all;
-  if (!list.length) return `${friend} the Younger`;
+  if (!list.length) return calledAfter(friend);
   return list[randInt(s, 0, list.length - 1)];
 }
 /** ", Dazas," for a named young man (an old save's pending answer has none). */

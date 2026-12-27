@@ -133,7 +133,7 @@ describe('words', () => {
   });
   it('each side of a chance has a name that says something, and one coin is a sum', () => {
     const f = readChoice('35%: dignitas +2; otherwise it does not', 'words')[0]; expect('fork' in f && f.fork.otherName).toBe('It fails');
-    const g = readChoice('70%: +90 denarii, and it does not end there; otherwise +90 denarii, and it does not end there', 'words')[0]; expect('fork' in g && g.fork.otherName).not.toMatch(/end there/);
+    const g = readChoice('70%: +90 denarii, and it does not end there; otherwise +90 denarii, and it does not end there', 'words')[0]; expect('fork' in g).toBe(false); expect(JSON.stringify(g)).toMatch(/90/); // both sides say the same: there is no chance to show (R835)
     expect(readChoice('−1 denarius', 'words')).toEqual([{ facts: [{ label: 'Money', value: '−1 denarius', cls: 'down' }] }]);
   });
 });

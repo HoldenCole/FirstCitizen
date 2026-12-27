@@ -78,7 +78,9 @@ const owes = (s: GameState): number => Math.max(0, -s.player.money) + (s.player.
 /** One of his to be married: himself, or the eldest unmarried child, with the best house that would hear of it. */
 function matchFor(s: GameState): { who: Person; m: Match } | undefined {
   const pc = player(s), kids = pc.childrenIds.map((x) => s.people[x]).filter((k) => k?.alive && !k.exiled && !k.spouseId && !k.betrothedTo && k.familyId === pc.familyId && k.vestal === undefined && age(s, k) >= 18);
-  const list = [...(!pc.spouseId && age(s, pc) >= 18 && age(s, pc) < 55 && !pc.exiled && s.player.inRome ? [pc] : []), ...kids];
+  // a freedman whose own wife is still another man's slave (engine/libertus.ts) is not offered a second one (R835)
+  const waits = s.sflags.libKin === 'uxor' && !s.sflags.libKinId && !s.sflags.libKinEnd && s.player.generation === 0;
+  const list = [...(!waits && !pc.spouseId && age(s, pc) >= 18 && age(s, pc) < 55 && !pc.exiled && s.player.inRome ? [pc] : []), ...kids];
   for (const who of list) {
     if (matchBar(s, who.id)) continue;
     const own = ownClassMatches(s, who.id), all = [...own, ...marriageCandidates(s, who.id).filter((m) => m.acceptChance >= 0.12 && !m.person.hist)];
@@ -260,13 +262,13 @@ function ways(s: GameState, i = -1): Stroke[] {
     }
     case 'doors': {
       if (i < 0) return [];
-      const pay = Math.max(2, Math.round(b.sum[i] * 0.14)), gone = b.need[i] <= 0 ? 'He has signed.' : undefined;
+      const pay = Math.max(2, Math.round(b.sum[i] * 0.14)), gone = b.need[i] <= 0 ? `${i === 2 ? 'She' : 'He'} has signed.` : undefined;
       return [
-        { id: 'terms', name: 'Talk terms with him', p: gift(s, 'stewardship', 0.4), does: 'one seal more', why: gone ?? none },
-        { id: 'part', name: 'Pay him something down', p: 1, does: `one seal more; ${n0(pay)} denarii`, why: gone ?? cash(pay) },
-        { id: 'all', name: 'Pay him all of it', p: 1, does: `he signs; ${n0(b.sum[i])} denarii, and you owe that much less`, why: gone ?? cash(b.sum[i]) },
+        { id: 'terms', name: i === 2 ? 'Talk terms with her' : 'Talk terms with him', p: gift(s, 'stewardship', 0.4), does: 'one seal more', why: gone ?? none },
+        { id: 'part', name: i === 2 ? 'Pay her something down' : 'Pay him something down', p: 1, does: `one seal more; ${n0(pay)} denarii`, why: gone ?? cash(pay) },
+        { id: 'all', name: i === 2 ? 'Pay her all of it' : 'Pay him all of it', p: 1, does: `${i === 2 ? 'she' : 'he'} signs; ${n0(b.sum[i])} denarii, and you owe that much less`, why: gone ?? cash(b.sum[i]) },
         { id: 'pledge', name: 'Have a friend stand surety', p: 1, does: 'two seals more; influence −14', why: gone ?? (b.surety ? 'You have asked him once.' : inf(14)) },
-        { id: 'time', name: 'Beg for time', p: gift(s, 'oratory', 0.55), does: 'three months more on his water-clock; dignitas −1', why: gone ?? none },
+        { id: 'time', name: 'Beg for time', p: gift(s, 'oratory', 0.55), does: `three months more on ${i === 2 ? 'her' : 'his'} water-clock; dignitas −1`, why: gone ?? none },
       ];
     }
   }
@@ -317,7 +319,7 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     if (id === 'part') fx.money(s, -Math.max(2, Math.round(b.sum[i] * 0.14)));
     if (id === 'all') payOff(s, b.sum[i]);
     if (id === 'pledge') { s.player.influence -= 14; b.surety = 1; }
-    if (id === 'time') { fx.dignitas(s, -1); if (ok) b.sand[i] += 3; c.last = ok ? 'He fills the water-clock again.' : 'He looks at the water-clock, and not at you.'; }
+    if (id === 'time') { fx.dignitas(s, -1); if (ok) b.sand[i] += 3; const who = i === 2 ? 'She' : 'He'; c.last = ok ? `${who} fills the water-clock again.` : `${who} looks at the water-clock, and not at you.`; }
     else { if (ok) b.need[i] = Math.max(0, b.need[i] - (id === 'all' ? 9 : id === 'pledge' ? 2 : 1)); c.last = ok ? (b.need[i] ? 'He puts a seal to it.' : 'He signs. That is one of them.') : 'He wants it in full.'; }
   }
   reached(s, c);
@@ -452,11 +454,15 @@ export function finish(s: GameState, c: Certamen, won: boolean): void {
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)}: ${(won ? d.won : d.lost)(f, about)}`);
   past(s, c, won, line);
   // and then it is seen (engine/certFinis.ts): a man who is dead or gone is not in the picture, unless that is what it shows
-  if (FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled))) s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } });
+  // once in a man's life: the second time he has the line on his page, and not the same scene word for word (R835)
+  const told = `${c.key}${won ? '+' : '-'}`, had = (s.sflags.finesTold ?? '').split('|');
+  if (!had.includes(told) && FINES[c.key]?.[won ? 'won' : 'lost'] && (['ruin', 'avenge', 'throne'].includes(c.key) || (p.alive && !p.exiled))) { s.sflags.finesTold = [...had, told].filter(Boolean).join('|'); s.pending.push({ eventId: 'cert_finis', ctx: { k: c.key, won: won ? 1 : 0, f, x: about, ...(c.foeP ? {} : { foe: p.id }), ...(c.key === 'ear' && c.aim ? { aim: c.aim } : {}) } }); }
 }
 const sentence = (x: string[]): string => { const t = x.filter(Boolean).join(', '); return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : ''; };
 /** He has his seat: what it is called, once, and what it lets him do. */
 function ordained(s: GameState, k: College): string[] { const { member } = collegeTitle(s.year, k), got = fx.addTrait(s, k); return [`you are ${member} now, and may ${COLLEGES[k].power.split('. ')[0].replace(/^./, (x) => x.toLowerCase())}`, got.endsWith(`: ${member}`) ? '' : got]; }
+/** What the whole market came to, beside the last sum that was paid out: two bare sums in one line did not agree (R835). */
+const spread = (n: number): string => `${n0(Math.abs(n))} denarii ${n >= 0 ? 'more' : 'less'} than you laid out`;
 function prize(s: GameState, c: Certamen, p: Person): string[] {
   const b = c.b, listed = !c.foeP;
   switch (c.key) {
@@ -478,7 +484,7 @@ function prize(s: GameState, c: Certamen, p: Person): string[] {
       marry(s, who, x, dowry);
       return [...out, `the ${house}: relation +30`, dowry ? `her dowry ${n0(dowry)} denarii` : ''].filter(Boolean);
     }
-    case 'fortune': return [`you gained ${n0(b.t === 'market' ? b.gain : 0)} denarii in all`, fx.influence(s, 6)];
+    case 'fortune': return [b.t === 'market' ? spread(b.gain) : '', fx.influence(s, 6)].filter(Boolean);
     case 'street': return [fx.popularity(s, 12), fx.clients(s, 10)];
     case 'army': if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 10, 0, 100); return ['loyalty +10', fx.dignitas(s, 4)];
     case 'debt': {
@@ -500,7 +506,7 @@ function price(s: GameState, c: Certamen, p: Person): string[] {
     case 'throne': s.world.stability = clamp(s.world.stability - 3, 0, 100); return ['stability −3', fx.stress(s, 4)];
     case 'command': s.flags.warAskedYear = s.year; return [fx.dignitas(s, -3)];
     case 'debt': return [fx.dignitas(s, -4), fx.stress(s, 6)];
-    case 'fortune': return b.t === 'market' && b.gain ? [`${b.gain > 0 ? 'you gained' : 'you lost'} ${n0(Math.abs(b.gain))} denarii in all`] : [];
+    case 'fortune': return b.t === 'market' && b.gain ? [spread(b.gain)] : [];
     case 'street': return [fx.popularity(s, -4)];
     case 'army': return [fx.dignitas(s, -3)];
     default: return [fx.dignitas(s, -3), fx.stress(s, 3)];

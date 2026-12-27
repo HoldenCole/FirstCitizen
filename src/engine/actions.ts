@@ -1,3 +1,4 @@
+import { LAST_MUNUS } from './util';
 import { stillDone } from './malaTempora';
 import { honosMine, honosOf } from './honosState';
 import { greet } from './natura';
@@ -629,6 +630,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'private_games', name: 'Sponsor Gladiatorial Games', category: 'politics', desc: 'A munus in honour of the dead of your house: pairs of gladiators, a feast for the people.',
+    visible: (s) => s.year < LAST_MUNUS,
     blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How lavish?',

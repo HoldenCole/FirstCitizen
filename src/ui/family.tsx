@@ -5,6 +5,7 @@ import { marchYear, pollYear } from '../engine/romanYear';
 import { addYears } from '../engine/util';
 import { noMatch, wasSlave } from '../engine/libertusState';
 import { dowryBack } from '../engine/family';
+import { treeRole } from './treeWords';
 import { Atrium, ForumView } from './scenes';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
@@ -197,7 +198,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${coins(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
           {me && <div class="small muted" data-tip="The ladder of learning: Actions: Self & Household, Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
-          <div class="small muted">{me ? (fatherLives(s) ? 'You, heir of the house' : 'You, head of the house') : `${relationLabel(s, p)}${p.id === player(s).fatherId ? ', head of the house' : ''}`}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
+          <div class="small muted">{me ? (fatherLives(s) ? 'You, heir of the house' : 'You, head of the house') : `${treeRole(s, p, p.spouseId)}${p.id === player(s).fatherId ? ', head of the house' : ''}`}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>
       </div>

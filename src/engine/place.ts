@@ -183,7 +183,7 @@ const studyText = (c: CourseDef): string => `studying ${/^The Masters/.test(c.na
 export function scenePlace(s: GameState, id: string | undefined, ctx: Record<string, unknown> = {}): Place {
   if (id === 'ver_damno' || (id === 'ruina' && ctx.k === 'exile')) return romeItself();
   const farm = id && /^lis_(test_2|limes_[2-4])$/.test(id) ? lisOf(s)?.town : undefined; // his father's farm, outside a town of Latium
-  const here = placeOf(s), told = farm ? { where: `at ${farm}`, at: farm } as ToldAt : id ? toldAt(id, ctx, s.year) : undefined;
+  const here = placeOf(s), told = farm ? { where: `at ${farm}`, at: farm } as ToldAt : id ? toldAt(id, ctx) : undefined;
   if (!told) return here;
   const pin = told.pin ? placeAt(told.pin, s.year) : undefined;
   return { ...here, kind: here.home ? 'road' : here.kind, home: false, at: told.at ?? here.at, where: told.where, pin: pin ?? here.pin };
@@ -202,10 +202,9 @@ const TOLD: Record<string, ToldAt> = {
   hora_laelius: { where: 'on the beach at Caieta' }, hora_scaevola: { where: 'on the road to his farm' }, hora_cato_e: { where: 'in the Sabine country' }, hora_pliny: { where: 'at his Tuscan farm' }, hora_spurinna: { where: 'at his country house' }, hora_frontinus: { where: 'at the fifth mile' }, iter_tempestas: { where: 'at sea' },
 };
 const ROAD: Record<string, string> = { appia: 'on the Appian Way', flaminia: 'on the Flaminian Way', aurelia: 'on the Aurelian Way', rhegium: 'on the road to Rhegium' };
-function toldAt(id: string, ctx: Record<string, unknown>, year: number): ToldAt | undefined {
+function toldAt(id: string, ctx: Record<string, unknown>): ToldAt | undefined {
   if (/^iter_(caupona|viator|latrones|diploma)$/.test(id)) return { where: ROAD[String(ctx.road)] ?? 'on the road' };
   if (id === 'iter_mare_clausum') return ctx.port ? { where: `at ${String(ctx.port)}`, pin: String(ctx.port) } : { where: 'on the coast' };
-  if (id === 'province_patron') { const p = String(ctx.province); return PROVINCES[p] ? { where: `in ${provinceNameIn(p, year)}`, at: provinceNameIn(p, year), pin: p } : undefined; }
   if (/^fo_navis_(chest|lots|sail|drunk|over)$/.test(id)) return { where: 'at sea' };
   if (id === 'mors_subita' && ctx.ev === 'road') return { where: 'on the road' };
   return TOLD[id];
@@ -418,7 +417,7 @@ export function onRomanSoil(s: GameState): boolean {
  *  since March 62 BC"; "Military tribune with Q. Fabius in Hispania Citerior, until the end of 136 BC"); '' in Rome. */
 export function placeLine(s: GameState): string {
   const p = placeOf(s);
-  if (!p.text) return '';
+  if (!p.text || s.pending[0]?.eventId === 'debt_gate') return ''; // his baggage is loaded, and he is still in Rome (R835)
   const sinceFirst = p.kind === 'court' || p.kind === 'exile' || p.kind === 'camp' || p.kind === 'prisoner';
   const tail = p.note ?? (sinceFirst && p.since ? `since ${dateLabel(p.since)}` : p.until ? untilText(p.until) : p.since ? `since ${dateLabel(p.since)}` : '');
   return tail ? `${p.text}, ${tail}` : p.text;

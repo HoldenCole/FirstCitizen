@@ -40,11 +40,15 @@ export const ranks = (s: S): boolean => hale(s) && !!s.player.soldier && !player
 export const low = (s: S): boolean => ranks(s) && s.player.soldier!.rank < 3;
 /** A tribune or a legate on a governor's staff. */
 export const staff = (s: S): boolean => hale(s) && !!s.player.staffPost && s.player.staffPost.role !== 'quaestor';
-export const general = (s: S): boolean => hale(s) && !!s.player.command && !player(s).exiled;
+export const general = (s: S): boolean => governs(s) && s.player.command!.legions > 0;
+/** A governor, with soldiers or (from Gallienus' day on) without them (R835). */
+const governs = (s: S): boolean => hale(s) && !!s.player.command && !player(s).exiled;
+/** There is a war where he stands: no dead lie in the field in a year of peace. */
+export const atWar = (s: S): boolean => { const at = s.player.command?.province ?? s.player.soldier?.province ?? s.player.staffPost?.province; return s.world.wars.some((w) => w.province === at); };
 /** With soldiers under him. */
 export const officer = (s: S): boolean => staff(s) || general(s) || (ranks(s) && s.player.soldier!.rank >= 3);
 /** He governs a province: not Italy, and not a rebel on the march. */
-export const governor = (s: S): boolean => general(s) && s.player.command!.province !== 'italia';
+export const governor = (s: S): boolean => governs(s) && s.player.command!.province !== 'italia';
 /** One room up the stair of a Roman tenement. */
 export const poor = (s: S): boolean => atHome(s) && inRome(s) && houseKind(s) === 'tenement' && !player(s).senator;
 export const freed = (s: S): boolean => atHome(s) && inRome(s) && isFreedman(s);

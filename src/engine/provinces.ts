@@ -45,7 +45,7 @@ import { fastiOnRails } from './fasti';
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const cmdOf = (s: GameState) => s.player.command;
-const provName = (id: string) => PROVINCES[id]?.name ?? id;
+const provName = (id: string) => PROVINCES[id]?.name ?? id; // the page turns it to the name of its year (data/datedThings.ts)
 /** The variant a scene was given when it was queued (ctx), read back without dice. */
 const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
 
@@ -270,7 +270,7 @@ function careerOffers(s: GameState): void {
     const pr = s.people[s.princepsId];
     const gives = (id: string) => hisToGive(s, id) && !senatorsShut(s, id); // the war in Egypt is its prefect's
     const urgent = unarmed(s) ? undefined : urgentWar(s, gives);
-    if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
+    if (pr?.alive && pr.opinion > 25 && pc.senator && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
       const war = unarmed(s) ? undefined : urgent ?? s.world.wars.find((w) => gives(w.province));
       const free = Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && gives(p.id) && !p.theatre && !joinedToItaly(p.id, s.year));
@@ -1144,7 +1144,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   province_patron: {
     id: 'province_patron', image: '🏛', title: (_s, c) => `Patron of ${provName(String(c.province))}`,
-    text: (_s, c) => `As you leave, the cities of ${provName(String(c.province))} vote you their patron in Rome: their advocate before the Senate and the courts, now and for your heirs. Their embassies will come to your door, with gifts and favours to ask.`,
+    text: (_s, c) => `The cities of ${provName(String(c.province))} have voted you their patron in Rome, for what you were to them: their advocate before the Senate and the courts, now and for your heirs. Their embassies will come to your door, with gifts and favours to ask.`,
     options: [{ label: 'Accept the honour.', effect: (s) => fx.join(fx.dignitas(s, 15), fx.clients(s, 30)) }],
   },
   provincial_embassy: {

@@ -6,6 +6,7 @@ import { PageLink } from './pageLink';
 import { monthsFor } from '../data/world';
 import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, type College, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
+import { imperialNames } from '../engine/factionNames';
 import { homeRitesBanned, ritesBanned } from '../engine/riteLaw';
 import { endedNow, layPlaces } from '../engine/deorumFinis';
 import { LAY_PLACES, endingOf } from '../data/deorumFinis';
@@ -51,7 +52,7 @@ export function Gods({ s }: { s: GameState }) {
       <div class="card">
         <h3>The priestly colleges</h3>
         {endedNow(s, 'robe') && <p class="small muted">{endingOf('robe').why} {endingOf('games').why}</p>}
-        <table class="small"><tbody>{Object.entries(COLLEGES).filter(([id]) => id !== 'epulo' || s.year >= -196).map(([id, c]) => { const gone = endedNow(s, id); return <tr key={id} class={gone ? 'muted' : ''}><td><b>{collegeTitle(s.year, id as College).name}</b>{college === id ? ' (you)' : ''}</td><td>{gone ? gone.why : c.power}</td></tr>; })}</tbody></table>
+        <table class="small"><tbody>{Object.entries(COLLEGES).filter(([id]) => id !== 'epulo' || s.year >= -196).map(([id, c]) => { const gone = endedNow(s, id); return <tr key={id} class={gone ? 'muted' : ''}><td><b>{collegeTitle(s.year, id as College).name}</b>{college === id ? ' (you)' : ''}</td><td>{gone ? gone.why : id === 'augur' && imperialNames(s) ? 'Watch the skies, and say whether the gods allow what is to be done.' : c.power}</td></tr>; })}</tbody></table>
         <button class="btn small" onClick={() => store.setTab('actions')}>Religious actions</button>
       </div>
       {ritesBanned(s) && <LayPlaces s={s} />}
@@ -77,7 +78,7 @@ function Church({ s }: { s: GameState }) {
   const rank = churchRank(s);
   const merit = Math.round(s.flags.churchMerit ?? 0);
   const next = CHURCH_MERIT[rank + 1];
-  const climate = christianEmperor(s) ? 'The emperor favours the Church. Bishops dine at court, and the old priesthoods are going out of fashion.' : '';
+  const climate = ritesBanned(s) ? '' : christianEmperor(s) ? 'The emperor favours the Church. Bishops dine at court, and the old priesthoods are going out of fashion.' : '';
   return (
     <div class="card">
       <h3>The Church <span class="small muted">Ecclesia</span></h3>
@@ -88,7 +89,7 @@ function Church({ s }: { s: GameState }) {
           <Meter label={`Standing in the Church: ${merit}${next !== undefined ? ` / ${next} to be ${CHURCH_RANKS[rank + 1].toLowerCase()} (from age ${CHURCH_AGE[rank + 1]})` : ''}`} value={Math.min(100, next ? (merit / next) * 100 : 100)} tip="Earned by serving the Church (Actions: The Gods), by standing firm in persecution and by generosity. When it is high enough, the congregation may choose you for ordination. A bishop is chosen by the people of the city." />
           {s.flags.catechumen ? <div class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons before baptism at Easter.</div> : null}
           {rank === 3 && <div class="small">Chance to be chosen bishop if the see falls vacant: {Math.round(bishopOdds(s) * 100)}%</div>}
-          <p class="small muted">Lector → Deacon → Priest → Bishop → Bishop of Rome. Clergy are the first to be arrested in a persecution. <PageLink t="Serve the Church and pray at the tomb of Peter (Actions: The Gods)." /></p>
+          <p class="small muted">Lector → Deacon → Priest → Bishop → Bishop of Rome.{christianStatus(s) < 3 ? ' Clergy are the first to be arrested in a persecution.' : ''} <PageLink t="Serve the Church and pray at the tomb of Peter (Actions: The Gods)." /></p>
         </>
       ) : s.flags.lapsed ? <p class="small">You sacrificed in the persecution. The Church counts you among the lapsed.</p>
         : s.flags.catechumen ? <p class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons. <PageLink t="Attend instruction (Actions: The Gods); baptism comes at the Easter vigil in April." /></p>
@@ -113,7 +114,7 @@ function FaithAndState({ s }: { s: GameState }) {
       <p class="small"><b>The Christians are {STATUS_SAID[st]}.</b> {statusDesc(st, s.year)}</p>
       <p class="small"><b>High god of the state:</b> {cult}. <b>Christians:</b> {shareAbout(r.christians)} of the Empire{prov ? `, ${shareText(regionalShare(s, prov))} in your province` : ''}. <b>Effect on stability:</b> <span class={pol >= 0 ? 'good' : 'bad'}>{pol >= 0 ? '+' : ''}{Math.round(pol * 10) / 10}</span></p>
       <p class="small"><b>How the Christians regard you:</b> <span class={fav > 0 ? 'good' : fav < 0 ? 'bad' : ''}>{fav > 0 ? '+' : ''}{fav}</span>{r.christians >= 5 && st >= 2 ? ' (they vote for their friends)' : ''}{s.player.command?.enforce !== undefined ? ` · You enforce the edict in your province: ${['you shield them', 'you look the other way', 'by the letter', 'with zeal'][s.player.command.enforce]}` : ''}</p>
-      <p class="small muted"><PageLink t={youRule ? 'As Princeps you make the law of religion: Decisions: Edict on the Christians, and The High God of Rome. A Rome not ready for it will resist.' : player(s).senator ? 'As a senator you can petition the Princeps for toleration or persecution (a consul\'s motion weighs more), and anyone can help the Christians in secret (Actions: The Gods).' : 'Anyone can help the Christians in secret (Actions: The Gods). As a senator you could petition the Princeps; as governor, you will decide how hard to enforce his edicts.'} /></p>
+      {st < 4 && r.christians >= 0.2 && <p class="small muted"><PageLink t={youRule ? 'As Princeps you make the law of religion: Decisions: Edict on the Christians, and The High God of Rome. A Rome not ready for it will resist.' : player(s).senator ? `As a senator you can petition the Princeps for toleration or persecution (a consul's motion weighs more)${st <= 2 ? ', and anyone can help the Christians in secret' : ''} (Actions: The Gods).` : `${st <= 2 ? 'Anyone can help the Christians in secret (Actions: The Gods). ' : ''}As a senator you could petition the Princeps; as governor, you will decide how hard to enforce his edicts.`} /></p>}
     </div>
   );
 }
@@ -126,7 +127,7 @@ function PatronCard({ s }: { s: GameState }) {
       {p && !p.christian && homeRitesBanned(s) ? <p class="small">{p.name} was the patron of your house. {endingOf('patron').why} He does nothing for you now.{isChristian(s) ? '' : ' Only the baptised have patrons after that, and theirs are saints.'}</p>
         : p ? <p class="small"><b>{p.name}.</b> {p.desc} <b>Effect:</b> {p.effect}.</p>
         : !isChristian(s) && ritesBanned(s) ? <p class="small muted">Your house has no patron god, and the law of 391 lets it choose none.</p>
-        : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. <PageLink t="Choose one (Decisions: Choose a Patron)" /> for a lasting benefit: Mars in battle, Mercury in trade, Jupiter at elections{isChristian(s) ? '; or for a Christian, Peter, Paul, the Blessed Virgin, Laurence, Sebastian or Agnes' : ''}.</p>}
+        : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. <PageLink t="Choose one (Decisions: Choose a Patron)" /> for a lasting benefit: {isChristian(s) ? 'Peter, Paul, the Blessed Virgin, Laurence, Sebastian or Agnes' : 'Mars in battle, Mercury in trade, Jupiter at elections'}.</p>}
     </div>
   );
 }

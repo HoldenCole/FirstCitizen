@@ -35,7 +35,8 @@ const PAGE: Partial<Record<Spot, [Tab, string]>> = {
 };
 const PLATE: Partial<Record<Spot, PlaceId>> = { curia: 'curia', courts: 'court', rostra: 'rostra', market: 'forum', campus: 'campus', baths: 'baths', circus: 'circus', subura: 'street', temple: 'temple', treasury: 'desk', docks: 'docks', school: 'school', palace: 'palace', rival: 'doorstep', desk: 'desk', books: 'library', chest: 'desk', altar: 'atrium', masks: 'atrium', couch: 'dinner', door: 'morning' };
 
-const picked = (t: string): string => t.replace(/[+−-]\d[^.;]*[.;]?/g, '').trim();
+/** What a choice says beside its figures: a clause that holds one is left out whole, with the words before it (R835: "Plebeian unrest more men qualify for the legions (strength"). */
+export const picked = (t: string): string => t.replace(/ ?\([^()]*[+−-]\d[^()]*\)/g, '').split(/(?<=[.;](?: |$))/).filter((x) => !/[+−-]\d/.test(x)).join('').trim().replace(/;$/, '.').replace(/^[a-z]/, (c) => c.toUpperCase());
 function plateOf(s: GameState, spot: Spot): string {
   const far = awayScene(s); if (far) return placePlate(far);
   return plateIn(s, PLATE[spot] ?? 'atrium');

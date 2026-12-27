@@ -651,7 +651,7 @@ export const LIMES_RECORD: AnnalWar[] = [
   // Rausimod's Sarmatians; Sarmatia devicta on the coins (Zosimus 2.21).
   { id: 'sarmatians322', name: 'the Sarmatians', province: 'pannonia', from: 322, month: 3, to: 322, leader: 'King Rausimod', commander: 'Constantine', severity: 1, prince: true, outcome: 'won',
     news: 'Sarmatians under King Rausimod cross the Danube and besiege a Roman town.',
-    end: 'Constantine catches the Sarmatians as they retreat and Rausimod is killed; the coins proclaim Sarmatia conquered.' },
+    end: 'Constantine catches the Sarmatians on their way home and Rausimod is killed; the coins proclaim Sarmatia conquered.' },
   // The war of 332: nearly a hundred thousand Goths dead of hunger and cold; Ariaric's son a hostage (Origo Constantini
   // 6.31; Eusebius, Life of Constantine 4.5; Consularia Constantinopolitana, 332). While Constantine reigns the House
   // hears its end (engine/curiaGentium.ts cg_goths), in its month.
@@ -662,7 +662,7 @@ export const LIMES_RECORD: AnnalWar[] = [
   // 6.32; Eusebius, Life of Constantine 4.6). While Constantine reigns the House hears it (engine/curiaGentium.ts
   // cg_sarmatians), from its month.
   { id: 'sarmatians334', name: 'the Sarmatians', province: 'pannonia', from: 334, month: 2, to: 334, endMonth: 5, commander: 'Constantine', severity: 1, endReigns: ['constantine'], outcome: 'peace',
-    news: 'Fighting breaks out among the Sarmatians beyond the Danube, and their war bands spill over the river.',
+    news: 'Fighting breaks out among the Sarmatians beyond the Danube, and their war bands come over the river.',
     end: '' },
   // Shapur's first siege of Nisibis, about two months, after Constantine's death on the eve of his Persian war (Julian,
   // Orations 1.18–22; Jerome, Chronicle, 338); the death is his own line.
@@ -675,8 +675,8 @@ export const LIMES_RECORD: AnnalWar[] = [
     end: 'Constans, who rules the West, beats the Franks in two summers of fighting and makes them keep a treaty.' },
   // The night battle near Singara (Festus 27; Julian, Orations 1.23–25; Libanius, Orations 59.99–120).
   { id: 'persia344', name: 'the Persians', province: 'syria', from: 344, month: 3, to: 344, leader: 'King Shapur', commander: 'Constantius', severity: 2, reigns: ['constans', 'constantius_ii'], outcome: 'peace',
-    news: 'Shapur\'s army crosses into Mesopotamia and meets Constantius near Singara.',
-    end: 'The battle near Singara is fought on into the night, the Romans throw the victory away, and the war goes on without one.' },
+    news: 'Shapur\'s army comes into Mesopotamia and meets Constantius near Singara.',
+    end: 'The battle near Singara is fought on into the night. The Romans lose a victory that was in their hands, and the war goes on.' },
   // The third siege of Nisibis, the river dammed against its walls (Julian, Orations 1.27–30, 2.62–67; Zonaras 13.7),
   // which the world's line nisibis_flood tells in its month.
   { id: 'persia350', name: 'the Persians', province: 'syria', from: 350, month: 2, to: 350, endMonth: 6, leader: 'King Shapur', severity: 2, outcome: 'won',
@@ -686,7 +686,7 @@ export const LIMES_RECORD: AnnalWar[] = [
   // The Isaurians, some of their people thrown to the beasts at Iconium, besiege Seleucia (Ammianus 14.2).
   { id: 'isauria353', name: 'Isaurian brigands', province: 'cilicia', from: 353, month: 2, to: 354, severity: 2, outcome: 'won',
     news: 'The Isaurians come down from their mountains, angry that some of their people were thrown to the beasts at Iconium, and lay siege to Seleucia.',
-    end: 'Relieved by troops sent from the east, Seleucia holds, and the Isaurians go back to their mountains.' },
+    end: 'Troops come from the east to relieve Seleucia, and the Isaurians go back to their mountains.' },
   // Julian in Gaul: forty-five cities lost; Argentoratum and Chnodomar taken (Ammianus 15.8, 16.12; Julian, Letter to the
   // Athenians 278d–280). He was made Caesar on 6 November 355 and left Milan on 1 December (Ammianus 15.8.17-18).
   { id: 'alamanni355', name: 'the Alamanni', province: 'gallia_transalpina', from: 355, month: 11, to: 357, leader: 'King Chnodomar', commander: 'the Caesar Julian', severity: 2, prince: true, outcome: 'won',
@@ -735,7 +735,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     end: 'After three summers Valens and King Athanaric make peace on a boat in the middle of the Danube, for Athanaric has sworn never to set foot on Roman soil.' },
   // Isaurians plunder Pamphylia and Cilicia, kill the vicar Musonius, then give hostages (Ammianus 27.9.6–7).
   { id: 'isauria368', name: 'Isaurian brigands', province: 'cilicia', from: 368, month: 2, to: 368, severity: 1, outcome: 'peace',
-    news: 'The Isaurians plunder Pamphylia and Cilicia and kill the vicar Musonius, who came out against them.',
+    news: 'The Isaurians raid Pamphylia and Cilicia and kill the vicar Musonius, who came out against them.',
     end: 'Hunted through their own mountains, the Isaurians sue for peace and give hostages.' },
   // The Saxons beaten in Gaul and ambushed on the road home (Ammianus 28.5.1–7).
   { id: 'saxons370', name: 'Saxon pirates', province: 'gallia_transalpina', from: 370, month: 2, to: 370, commander: 'Severus', severity: 1, outcome: 'won',
@@ -744,22 +744,22 @@ export const LIMES_RECORD: AnnalWar[] = [
   // Bagavan (Ammianus 29.1.1–3).
   { id: 'persia371', name: 'the Persians', province: 'syria', from: 371, month: 2, to: 371, leader: 'King Shapur', commander: 'Traianus and Vadomarius', severity: 1, prince: true, outcome: 'peace',
     news: 'Shapur sends an army into Armenia, and Valens\' generals go to meet it.',
-    end: 'At Bagavan the Romans drive the Persians back, and a truce is made for the summer.' },
+    end: 'At Bagavan the Romans win the day, and a truce is made for the summer.' },
   // Firmus and Count Theodosius (Ammianus 29.5).
   { id: 'firmus372', name: 'the Moorish tribes', province: 'africa', from: 372, month: 5, to: 375, endMonth: 2, leader: 'Firmus', commander: 'Count Theodosius', severity: 2, outcome: 'won',
-    news: 'Firmus, a Moorish prince at odds with the Roman authorities over his brother\'s murder, rises in revolt, and the tribes follow him.',
+    news: 'Firmus, a Moorish prince at odds with the Roman authorities over his brother\'s murder, rises in revolt, and the tribes go with him.',
     end: 'Count Theodosius hunts Firmus from tribe to tribe, until he hangs himself rather than be handed over.' },
   // King Gabinius murdered at a Roman banquet; the Quadi and Sarmatians in Pannonia; their envoys in Valentinian's camp
   // (Ammianus 29.6.1–16, 30.5–6). His death shouting at them is his own line.
   { id: 'quadi374', name: 'the Quadi', province: 'pannonia', from: 374, month: 4, to: 375, commander: 'Valentinian', severity: 2, prince: true, outcome: 'peace',
-    news: 'The Quadi, whose king was murdered at a Roman banquet, cross the Danube with the Sarmatians and lay Pannonia waste.',
-    end: 'The legions lay waste the Quadi\'s country, and their envoys come to the emperor\'s camp to beg for peace.' },
+    news: 'A king of the Quadi was murdered at a Roman banquet. His people come over the Danube with the Sarmatians, and Pannonia is laid waste.',
+    end: 'The country of the Quadi is laid waste, and their envoys come to the emperor\'s camp to beg for peace.' },
   // The Goths let in across the Danube, starved and cheated, rise; Adrianople; Theodosius' treaty of October 382
   // (Ammianus 31.4–13; Themistius, Oration 16; Consularia Constantinopolitana, 382). A senator under a reigning emperor
   // hears of Adrianople in the House a month later (engine/constantinopolis.ts adrianople).
   { id: 'goths377', name: 'the Goths', province: 'moesia', from: 377, month: 1, to: 382, endMonth: 9, leader: 'Fritigern', commander: 'Valens, then Theodosius', severity: 3, prince: true, strength: 80, outcome: 'peace',
     news: 'The Goths let into the empire across the Danube, starved and cheated by Roman officials, rise in arms in Thrace.',
-    end: 'Theodosius makes a treaty with the Goths: they will live inside the empire under their own chiefs, and fight for Rome.',
+    end: 'Theodosius makes a treaty with the Goths: they are given land inside the empire under their own chiefs, and are to fight for Rome.',
     blow: { year: 378, month: 7, by: (s) => s.era === 'principate' && !!s.people[s.playerId]?.senator && !!s.princepsId && s.princepsId !== s.playerId && !!s.people[s.princepsId]?.alive,
       text: 'DISASTER: At Adrianople the Goths destroy the army of the East, and the emperor Valens is never found.', stability: 10, military: 15 } },
   // Queen Mavia's Saracens; peace once the hermit Moses is their bishop (Sozomen 6.38; Socrates 4.36, 5.1; Rufinus 11.6).
