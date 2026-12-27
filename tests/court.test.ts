@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame, makePerson } from '../src/engine/newgame';
 import { botMonth } from '../src/sim/bots';
-import { playerDies } from '../src/engine/family';
+import { currentHeir, playerDies } from '../src/engine/family';
 import { successionChance } from '../src/engine/court';
 import { player } from '../src/engine/util';
 import '../src/engine/game';
@@ -34,7 +34,8 @@ describe('imperial court', () => {
       for (let i = 0; i < 24 && !s.gameOver; i++) botMonth(s, 'careerist');
       if (s.playerId !== first) continue; // the old princeps died of natural causes: his son already rules
       const son = s.people[s.player.heirId ?? ''];
-      if (!son?.alive) { expect(successionChance(s)).toBe(0); continue; } // he outlived the only son
+      // he outlived the only son: a brother or another kinsman stands next, or nobody does and there is no chance at all
+      if (!son?.alive) { const next = currentHeir(s); expect(next?.alive).not.toBe(false); if (next) expect(successionChance(s)).toBeGreaterThan(0); else expect(successionChance(s)).toBe(0); continue; }
       expect(successionChance(s)).toBeGreaterThan(0);
       if (s.gameOver || s.princepsId !== s.playerId) continue;
       playerDies(s, 'in his sleep');
