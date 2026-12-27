@@ -101,7 +101,7 @@ export function OpusWindow({ s }: { s: GameState }) {
       </div>
       <div class="op-foot">
         <button class={`btn${ready && partDone(o, 3) ? '' : ' primary'}`} disabled={o.crack !== undefined && !o.auto} onClick={month}>End the month: {coins(cost)}</button>
-        <button class={`btn${ready && partDone(o, 3) ? ' primary' : ''}`} disabled={!ready} title={ready ? undefined : `When the ${names[2][0].toLowerCase()} ${/s$/.test(names[2][0]) ? 'are' : 'is'} up`} onClick={() => { setNaming(true); setFeast(false); }}>Open it</button>
+        <button class={`btn op-open${ready && partDone(o, 3) ? ' primary' : ''}`} disabled={!ready} title={ready ? undefined : `When the ${names[2][0].toLowerCase()} ${/s$/.test(names[2][0]) ? 'are' : 'is'} up`} onClick={() => { setNaming(true); setFeast(false); }}>Open it</button>
         <span class="op-left">{away ?? `${s.player.actionsLeft} action${s.player.actionsLeft === 1 ? '' : 's'} left. `}</span>
         <button class="btn op-home" onClick={home}>{store.sample ? 'Back to the title' : 'Go home'}</button>
       </div></>}

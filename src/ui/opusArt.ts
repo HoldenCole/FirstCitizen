@@ -76,16 +76,19 @@ export const standing = (k: OpusKind, bare = false): { d: string; w: number; h: 
 export function halfUp(k: OpusKind, done: number[], key: string): { d: string; w: number; h: number } {
   const r = raised(k), up = rising(k, done, [0, 0, 0, 0], key), top = Math.min(up.top, -40); return { d: timber(r.w, top) + up.d + crane(r.w / 2 + 40, top, -top * 0.6), w: r.w * 1.16, h: Math.max(230, -top + 60) };
 }
+/** How far each part has sunk, because what is under it is not yet at its height. */
+const sunk = (r: Raised, done: number[]): number[] => { const a = [0, 1, 2].map((i) => (1 - Math.min(1, done[i])) * (r.at[i][0] - r.at[i][1])); return [0, a[0], a[0] + a[1], a[0] + a[1]]; };
 /** How it looks half done: each part drawn up to the course that has been reached. */
 function rising(k: OpusKind, done: number[], green: number[], key: string): { d: string; top: number } {
-  const r = raised(k); let d = '', top = 0;
+  const r = raised(k), low = sunk(r, done); let d = '', top = 0;
   r.draw.forEach((art, i) => {
-    const [lo, hi] = r.at[i], f = Math.min(1, done[i]); if (f <= 0) return;
-    if (f >= 1 && !green[i]) { d += art; top = Math.min(top, hi); return; }
+    const [lo, hi] = r.at[i], f = Math.min(1, done[i]), sit = (x: string): string => (low[i] > 0.5 ? F.g(x, `translate(0 ${n(low[i])})`) : x); if (f <= 0) return;
+    if (f >= 1 && !green[i]) { d += sit(art); top = Math.min(top, hi + low[i]); return; }
     // the fourth part is ornament: it is spread from the left, not raised
     const orn = i === 3, y = lo + (hi - lo) * f, id = `${key}${i}`, box = orn ? rect(-r.w / 2 - 30, hi - 70, (r.w + 60) * f, lo - hi + 90) : rect(-r.w / 2 - 40, y, r.w + 80, lo - y + 34);
-    d += f >= 1 ? art : `<clipPath id="${id}"><path d="${box}"/></clipPath><g clip-path="url(#${id})">${art}</g>`;
-    if (!orn) { top = Math.min(top, y); const wet = Math.min(f, green[i]), y2 = y + (lo - hi) * wet; const ww = i === 2 ? r.w * 0.5 : r.w - 60; if (wet > 0.04) d += hatch(rect(-ww / 2, y, ww, y2 - y), 'h2', 0.8); if (f < 1) d += line(`M ${n(-r.w / 2 + 8)} ${n(y)} H ${n(r.w / 2 - 8)}`, 2.4); }
+    let own = f >= 1 ? art : `<clipPath id="${id}"><path d="${box}"/></clipPath><g clip-path="url(#${id})">${art}</g>`;
+    if (!orn) { top = Math.min(top, y + low[i]); const wet = Math.min(f, green[i]), y2 = y + (lo - hi) * wet; const ww = i === 2 ? r.w * 0.5 : r.w - 60; if (wet > 0.04) own += hatch(rect(-ww / 2, y, ww, y2 - y), 'h2', 0.8); if (f < 1) own += line(`M ${n(-r.w / 2 + 8)} ${n(y)} H ${n(r.w / 2 - 8)}`, 2.4); }
+    d += sit(own);
   });
   return { d, top };
 }
@@ -131,14 +134,14 @@ export function opusPlate(v: SiteView, narrow = false): string {
   let mine = up.d, front = '';
   const work = !v.open && !all && v.done[0] > 0;
   if (work) mine = timber(r.w, up.top) + mine + crane(r.w / 2 + 62, up.top, Math.max(30, -up.top * 0.7));
-  if (v.crack !== undefined) { const [lo, hi] = r.at[v.crack]; mine += line(`M ${-r.w * 0.12} ${lo} l 14 ${n((hi - lo) * 0.3)} l -20 ${n((hi - lo) * 0.2)} l 26 ${n((hi - lo) * 0.28)} l -10 ${n((hi - lo) * 0.2)}`, 5, 1, 'hole') + line(`M ${-r.w * 0.12 + 14} ${n(lo + (hi - lo) * 0.3)} l 26 ${n((hi - lo) * 0.18)} l 22 ${n(-(hi - lo) * 0.06)}`, 3, 1, 'hole'); }
-  v.gangs.forEach((g, i) => { const [lo, hi] = r.at[i], y = i === 3 ? lo : lo + (hi - lo) * Math.min(1, v.done[i]); for (let k = 0; k < g; k++) { const x = -r.w / 2 + 60 + ((k + 0.5) * (r.w - 120)) / g; if (v.crack === undefined) mine += gang(x, i ? y : 0, k + i * 2 + 1, 0.4 / (K > 1.3 ? 1.5 : 1)); } });
+  if (v.crack !== undefined) { const [lo, hi] = r.at[v.crack].map((y) => y + sunk(r, v.done)[v.crack!]); mine += line(`M ${-r.w * 0.12} ${lo} l 14 ${n((hi - lo) * 0.3)} l -20 ${n((hi - lo) * 0.2)} l 26 ${n((hi - lo) * 0.28)} l -10 ${n((hi - lo) * 0.2)}`, 5, 1, 'hole') + line(`M ${-r.w * 0.12 + 14} ${n(lo + (hi - lo) * 0.3)} l 26 ${n((hi - lo) * 0.18)} l 22 ${n(-(hi - lo) * 0.06)}`, 3, 1, 'hole'); }
+  v.gangs.forEach((g, i) => { const [lo, hi] = r.at[i], y = (i === 3 ? lo : lo + (hi - lo) * Math.min(1, v.done[i])) + sunk(r, v.done)[i]; for (let k = 0; k < g; k++) { const x = -r.w / 2 + 60 + ((k + 0.5) * (r.w - 120)) / g; if (v.crack === undefined) mine += gang(x, i ? y : 0, k + i * 2 + 1, 0.4 / (K > 1.3 ? 1.5 : 1)); } });
   for (let k = 0; k < v.idle; k++) front += gang(150 + k * 78, 440, k + 4, 0.46);
   let far = '';
   if (v.his) {
     let left = v.his.done * KINDS[v.kind].parts.reduce((a, p) => a + p[1], 0); const f = KINDS[v.kind].parts.map((p) => { const x = Math.min(1, left / p[1]); left = Math.max(0, left - p[1]); return x; }), h = rising(v.kind, f, [0, 0, 0, 0], 'oph'), k = K * 0.66, on = f.findIndex((x) => x < 1);
     let o = h.d; if (!v.his.open && f[0] > 0) o = timber(r.w, h.top) + o + crane(r.w / 2 + 54, h.top, Math.max(30, -h.top * 0.6));
-    if (!v.his.open) for (let q = 0; q < v.his.crew; q++) { const [lo, hi] = r.at[Math.max(0, on)], y = on === 3 ? lo : lo + (hi - lo) * f[Math.max(0, on)]; o += gang(-r.w / 2 + 50 + ((q + 0.5) * (r.w - 100)) / v.his.crew, on > 0 ? y : 0, q + 2, 0.4 / (K > 1.3 ? 1.5 : 1)); }
+    if (!v.his.open) for (let q = 0; q < v.his.crew; q++) { const [lo, hi] = r.at[Math.max(0, on)], y = (on === 3 ? lo : lo + (hi - lo) * f[Math.max(0, on)]) + sunk(r, f)[Math.max(0, on)]; o += gang(-r.w / 2 + 50 + ((q + 0.5) * (r.w - 100)) / v.his.crew, on > 0 ? y : 0, q + 2, 0.4 / (K > 1.3 ? 1.5 : 1)); }
     far = put(o, HIS, BASE - 34, k); if (v.his.open) far += [1130, 1180, 1240, 1300, 1370, 1420].map((x, i) => put(F.onlooker(i + 3), x, BASE - 22, 0.42, i % 2 > 0)).join('');
   }
   if (v.open) front += span(230, 900, 13).map((x, i) => put(F.onlooker(i * 7 + 2), x + (i % 3) * 9, 432 + (i % 4) * 8, 0.5, i % 2 > 0)).join('');
