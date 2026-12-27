@@ -14,6 +14,7 @@ import { ROMAN_VISITS, WHEREABOUTS, WITH_POMPEY, type Absence } from '../data/wh
 import { inTheField, npcGovernors } from './provstate';
 import { caesarLost, caesarsWar, hasFled, idesCame, offScript, offScriptRuler } from './timeline';
 import { age, byFamily, wearsPurple } from './util';
+import { imperialNames } from './factionNames';
 
 /** From this year the emperors kept their courts at Nicomedia, Treveri, Milan or Constantinople, and came to Rome only
  *  for a festival (data/whereabouts.ts ROMAN_VISITS); Maxentius alone lived there. */
@@ -91,7 +92,12 @@ export function awayFromRome(s: GameState, p: Person): string | undefined {
     const row = WITH_POMPEY[`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`], t = ymIndex(s.year, s.month);
     if (row && t >= ymIndex(...row.from) && t <= ymIndex(...row.to) && s.year - p.birthYear >= 35 && p.senator) return row.at; // not a young man of the name
   }
-  if (inTheField(s, p.id)) return Object.values(npcGovernors(s)).some((g) => g.id === p.id) ? 'governing a province' : 'in the field';
+  if (inTheField(s, p.id)) {
+    const governs = Object.values(npcGovernors(s)).some((g) => g.id === p.id);
+    // under the emperors a consul's work is at Rome: he goes to a province after his year, and not in it (R848)
+    if (governs && p.currentOffice === 'consul' && s.year >= -26 && imperialNames(s)) return undefined;
+    return governs ? 'governing a province' : 'in the field';
+  }
   return undefined;
 }
 /** Alive, free and in Rome this month: he can receive you, dine with you, stand beside you in the Forum. */

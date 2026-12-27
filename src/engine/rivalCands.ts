@@ -221,7 +221,7 @@ const EV: Record<string, EventDef> = {
         // after the vote, as the law required: the charge cannot take him out of the race
         const due = absMonth(s) + Math.max(0, toPolls(s)) + 1;
         s.player.trial!.year = Math.floor(due / 12); s.player.trial!.month = due - s.player.trial!.year * 12;
-        return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions: Law to prepare). Until then his money keeps working: his campaign +6', broke);
+        return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions, The Courts: prepare your case). Until then his money keeps working: his campaign +6', broke);
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join(senateChooses(s) ? 'You read out the names in the Forum, and the houses where they were seen, and at what hour. One of the men is there. He is hooted all the way home, with the bag under his arm' : 'You name them from the Rostra, one by one, and what each of them was paid. "I only got thirty!" shouts somebody at the back. They are hooted out of the Forum, and the man at the back is hooted out after them', fx.popularity(s, 3)); }

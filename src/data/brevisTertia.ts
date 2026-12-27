@@ -2,6 +2,7 @@
 // name it all in sixty words. Each names who speaks, the thing, and the question. The same form as data/brevis.ts. A leaf.
 type Way = [RegExp, string];
 export const BREVIS_TERTIA: Record<string, Way[]> = {
+  dream: [[/^([^\n]+)\n\n[\s\S]*"Either (.+?), or (.+?)\."$/, '$1\n\nThe man who reads dreams says that $2; or else, that $3.']],
   hg_cann_quarrel: [
     [/^High summer, in Apulia\. Hannibal broke camp/, 'The army is marching after Hannibal through Apulia. The consuls command on alternate days: Paullus halts at noon and digs, and Varro does thirty miles. Tonight they are shouting at each other before the officers. Paullus does not mind who is brave tomorrow. He would like to know where the enemy\'s horse is tonight.'],
   ],

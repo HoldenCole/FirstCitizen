@@ -62,7 +62,7 @@ function Track({ s, d, tall, pick, on, run }: { s: GameState; d: Day; tall: bool
   /** the light things of a team follow it: its name does not turn over with it */
   const put = (i: number, x: number, y: number, k: number, f: number, isNear: boolean, fell = false) => {
     const el = car.current[i]; if (!el) return;
-    el.querySelector('.cg-car')!.setAttribute('transform', place({ x, y, k, f, near: isNear })); el.querySelector('.cg-wreck')?.setAttribute('transform', `translate(${Math.round(x)} ${Math.round(y)}) scale(${k.toFixed(3)})`); el.classList.toggle('fell', fell); const tag = tags.current[i]; if (tag) { tag.style.display = isNear && !fell ? '' : 'none'; tag.setAttribute('transform', `translate(${Math.round(x - 46 * k)} ${Math.round(y - 22 * k)})`); }
+    el.querySelector('.cg-car')!.setAttribute('transform', place({ x, y, k, f, near: isNear })); el.querySelector('.cg-wreck')?.setAttribute('transform', `translate(${Math.round(x)} ${Math.round(y)}) scale(${k.toFixed(3)})`); el.classList.toggle('fell', fell); const tag = tags.current[i]; if (tag) { tag.style.display = isNear && !fell ? '' : 'none'; tag.setAttribute('transform', `translate(${Math.round(x - 30 * k)} ${Math.round(y - 58 * k)})`); }
     el.classList.toggle('far', !isNear);
     const home = isNear ? near.current! : far.current!; if (el.parentNode !== home) { const after = isNear ? [...home.children].find((c) => Number((c as SVGGElement).dataset.i) > i) : undefined; home.insertBefore(el, after ?? null); }
   };

@@ -297,6 +297,9 @@ function momentOf(id: string, v: StageView): Moment {
 
 /** ...and the last act of two great defeats is told after dark, though the day was dust and sun. */
 /** The scenes in a room that their words set after dark: only the lamps light them. */
+/** Where a day of the histories was fought, if that was not the province that the army marched from (R848). */
+const LANDS: Record<string, string> = { 'dacia.tapae': 'Dacia', 'dacia.sarmizegetusa': 'Dacia', 'hannibal.zama': 'Africa', 'mithridates.athens': 'Greece', 'mithridates.chaeronea': 'Greece', 'lucullus.cabira': 'Pontus', 'lucullus.tigranocerta': 'Armenia', 'lucullus.lycus': 'Pontus', 'carrhae.carrhae': 'Mesopotamia', 'parthia2.ctesiphon': 'Mesopotamia', 'parthia2.armenia': 'Armenia', 'goths.beroe': 'Thrace', 'cimbri.vercellae': 'Italy', 'cimbri.noreia': 'Noricum', 'jewish.jerusalem': 'Judaea', 'jewish.masada': 'Judaea', 'gaul.britannia': 'Britain' };
+const landOf = (c: Ctx, id: string): string | undefined => LANDS[c.hw && c.ch ? `${c.hw}.${c.ch}` : id.replace(/^hwc_(\w+?)_/, '$1.')];
 const BY_LAMP = new Set(['stage_heir', 'purple_passes', 'palat_night', 'puer_night']);
 const NIGHTS = new Set(['clades_cannae_3', 'clades_carrhae_3']);
 function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAsk): void {
@@ -309,7 +312,7 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   v.look.foe = ask.foe ?? field?.foe ?? (civil ? 'romans' : robbers ? (/^clades_varus/.test(id) ? 'tribes' : 'hillmen') : foeLook(name));
   v.us[0].role = myRole(s);
   const prov = war?.province ?? s.player.soldier?.province ?? s.player.staffPost?.province ?? cmd?.province ?? s.player.post?.province ?? hist?.province;
-  v.place = ask.place ?? (civil ? 'Italy' : (PROVINCES[prov ?? ''] ? provinceNameIn(prov!, s.year) : 'In the field'));
+  v.place = ask.place ?? landOf(c, id) ?? (civil ? 'Italy' : (PROVINCES[prov ?? ''] ? provinceNameIn(prov!, s.year) : 'In the field'));
   const chief = s.player.soldier || s.player.staffPost ? s.people[s.player.staffPost?.governorId ?? ''] ?? governorOf(s, s.player.soldier?.province ?? '') : undefined;
   // on a day the histories date, the man who held the command that day, though another holds it when the news is told
   const held = s.player.command ? undefined : generalOf(s, c, id);
@@ -540,7 +543,7 @@ function afterOf(s: GameState, v: StageView, c: Ctx, end: StageClose | undefined
   if (v.kind === 'battle') {
     if (was.men > 0 && now.men > 0 && n > 0) out.push({ label: 'Men lost', value: `${n} in every hundred` });
     if (c.war && end !== 'over' && now.wars < was.wars && !warById(s, c.war)) out.push({ label: 'The war', value: end === 'won' ? 'over, and won' : 'over, and lost' });
-    const chief = v.us.slice(1).find((u) => u.role === 'in command' && !(s.player.soldier && (end === 'lost' || s.people[u.id]?.alive === false))), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
+    const chief = v.us.slice(1).find((u) => u.role === 'in command' && !(s.player.soldier && (end === 'lost' || v.moment === 'lost' || s.people[u.id]?.alive === false))), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
     const saw = who ? who : /^(?!0 ).*legions?$/.test(v.us[0]?.role ?? '') ? `your ${v.us[0].role}` : s.player.soldier ? 'your century' : 'the men with you';
     out.push({ label: 'Seen by', value: cap(saw) });
   } else if (v.kind === 'trial') out.push({ label: 'Seen by', value: v.look.set === 'hall' ? 'The council in the hall' : v.look.woman ? 'Those who stopped to listen' : v.unit === 'mind' ? 'The judge and his advisers' : 'The whole Forum' });

@@ -86,6 +86,8 @@ export function home(s: GameState): boolean { return placeOf(s).home && !s.playe
 export function manor(s: GameState): boolean { return home(s) && hasAtrium(s); }
 /** serving or governing away from Italy */
 export function abroad(s: GameState): boolean { return !placeOf(s).home; }
+/** Nobody hears the tide on the middle Danube, nor behind the Carpathians (R848). */
+export const bySea = (s: GameState): boolean => ![s.player.soldier?.province, s.player.command?.province, s.player.staffPost?.province, s.player.post?.province].some((x) => x === 'pannonia' || x === 'dacia');
 export function years(s: GameState, from: number, to = 9999): boolean { return s.year >= from && s.year <= to; }
 /** he has the old gods, and they have their altars: no Christian is asked for a second ox (R835) */
 export function oldFaith(s: GameState): boolean { return pagan(s) && !isChristian(s); }

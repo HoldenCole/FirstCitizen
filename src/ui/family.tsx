@@ -198,7 +198,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions: Society).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${coins(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
-          {me && <div class="small muted" data-tip="The ladder of learning: Actions: Self & Household, Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
+          {me && <div class="small muted" data-tip="The ladder of learning: Actions: Self & Household, Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || (s.player.schooling ? 'none finished yet' : 'none — you cannot read')}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
           <div class="small muted">{me ? (fatherLives(s) ? 'You, heir of the house' : 'You, head of the house') : `${treeRole(s, p, p.spouseId)}${p.id === player(s).fatherId ? ', head of the house' : ''}`}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>
@@ -340,7 +340,7 @@ export function People({ s }: { s: GameState }) {
   const word = find.trim().toLowerCase();
   const fams = all.filter((f) => (!side || f.faction === side) && (!word || `${f.nomen} ${f.cognomen ?? ''}`.toLowerCase().includes(word))).sort(HOUSE_ORDER[sort]);
   const fam = sel ? s.families[sel] : undefined;
-  const members = fam ? Object.values(s.people).filter((p) => p.alive && p.familyId === fam.id).sort((a, b) => b.dignitas - a.dignitas) : [];
+  const members = fam ? Object.values(s.people).filter((p) => p.alive && p.familyId === fam.id && age(s, p) >= 0 /* a child of this year, not born yet */).sort((a, b) => b.dignitas - a.dignitas) : [];
   return (
     <div>
       <Section title="The Great Houses" latin="Gentes" />

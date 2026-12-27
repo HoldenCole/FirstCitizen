@@ -32,7 +32,7 @@ export function addBond(s: GameState, kind: BondKind, pid: string, why: string):
   (s.player.bonds ??= []).push({ kind, pid, since: s.stats.monthsPlayed, why });
   // the first bond of each kind explains itself, once a life
   const seen = `bondSeen_${kind}`;
-  if (!s.flags[seen]) { s.flags[seen] = 1; log(s, `${BOND_NAME[kind]}: ${shortName(s.people[pid])}. ${EXPLAIN[kind]} (Threads, on the Overview, keeps the ledger.)`, 'event'); }
+  if (!s.flags[seen]) { s.flags[seen] = 1; log(s, `${BOND_NAME[kind]}: ${shortName(s.people[pid])}. ${EXPLAIN[kind]} (What is still open, on the Overview, keeps the ledger.)`, 'event'); }
 }
 /** What each kind of bond means, said once, the first time you make one. */
 export const EXPLAIN: Record<BondKind, string> = {

@@ -220,7 +220,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => chronicled(s, 'was taken as a Vestal Virgin') || playerHouseAll(s).some((p) => p.vestal !== undefined) },
   { id: 'pontifex', segment: 'religion', name: 'Pontifex Maximus', desc: 'Have a man of your house chosen Pontifex Maximus, chief priest of Rome.', check: (s) => anyHeld(s, 'pontifex_maximus') },
   { id: 'fides_servata', segment: 'religion', name: 'Fides Servata', desc: 'Begin a Christian in the Decian or the Great Persecution, and keep the faith without ever lapsing until it ends.',
-    check: (s) => (s.sflags.scenario === 'decius' || s.sflags.scenario === 'diocletian') && churchStatus(s) >= 1 && isChristian(s) && neverLapsed(s) && chronicled(s, 'came of age a Christian') },
+    check: (s) => (s.sflags.scenario === 'decius' || s.sflags.scenario === 'diocletian') && churchStatus(s) >= 1 && isChristian(s) && neverLapsed(s) && chronicled(s, /(was|came of age) a Christian, baptised as a child/) },
   { id: 'martyr', segment: 'religion', name: 'Semen Ecclesiae', desc: 'Die a martyr for Christ rather than sacrifice to the gods.', hidden: true,
     check: (s) => chronicled(s, /died a martyr for the Christian faith|, a soldier-martyr\.|died in prison, a confessor/) },
   { id: 'bishop', segment: 'religion', name: 'Episcopus', desc: 'Be chosen bishop of your city.', check: (s) => (s.flags.churchRank ?? 0) >= 4 || chronicled(s, / was chosen bishop /) },

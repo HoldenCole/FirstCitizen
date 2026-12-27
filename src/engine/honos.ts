@@ -13,7 +13,7 @@ import { lawAvailable, makeDecreeMotion, makeLawMotion, openDebate, projectedVot
 import { scheduleTrial, trialChance } from './courts';
 import { imperialNames } from './factionNames';
 import { chance, clamp, pick, rand, shuffle } from './rng';
-import { addOpinion, addRelation, age, fullName, log, logWithVote, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, addYears, age, fullName, log, logWithVote, player, shortName, stat, yearLabel } from './util';
 import { PRAENOMINA_M } from '../data/names';
 import { makePerson } from './newgame';
 import { assignCommand } from './military';
@@ -40,6 +40,8 @@ function enemy(s: GameState): Person {
   const taken = new Set(Object.values(s.people).filter((p) => p.nomen === fam.nomen).map((p) => p.praenomen));
   const one = fit[0] ?? makePerson(s, { familyId: fam.id, gender: 'm', birthYear: s.year - 44 - (s.year > 0 && s.year <= 44 ? 1 : 0), nomen: fam.nomen, cognomen: fam.cognomen, praenomen: pick(s, PRAENOMINA_M.filter((n) => !taken.has(n)).concat(taken.size > 12 ? PRAENOMINA_M : [])), dignitas: Math.min(120, (headOf(s, fam)?.dignitas ?? 121) - 1), health: 88 });
   one.senator = true; one.health = Math.max(one.health, 85);
+  // he speaks in the House, so he has held the office that lets a man speak there (R848)
+  if (!one.offices.some((o) => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul'].includes(o.office) && o.year < s.year)) one.offices.unshift({ office: 'quaestor', year: Math.min(addYears(one.birthYear, 31), addYears(s.year, -1)) });
   addOpinion(one, -45 - one.opinion, 'You counted the tiles on his roof');
   return one;
 }

@@ -87,7 +87,8 @@ function rising(k: OpusKind, done: number[], green: number[], key: string): { d:
     // the fourth part is ornament: it is spread from the left, not raised
     const orn = i === 3, y = lo + (hi - lo) * f, id = `${key}${i}`, box = orn ? rect(-r.w / 2 - 30, hi - 70, (r.w + 60) * f, lo - hi + 90) : rect(-r.w / 2 - 40, y, r.w + 80, lo - y + 34);
     let own = f >= 1 ? art : `<clipPath id="${id}"><path d="${box}"/></clipPath><g clip-path="url(#${id})">${art}</g>`;
-    if (!orn) { top = Math.min(top, y + low[i]); const wet = Math.min(f, green[i]), y2 = y + (lo - hi) * wet; const ww = i === 2 ? r.w * 0.5 : r.w - 60; if (wet > 0.04) own += hatch(rect(-ww / 2, y, ww, y2 - y), 'h2', 0.8); if (f < 1) own += line(`M ${n(-r.w / 2 + 8)} ${n(y)} H ${n(r.w / 2 - 8)}`, 2.4); }
+    if (!orn) { top = Math.min(top, y + low[i]); const wet = Math.min(f, green[i]), y2 = y + (lo - hi) * wet; if (wet > 0.04) own += `<mask id="${id}w" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="${n(-r.w / 2 - 40)}" y="${n(y)}" width="${n(r.w + 80)}" height="${n(y2 - y)}">${own}</mask><g mask="url(#${id}w)">${hatch(rect(-r.w / 2 - 40, y, r.w + 80, y2 - y), 'h2', 0.8)}</g>`; // on the stone itself, and never on the sky beside it (R848)
+      if (f < 1) own += line(`M ${n(-r.w / 2 + 8)} ${n(y)} H ${n(r.w / 2 - 8)}`, 2.4); }
     d += sit(own);
   });
   return { d, top };

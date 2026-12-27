@@ -9,7 +9,7 @@ import { FOCI } from './focus';
 import { inWords } from './house';
 import { patron } from './tiroPatronus';
 import { onThrone } from './whoNow';
-import { hasWife, player, shortName } from './util';
+import { hasWife, player, shortName, yearLabel } from './util';
 
 export interface Before { at?: LogEntry; money: number; patron?: { id: string; op: number }; wifeOp?: number; health: number; stress: number }
 export function before(s: GameState): Before {
@@ -26,7 +26,7 @@ export function plainly(text: string): string {
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 const months = (n: number): string => (n === 12 ? 'The year' : n === 1 ? 'One month' : `${inWords(n).charAt(0).toUpperCase()}${inWords(n).slice(1)} months`);
 const list = (l: string[]): string => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '');
-const inMonth = (l: LogEntry): string => `In ${monthsFor(l.year)[l.month]}: `;
+const inMonth = (l: LogEntry, year = ''): string => `In ${monthsFor(l.year)[l.month]}${year}: `;
 
 /** What the days went to, by the focus he keeps. */
 const care = (s: GameState, name: string): string => { const f = FOCI.find((x) => x.id === s.player.focus); return f ? lower(f.name) : lower(name); };
@@ -45,6 +45,7 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
   const start = was.at ? s.log.lastIndexOf(was.at) + 1 : 0;
   const lines = s.log.slice(start), used = new Set<string>(), out: string[] = [];
   const say = (t: string): void => { if (t && !used.has(t)) { used.add(t); out.push(t); } };
+  const dated = new Set<LogEntry>(); // what has a month to it is told last, in the order in which it came (R848)
 
   // what he did with the days
   const names = new Map(ACTIONS.map((a) => [actionName(s, a), a.id]));
@@ -69,7 +70,7 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
   if (p && !onThrone(s) && patron(s)?.id === p.id) {
     const spoke = lines.filter((l) => l.kind !== 'politics' && !work.includes(l) && l.text.includes(shortName(p))).pop();
     if (!p.alive) say(`${shortName(p)}, whom you followed, did not see the end of it.`);
-    else if (spoke) say(`${inMonth(spoke)}${plainly(spoke.text)}`);
+    else if (spoke) dated.add(spoke);
     else { const d = Math.round(p.opinion - was.patron!.op); if (n >= 2 || Math.abs(d) >= 3) say(d >= 3 ? `${shortName(p)} nods to you sooner than he used to.` : d <= -3 ? `${shortName(p)} has begun to look past you when he counts who is there.` : BESIDE[(s.stats.monthsPlayed + n) % BESIDE.length](shortName(p))); }
   }
 
@@ -78,12 +79,14 @@ export function yearTold(s: GameState, n: number, was: Before, seen: Record<stri
   const told = (l: LogEntry): boolean => s.pending.length > 0 && l.year === lines[lines.length - 1].year && l.month === lines[lines.length - 1].month && /\b(?:dies|died|dead)\b/.test(l.text);
   const near = lines.filter((l) => l.kind === 'family' && !work.includes(l) && !told(l)).slice(-3);
   const bad = lines.filter((l) => l.kind === 'bad' && !work.includes(l)).slice(-2);
-  for (const l of lines.filter((x) => near.includes(x) || bad.includes(x))) say(`${inMonth(l)}${plainly(l.text)}`); // in the order in which they came
+  for (const l of lines.filter((x) => near.includes(x) || bad.includes(x))) dated.add(l);
   if (s.player.money < 0 && was.money >= 0) say('Some time in all this the money ran out, and now it is other people\'s money.');
   if (player(s).health < was.health - 8) say('You are thinner than you were, and the stairs are steeper.');
 
   // Rome, last
   const world = lines.filter((l) => l.kind === 'war' && !work.includes(l)).pop() ?? lines.filter((l) => l.kind === 'event' && !/: .* — /.test(l.text) && !work.includes(l)).pop();
-  if (world) say(`${inMonth(world)}${plainly(world.text.replace(/^[A-Z]{3,}: /, '').replace(/ The Senate orders sacrifices to expiate them\.$/, ''))}`);
+  if (world) dated.add(world);
+  const row = lines.filter((l) => dated.has(l)), over = row.some((l) => l.year !== row[0].year);
+  row.forEach((l, i) => { const t = plainly(l === world ? l.text.replace(/^[A-Z]{3,}: /, '').replace(/ The Senate orders sacrifices to expiate them\.$/, '') : l.text); if (t) say(`${inMonth(l, over && l.year !== row[i - 1]?.year ? ` ${yearLabel(l.year)}` : '')}${t}`); });
   return out.join(' ');
 }

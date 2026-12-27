@@ -50,7 +50,7 @@ export const NEWS: Record<string, Def> = {
   corn: { find: (c) => { const k = held(c, c.me).find((x) => placeOf(c, x).port && !armyAt(c, x, other(c.me))); return k ? { at: k } : undefined; },
     line: (c, k) => `Corn ships have run into ${at(c, k.at!)}.`, a: () => ({ name: 'Send it to the camps', say: 'fifteen men in a hundred come back to every band' }), b: () => ({ name: 'Sell it', say: '4 silver' }),
     yes: (c, k) => { for (const a of mine(c)) for (const u of a.units) u.men = Math.min(100, u.men + 15); tell(c, k, 'There is bread in every camp', true); }, no: (c) => { c.silver[c.me] += 4; }, wise: (c) => mine(c).reduce((n, a) => n + a.units.reduce((m, u) => m + Math.min(15, 100 - u.men), 0), 0) > 150 },
-  hulls: { tone: 1, find: (c) => { const k = held(c, c.me).find((x) => placeOf(c, x).port); return k && c.ships[c.me] <= 6 ? { at: k } : undefined; },
+  hulls: { tone: 1, find: (c) => { if (!war(c).lanes.length) return undefined; /* no ships in a war without a sea (R848) */ const k = held(c, c.me).find((x) => placeOf(c, x).port); return k && c.ships[c.me] <= 6 ? { at: k } : undefined; },
     line: (c, k) => `The shipowners of ${at(c, k.at!)} offer two hulls.`, a: (c) => ({ name: 'Hire them', say: '3 silver, two ships', why: pay(c, 3) }), b: () => ({ name: 'Let them trade', say: 'he hires one of them' }),
     yes: (c) => { c.silver[c.me] -= 3; c.ships[c.me] += 2; }, no: (c) => { c.ships[other(c.me)]++; }, wise: (c) => c.silver[c.me] >= 5 && c.ships[c.me] <= c.ships[other(c.me)] },
   youth: { tone: 1, find: (c) => { const a = mine(c).find((x) => x.units.length < CAP && c.towns[x.at].owner === c.me && placeOf(c, x.at).rank !== 'open' && c.towns[x.at].garr >= 2); return a ? { at: a.at, army: a.id } : undefined; },

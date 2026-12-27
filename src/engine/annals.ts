@@ -11,7 +11,7 @@ import { lateConsuls } from './consulesSeri';
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
 import { choiceVoice, isPast, isThird, isVerb, pastOf, pastVoice, Who } from './annalVoice';
-import { indiction } from './fasti';
+import { eponyms, indiction } from './fasti';
 import { AFTER_CONSULS, FASTI } from '../data/fasti';
 import { OFFICES } from '../data/offices';
 import { PRAENOMEN_ABBR } from '../data/names';
@@ -360,7 +360,7 @@ function consulNames(s: GameState, year: number, held?: Map<number, string[]>): 
   const first = jan ? undefined : s.log.find((e) => e.year === year && /^The year bears the names of its consuls, /.test(e.text))?.text.match(/^The year bears the names of its consuls, (.+) and (.+)\.$/); // the year in which the game began (engine/newgame.ts)
   if (first) return [first[1], first[2]];
   const what = jan?.text.match(/^(?:A new year begins|The Ides of March, and new consuls\. The year is named): [^,]+, (.+)\.$/)?.[1];
-  if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
+  if (!what && year === s.year) return eponyms(s, year) ?? (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);
   const late = lateConsuls(s, year); // the year opened with none, and they came in its course (engine/consulesSeri.ts)
   if (late.length) return late;

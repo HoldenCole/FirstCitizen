@@ -228,9 +228,9 @@ const ACQUITS: Record<CourtKind, string> = {
   people: 'The herald calls the tribes one after another, and the eighteenth calls out for you.', recoverers: 'The recoverers put their heads together, and find that nothing is owed.',
 };
 /** How it came out, as the case had stood: a verdict against the run of the day is not told in the words of one that everybody expected. Nothing is rolled. */
-const verdict = (k: CourtKind, p: number): string => {
+const verdict = (k: CourtKind, p: number, n = 0): string => {
   const at = p < 0.4 ? 0 : p > 0.7 ? 2 : 1;
-  if (k === 'judge') return ['Everybody had seen the judge shake his head at your speech. The judge confers with his advisers for a long time, and then, looking at nobody, finds for you.', ACQUITS.judge, 'The judge confers with his advisers for about as long as it takes to say one word, and finds for you.'][at];
+  if (k === 'judge') return ['Everybody had seen the judge shake his head at your speech. The judge confers with his advisers for a long time, and then, looking at nobody, finds for you.', ACQUITS.judge, n % 2 ? 'The judge has his answer before the advisers have sat down again. He finds for you.' : 'The judge confers with his advisers for about as long as it takes to say one word, and finds for you.'][at];
   if (k === 'jury') return ['Nobody on your benches had expected it. The tablets are counted, and then counted again, and the jury has voted to acquit.', ACQUITS.jury, 'The tablets are counted quickly. The jury votes to acquit, as everybody on your benches had expected.'][at];
   return ACQUITS[k];
 };
@@ -474,7 +474,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
       // a civil suit is heard by one judge (iudex) and his advisers: there is no jury to vote
       log(s, t.charge === 'civil' ? t.debt ? 'You win the civil suit: the judge gives you a year from the day he asked to find the money.' : 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! ${ACQUIT_LOG[courtKind(s, t.charge)]}`, 'good');
-      return { won, text: fx.join(`${verdict(courtKind(s, t.charge), p)}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
+      return { won, text: fx.join(`${verdict(courtKind(s, t.charge), p, Math.abs(s.year * 12 + s.month))}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
     }
     if (t.charge === 'civil') {
       const loan = t.debt ? s.player.debts?.find((d) => d.personId === t.prosecutorId) : undefined; // his own money, and no more than that (R835)
@@ -483,7 +483,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       s.player.money -= damages;
       pc.dignitas = Math.max(0, pc.dignitas + STAKES.civilLost);
       if (opp) addOpinion(opp, 5, 'He won his suit against you');
-      const txt = `${p > 0.7 ? 'The judge confers with his advisers, and finds against you, when your friends had already begun to congratulate you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${loan ? `him the ${damages.toLocaleString()} denarii that you owed` : `${damages.toLocaleString()} denarii in damages`}, and the Forum enjoys it (dignitas −5).`;
+      const txt = `${p > 0.7 ? 'The judge confers with his advisers, and finds against you, when your friends had already begun to congratulate you' : p < 0.4 ? 'The judge confers with his advisers, but not for long, and finds against you' : Math.abs(s.year) % 2 ? 'The judge writes for some time, reads it over to himself, and finds against you' : 'The judge confers with his advisers and finds against you'}. You pay ${loan ? `him the ${damages.toLocaleString()} denarii that you owed` : `${damages.toLocaleString()} denarii in damages`}, and the Forum enjoys it (dignitas −5).`;
       log(s, txt, 'bad');
       return { won, text: fx.join(txt, ...paid) };
     }

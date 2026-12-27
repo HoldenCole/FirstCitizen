@@ -87,6 +87,7 @@ export function Atrium({ s }: { s: GameState }) {
               );
             })}
           </div>
+          {houseHasMasks(s) && ['heir', 'nobilis', 'patrician'].includes(s.sflags.background ?? '') && <p class="small muted">Behind them hang the masks of {s.sflags.background === 'heir' ? 'four consuls' : 'older men'} of your house, from before the family tree that the game keeps.</p>}
           <About>Wax masks of the men of your house who held curule office, with their honours painted beneath. At a funeral, actors wear them and walk before the bier, so that all your ancestors come to bury you.</About>
         </>
       )}

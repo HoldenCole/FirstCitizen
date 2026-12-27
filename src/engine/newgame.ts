@@ -97,7 +97,7 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
     money: 95_000, prestige: 0, patrician: false, stats: { stewardship: 6, intrigue: 3 }, faction: 'moderates', clients: 10, popularity: 6, equestrian: true, properties: ['farm', 'workshop', 'vineyard'],
   },
   miles: {
-    name: 'Conscript from the Levy', desc: 'A farmer\'s son from the hills, taken by the levy. You start in the ranks of a legion at war, with a few coins, a borrowed sword and seven tentmates. Rise to centurion and first spear, and from there into the equestrian order and the Forum. (Hard, a story of rags to riches)',
+    name: 'Conscript from the Levy', desc: 'A farmer\'s son from the hills, taken by the levy. You start in the ranks of a legion, with a few coins, a borrowed sword and seven tentmates. Rise to centurion and first spear, and from there into the equestrian order and the Forum. (Hard, a story of rags to riches)',
     money: 120, prestige: 0, patrician: false, stats: { martial: 5 }, faction: 'populares', clients: 0, popularity: 3, equestrian: false, properties: [],
   },
   heir: {
@@ -549,7 +549,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (christian && s.era === 'principate' && s.year >= 50) {
     s.religion.cults.push('christ');
     s.flags.heardGospel = 1;
-    s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} ${s.year - pc.birthYear > 18 ? 'was' : 'came of age'} a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
+    s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} ${s.year - pc.birthYear > 18 || s.year - pc.birthYear < 14 ? 'was' : 'came of age'} a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
   inheritTie(s, opts.background);

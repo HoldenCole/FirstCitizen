@@ -23,7 +23,7 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 export function devotioMonthly(s: GameState): void {
   const pc = player(s);
   const w = war(s);
-  if (imperialNames(s) || s.flags.devotioSeen || !w || w.progress > -30 || s.gameOver || s.pending.length || age(s, pc) > 65 || !chance(s, 0.03)) return;
+  if (imperialNames(s) || s.flags.devotioSeen || !w || s.vita?.war === w.id /* he fights it on the map, battle by battle (R848) */ || w.progress > -30 || s.gameOver || s.pending.length || age(s, pc) > 65 || !chance(s, 0.03)) return;
   s.flags.devotioSeen = 1;
   s.pending.push({ eventId: 'devotio', ctx: {} });
 }

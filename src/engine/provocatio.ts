@@ -24,10 +24,13 @@ type Ctx = Record<string, string | number>;
 /** Peoples whose best men came out before the line. Carthage, the Greeks, a revolt of slaves and other Romans did not fight so. */
 const THEIRS: ReadonlySet<FoeLook> = new Set(['tribes', 'dacians', 'hillmen', 'riders', 'mailed']);
 const PEOPLE: Partial<Record<FoeLook, [what: string, wears: string]>> = {
-  tribes: ['a head taller than anybody you have met', 'a gold torque as thick as a thumb'], dacians: ['in a nobleman\'s cap, with a sword bent like a sickle', 'a gold ring on his arm, up by the shoulder'],
+  tribes: ['a head taller than anybody you have met', 'a gold torque as thick as a thumb'], dacians: ['in a nobleman\'s cap, with a sword as long as his arm', 'a gold ring on his arm, up by the shoulder'],
   hillmen: ['small and broad, off a horse that he has let go', 'a silver collar with a wolf on it'], riders: ['off a horse on which he has been up and down twice to be looked at', 'a string of gold beads in his hair'],
   mailed: ['in scales down to the ankles', 'a gold buckle that you can see from here'],
 };
+const JEWS = /jew|judae/i;
+/** Jonathan, who came out before the Temple and called for the best of the Romans, was a small man, and nothing to look at (Josephus, Jewish War 6.169). */
+const lookOf = (war: string): [what: string, wears: string] => (JEWS.test(war) ? ['small, in a coat of mail that was made for somebody else', 'a silver ring with one word on it, which nobody here can read'] : PEOPLE[foeLook(war)] ?? PEOPLE.tribes!);
 /** the war that he stands in the field for, as a soldier or on a general's staff */
 export function warOfHis(s: GameState): War | undefined {
   const sol = s.player.soldier, w = sol ? atWar(s, sol) : s.player.staffPost ? s.world.wars.find((x) => x.province === s.player.staffPost!.province) : undefined;
@@ -38,6 +41,7 @@ export function championNames(war: string): string[] {
   if (/sarmat|roxolan|iazyg|\balan/i.test(war)) return ['Zizais', 'Rumo', 'Zinafer', 'Fragiledus', 'Usafer', 'Zanticus', 'Babai', 'Beuca'];
   if (/persian|parthia/i.test(war)) return ['Surena', 'Mithrenes', 'Vologases', 'Artabanus', 'Narseus', 'Merena', 'Phraates', 'Sinnaces'];
   if (/cniva|goth|vandal|german|marcoman|quadi|aleman|frank|cimbri|teuton|cherusc|arminius|chatti|sueb|ariovist|jut|saxon/i.test(war)) return ['Respa', 'Veduco', 'Vadomar', 'Hortarius', 'Catualda', 'Gannascus', 'Malorix', 'Saphrax', 'Alatheus', 'Segimer'];
+  if (JEWS.test(war)) return ['Jonathan', 'Eleazar', 'Simon', 'Judas', 'Malachias', 'Netiras', 'Tephthaeus', 'Silas', 'Alexas', 'Gyphthaeus']; // Josephus, Jewish War 3.11, 3.233, 5.474, 6.92, 6.148
   return FOREIGN[foeLook(war) as Exclude<FoeLook, 'romans'>];
 }
 const camp = (s: GameState): boolean => s.month >= 10 || s.month <= 1;
@@ -59,7 +63,7 @@ const PRIZE = 250;
 
 const call: EventDef = {
   id: 'prov_call', image: '🗡', arc: { id: 'provocatio', stage: 1, of: 2 }, title: () => 'Is There Nobody?', valid: (s) => !!warOfHis(s),
-  text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war), [what, wears] = PEOPLE[foeLook(w?.name ?? '')] ?? PEOPLE.tribes!; return `Both lines have been standing for an hour, and nobody has thrown anything. Then a man comes out of theirs, ${what}. He walks halfway, stops, and shouts something. He is called ${c.foe}, says the man behind you who knows a little of it, and he would like to know whether Rome has anybody.\n\nHe wears ${wears}. ${s.player.soldier ? 'The whole rank is looking at its feet.' : `Behind you ${general(s)}'s staff has begun to talk about the weather.`} He laughs, and puts his tongue out.`; },
+  text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war), [what, wears] = lookOf(w?.name ?? ''); return `Both lines have been standing for an hour, and nobody has thrown anything. Then a man comes out of theirs, ${what}. He walks halfway, stops, and shouts something. He is called ${c.foe}, says the man behind you who knows a little of it, and he would like to know whether Rome has anybody.\n\nHe wears ${wears}. ${s.player.soldier ? 'The whole rank is looking at its feet.' : `Behind you ${general(s)}'s staff has begun to talk about the weather.`} He laughs, and puts his tongue out.`; },
   options: [
     { label: 'Ask the general\'s leave, and go.', hint: (s) => `${p100(leaveOdds(s))} he gives it: ${fightHint(s)}; otherwise another man is sent, and you stand and watch (stress +3)`,
       effect: (s, c) => { if (fx.roll(s, leaveOdds(s))) { out(s, c, 1); return 'He looks at you for some time. "Take a shorter sword," he says.'; } return fx.join('"Not you," he says. He sends an old hand with grey hair, who takes his time, and comes back with something gold in his hand', fx.stress(s, 3)); } },
@@ -73,7 +77,7 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What it was worth, and what it cost: the same for a fight by hand and for one that is settled. */
 function came(s: GameState, c: Ctx, how: NonNullable<Certamen['over']>, wounds: number): string {
   const sol = s.player.soldier, w = s.world.wars.find((x) => x.id === c.war), pc = player(s), foe = String(c.foe), leave = !!Number(c.leave), hurt = how === 'lost' ? WOUND : wounds * 6, parts: string[] = [];
-  if (sol) { sol.lastFight = absMonth(s); if (hurt) sol.wounds++; }
+  if (sol) { sol.lastFight = absMonth(s); if (hurt) { sol.wounds++; if (sol.season) sol.season.wounds++; } }
   if (how === 'won') {
     parts.push(`${foe} is down. For a moment there is no sound at all, and then there is a great deal of it. You take the gold from him yourself: it is still warm`, fx.dignitas(s, 6), fx.money(s, PRIZE));
     if (sol) parts.push(noticed(s, sol, 7, leave ? 5 : 0)); else parts.push(fx.popularity(s, 3), leave ? thinks(s, 8, 'killed their champion before both armies') : '');

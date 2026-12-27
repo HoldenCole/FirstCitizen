@@ -88,7 +88,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Rise and answer him in kind.', hint: (s, c) => `Oratory against his: ${pct(answerOdds(s, him(s, c)!))}. Win: dignitas +5 and his house's plan against you set back (−30). Lose: dignitas −5 and his plan advances (+10)`,
         effect: (s, c) => {
           const p = him(s, c)!; const r = rival(s, c);
-          if (chance(s, answerOdds(s, p))) { if (r) r.progress = Math.max(0, r.progress - 30); remember(s, p.familyId, 'you humiliated the head of their house in the Senate', 'insult'); return fx.join(`You answer for two hours. By the end the benches are laughing at ${shortName(p)}, not at you`, fx.dignitas(s, 5), r ? 'their plan −30' : ''); }
+          if (chance(s, answerOdds(s, p))) { if (r) r.progress = Math.max(0, r.progress - 30); remember(s, p.familyId, 'you humiliated the head of their house in the Senate', 'insult'); return fx.join([`You answer for two hours. By the end the benches are laughing at ${shortName(p)}, not at you`, `You thank ${shortName(p)} for his trouble, and go through it point by point. At the fourth somebody laughs, and at the sixth he sits down`, `You say six words. They are about ${shortName(p)}, and the whole House will be saying them tomorrow`][Math.abs(s.year) % 3], fx.dignitas(s, 5), r ? 'their plan −30' : ''); }
           if (r) r.progress = Math.min(100, r.progress + 10);
           return fx.join(`You stumble for words, and ${shortName(p)} smiles. The story is all over the Forum by evening`, fx.dignitas(s, -5), r ? 'their plan +10' : '');
         } },

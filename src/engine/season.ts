@@ -236,7 +236,7 @@ const moments: Record<string, EventDef> = {
 // ——— autumn: the season ends ———
 const seasonEnd: EventDef = {
   id: 'season_end', image: '🍂', title: () => 'The Campaign Ends',
-  valid: (s) => !!s.player.soldier,
+  valid: (s) => !!s.player.soldier && s.month >= 9, // kept back while he was a prisoner, it told of ice in May (R848)
   text: (s) => {
     if (lostAll(s)) return 'The leaves are turning and what is left of the legion goes into winter quarters. The baggage, the tents and the season\'s takings are with the enemy. There is nothing to share out but the men\'s own savings in the strongbox under the standards, and a dead man\'s part goes to his tent.';
     const sol = s.player.soldier!;

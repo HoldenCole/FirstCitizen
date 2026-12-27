@@ -480,6 +480,8 @@ function flee(c: Conquest, a: Army, not?: string): void {
 }
 /** An army without men is off the map. */
 function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.armies.filter((x) => x !== a); }
+/** Why a side without an army raises no other: "no silver" was said to men with a hundred of it and no walled town that a road still fed (R848). */
+export const noOther = (c: Conquest, side: Who): string => (c.silver[side] + income(c, side) * 2 >= 7 ? 'You have no army left, and no walled town to raise one in.' : 'You have no army left, and no silver for another.');
 function armiesGone(c: Conquest, /** he was beaten just now, and his army with him */ beaten?: string): void { const own = TWISTS[c.war]?.gone?.(c); if (own !== undefined && !fightsOn(c, other(own), true)) end(c, own, 'army'); for (const w of [0, 1] as const) if (!armiesOf(c, w).length && !(c.silver[w] + income(c, w) * 2 >= 7 && musters(c, w).length) && !fightsOn(c, w, true, beaten)) end(c, other(w), 'army'); }
 /** Nobody gives in at the beginning of a war. A side that would have lost it before this turn calls up every man it has, and fights on; what has been won must be held until then. */
 export const FIRM = 7;

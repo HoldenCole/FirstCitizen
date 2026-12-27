@@ -46,9 +46,9 @@ export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => 
 export function headOf(s: GameState, f: Family): Person | undefined {
   if (clericHouse(f)) return undefined;
   // a man in arms against the state leads no house in Rome: another of the name does, or nobody (R547)
-  return (byFamily(s)[f.id] ?? [])
-    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20 && !stateEnemy(s, p))
-    .sort((a, b) => b.dignitas - a.dignitas)[0];
+  const men = (byFamily(s)[f.id] ?? []).filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20 && !stateEnemy(s, p));
+  // the head whom the page of its members names, while he can lead it (R848)
+  return men.find((p) => p.id === f.headId) ?? men.sort((a, b) => b.dignitas - a.dignitas)[0];
 }
 /** The man of a hostile house who can stand in front of you in Rome this month: its head, or, while he governs or fights
  *  abroad, the greatest of its men who is there. `ok` narrows it (a senator, for the House). */

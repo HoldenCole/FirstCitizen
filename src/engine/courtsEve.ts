@@ -39,7 +39,9 @@ export function courtsEveMonthly(s: GameState): void {
   if (friend && t.playerRole === 'defendant' && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness'];
   // a civil suit is heard by one judge: there is no urn, no album and no panel to strike from
-  if (t.charge !== 'civil') kinds.push(...(courtKind(s) === 'jury' ? ['trial_jury'] : []), 'trial_terms');
+  // nobody pays a purse to be rid of an accuser who will lose, or pays the same one twice (R848)
+  const terms = t.playerRole === 'defendant' || (trialChance(s, 'self') >= 0.25 && !opp(s)!.opMods?.some((m) => m.r === DROPPED));
+  if (t.charge !== 'civil') kinds.push(...(courtKind(s) === 'jury' ? ['trial_jury'] : []), ...(terms ? ['trial_terms'] : []));
   if (t.charge !== 'civil' && t.playerRole === 'defendant') kinds.push('trial_slaves');
   if (t.playerRole === 'defendant') kinds.push('trial_laudatores');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
@@ -66,6 +68,7 @@ export const BREAKS = 0.35;
 const voice = (s: GameState, c: Record<string, unknown>, side: 'for' | 'against') => { const t = s.player.trial!; (t.voices ??= []).push({ id: String(c.pid), side }); };
 const discreditOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
 
+const DROPPED = 'You dropped the charge against him';
 const valid = (s: GameState) => !!s.player.trial && !!opp(s);
 const EV: Record<string, EventDef> = {
   trial_grudge: {
@@ -129,7 +132,7 @@ const EV: Record<string, EventDef> = {
           const out = t.playerRole === 'defendant'
             ? fx.join('The charge is quietly withdrawn', fx.money(s, -settleSum(s)), fx.dignitas(s, -3))
             : fx.join('You tell the praetor your witnesses have failed you', fx.money(s, theirSum(s)), fx.dignitas(s, -4), o ? `${shortName(o)}'s opinion +10` : '');
-          if (o && t.playerRole === 'prosecutor') addOpinion(o, 10, 'You dropped the charge against him');
+          if (o && t.playerRole === 'prosecutor') addOpinion(o, 10, DROPPED);
           delete s.player.trial;
           return out;
         } },

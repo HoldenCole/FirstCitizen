@@ -186,7 +186,8 @@ export const BREVIS_MORE: Record<string, Way[]> = {
   ],
   contub_kin: [
     [/^(\w+(?: \w+)?), your (mother|wife), is dead\.(?=[\s\S]*The letter finds you)/, '$1, your $2, is dead. The letter finds you a month late. Someone else closed the eyes, and called the name three times.'],
-    [/^(\w+(?: \w+)?), your (mother|wife), is dead\.(?=[\s\S]*You catch the last breath)/, '$1, your $2, is dead. It was very quick. You catch the last breath with a kiss, as the next of kin must, and call her by name three times. The body lies in the atrium with its feet to the door, and the house is quiet.'],
+    [/^(\w+(?: \w+)?), your mother, is dead\.(?=[\s\S]*You catch the last breath)/, '$1, your mother, is dead. She knew you, almost to the end. You close her eyes, and call her three times by a name that nobody else used. They carry her down to the atrium, and somebody stops the water-clock.'],
+    [/^(\w+(?: \w+)?), your (wife), is dead\.(?=[\s\S]*You catch the last breath)/, '$1, your $2, is dead. It was very quick. You catch the last breath with a kiss, as the next of kin must, and call her by name three times. The body lies in the atrium with its feet to the door, and the house is quiet.'],
   ],
 };
 /** Sentences that say what a page says too, or what was said the last time: the rule leaves them out first. */

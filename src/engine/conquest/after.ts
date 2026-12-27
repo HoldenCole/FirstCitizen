@@ -59,7 +59,7 @@ export function aftermath(c: Conquest, r: Result, x: After): Outcome & { bad?: t
   if (o.risk !== undefined && rand(dice(c)) < o.risk) { o.bad = true; o.his = Math.round(o.his / 4); o.horse = horses(me) ? -26 : 0; }
   c.silver[c.me] = Math.max(0, c.silver[c.me] + o.silver); if (o.garr) c.towns[r.at].garr = Math.max(c.towns[r.at].garr, Math.min(5, c.towns[r.at].garr + o.garr));
   if (x === 'camp' && him) c.silver[him.side] = String(c.war) === 'o-day' ? c.silver[him.side] - 2 : Math.max(0, c.silver[him.side] - 2); // a day of the known world counts only what is won and lost in it (orbis.ts)
-  for (const a of [me, him]) if (a) { const n = a.units.length; a.units = left(a, o, a === me); const gone = n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
+  for (const a of [me, him]) if (a) { const n = a.units.length; a.units = left(a, o, a === me); const gone = a === me && ['watch', 'rest', 'hold'].includes(x) ? 0 /* they stand on the walls, or in another band: nobody has lost them (R848) */ : n - a.units.length; if (gone) { if (a.side === c.me) { r.bands += gone; c.tally.bands += gone; } else { r.hisBands += gone; c.tally.hisBands += gone; } } }
   if (him && !him.units.length) { r.destroyed = 'his'; armyFell(c, him.side); } else if (me && !me.units.length) { r.destroyed = 'mine'; armyFell(c, me.side); }
   return o;
 }

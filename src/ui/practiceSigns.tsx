@@ -4,7 +4,7 @@
 import { FIGURES } from '../engine/ductus';
 import { DOES, NAMES, Shape } from './lineMoves';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { bestFor, meansOf, showsLine, SIGNS, specimen, tenths, type Signed, type Subject } from '../engine/conquest/drill';
+import { bestFor, meansOf, SAID, showsLine, SIGNS, specimen, tenths, type Signed, type Subject } from '../engine/conquest/drill';
 import { goodFor, type Meaning } from '../engine/signa';
 import { covered } from './fieldGame';
 import { AFLOAT, BEFORE, COMES, FOOT, WALL, WATER } from './foeSigns';
@@ -30,7 +30,7 @@ export function Ten({ k, sign, means, now }: { k: Signed; sign: string; means: r
 const PLACES: [Signed, string][] = [['field', 'On the field'], ['out', 'On their wall'], ['in', 'Before your wall'], ['sea', 'On the water']];
 const rows = (k: Signed): string[][] => { const l = [...SIGNS[k]] as string[], n = k === 'sea' ? 5 : 3; const out: string[][] = []; for (let i = 0; i < l.length; i += n) out.push(l.slice(i, i + n)); return out; };
 export function Best({ k, sign }: { k: Signed; sign: string }) {
-  const [best, good] = useMemo(() => { const o = bestFor(k, sign); return [o.act, k === 'field' || k === 'sea' ? goodFor(k, o.act) : costOf(specimen(k, ['', sign, '']) as Obsidio, o as Move)]; }, [k, sign]); return <p class="pr-best"><b>{verbFor(k, best)}</b>{good && <>, {good}</>}</p>;
+  const [best, good, fits] = useMemo(() => { const o = bestFor(k, sign); /* "good if they wait" stood under a sign that is a wait twice in ten (R848) */ const act = SAID[k][o.act], l = meansOf(k, specimen(k, (k === 'sea' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => (i === (k === 'sea' ? 2 : 1) ? sign : ''))), k === 'sea' ? 2 : 1), fit = !act || l.reduce((n, [x, v]) => n + (act.includes(x) ? v : 0), 0) >= 0.4; return [o.act, k === 'field' || k === 'sea' ? goodFor(k, o.act) : costOf(specimen(k, ['', sign, '']) as Obsidio, o as Move), fit] as const; }, [k, sign]); return <p class="pr-best"><b>{verbFor(k, best)}</b>{good && fits && <>, {good}</>}</p>;
 }
 /** the one sign to work on, as it looks */
 export const WorkOn = ({ k, sign }: { k: Signed; sign: string }) => { const n = k === 'sea' ? 5 : 3, at = k === 'sea' ? 2 : 1; return <div class="pr-see"><SignsArt k={k} signs={Array.from({ length: n }, (_, i) => (i === at ? sign : ''))} only={at} near /></div>; };

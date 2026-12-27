@@ -536,7 +536,7 @@ ACTIONS.push(
     desc: 'One of your own is still a slave in another man\'s house. Pay what is asked, and free her the same day.',
     visible: (s) => stillSlave(s) && s.player.inRome && seen(s, 'lib_pretium'),
     cost: kinPrice, blocked: (s) => need(s, kinPrice(s)),
-    gain: (s) => (kin(s) === 'uxor' ? 'She is free, and your wife in law; children born from then on are freeborn.' : 'She is free, and lives under your roof.'),
+    gain: (s) => (kin(s) === 'uxor' ? player(s).spouseId ? 'She is free, and takes a room of her own: you have a wife already.' : 'She is free, and your wife in law; children born from then on are freeborn.' : 'She is free, and lives under your roof.'),
     run: buyKin,
   },
   {
@@ -579,7 +579,7 @@ const clubsShut = (s: GameState): boolean => s.year >= -64 && s.year < -58;
 /** The next thing a freedman can truly do, for the Overview; and, for his son, what is open to him now. */
 export function libertusRung(s: GameState): string | undefined {
   if (!isFreedman(s) || player(s).exiled || s.player.soldier) return undefined;
-  if (stillSlave(s) && seen(s, 'lib_pretium')) return `${KIN[kin(s)!].short}, ${kinName(s)}, is still a slave ${kinWhere(s)}. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
+  if (stillSlave(s) && seen(s, 'lib_pretium')) return `${kin(s) === 'uxor' && player(s).spouseId ? 'The woman you used to call your wife' : KIN[kin(s)!].short}, ${kinName(s)}, is still a slave ${kinWhere(s)}. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
   if (isLatin(s)) return `You are a Latin, not a citizen: when you die, all you have goes to your patron. The ways to the citizenship are a wife and a child a year old, a term in the watch,${s.year >= 100 ? ' a bakery kept three years,' : ''} or, from the age of thirty, a patron who thinks well enough of you (45) to free you again with the rod.`;
   const boys = sons(s).filter((k) => !s.flags[`freed_${k.id}`]);
   const shut = `No magistracy, no Senate and no legion is open to a man born a slave.${s.flags.equestrian && s.era === 'principate' ? ' But you wear the ring, and Caesar may give a knight\'s post outside the legions to whom he likes.' : ''}`;

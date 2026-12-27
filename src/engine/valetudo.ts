@@ -161,7 +161,7 @@ const rest = (): EventDef['options'][number] => ({
   label: 'Rest in the country, away from Rome.',
   hint: (s) => `Stress ${restNums(s).st < 0 ? '−' : '+'}${Math.abs(restNums(s).st)}, health +${restNums(s).h}${villa(s) ? ' (your villa)' : ''}; you lose next month's actions`,
   blocked: away,
-  effect: (s) => { seen(s); const r = restNums(s); return fx.join(villa(s) ? 'You go down to the villa and do nothing at all: the sea, the vines, a little reading, early nights.' : 'A friend lends you his farm in the hills. Goats, bread, well water and sleep.', fx.stress(s, r.st), fx.health(s, r.h), loseMonth(s)); },
+  effect: (s) => { seen(s); const r = restNums(s); return fx.join(villa(s) ? 'You go down to the villa and do nothing at all: the sea, the vines, a little reading, early nights.' : ['A friend lends you his farm in the hills. Goats, bread, well water and sleep.', 'You have a room above an inn at Tibur, and the sound of the falls all night. By the third day you hear nothing else, and then not even that.', 'A client\'s mother takes you in, near Praeneste. She feeds you, puts out the lamp when it is dark, and asks you nothing.'][Math.abs(s.year * 12 + s.month) % 3], fx.stress(s, r.st), fx.health(s, r.h), loseMonth(s)); },
 });
 const ignore = (): EventDef['options'][number] => ({
   label: 'Ignore it: there is work to do.',

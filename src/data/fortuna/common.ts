@@ -1,6 +1,6 @@
 // The common stock (R726): what may happen to anybody, anywhere. Open in every life, each at most once in it.
 import {
-  freeborn, manor, abroad, ANYONE, been, check, chose, cl, coin, costs, den, dig, edge, foe, gift, greatMan, has$, home, hp, inf, inRome, j, keep, kept, kin, LAND, land, later, likes, lose, me, months, nm, oldFaith, one, pagan, pop, repair, risk, shortName, skill, str, sum, summer, sure, trait, who, wife, winter, young, yrs, type Fors,
+  freeborn, manor, abroad, ANYONE, been, bySea, check, chose, cl, coin, costs, den, dig, edge, foe, gift, greatMan, has$, home, hp, inf, inRome, j, keep, kept, kin, LAND, land, later, likes, lose, me, months, nm, oldFaith, one, pagan, pop, repair, risk, shortName, skill, str, sum, summer, sure, trait, who, wife, winter, young, yrs, type Fors,
 } from './types';
 
 export const COMMON: Fors[] = [
@@ -401,7 +401,7 @@ export const COMMON: Fors[] = [
     text: () => 'They step out of the arch, one at each corner. Then a fifth man steps out behind them, very big, and shakes his head.',
     opts: [risk('Fight beside him.', edge('martial', 6, () => 0.25), (s) => j('It is over before you are angry', pop(s, 4), dig(s, 2)), (s) => j('One was for you', hp(s, -8))),
       sure('Ask them who sent them.', (s) => j('They are very willing to say', inf(s, 8), str(s, 2)))] },
-  { id: 'fo_sea_bottle', p: 0.35, who: ANYONE, image: '🏺', title: 'A Jar with a Letter in It', place: 'harbour', when: (s) => !winter(s),
+  { id: 'fo_sea_bottle', p: 0.35, who: ANYONE, image: '🏺', title: 'A Jar with a Letter in It', place: 'harbour', when: (s) => !winter(s) && bySea(s),
     text: () => 'It rolled in on the tide, sealed with pitch. "Eleven of us, on the rock west of Pontia. We have eaten the goat."',
     opts: [risk('Send a boat.', 0.55, (s) => { keep(s, 'eleven sailors who pray for you'); return j('Eleven thin men kiss the sand, and you', pop(s, 9), dig(s, 3)); }, (s) => j('It is twenty years old. There is a cairn', str(s, 6)), costs(200)),
       risk('Tell the harbour, loudly.', check('oratory', 5), (s) => j('Six boats race for it', pop(s, 5)), (s) => j('Everybody has seen that jar before', dig(s, -2)))] },
@@ -429,7 +429,7 @@ export const COMMON: Fors[] = [
     text: () => 'Four floors have become one. They are digging. Then a man lifts his hand, and everybody is quiet. Somebody is knocking.',
     opts: [risk('Dig until you reach her.', edge('martial', 5, young), (s) => j('A girl, white as a statue, asking for water', pop(s, 9), str(s, -2)), (s) => j('It shifts. You cannot feel your hand', hp(s, -11), pop(s, 5))),
       risk('Find the landlord.', check('intrigue', 7), (s, c) => j('He was packing. He pays them all', pop(s, 7), coin(s, c, -20)), (s) => j('He owns the magistrate as well', str(s, 5)))] },
-  { id: 'fo_last_boat', p: 0.35, who: ANYONE, when: (s) => abroad(s), image: '⛵', title: 'The Boat Is Leaving Without You', place: 'harbour',
+  { id: 'fo_last_boat', p: 0.35, who: ANYONE, when: (s) => abroad(s) && bySea(s), image: '⛵', title: 'The Boat Is Leaving Without You', place: 'harbour',
     text: () => 'The rope is off. All your baggage is on board, waving at you as it were. There are nine feet of water, now ten.',
     opts: [risk('Jump.', edge('martial', 6, young), (s) => j('The crew cheers. You are carried about', pop(s, 2), str(s, -4)), (s) => j('Eleven', hp(s, -7), str(s, 5))),
       risk('Shout, and hold up a purse.', 0.7, (s) => j('Purses carry far over water', str(s, 1)), (s, c) => j('Your baggage goes to Cyprus', coin(s, c, -200)), costs(30))] },
@@ -460,7 +460,7 @@ export const COMMON: Fors[] = [
       risk('Take him out by the window.', check('martial', 6), (s, c) => j('You have not run so since you were boys', str(s, -8), likes(s, who(s, c), 12)), (s) => j('The cousin is at the window', hp(s, -9))),
       sure('Let him wash the dishes.', (s, c) => j('Three weeks of them', likes(s, who(s, c), -12), dig(s, 1)))] },
   // ————— the great ones —————
-  { id: 'fo_great_shipwreck', p: 0.3, great: true, when: (s) => abroad(s) && !winter(s), image: '⛈', title: 'The Mast Has Gone', place: 'ship',
+  { id: 'fo_great_shipwreck', p: 0.3, great: true, when: (s) => abroad(s) && bySea(s) && !winter(s), image: '⛈', title: 'The Mast Has Gone', place: 'ship',
     text: () => 'Water to the knees, and one boat for sixty people. The captain is in it already, and holds out his hand to you alone.',
     opts: [risk('Stay, and take the helm.', check('stewardship', 7), (s) => { keep(s, 'sixty lives'); return j('She strikes sand at dawn. Sixty walk ashore', dig(s, 20), pop(s, 12), hp(s, -8)); }, (s) => { keep(s, 'a cough from the sea'); return j('Forty walk ashore. You are carried', dig(s, 10), hp(s, -26)); }),
       risk('Take the hand.', 0.8, (s) => j('You are dry. The others are not', dig(s, -8), str(s, 14)), (s) => j('The boat turns over', hp(s, -20), dig(s, -8)))] },

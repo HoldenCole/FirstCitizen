@@ -64,11 +64,17 @@ export function saidBy(m: { t: string; f: boolean }): string {
 /** "In 63 BC he gave me the money." */
 export const sentence = (m: { t: string; f: boolean; y?: number }): string => { const x = saidBy(m); return m.y !== undefined ? `In ${yearLabel(m.y)} ${x}.` : `${x.charAt(0).toUpperCase()}${x.slice(1)}.`; };
 
+/** With no steward in the house a name is found for the man who sees to things: never that of one who is known to be dead (R848). */
+function stewardless(s: GameState): string {
+  const n = SERVANT_NAMES.length, gone = (x: string): boolean => s.log.some((l) => l.text.includes(`${x} has died`) || l.text.includes(`${x} is dead`));
+  for (let i = 0; i < n; i++) { const x = SERVANT_NAMES[((s.seed >>> 4) + i) % n]; if (!gone(x)) return x; }
+  return SERVANT_NAMES[(s.seed >>> 4) % n];
+}
 /** Who is about him: those who can come into a scene. */
 export interface About { wife: string; child: string; childF: boolean; mother: string; friend: string; steward: string; he: string }
 export function about(s: GameState): About {
   const w = wifeNow(s), k = childrenNow(s).filter((p) => age(s, p) >= 7).sort((a, b) => a.birthYear - b.birthYear)[0], m = motherNow(s), f = bestFriend(s);
   const st = servant(s, 'dispensator') ?? servant(s, 'scriba') ?? servant(s, 'vilicus');
-  return { wife: w ? nameOf(w) : '', child: k ? nameOf(k) : '', childF: k?.gender === 'f', mother: m ? nameOf(m) : '', friend: f && !f.exiled ? shortName(f) : '', steward: (st?.name ?? SERVANT_NAMES[(s.seed >>> 4) % SERVANT_NAMES.length]).split(' ').pop()!, he: player(s).praenomen };
+  return { wife: w ? nameOf(w) : '', child: k ? nameOf(k) : '', childF: k?.gender === 'f', mother: m ? nameOf(m) : '', friend: f && !f.exiled ? shortName(f) : '', steward: (st?.name ?? stewardless(s)).split(' ').pop()!, he: player(s).praenomen };
 }
 export const personOf = (s: GameState, id: unknown): Person | undefined => s.people[String(id ?? '')];

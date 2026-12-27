@@ -72,7 +72,7 @@ const RED = { colour: '#a3301f', dark: '#c4442f' }, PURPLE = { colour: '#5c3f86'
 const LEGION = { foot: 'Legionaries', horse: 'Allied horse', light: 'Slingers' } as const, PHALANX = { foot: 'The phalanx', light: 'Cretan archers' } as const;
 
 export const ERAS: readonly Era[] = [
-  { id: 'five', name: 'Five powers', year: -220, age: 'manipular', say: 'Hannibal is new in Spain, and three young kings share the East.', powers: [
+  { id: 'five', name: 'Five powers', year: -220, age: 'manipular', say: 'Hannibal has his father\'s army, and three young kings share the East.', powers: [
     { id: 'rome', name: 'Rome', people: 'Roman', ...RED, ...R, seat: 'italia', lands: ['italia', 'magna', 'sicilia', 'sardinia'], silver: 6, ships: 5, men: [['guard', 1], ['foot', 4], ['horse', 1]], units: { ...LEGION, guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, minor: 'a tribune',
       general: m('Aemilius Paullus', 'foot'), chiefs: [m('Marcellus', 'walls'), m('Publius Scipio', 'horse'), m('Fabius Maximus', 'store'), m('Claudius Nero', 'march')], say: 'Foot without end, and the best fleet of the West.' },
     { id: 'carthage', name: 'Carthage', people: 'Punic', ...PURPLE, look: 'punic', style: 'punic', seat: 'africa', lands: ['africa', 'numidia', 'tripolis', 'baetica'], silver: 8, ships: 4, men: [['guard', 1], ['foot', 3], ['horse', 2], ['beasts', 1]], units: { foot: 'Spaniards and Gauls', guard: 'Libyan foot', horse: 'Numidian horse', light: 'Balearic slingers', beasts: 'Elephants' }, minor: 'a captain',

@@ -11,7 +11,7 @@ import { DENARII, finishWar, leaveRest, monthsLeft, offered, openMap, openWar, p
 import { overnight } from '../engine/conquest/after';
 import { placeOf, sideOf, type Conquest } from '../engine/conquest/state';
 import { general, the, TERM } from '../engine/conquest/legatus';
-import { seatOf, toWin } from '../engine/conquest/rules';
+import { noOther, seatOf, toWin } from '../engine/conquest/rules';
 import { avgStrength } from '../engine/campaign';
 import { monthNews } from './accounts';
 import { coins } from './coins';
@@ -74,6 +74,8 @@ function Offer({ s, no }: { s: GameState; no: () => void }) {
 /** The months of a turn, by the same hand as the button that ends one. */
 const month = (g: GameState): void => { endMonth(g, store.vote === 'unset' ? pledgeOf(g)?.stance ?? 'abstain' : store.vote); store.vote = 'unset'; };
 const last = { said: '' };
+/** What a battle on the map has done to his own purse and name: it stood in the top line, and nobody had said why (R848). */
+export const spoilsSay = (money: number, dig: number): string => { const n = (x: number): string => `${x < 0 ? '−' : '+'}${Math.abs(Math.round(x)).toLocaleString('en-US')}`, l = [Math.round(money) ? `your plunder ${n(money)} denarii` : '', Math.round(dig) ? `dignitas ${n(dig)}` : ''].filter(Boolean); return l.length ? `From the battle: ${l.join(', ')}.` : ''; };
 function pass(s: GameState): void {
   if (!s.vita || s.vita.owe <= 0 || s.vita.c.fight || s.pending.length || s.gameOver) return; // no letter from home is read in the middle of a battle
   const told = s.log[s.log.length - 1], n = passMonths(s, month); if (!n) return;
@@ -96,7 +98,7 @@ export function VitaWar({ s }: { s: GameState }) {
 function OnMap({ s, v }: { s: GameState; v: Vita }) {
   useState(() => overnight(v.c)); // he left before the evening was answered: it has been
   const c = v.c, home = () => { away = v.map.id; store.commit(); };
-  const keep = () => { const got = settleUp(s); if (v.staff && got.length) last.said = `${got.join(', ')}.`; turnOver(s); if (s.vita) pass(s); store.commit(); };
+  const keep = () => { const m0 = s.player.money, d0 = player(s).dignitas, got = settleUp(s); if (v.staff && got.length) last.said = `${got.join(', ')}.`; else if (got.length && player(s).alive) last.said = spoilsSay(s.player.money - m0, player(s).dignitas - d0); turnOver(s); if (s.vita) pass(s); store.commit(); };
   const rest = () => store.ask({ title: 'Leave the rest to your officers?', text: `The war goes on month by month from where it stands. This map is put away for good.`, yes: 'Leave it to them', no: 'Stay', run: () => { leaveRest(s); play('click'); store.commit(); } });
   const pay = () => { if (sendSilver(s)) { play('coin'); store.commit(); } }, whyNot = whyNoSilver(s);
   const him = sideOf(c, 1);
@@ -146,7 +148,7 @@ function Last({ s, v, him }: { s: GameState; v: Vita; him: string }) {
   return <div class="cq cq-over" style={colours(v.map, 0)} data-won={won ? 'yes' : 'no'} ref={top}>
     <WarMap c={c} quiet />
     <div class="cq-last"><h1>{won ? great ? 'The field is yours' : 'The war is won' : great ? 'The field is his' : 'The war is lost'}</h1>
-      <p>{c.how === 'terms' ? great ? `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} gathered every man for one last battle.` : `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} asked for peace, and you granted it.` : c.how === 'army' ? won ? `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} no army left.` : 'You have no army left, and no silver for another.' : `${placeOf(c, seatOf(c, won ? 1 : 0)).name} has fallen.`}{great ? won ? c.how === 'terms' ? '' : ' One day of this war is still to come.' : ' The war goes on without a line to hold.' : ''}</p>
+      <p>{c.how === 'terms' ? great ? `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} gathered every man for one last battle.` : `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} asked for peace, and you granted it.` : c.how === 'army' ? won ? `${him} ${/s$|^The /.test(him) ? 'have' : 'has'} no army left.` : noOther(c, 0) : `${placeOf(c, seatOf(c, won ? 1 : 0)).name} has fallen.`}{great ? won ? c.how === 'terms' ? '' : ' One day of this war is still to come.' : ' The war goes on without a line to hold.' : ''}</p>
       <dl class="cq-sum">{facts.map(([k, x, bad]) => <div key={k}><dt>{k}</dt><dd class={bad ? 'down' : ''}>{x}</dd></div>)}</dl>
       {v.fallen.length > 0 && <p>Fallen: {v.fallen.join(', ')}.</p>}
       <div class="row"><button class="btn primary" data-first data-back onClick={go}>Back to your life</button></div></div>

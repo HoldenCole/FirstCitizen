@@ -1,4 +1,5 @@
 // Conquest: what lies under the map: the army or the place that is looked at, and what can be done with it.
+import { lineOf } from '../engine/conquest/mind';
 import { opens, canGo, canLevy, canStorm, missing, nightMarch, oddsAt, oddsGoing, storm, WOO, woo, wooChance } from '../engine/conquest/rules';
 import { eats, other, placeOf, sideOf, steps, type Army, type Conquest } from '../engine/conquest/state';
 import { general, mayOrder, orders } from '../engine/conquest/legatus';
@@ -29,7 +30,7 @@ export function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army
     return <>
       <div class="cq-about"><h2>{p.name}</h2><p>{t.owner === 2 ? p.folk : t.owner === c.me ? 'Yours' : sideOf(c, he).name}. {p.worth} silver, {GROUND[p.ground]}{p.rank !== 'open' ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'} on the walls` : t.owner === 2 ? `, ${t.garr} ${t.garr === 1 ? 'band' : 'bands'}` : ''}.{leanSay(c, aim)}</p>{!foe && <Gives c={c} at={aim} />}{foe && <Roster c={c} a={foe} foe />}</div>
       <div class="cq-verbs" role="group" aria-label={p.name}>
-        {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}.<Manner a={foe} /> {stanceOf(c, foe)}</b>}
+        {foe && <b class="fg-whom">{!foe.chief.gift && !foe.aide && lineOf(foe).startsWith(surname(foe.chief.name)) ? '' : <>{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}.</>}<Manner a={foe} /> {stanceOf(c, foe)}</b>}
         <Unseen c={c} at={aim} />
         {way && a && besideSay(c, a, aim, !!foe) && <span class="cq-far">{besideSay(c, a, aim, !!foe)}</span>}
         {warn.length > 0 && <em class="cq-threat">{warn.join(' ')}</em>}

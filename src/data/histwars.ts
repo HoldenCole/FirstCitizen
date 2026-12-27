@@ -698,7 +698,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'trebia', title: 'The Trebia', at: 0, year: -218, month: 11, history: 'lost', odds: 0.25, swing: [10, -20],
-        news: ['On the Trebia, {gov} refuses to be drawn across the freezing river, and Hannibal\'s trap closes on nothing.', 'On the Trebia, the army of {gov} wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.'],
+        news: ['On the Trebia Hannibal\'s trap closes on nothing: {gov} brings the army off whole.', 'On the Trebia, the army of {gov} wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.'],
         scene: 'Winter dawn. You are ordered across a freezing river without breakfast, toward an enemy who has eaten and oiled himself by his fires.',
         world: [{}, { stability: -4, militaryStrength: -6 }],
         orders: 'Hannibal\'s Numidians are taunting your camp across the freezing Trebia. Your officers are hot for battle. Your colleague wants to wait.',
@@ -709,7 +709,7 @@ HIST_WARS.push(
       },
       {
         id: 'trasimene', title: 'Lake Trasimene', at: 1, year: -217, month: 5, history: 'lost', odds: 0.25, swing: [10, -25],
-        news: ['{gov} scouts the lakeshore road and will not march into the mist.', 'In the mist on the shore of Lake Trasimene, Hannibal ambushes the army of {gov} on the march. The consul and fifteen thousand men die between the hills and the water.'],
+        news: ['At Lake Trasimene the scouts of {gov} find Hannibal in the mist, and his ambush fails.', 'In the mist on the shore of Lake Trasimene, Hannibal ambushes the army of {gov} on the march. The consul and fifteen thousand men die between the hills and the water.'],
         scene: 'A narrow road between hills and a lake, thick morning mist, and then the sound of an army coming down the slopes at once.',
         world: [{}, { stability: -6, militaryStrength: -8, plebUnrest: 5 }],
         orders: 'The road to Rome runs along Lake Trasimene between steep hills. The morning is thick with mist. Your scouts have seen nothing.',
@@ -720,7 +720,7 @@ HIST_WARS.push(
       },
       {
         id: 'cannae', title: 'Cannae', at: 2, year: -216, month: 7, history: 'lost', odds: 0.25, swing: [20, -40],
-        news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, an army of eighty thousand is surrounded in an afternoon. Some forty-eight thousand are dead on the field, a consul and eighty senators among them, and thousands more are prisoners. Rome will never forget this day.'],
+        news: ['At Cannae Hannibal\'s wings never close, and {gov} brings the greatest army Rome ever raised away whole.', 'At Cannae, an army of eighty thousand is surrounded in an afternoon. Some forty-eight thousand are dead on the field, a consul and eighty senators among them, and thousands more are prisoners. Rome will never forget this day.'],
         scene: 'The biggest army Rome has ever sent out, deep in a hot plain. The enemy centre bends back before you; you push on, and the wings close.',
         world: [{ stability: 3 }, { stability: -12, militaryStrength: -15, plebUnrest: 8, treasury: -1_000_000 }],
         orders: 'You command the greatest army Rome has ever raised, eight legions and as many allies, on an open plain by Cannae. Hannibal\'s centre is thin and bulges toward you. It looks like an invitation.',
@@ -1319,7 +1319,7 @@ export const HIST_GENERALS: Record<string, string[]> = {
   'mithridates.athens': ['sulla'], 'mithridates.chaeronea': ['sulla'], 'mithridates.dardanus': ['sulla'],
   'lucullus.lycus': ['pompey', 'pompey_m'],
   'gaul.helvetii': ['caesar'], 'gaul.sambre': ['caesar'], 'gaul.britannia': ['caesar'], 'gaul.revolt': ['caesar'], 'gaul.alesia': ['caesar'],
-  'hannibal.trebia': ['longus'], 'hannibal.trasimene': ['flaminius'], 'hannibal.cannae': ['paullus', 'varro'], 'hannibal.delay': ['fabius'], 'hannibal.zama': ['africanus'],
+  'hannibal.trebia': ['longus'], 'hannibal.trasimene': ['flaminius'], 'hannibal.cannae': ['varro', 'paullus'], 'hannibal.delay': ['fabius'], 'hannibal.zama': ['africanus'],
   'social.samnium': ['sulla'],
   'spartacus.decimation': ['crassus'], 'spartacus.silarus': ['crassus'],
   'sertorius.lauro': ['pompey', 'pompey_m'], 'sertorius.sucro': ['pompey', 'pompey_m'], 'sertorius.perperna': ['pompey', 'pompey_m'],

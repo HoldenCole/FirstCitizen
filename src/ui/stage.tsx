@@ -88,7 +88,7 @@ const TEN = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
 const against = (tide: number): string => { const a = Math.max(1, Math.min(9, Math.round(tide * 10))); return a === 5 ? 'about even' : `about ${TEN[a]} to ${TEN[10 - a]}`; };
 /** The exact figure behind the picture. */
 export function figureOf(v: StageView): string {
-  if (v.unit === 'line') return v.moment === 'won' || v.moment === 'lost' || v.moment === 'hidden' ? '' : `You and they: ${against(v.tide)}`;
+  if (v.unit === 'line') return v.moment === 'won' || v.moment === 'lost' || v.moment === 'hidden' ? '' : `In strength, yours to theirs: ${against(v.tide)}`;
   if (v.unit !== 'votes' || !v.groups.length) return '';
   const all = v.groups.reduce((a, g) => a + g.n, 0), mine = v.groups.reduce((a, g) => a + g.yours, 0);
   if (v.kind === 'trial') return `${mine} of the ${all} ${v.groups[0].name === 'The tribes' ? 'tribes' : v.groups[0].name === 'The ten' ? 'judges' : 'jurors'} for ${v.look.woman ? 'her' : 'you'}${v.groups[0].name === 'The ten' && v.step === v.of ? '' : ', as it looks now'}`;

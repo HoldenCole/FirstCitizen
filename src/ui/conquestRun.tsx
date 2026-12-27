@@ -10,7 +10,7 @@ import { WAYS } from '../engine/conquest/duxWays';
 import { foeIn, goodRun, levelIn, manIn, markOf, moreIn, newRun, ranked, set, settleRun, SPOILS, takeSpoil, takeWay, type Mark, type Run } from '../engine/conquest/iter';
 import { answerNote, between2, lastWord, noteOf, type Sworn } from '../engine/conquest/sworn';
 import { MADE_AGES } from '../engine/conquest/factumMaps';
-import { newConquest, seatOf } from '../engine/conquest/rules';
+import { newConquest, noOther, seatOf } from '../engine/conquest/rules';
 import { unpack } from '../engine/conquest/save';
 import { held, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
 import { twistOf } from '../engine/conquest/twists';
@@ -91,11 +91,13 @@ function odds(r: Run, i: number): string { const o = r.offers![i], n = moreIn(r,
 
 /** The man who will be there again, whichever war it is. */
 const SwornBy = ({ f, year, cloak }: { f: Sworn; year: number; cloak: string }) => <figure class="rn-foe"><DuxFace m={f} year={year} cloak={cloak} mood={-1} /><figcaption><b>{f.name}</b><span>{between2(f)}.</span></figcaption></figure>;
+/** A war could end with two armies in the field and not a word of why (R848). */
+const whyLost = (c: Conquest): string => (c.how === 'army' ? noOther(c, c.me) : c.how === 'end' ? 'The seasons have run out.' : c.how === 'terms' ? 'You have taken his terms.' : `${placeOf(c, seatOf(c, c.me)).name} has fallen.`);
 /** After the last battle of a war: the picture, one line, and on. */
 function After({ c, n, f, go }: { c: Conquest; n: number; f?: Sworn; go: () => void }) {
   const met = f && c.dux?.met?.find((x) => x.name === f.name), won = c.won === c.me, top = useRef<HTMLDivElement>(null), t = c.tally; useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}><EndScene c={c} />
-    <div class="cq-last"><h1>{won ? `War ${n} is won` : 'The road ends here'}</h1><p>{c.dux?.fell ? `${c.dux.name} fell at ${placeOf(c, c.dux.fell.at).name}. ` : ''}{held(c, c.me).length} of the {Object.keys(c.towns).length} places are yours.</p>{met && <p>{met.name} {met.how === 'fled' ? 'ran from' : 'beat'} you at {met.at.replace(/^The /, 'the ')}.</p>}
+    <div class="cq-last"><h1>{won ? `War ${n} is won` : 'The road ends here'}</h1><p>{c.dux?.fell ? `${c.dux.name} fell at ${placeOf(c, c.dux.fell.at).name}. ` : ''}{won ? '' : `${whyLost(c)} `}{held(c, c.me).length} of the {Object.keys(c.towns).length} places are yours.</p>{met && <p>{met.name} {met.how === 'fled' ? 'ran from' : 'beat'} you at {met.at.replace(/^The /, 'the ')}.</p>}
       <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', t.won + t.lost ? `${t.won} of ${t.won + t.lost}` : 'none fought'], ['Bands wiped out', t.bands], ['Of theirs', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="row"><button class="btn primary" data-first onClick={go}>{won ? 'What it has given him' : 'What he leaves behind'}</button></div></div>
     <div class="ws-after"><WarMap c={c} quiet /><Story c={c} /></div></div>;

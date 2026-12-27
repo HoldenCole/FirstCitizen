@@ -190,7 +190,7 @@ const fineOf = (s: GameState): number => Math.round(Math.max(0, s.player.money) 
 export const tabletPrice = (s: GameState): number => 1500 + 500 * weight(s);
 const answers: EventOption[] = [
   { label: 'Answer him, line by line.',
-    hint: (s) => `Oratory check ${pct(lineOdds(s))}, less for every line that bites: Dignitas +6, Stress −4; otherwise Dignitas −8, Stress +10 and a fine of ${fineOf(s).toLocaleString('en-US')} denarii, a quarter of it his`,
+    hint: (s) => `Oratory check ${pct(lineOdds(s))}, less for every line that bites: Dignitas +6, Stress −4; otherwise Dignitas −8, Stress +10${fineOf(s) > 0 ? ` and a fine of ${fineOf(s).toLocaleString('en-US')} denarii, a quarter of it his` : ''}`,
     effect: (s) => (fx.roll(s, lineOdds(s))
       ? fx.join('It takes you two hours, and you do not raise your voice. At the end of it the praetor finds Caesar\'s letter about that sort of thing, the one that says that what men say at table should not be made a crime. He reads it aloud with obvious relief', fx.dignitas(s, 6), fx.stress(s, -4))
       : fx.join('You explain the first line very well. You explain the second. By the fourth you can hear for yourself how it sounds', fx.dignitas(s, LOSE.dig), fx.stress(s, LOSE.stress), fx.money(s, -fineOf(s)))) },

@@ -165,7 +165,7 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
   oratory: ['You lose your thread halfway through the peroration, twice.', 'Your voice gives out by the third hour.', 'The rhetor says you sound like a man selling fish.', 'You practise with pebbles in your mouth, like Demosthenes, and nearly choke.', 'You shrug as you speak. The rhetor hangs a sword over your shoulder, as Demosthenes did, and you spend the month flinching.', 'A sore throat: the doctor prescribes silence and leeks.', 'You begin the proof before the narration, and the rhetor makes you deliver the whole speech again, in order, nine times.', 'You declaim to an empty courtyard; only the cook applauds, which is worse.'],
   martial: ['A wrenched shoulder keeps you off the Campus for half the month.', 'Rain turns the Campus to mud; you mostly fall in it.', 'Your sparring partner is better than you and enjoys showing it.', 'You throw the javelin well enough; you cannot hit anything with it.', 'Your horse refuses the ditch, and you go over his head and into it.'],
   intrigue: ['Your informant sells the same rumours to three other men.', 'Everyone at the dinner is more careful than you hoped.', 'You learn a great deal that turns out to be false.', 'The freedman you paid for news was paid more by the other side.', 'You lose the thread of who owes whom, and the dinner moves on without you.'],
-  stewardship: ['The accounts do not balance and you cannot see why.', 'Your bailiff explains the olive harvest; you understand half of it.', 'A month of ledgers leaves you none the wiser.', 'Your steward has an answer for every question, and none of them adds up.', 'You walk the vineyard rows with the bailiff and come back knowing the names of the slaves, not the yield.'],
+  stewardship: ['The accounts do not balance and you cannot see why.', 'Your bailiff explains the olive harvest; you understand half of it.', 'A month of ledgers leaves you none the wiser.', 'Your steward has an answer for every question, and none of them adds up.', 'You walk the rows with a bailiff and come back knowing the names of the slaves, not the yield.'],
   learning: ['The Greek is harder than you remembered.', 'You fall asleep over Plato, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.', 'The copyist has left half a book out, and you notice too late.', 'You read the same page of Thucydides five times and cannot say what it said.'],
 };
 
@@ -817,7 +817,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'rouse_plebs', name: 'Harangue the Plebs', category: 'office', desc: 'As tribune, summon the people and denounce the arrogance of the nobles.',
-    gain: () => 'Popularity +7. The People\'s men +4, the Nobles −4. The city is a little less quiet.',
+    gain: (s) => `Popularity +7. ${factionName(s, 'populares')} +4, ${factionName(s, 'optimates')} −4. The city is a little less quiet.`,
     visible: (s) => player(s).currentOffice === 'tribune_plebs', blocked: notInRome,
     run: (s) => {
       s.world.popularPower = clamp(s.world.popularPower + 1, 0, 100);

@@ -121,7 +121,7 @@ const EV: Record<string, EventDef> = {
             const suit = canBeTried(s) ? suitOver(s, d.personId) : '';
             return fx.join('The freedman puts the tablets back in their case. He had been told to expect it', fx.dignitas(s, -3), suit);
           }
-          d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; delete d.sued; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
+          d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; delete d.sued; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `${['He agrees, with a smile that does not reach his eyes.', 'He writes the new sum under the old one, turns the tablet round, and gives you the pen.', '"Of course," he says, and adds it up aloud, twice.'][absMonth(s) % 3]} You now owe ${d.amount.toLocaleString()} denarii.`; } },
     ],
   },
   debt_gate: {

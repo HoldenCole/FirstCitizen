@@ -69,10 +69,10 @@ export function opusStrokes(s: GameState, i: number): OpusStroke[] {
   const f = foeOf(s, o), part = KINDS[o.kind].parts[i]?.[0].toLowerCase() ?? '', green = o.parts[i]?.green ?? 0, poor = (n: number) => (s.player.money < n ? `You need ${fmtMoney(n)} denarii.` : null);
   const shore = Math.round(par(s, o.kind) * 0.015), feed = Math.round(wages(s, o) * 0.4), lure = Math.round(wage(s, o) * 1.2), buy = 5 * loadCost(s, o), house = player(s).senator;
   const l: (OpusStroke | false)[] = [
-    { id: 'walk', name: 'Stand over the work', p: fx.checkChance(s, 'stewardship', 8), does: `A month of one gang more on the ${part}. Nobody can say that you do not look after it.`, why: canWork(o, i) ? undefined : `Nothing can be laid on the ${part} now.` },
+    { id: 'walk', name: 'Stand over the work', p: fx.checkChance(s, 'stewardship', 8), does: `As much more on the ${part} as one gang lays in a month. Nobody can say that you do not look after it.`, why: canWork(o, i) ? undefined : `Nothing can be laid on the ${part} now.` },
     { id: 'shore', name: `Shore up the ${part}`, p: 1, does: `−${fmtMoney(shore)}. It is far likelier to hold: what is wet there counts for less than half.`, why: (o.parts[i]?.done ?? 0) <= 0 ? 'Nothing of it is up yet.' : green < 0.2 ? 'It has set.' : poor(shore) ?? undefined },
     { id: 'buy', name: 'Lay in stone', p: 1, does: `−${fmtMoney(buy)} for 5 loads. Stone is ${o.price > 1.15 ? 'dear' : o.price < 0.9 ? 'cheap' : 'at its usual price'}.`, why: o.stone >= 12 ? 'The yard is full.' : poor(buy) ?? undefined },
-    !onThrone(s) && { id: 'ask', name: house ? 'Ask the Senate for money' : 'Go round with the box', p: askOdds(s), does: `+${fmtMoney(shareOf(s, o))}, one of the ${o.purse} shares left this year. The people will count it as theirs.`, why: o.purse < 1 ? 'It is all given out till January.' : o.mine > (laid(o) / allNeed(o)) * 4 ? 'They want to see more of it standing first.' : undefined },
+    !onThrone(s) && { id: 'ask', name: house ? 'Ask the Senate for money' : 'Go round with the box', p: askOdds(s), does: `+${fmtMoney(shareOf(s, o))}, ${o.purse === 1 ? 'the last share' : `one of the ${o.purse} shares`} left this year. The people will count it as theirs.`, why: o.purse < 1 ? 'It is all given out till January.' : o.mine > (laid(o) / allNeed(o)) * 4 ? 'They want to see more of it standing first.' : undefined },
     !!f && !gone(f) && !o.his!.open && { id: 'lure', name: 'Win a gang from him', p: lureOdds(s, f), does: `−${fmtMoney(lure)}. He has ${o.his!.crew}; otherwise ${shortName(f)} hears of it.`, why: o.crew >= 6 ? 'You have no room for more.' : partDone(o, 3) ? 'There is nothing left for them to do.' : o.his!.crew < 2 ? 'He has only one left.' : poor(lure) ?? undefined },
     !!f && !gone(f) && !o.his!.open && { id: 'feed', name: 'Feed your men well', p: 1, does: `−${fmtMoney(feed)}. No gang goes over to him this month.`, why: poor(feed) ?? undefined },
   ];
@@ -87,7 +87,7 @@ export function opusStrike(s: GameState, id: string, i: number): boolean {
   s.player.actionsLeft--; if (o.did.m !== now(s)) o.did = { m: now(s), l: [] }; o.did.l.push(id);
   const ok = x.p >= 1 || fx.roll(s, x.p), pay = (n: number): string => { o.spent += n; return fx.money(s, -n); }, f = foeOf(s, o), part = KINDS[o.kind].parts[i]?.[0].toLowerCase() ?? '', p = o.parts[i];
   let t = '';
-  if (id === 'walk') { if (ok) { const n = Math.min(1, needOf(o, i) - p.done); p.done += n; p.green += n * 0.5; t = `They work while you look at them: the ${part} is a month of one gang further on`; } else t = ['They stop to look at you, and somebody makes a speech', 'They were quicker before you came. Everyone moves the same stone twice', 'The foreman shows you round, and while he does it nobody lays anything'][s.month % 3]; }
+  if (id === 'walk') { if (ok) { const n = Math.min(1, needOf(o, i) - p.done); p.done += n; p.green += n * 0.5; t = `They work while you look at them, and as much goes into the ${part} as one gang lays in a month`; } else t = ['They stop to look at you, and somebody makes a speech', 'They were quicker before you came. Everyone moves the same stone twice', 'The foreman shows you round, and while he does it nobody lays anything'][s.month % 3]; }
   if (id === 'shore') { t = both([pay(Math.round(par(s, o.kind) * 0.015)), `There is timber under the ${part}, and it may take its time`]).replace(/\.$/, ''); p.green *= 0.4; }
   if (id === 'buy') { t = both([pay(5 * loadCost(s, o)), 'Five loads are in the yard']).replace(/\.$/, ''); o.stone += 5; }
   if (id === 'ask') { if (ok) { o.purse--; o.mine++; o.spent -= shareOf(s, o); t = `${player(s).senator ? 'The House gives you a share' : 'The box comes back heavy'}. ${fx.money(s, shareOf(s, o))}`; } else t = player(s).senator ? 'They talk until it is dark, and give nothing' : 'They admire the box'; }
@@ -164,7 +164,7 @@ function hisMonth(s: GameState, o: Opus): string {
   }
   const fed = o.did.m === now(s) && o.did.l.includes('feed'), seen = o.did.m === now(s) && o.did.l.includes('walk'), n = shortName(f);
   let t = '', step = h.crew * (0.62 + rand(s) * 0.26);
-  if (h.plan === 'haste') { if (chance(s, 0.16)) { step = -Math.min(h.done, 4); t = `${n} hurried, and a wall of his came down`; } else { step += 1.4; t = `${n} worked by night as well`; } }
+  if (h.plan === 'haste') { if (chance(s, 0.16) && h.done > 1.5 /* there is a wall to fall (R848) */) { step = -Math.min(h.done, 4); t = `${n} hurried, and a wall of his came down`; } else { step += 1.4; t = `${n} worked by night as well`; } }
   if (h.plan === 'buy') { o.price = clamp(o.price + 0.3, 0.7, 1.7); t = `${n} has bought up the stone: it is dearer`; }
   if (h.plan === 'lure') { if (!o.auto && o.crew > 1 && !fed && chance(s, 0.55)) { o.crew--; h.crew++; while (idle(o) < 0) { const i = [3, 2, 1, 0].find((k) => o.at[k] > 0)!; o.at[i]--; } t = `A gang of yours has gone over to ${n}`; } else t = fed ? `${n} offered your men money, and they asked him what was for dinner` : `${n} offered your men money, and they stayed`; }
   if (h.plan === 'ask') { if (o.purse > 0 && chance(s, 0.65)) { o.purse--; o.theirs++; step += 0.6; t = `${n} asked for public money, and was given it`; } else t = `${n} asked for public money, and got none`; }
@@ -185,7 +185,7 @@ export function opusTurn(s: GameState): void {
   const o = opusOf(s); if (!o?.site || s.gameOver) return;
   const auto = !!o.auto || !!hisPart(s), said: string[] = [];
   if (s.month === 0) o.purse = 4;
-  if (o.crack !== undefined) { if (auto) mendCrack(s, 'lay'); else { o.last = 'Nobody has worked: they wait to hear what you want done about the crack.'; if (o.his) { o.his.last = `${cap(hisMonth(s, o))}.`; plan(s, o); } return; } }
+  if (o.crack !== undefined) { if (auto) mendCrack(s, 'lay'); else { o.last = 'Nobody has worked: they wait to hear what you want done about the crack.'; if (o.his) { const t = hisMonth(s, o); o.his.last = t ? `${cap(t)}.` : ''; if (o.his.open === undefined) plan(s, o); } return; } }
   if (auto) { o.at = builderPuts(o); if (partDone(o, 3)) { openOpus(s, 'own'); return; } }
   const free = Math.max(0, idle(o)); let pay = wages(s, o), buy = Math.max(0, Math.ceil(o.at.reduce((n, _g, i) => n + willLay(o, i), 0) - o.stone));
   const cost = pay + buy * loadCost(s, o);

@@ -146,7 +146,7 @@ const AGES: Record<number, string> = { 16: 'A man of sixteen', 7: 'A boy of seve
 /** Each start with what it is like to play (R716). In office the true age is the table's (engine/inOffice.ts). */
 const OFFICE_IS: Record<OfficeStart['office'], [string, string]> = {
   tribune_plebs: ['tribune of the plebs', 'A vote that you can lose in three months, an enemy, and a lawsuit.'], aedile: ['aedile', 'A vote that you can lose in three months, the games, and an enemy.'],
-  praetor: ['praetor', 'A day before all Rome in three months, an enemy, and a lawsuit.'], centurion: ['a centurion', 'Eighty men of your own, and a war.'], army: ['a general', 'Four legions and a war, on the map or by the month.'], staff: ['a legate', 'Five bands of another man\'s army, and nobody to tell you what to do.'],
+  praetor: ['praetor', 'A day before all Rome in three months, an enemy, and a lawsuit.'], centurion: ['a centurion', 'Eighty men of your own, and a legion round them.'], army: ['a general', 'Four legions and a war, on the map or by the month.'], staff: ['a legate', 'Five bands of another man\'s army, and nobody to tell you what to do.'],
 };
 const NUM = ['twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four'];
 const spelled = (n: number): string => (n === IN_COMMAND ? 'forty' : NUM[n - 29]) ?? String(n);

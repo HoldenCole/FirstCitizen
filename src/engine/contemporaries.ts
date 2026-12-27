@@ -8,7 +8,7 @@ import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
 import { chance } from './rng';
 import { CALLED_CAESAR } from '../data/imperium';
-import { addYears, log, shortName } from './util';
+import { addYears, deathTold, log, shortName } from './util';
 import { thisMove } from './memo';
 import { killPerson } from './family';
 import { idesCame, toldDeathHolds } from './timeline';
@@ -110,7 +110,7 @@ export function contemporariesMonthly(s: GameState): void {
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {
       const logged = !!told || p.dignitas > 150 || s.families[p.familyId].headId === p.id;
       killPerson(s, p, told ? `, ${told}` : '');
-      if (!logged) log(s, `${shortName(p)} has died.`, 'politics');
+      if (!logged && !deathTold(s, p)) log(s, `${shortName(p)} has died.`, 'politics');
     }
   }
 }

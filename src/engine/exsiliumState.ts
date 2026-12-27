@@ -147,6 +147,7 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 export function quitService(s: GameState): string {
   const p = s.player, out: string[] = [];
   const prov = (id: string) => provinceNameIn(id, s.year);
+  delete s.vita; // no army of his is on any map from this day: a condemned man marched it about for a month more (R848)
   if (p.command) { out.push(`you lay down your command in ${prov(p.command.province)}`); p.command = undefined; }
   if (p.staffPost) {
     const sp = p.staffPost, gov = s.people[sp.governorId];

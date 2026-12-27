@@ -16,7 +16,7 @@
 import type { GameState, LogEntry, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
-import { player, rankOf, shortName, stat } from './util';
+import { age, player, rankOf, shortName, stat } from './util';
 import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { inTheCity, living, reachable } from './arcs';
 import { exileNpc, scheduleTrial } from './courts';
@@ -161,7 +161,10 @@ function courtStage(s: GameState): void {
 function verdictStage(s: GameState): void {
   const op = living(s, 'opimius');
   if (op) exileNpc(s, op, 20);
-  const out = `The Mamilian court has done its work: Lucius Calpurnius Bestia, Spurius Postumius Albinus, Gaius Porcius Cato and Gaius Sulpicius Galba${op ? `, and ${shortName(op)}, who divided Numidia for the king,` : ''} are condemned by juries of knights who wanted them condemned, and go into exile.`;
+  // the four whom Cicero names (Brutus 128), and nobody of that name is left walking about the Forum the month after (R848)
+  const four = ['Lucius Calpurnius Bestia', 'Spurius Postumius Albinus', 'Gaius Porcius Cato', 'Gaius Sulpicius Galba'], own = four.filter((n) => !Object.values(s.people).some((p) => p.alive && s.families[p.familyId]?.isPlayer && `${p.praenomen} ${p.nomen} ${p.cognomen}` === n));
+  for (const p of Object.values(s.people)) if (p.alive && !p.exiled && p.gender === 'm' && age(s, p) >= 30 && own.includes(`${p.praenomen} ${p.nomen} ${p.cognomen}`)) exileNpc(s, p, 20);
+  const out = `The Mamilian court has done its work: ${own.slice(0, -1).join(', ')} and ${own[own.length - 1]}${op ? `, and ${shortName(op)}, who divided Numidia for the king,` : ''} are condemned by juries of knights who wanted them condemned, and go into exile.`;
   if (s.flags.jugDenounced !== undefined && reachable(s)) line(s, fx.join(`${out} It proves you right: you named the king's gold in the House when it was dangerous to do so.`, fx.dignitas(s, PROVED)), 'good');
   else line(s, out);
 }

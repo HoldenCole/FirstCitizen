@@ -59,7 +59,7 @@ function SoldierPanel({ s }: { s: GameState }) {
           <div><b>{fortAge(s) ? 'Messmates' : 'Tentmates'}:</b> {sol.comrades.join('; ')}</div>
           <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war)}` : ''}</> : <span class="muted">none here; the {unitWord(sol)} waits for orders</span>}</div>
           <div><b>Wounds taken:</b> {sol.wounds}{sol.crack ? ' · serving in a veteran legion' : ''}</div>
-          {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} fights, {sol.season.won} won, renown +{sol.season.renown}</div>}
+          {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} {sol.season.fights === 1 ? 'fight' : 'fights'}, {sol.season.won} won, renown +{sol.season.renown}</div>}
 {generalIn(s, sol.province) && <div><b>Your general:</b> {generalIn(s, sol.province)}</div>}
           {sol.patronId && s.people[sol.patronId]?.alive && shortName(s.people[sol.patronId]) !== generalIn(s, sol.province) && <div><b>Your patron:</b> {shortName(s.people[sol.patronId])} (his opinion of you {s.people[sol.patronId].opinion})</div>}
           <div class="muted">After 6 campaigns, or as first spear, you may take your discharge: money, land, your comrades as clients, and equestrian rank for a primus pilus.</div>

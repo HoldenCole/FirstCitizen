@@ -28,7 +28,7 @@ export function Duel({ d, v, me = 'You', send, end, asks = true }: { d: Certamen
   const ref = useRef(act); ref.current = act;
   useEffect(() => { const key = (e: KeyboardEvent) => { if (typing(e) || e.repeat || covered(box.current)) return; const m = /^[1-5]$/.test(e.key) ? MINE[Number(e.key) - 1] : undefined; if (m) { e.preventDefault(); ref.current(m); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
   useEffect(() => { if (d.over) box.current?.querySelector<HTMLElement>('.vv-end [data-first], .vv-end button')?.focus({ preventScroll: true }); }, [d.over]);
-  const said = d.says.length ? `${d.says.join(', ').replace(/^./, (x) => x.toUpperCase())}.` : 'Both armies are still. He shows something, and it is mostly true.';
+  const said = d.says.length ? `${d.says.join(', ').replace(/^./, (x) => x.toUpperCase())}.` : 'Both armies are still. He shows something before he moves, and not every man shows the truth.';
   return <div class="fg-play fg-rank vv" ref={box} data-over={d.over} data-beat={beat ? 'yes' : undefined}>
     <Board w={RANK.W} h={RANK.H} core={tall ? [560, 210, 480, 400] : [430, 190, 740, 430]} label="The two of you, between the armies" art={<><div class="fg-back" dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={`${d.turn}${beat ?? ''}${d.over ?? ''}`} dangerouslySetInnerHTML={{ __html: front }} /></>}>{null}</Board>
     {!d.over && !beat && <b class="vv-sign">{SEEN[d.sign]}</b>}

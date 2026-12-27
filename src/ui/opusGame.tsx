@@ -84,7 +84,7 @@ export function OpusWindow({ s }: { s: GameState }) {
         <div role="group" aria-label="The parts of it, from the top">{[3, 2, 1, 0].map((i) => { const p = o.parts[i], need = needOf(o, i), odds = i < 3 ? crackOdds(o, i) : 0, can = canWork(o, i), fin = partDone(o, i); return (
           <div key={i} class={`op-part${i === part ? ' on' : ''}${o.crack === i ? ' broke' : ''}`}>
             <button class="op-pick" aria-pressed={i === part} onClick={() => setOn(i)}><b>{names[i][0]}{p.flaw ? ', clamped' : ''}</b><i role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((p.done / need) * 100)} aria-label={`${names[i][0]} built`}><u style={{ width: `${(p.done / need) * 100}%` }} /><s style={{ left: `${((p.done - p.green) / need) * 100}%`, width: `${(p.green / need) * 100}%` }} /></i>
-              <span>{o.crack === i ? 'Cracked' : fin ? (p.green > 0.1 ? 'Up, but not set' : 'Up, and set') : p.done > 0 ? `${Math.round((p.done / need) * 100)}% up${p.green > 0.1 ? `, ${p.green > p.done * 0.6 ? 'all still wet' : p.green > p.done * 0.25 ? 'half of it wet' : 'nearly set'}` : ', and set'}` : can ? 'Can be begun' : `Waits for the ${names[Math.max(0, i - 1)][0].toLowerCase()}`}</span></button>
+              <span>{o.crack === i ? 'Cracked' : fin ? (p.green >= 0.2 ? 'Up, but not set' : 'Up, and set') : p.done > 0 ? `${Math.round((p.done / need) * 100)}% up${p.green > 0.1 ? `, ${p.green > p.done * 0.6 ? 'all still wet' : p.green > p.done * 0.25 ? 'half of it wet' : 'nearly set'}` : ', and set'}` : can ? 'Can be begun' : `Waits for the ${names[Math.max(0, i - 1)][0].toLowerCase()}`}</span></button>
             <span class="op-gangs">{!fin && <><button aria-label={`A gang fewer on the ${names[i][0]}`} disabled={!!away || !!o.auto || o.at[i] < 1} onClick={() => { setGang(s, i, -1); setOn(i); store.commit(); }}>−</button><b>{o.at[i]}</b><button aria-label={`A gang more on the ${names[i][0]}`} disabled={!!away || !!o.auto || idle(o) < 1 || !can} onClick={() => { setGang(s, i, 1); setOn(i); store.commit(); }}>+</button></>}</span>
             <span class="op-odds">{odds >= 0.005 ? <><b class={oddsClass(1 - odds * 1.6)}>{pct(odds)}</b> may crack</> : ''}</span>
           </div>); })}
@@ -100,8 +100,8 @@ export function OpusWindow({ s }: { s: GameState }) {
         </div>
       </div>
       <div class="op-foot">
-        <button class={`btn${ready && partDone(o, 3) ? '' : ' primary'}`} disabled={o.crack !== undefined && !o.auto} onClick={month}>End the month: {coins(cost)}</button>
-        <button class={`btn op-open${ready && partDone(o, 3) ? ' primary' : ''}`} disabled={!ready} title={ready ? undefined : `When the ${names[2][0].toLowerCase()} ${/s$/.test(names[2][0]) ? 'are' : 'is'} up`} onClick={() => { setNaming(true); setFeast(false); }}>Open it</button>
+        <button class={`btn${ready && partDone(o, 3) ? '' : ' primary'}`} disabled={o.crack !== undefined && !o.auto} onClick={month}>{s.player.money < cost ? 'End the month: no pay for the gangs' : <>End the month: {coins(cost)}</>}</button>
+        <button class={`btn op-open${ready && partDone(o, 3) ? ' primary' : ''}`} disabled={!ready} title={ready ? undefined : o.crack !== undefined ? 'When the crack is seen to' : `When the ${names[2][0].toLowerCase()} ${/s$/.test(names[2][0]) ? 'are' : 'is'} up`} onClick={() => { setNaming(true); setFeast(false); }}>Open it</button>
         <span class="op-left">{away ?? `${s.player.actionsLeft} action${s.player.actionsLeft === 1 ? '' : 's'} left. `}</span>
         <button class="btn op-home" onClick={home}>{store.sample ? 'Back to the title' : 'Go home'}</button>
       </div></>}

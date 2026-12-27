@@ -151,7 +151,7 @@ export const DIES: Dies[] = [
 ];
 const diesOf = (id: string): Dies => DIES.find((d) => d.id === id)!;
 /** The day's premise holds: its people stand, and the Republic is not at war with itself. */
-const dayHolds = (s: GameState, d: Dies): boolean => stands(s, d.power) && s.era !== 'civil_war';
+const dayHolds = (s: GameState, d: Dies): boolean => stands(s, d.power) && s.era !== 'civil_war' && !(d.id === 'gr_hiero_216' && s.sflags.hwc_hannibal_trasimene === 'won'); // no comfort is sent for an army that was not lost (R848)
 const stillHolds = (id: string) => (s: GameState): boolean => dayHolds(s, diesOf(id)) && inHouse(s);
 
 // ————— the Achaean in your house —————

@@ -221,7 +221,7 @@ function frameLayout(z: { view: Box; px: number; f: number }, title: string, sub
 /** The same as ground that no name may take, with the three buttons at the corner. */
 function frameParts(z: { view: Box; px: number; f: number }, title: string, sub: string): Rect[] {
   const L = frameLayout(z, title, sub), [cx, cy] = L.compass, one = 1000 / z.px;
-  return ([[20, L.top - 4, 28 + L.tw, 700], [cx - 24 * L.q, cy - 40 * L.q, cx + 24 * L.q, cy + 24 * L.q], ...(L.scale ? [[L.barX - 6, 694 - 20 * L.q, L.barX + L.bar + 6, 706]] : []), [1000 - 56 * one, 8, 992, (z.px < 520 ? 170 : 126) * one]] as Rect[]).map((q) => onFrame(z.view, q));
+  return ([[20, L.top - 4, 28 + L.tw, 700], [cx - 24 * L.q, cy - 40 * L.q, cx + 24 * L.q, cy + 24 * L.q], ...(L.scale ? [[L.barX - 6, 694 - 20 * L.q, L.barX + L.bar + 6, 706]] : []), [1000 - (z.px < 520 ? 76 : 56) * one, 8, 992, (z.px < 520 ? 204 : 126) * one]] as Rect[]).map((q) => onFrame(z.view, q));
 }
 const within = (v: Box, k: number): Rect => [v[0] + 12 * k, v[1] + 12 * k, v[0] + v[2] - 12 * k, v[1] + v[3] - 12 * k];
 const overlap = (a: Rect, b: Rect): number => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
@@ -232,12 +232,12 @@ function spot(at: LL, k: number, taken: Rect[]): [number, number] {
   let best: [number, number] = SPOTS[0], bestScore = Infinity;
   for (const [dx, dy] of SPOTS) {
     const cx = x + dx * k, cy = y + dy * k;
-    const box: Rect = [cx - 48 * k, cy - 15 * k, cx + 48 * k, cy + 32 * k];
+    const box: Rect = [cx - 66 * k, cy - 15 * k, cx + 66 * k, cy + 32 * k];
     const score = taken.reduce((a, r) => a + overlap(box, r), 0);
     if (score < bestScore - 1e-9) { best = [dx, dy]; bestScore = score; }
   }
   const [dx, dy] = best;
-  taken.push([x + (dx - 48) * k, y + (dy - 15) * k, x + (dx + 48) * k, y + (dy + 32) * k]);
+  taken.push([x + (dx - 66) * k, y + (dy - 15) * k, x + (dx + 66) * k, y + (dy + 32) * k]);
   return best;
 }
 const shortFoe = (n: string): string => n.replace(/^the /, '').replace(/ of .*/, '').toUpperCase();
@@ -741,7 +741,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const rank = (p: Place): number => (p.kind === 'cap' ? 0 : p.kind === 'city' ? 1 : 2);
   const names = settleNames([
     ...places.map((p, i) => ({ p, i })).filter(({ p }) => p !== besieged).sort((a, b) => rank(a.p) - rank(b.p)).map(({ p, i }) => placeName(p, k, `p${i}`)),
-    ...(d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 ? [{ ...broadName('raid', raidWords, d.threat.from, 12.5 * k, 0.48), must: true }] : []),
+    ...(d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 ? [{ ...broadName('raid', raidWords, d.threat.from, 12.5 * k, 0.48), must: z.px >= 520 /* on a small screen it would lie on the names; the arrow says it when it is pressed (R848) */ }] : []),
     ...peoples.map((p) => broadName(`n:${p.name}`, p.name, p.at, (/^(MARE|OCEANUS)/.test(p.name) ? 13 : 14) * k)),
     ...(d.sea ? [((): MapName => { const [x, y] = project(...d.sea!.labelAt); return { id: 'sea', rows: [{ t: d.sea!.label, fs: 12 * k, em: 0.46 }], at: [[0, 0], [0, 18], [0, -18], [30, 0], [-30, 0], [0, 34], [0, -34]].map(([dx, dy]) => [x + dx * k, y + dy * k, 'start']) }; })()] : []),
   ], ground, within(view, k));
