@@ -416,7 +416,7 @@ export const SOURCES: Record<string, Source> = {
   han_trasimene: { src: 'Livy 22.7' },
   han_election: { src: 'Livy 22.34–35' },
   han_field: { src: 'Livy 22.46–49; Polybius 3.115–116' },
-  han_field_won: { src: 'Livy 22.46–49; Polybius 3.115–116', note: 'The ground and the armies are history. Rome lost the day: how it ends here is the game\'s own' },
+  han_field_won: { src: 'Livy 22.46–49; Polybius 3.115–116', note: 'Rome lost the day. The ground and the armies are history; this ending is the game\'s own.' },
   han_mourning: { src: 'Livy 22.54–56' },
   han_varro: { src: 'Livy 22.58–61' },
   han_captive: { src: 'Livy 22.58–61' },
