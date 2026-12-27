@@ -41,6 +41,7 @@ export function Certamen({ s }: { s: GameState }) {
   if (askable(s)) { const w = wish(s), his = hisWish(s); return (
     <section class="ce" aria-label="What you want">
       <h3>What do you want of your life?</h3>
+      <p>Say it, or put it off: then you see what there is to fight for.</p>
       <div class="ce-list">{offered(s).map((k) => <button key={k} class="ce-offer" onClick={() => done(() => store.toldHere(s, () => swear(s, k)))}><b>{VOWS[k].head(w)}</b><span>{k === his ? 'He wanted it before you. ' : ''}{cap(VOWS[k].means(w))}.</span></button>)}</div>
       <button class="linkish" onClick={() => done(() => notYet(s))}>I shall say when I know</button>
     </section>
