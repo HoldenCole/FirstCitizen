@@ -164,7 +164,7 @@ export function beginPost(s: GameState): Pugna | undefined {
   const have = pugnaNow(s); if (have) return have;
   if (at.rank) {
     const r = at.rank, v = stageView(s, pe)?.look;
-    s.pugna = { ev: pe.eventId, on: absMonth(s), kind: 'post', cast: true, look: { ground: v?.ground ?? 'plain', foe: v?.foe ?? 'romans', ...(v?.winter ? { winter: true } : {}) } as Pugna['look'],
+    s.pugna = { ev: pe.eventId, on: absMonth(s), kind: 'post', cast: true, look: { ground: r.ground ?? v?.ground ?? 'plain', foe: v?.foe ?? 'romans', ...(v?.winter ? { winter: true } : {}) } as Pugna['look'],
       o: newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, health: player(s).health, tide: r.tide, names: [...r.names], ...(r.aim ? { aim: r.aim } : {}), ...(r.rival ? { rival: { ...r.rival } } : {}), eyes: stat(player(s), 'intrigue') >= 9 }) };
     s.flags.pugnaAt = absMonth(s); return s.pugna;
   }

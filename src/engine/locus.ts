@@ -87,7 +87,7 @@ const POSTS: Record<string, Post & Told> = {
   },
 };
 /** Where he has no body of men to order, he stands in the front rank himself (engine/ordo.ts): who is beside him, who comes for him, and how the day leans. */
-interface Rank { names: string[]; tide: number; rival?: Rival; aim?: Aim }
+interface Rank { names: string[]; tide: number; rival?: Rival; aim?: Aim; /** what he stands on, where the scene's own picture shows more than that */ ground?: 'plain' }
 const pistoria = (names: string[]): Post & Told & { rank: Rank } => ({
   me: 0, lane: 0, fate: 'won', place: 'Fight it in the front rank', line: '', rank: { names, tide: 0.15, aim: 'hold',
     rival: { k: 'captain', on: 2, name: 'Catiline', comes: 'Catiline himself comes through to you, on foot, sword out', falls: 'Catiline goes down among his own dead' } },
@@ -101,7 +101,7 @@ const pistoria = (names: string[]): Post & Told & { rank: Rank } => ({
   gain: { turned: { dig: 7, up: 'martial' }, held: { dig: 4 }, long: { dig: 0, stress: 4 }, thrown: { dig: 1, stress: 5 } },
 });
 const praetorians: Post & Told & { rank: Rank } = {
-  me: 0, lane: 0, fate: 'won', place: 'Go at the Praetorians, in the front rank', line: '', rank: { names: ['the man with the wolf on his shield', 'a Frank from the Rhine', 'a boy from Verona', 'the file-closer'], tide: 0.1, aim: 'break',
+  me: 0, lane: 0, fate: 'won', place: 'Go at the Praetorians, in the front rank', line: '', rank: { names: ['the old Gaul', 'a Frank', 'a boy from Verona', 'the file-closer'], tide: 0.1, aim: 'break', ground: 'plain',
     rival: { k: 'bearer', on: 3, name: 'the bearer', comes: 'Their standard is in front of you, with Maxentius\' face on it', falls: 'The standard goes down, and Maxentius with it' } },
   how: 'killed at the Milvian Bridge, in Constantine\'s line',
   record: { turned: 'broke the Praetorians at the Milvian Bridge under Constantine.' },
@@ -113,7 +113,7 @@ const praetorians: Post & Told & { rank: Rank } = {
   },
   gain: { turned: { dig: 6, renown: 6, up: 'martial', like: [['constantine', 6, 'you broke the Praetorians at the bridge']] }, held: { dig: 4, renown: 3 }, long: { dig: 1, stress: 3 }, thrown: { dig: -1, stress: 5 } },
 };
-Object.assign(POSTS, { hg_pons_charge: praetorians, hg_pist_field: pistoria(['the man from the Cyzicus lines', 'a veteran of Pompey\'s', 'a grey centurion', 'a boy from Faesulae']), hg_pist_field2: pistoria(['a guardsman', 'the legate\'s trumpeter', 'a guardsman with one ear', 'the legate\'s groom']) });
+Object.assign(POSTS, { hg_pons_charge: praetorians, hg_pist_field: pistoria(['the Cyzicus veteran', 'a man of Pompey\'s', 'a grey centurion', 'a boy from Faesulae']), hg_pist_field2: pistoria(['a guardsman', 'the trumpeter', 'a one-eared guard', 'the legate\'s groom']) });
 /** An officer's battle that is one of Conquest's: his place in it, by the war and its chapter (engine/histwars.ts). */
 const STAFF: Record<string, Pick<Post, 'id' | 'lane' | 'line' | 'does' | 'his'>> = {
   'hannibal.metaurus': { id: 'metaurus', lane: 3, line: 'The right is yours. Beside you, Nero is staring at a hill.', does: [[4, 'own', 3]] },
