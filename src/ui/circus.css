@@ -7,7 +7,7 @@ html[data-theme="dark"] .cg { --ts-sand: #5a4a31; }
 .modal .cg-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.15; border: 0; padding: 0; } .cg-laps { color: var(--rubric); font: 400 1.1rem var(--head); }
 .cg-foe { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; color: var(--ink-2); font-size: .98rem; } .cg-foe b { color: var(--ink); font-weight: 600; } .cg-foe canvas { display: block; } .cg-foe.lost canvas { filter: grayscale(1) brightness(.8); transform: rotate(3deg); }
 .cg-quick { margin-left: auto; font-size: .95rem; } .cg-foe + .cg-quick { margin-left: 8px; }
-.cg-track { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; border-top: 1px solid var(--rule); border-bottom: 3px solid var(--rubric); background: var(--ts-sand); }
+.cg-track { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; overflow: clip; border-top: 1px solid var(--rule); border-bottom: 3px solid var(--rubric); background: var(--ts-sand); }
 .cg-track > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cg-team, .cg-name { cursor: pointer; } .cg-name { font: 400 var(--cg-type)/1 var(--head); text-anchor: end; fill: var(--ink); paint-order: stroke; stroke: var(--ts-sand); stroke-width: 6px; stroke-linejoin: round; } .cg-name.on { fill: var(--rubric); }
 html[data-theme="dark"] .cg-name.on { fill: #ff9c82; }
