@@ -12,6 +12,7 @@ import { lisOf } from '../src/engine/lisState';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState, LogEntry } from '../src/engine/types';
 import { yearBehind } from '../src/ui/accounts';
+import { beyondLine, warsSummary } from '../src/ui/mapTemper';
 import { readChoice, readResult } from '../src/ui/facts';
 
 const life = (seed: number, scenario: string, background = 'nobilis'): GameState => createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background, seed, scenario } as never);
@@ -31,6 +32,10 @@ describe('R838', () => {
     expect(yearBehind(s, [])[0]).toBe(text); expect(yearBehind(s, [text])).not.toContain(text);
     expect(digestYear(s, -218).join(' ')).toMatch(/the army of Ti\. Sempronius Longus waded a freezing river/);
     for (const w of HIST_WARS) for (const c of w.chapters) for (const n of [c.news].flat()) if (typeof n === 'string') expect(annalLine({ year: -200, month: 3, kind: 'bad', text: `${c.title}: ${n.replace('{gov}', 'C. Flaminius')}` } as LogEntry, 'Marcus')).not.toMatch(/not spoke|\b(?:wades|stalls|closes|ambushes|survives|swallow|carve)\b/);
+  });
+  it('the Republic page and the map speak of the war in the East as the World page does', () => {
+    const s = life(6, 'catiline'); expect(s.world.wars).toHaveLength(0);
+    expect(beyondLine(s)).toMatch(/^Beyond them Rome is at war with .*Pontus/); expect(warsSummary(s)).toContain(beyondLine(s));
   });
   it('nobody whom history makes consul soon buys up your debts', () => {
     for (let seed = 1; seed <= 40; seed++) for (const sc of ['catiline', 'gracchi']) {

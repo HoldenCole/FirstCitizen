@@ -3,7 +3,7 @@
 // with the dark red of war over them while it fights Rome; a client of Rome is ringed in gold, whatever its mind, so a
 // client kingdom that has turned against Rome shows as both. Pure, so the tests can hold it to attitudeWord.
 import type { GameState } from '../engine/types';
-import { POWER_DEFS } from '../data/powers';
+import { POWER_DEFS, nameIn } from '../data/powers';
 import { knownToRome } from '../data/firstContact';
 import { atWarWithRome, foreignView } from '../engine/foreignState';
 import { footingNow } from '../engine/paxSenatus';
@@ -87,10 +87,13 @@ const andList = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.s
 /** The Wars view's line when nothing is hovered (R478): Rome's wars by name, then the wars between the peoples Rome
  *  knows of, each in a line, at most three. A war among peoples known only by hearsay is neither drawn nor told
  *  (R463), so it is not counted either. */
+/** The peoples whom Rome fights beyond its provinces (Pompey's war in the East, 66-63 BC): no war of a province, and no peace either (R838). */
+export const foesBeyond = (s: GameState): string[] => Object.values(POWER_DEFS).filter((d) => temperOf(s, d.id) && (atWarWithRome(s, d.id) || footingNow(s, d) === 'war')).slice(0, 5).map((d) => nameIn(d, s.year));
+export const beyondLine = (s: GameState): string => { const f = s.world.wars.length ? [] : foesBeyond(s); return f.length ? `Beyond them Rome is at war with ${andList(f)}.` : ''; };
 export function warsSummary(s: GameState): string {
   const rome = [...new Set(s.world.wars.map((w) => w.name))];
   const west = westTroubles(s);
-  const head = [rome.length ? `Rome is at war with ${andList(rome)}.` : '', ...west.map((x) => x.line), !west.length && s.flags.westAt !== undefined && s.year >= 411 ? 'Nobody is fighting Rome this month. What was lost in the West is still lost.' : ''].filter(Boolean).join(' ') || 'The provinces are at peace.';
+  const head = [rome.length ? `Rome is at war with ${andList(rome)}.` : '', ...west.map((x) => x.line), !west.length && s.flags.westAt !== undefined && s.year >= 411 ? 'Nobody is fighting Rome this month. What was lost in the West is still lost.' : ''].filter(Boolean).join(' ') || ['The provinces are at peace.', beyondLine(s)].filter(Boolean).join(' ');
   const known = (s.foreignWars ?? []).filter((w) => knownToRome(s, w.by) && knownToRome(s, w.on));
   const lines = known.slice(0, 3).map((w) => foreignWarSummary(w, s));
   const more = known.length > 3 ? `${known.length - 3} more ${known.length - 3 === 1 ? 'war is' : 'wars are'} fought beyond the frontier.` : '';
