@@ -615,7 +615,7 @@ export function tellings(g: Great): string[] {
   const x = battleOf(g.id)!, a = accountOf(g), he = other(g.me), us = x.hosts[g.me], them = x.hosts[he], unit = x.unit === 'ships' ? ' ships' : '';
   return [
     a.settled ? 'The staff fought it for you.' : `Decided in ${a.turn} of ${a.of} ${x.kind === 'siege' ? 'rounds' : 'turns'}.`,
-    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `You lost ${x.kind === 'sea' ? fleetPart(a.mine) : `about ${part(a.mine)}`}. ${us.cost.replace(/^What it cost .+ is not known\.$/, 'What it cost then, nobody tells.')}`,
+    a.menMine ? `In history: ${us.cost} Today you lost ${count(a.menMine)}${unit}.` : `${x.kind === 'sea' ? `You lost ${fleetPart(a.mine)}` : `About ${part(a.mine)} is dead`}. ${us.cost.replace(/^What it cost .+ is not known\.$/, 'What it cost then, nobody tells.')}`,
     a.menFoe ? `In history: ${them.cost} Today it is ${count(a.menFoe)}${unit}.` : '',
   ].filter(Boolean);
 }
