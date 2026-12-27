@@ -295,7 +295,7 @@ export function StageWindow({ s }: { s: GameState }) {
                 })}
               </div>
             )}
-            {!counting && <SourceLine id={(over ? over.id : pe?.eventId) ?? ''} />}
+            {!counting && !over && <SourceLine id={pe?.eventId ?? ''} year={s.year} />}
             {!over && tutorialActive() && <p class="tut-line small">The tour waits while you answer. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
           </Words>
         </div>

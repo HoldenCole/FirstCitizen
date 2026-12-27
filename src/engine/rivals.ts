@@ -158,13 +158,15 @@ export function counterChance(s: GameState, r: Rival): number {
   return clamp(0.4 + (stat(player(s), 'intrigue') - (head ? stat(head, 'intrigue') : 0)) * 0.04, 0.1, 0.85);
 }
 
+/** A plan that has not moved cannot be set back. */
+const spoilable = (s: GameState) => rivals(s).filter((r) => r.progress >= 1);
 ACTIONS.push({
   id: 'counter_rival', name: 'Spoil a Rival\'s Plan', category: 'social',
   desc: 'Bribe his agents, warn the house he courts, buy back his witnesses, or simply make sure everyone hears what he is up to. Costs 10 influence.',
   visible: (s) => rivals(s).length > 0,
-  blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence.' : null),
-  arg: { kind: 'route', label: 'Whose plan?', options: (s) => rivals(s).map((r) => ({ value: r.famId, label: `The ${gentes(s.families[r.famId].nomen)}: ${PLANS[r.plan].name.toLowerCase()}`, detail: `${Math.round(r.progress)}% ready. Odds ${Math.round(counterChance(s, r) * 100)}%: success sets it back by 40 points; failure angers them (relation −5).` })) },
-  odds: (s, arg) => { const r = arg ? rivalOf(s, arg) : undefined; return r ? counterChance(s, r) : Math.max(0, ...rivals(s).map((x) => counterChance(s, x))); },
+  blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence.' : spoilable(s).length ? null : 'No plan of theirs is far enough along to spoil.'),
+  arg: { kind: 'route', label: 'Whose plan?', options: (s) => spoilable(s).map((r) => ({ value: r.famId, label: `The ${gentes(s.families[r.famId].nomen)}: ${PLANS[r.plan].name.toLowerCase()}`, detail: `${Math.round(r.progress)}% ready. Odds ${Math.round(counterChance(s, r) * 100)}%: success sets it back by 40 points; failure angers them (relation −5).` })) },
+  odds: (s, arg) => { const r = arg ? rivalOf(s, arg) : undefined; return r ? counterChance(s, r) : Math.max(0, ...spoilable(s).map((x) => counterChance(s, x))); },
   run: (s, arg) => {
     const r = rivalOf(s, arg!)!;
     const f = s.families[r.famId];

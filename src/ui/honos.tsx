@@ -18,7 +18,8 @@ const WANT = { word: 'They like a man who can speak.', purse: 'They like money.'
 const SIDE = { 1: 'yours', 0: 'open', [-1]: 'his' } as Record<number, string>;
 
 function Ways({ list, run }: { list: Errand[]; run: (e: Errand) => void }) {
-  return <div class="hc-ways">{list.map((e) => <button key={e.way} class="hc-way" disabled={!!e.why} onClick={() => run(e)}><b>{e.name}</b><span class="hc-p">{e.p >= 1 ? 'certain' : pct(e.p)}</span><span class="hc-cost">{e.why ?? e.cost}</span></button>)}</div>;
+  // that there are none left is said once, above
+  return <div class="hc-ways">{list.map((e) => <button key={e.way} class="hc-way" disabled={!!e.why} onClick={() => run(e)}><b>{e.name}</b><span class="hc-p">{e.p >= 1 ? 'certain' : pct(e.p)}</span><span class="hc-cost">{(e.why?.startsWith('No errands') ? undefined : e.why) ?? e.cost}</span></button>)}</div>;
 }
 function Standing({ h, name }: { h: HonosState; name: string }) {
   return <div class="hc-power" data-tip="The higher he stands, the more parts he can work on in a month, and the better the judge hears him."><span>{`The standing of ${name}`}</span><i><u style={{ width: `${h.power}%` }} /></i><b>{h.power}</b></div>;
@@ -59,7 +60,7 @@ export function HonosCount({ s }: { s: GameState }) {
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}<b>{mine}</b></div>
         <div class="hc-what"><h3>{billName(h).replace(/^the /, 'The ')}</h3>
           <div class="hc-tally" aria-hidden="true"><u class="a" style={{ flexGrow: mine }} /><u class="o" style={{ flexGrow: open }} /><u class="z" style={{ flexGrow: his }} /><em /></div>
-          <p>{MOST} of 35 carry it. {months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(chanceNow(s, h, true))}</b>.</p></div>
+          <p>{h.kind === 'ludi' ? `${MOST} of 35 rows make the day yours. ` : `${MOST} of 35 carry it. `}{months ? `You have ${['', '', 'two', 'three'][months + 1] ?? months + 1} months.` : h.kind === 'ludi' ? 'The day is at the end of this month.' : 'The vote is at the end of this month.'} If {f} makes his round: <b>{pct(chanceNow(s, h, true))}</b>.</p></div>
         <button class="hc-foe" onClick={() => store.showPerson(foe.id)} aria-label={f}><b>{his}</b>{faces && <Face p={foe} s={s} w={52} close />}</button></div>
       <div class="hc-parts">{list.map(([name, n], i) => {
         const side = h.side[i], coming = h.marks.includes(i) && !h.held.includes(i) && side !== -1;

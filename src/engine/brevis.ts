@@ -118,7 +118,9 @@ export function resultLine(prose: string, limit = 26, end = true): string {
   if (end && all.length > 1) {
     const last = all[all.length - 1], room = limit - wordCount(last); let i = 1; out = all[0]; n = wordCount(out);
     while (i < all.length - 1 && n + wordCount(all[i]) <= room) { out += ` ${all[i]}`; n += wordCount(all[i++]); }
-    return `${out}${i < all.length - 1 ? ' … ' : ' '}${last}`;
+    // a dozen words are not worth a gap in the telling: then it is told whole
+    if (wordCount(prose) - n - wordCount(last) <= 12) return prose.trim();
+    return `${out} … ${last}`;
   }
   for (const x of all) { const w = wordCount(x); if (out && n + w > limit) break; out += (out ? ' ' : '') + x; n += w; }
   return out;

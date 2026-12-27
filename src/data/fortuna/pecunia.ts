@@ -200,7 +200,7 @@ export const PECUNIA: Fors[] = [
       opts: [risk('Look under the pot.', check('intrigue', 6), (s, c) => j('A boy with a gold bar. He is very hot', dig(s, 2), likes(s, who(s, c), 14)), (s) => j('It is only a pot', dig(s, -2))),
         risk('Put in money, and get out fast.', check('stewardship', 8), (s, c) => j('You sell your share next day', coin(s, c, 800)), (s) => j('The wizard gets out faster', str(s, 4)), costs(260))] },
     { id: 'fo_mm_ring', p: 0.6, image: '💎', title: 'It Is Green, and It Is Real', place: 'street',
-      text: () => 'You bought it for the children, from a tray of glass. The jeweller has put down his tools. He asks, very quietly, where you got it.',
+      text: () => 'You bought it because it was pretty, from a tray of glass. The jeweller has put down his tools. He asks, very quietly, where you got it.',
       opts: [risk('Go back for the rest of the tray.', 0.5, (s, c) => j('Two more, among the fish hooks', coin(s, c, 1000)), (s, c) => j('Tray and man are gone', coin(s, c, 380))),
         sure('Sell it to him, now.', (s, c) => j('He does not haggle. That worries you', coin(s, c, 450), str(s, 2)))] },
   ]),

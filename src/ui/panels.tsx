@@ -12,7 +12,7 @@ import { purseLines } from './purse';
 import { noteOf, sourceOf } from '../data/sources';
 import { onThrone } from '../engine/whoNow';
 import { inExileCamp } from '../engine/exsiliumState';
-import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, votedYear } from '../engine/romanYear';
+import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, toPolls, votedYear } from '../engine/romanYear';
 import { libertusRung } from '../engine/libertus';
 import { imperialNames } from '../engine/factionNames';
 import { isFreedman } from '../engine/libertusState';
@@ -64,7 +64,7 @@ import { isPatrician } from '../engine/decisionState';
 import { praeturaLine } from '../engine/praetura';
 import { tresviriLine } from '../engine/tresviri';
 import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
-import { absMonth } from '../engine/courts';
+import { absMonth, trialIs } from '../engine/courts';
 import { currentHeir, standingTitle, legacyScore } from '../engine/family';
 import { Who } from './character';
 import { ERA_NAMES } from '../engine/era';
@@ -395,7 +395,7 @@ export function nextGoals(s: GameState): string[] {
     out.push(`You come of age at ${TOGA_AGE}, in March. Until then your guardian runs the estate.`);
     return out;
   }
-  if (p.trial) out.push(`You are in a trial next month — use "Prepare Your Case" (${p.trial.prepared}/3).`);
+  if (p.trial) out.push(`Your trial ${trialIs(s)}: use "Prepare Your Case" (${p.trial.prepared}/3).`);
   if (p.command) out.push(`You govern ${PROVINCES[p.command.province]?.name ?? p.command.province}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
   if (p.soldier) {
     const sol = p.soldier;
@@ -707,7 +707,7 @@ export function Career({ s }: { s: GameState }) {
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
       <div class="card">
-        <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
+        <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) || toPolls(s) < 0 ? addYears(pollYear(s), 1) : s.year)}</h3>
         {cand ? (
           <>{cand.play && <PetitioBoard s={s} />}<ElectionRace s={s} office={cand.office} /></>
         ) : (
@@ -1069,7 +1069,7 @@ export function WhatHappened({ s }: { s: GameState }) {
       <p class="small muted">The scenes you have lived through that come from an ancient writer, and what the game made up. {s.gameOver ? '' : ' What is still to come is not here.'}</p>
       <dl class="card fontes">
         {shown.map((n) => {
-          const x = sourceOf(n.id);
+          const x = sourceOf(n.id, n.year);
           return x ? <Fragment key={n.id}><dt>{n.title}<span>{yearLabel(n.year)}</span></dt><dd>{x.src}.{noteOf(x) ? ` ${noteOf(x)}` : ''}</dd></Fragment> : null;
         })}
       </dl>

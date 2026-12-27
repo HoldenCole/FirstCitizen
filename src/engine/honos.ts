@@ -5,6 +5,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { stopped, told, type Beat } from './scenae';
+import { headOf } from './rivalState';
 import { BENCHES, CENTURIO, HON, ROWS, SHOWS, TRIBES, type HonKind, type HonPick, type HonT, type Moves } from '../data/honos';
 import { DECREES, LAWS } from '../data/laws';
 import { honosMine, honosOf, keepHonos, type HonosState, type Side } from './honosState';
@@ -37,7 +38,7 @@ function enemy(s: GameState): Person {
   const fam = s.families[s.sflags.inheritedFoe ?? ''] ?? houses.sort((a, b) => a.relation - b.relation || (a.id < b.id ? -1 : 1))[0];
   const fit = Object.values(s.people).filter((p) => p.familyId === fam.id && p.gender === 'm' && p.alive && !p.hist && !p.exiled && !p.currentOffice && p.senator && age(s, p) >= 36 && age(s, p) <= 58);
   const taken = new Set(Object.values(s.people).filter((p) => p.nomen === fam.nomen).map((p) => p.praenomen));
-  const one = fit[0] ?? makePerson(s, { familyId: fam.id, gender: 'm', birthYear: s.year - 44 - (s.year > 0 && s.year <= 44 ? 1 : 0), nomen: fam.nomen, cognomen: fam.cognomen, praenomen: pick(s, PRAENOMINA_M.filter((n) => !taken.has(n)).concat(taken.size > 12 ? PRAENOMINA_M : [])), dignitas: 120, health: 88 });
+  const one = fit[0] ?? makePerson(s, { familyId: fam.id, gender: 'm', birthYear: s.year - 44 - (s.year > 0 && s.year <= 44 ? 1 : 0), nomen: fam.nomen, cognomen: fam.cognomen, praenomen: pick(s, PRAENOMINA_M.filter((n) => !taken.has(n)).concat(taken.size > 12 ? PRAENOMINA_M : [])), dignitas: Math.min(120, (headOf(s, fam)?.dignitas ?? 121) - 1), health: 88 });
   one.senator = true; one.health = Math.max(one.health, 85);
   addOpinion(one, -45 - one.opinion, 'You counted the tiles on his roof');
   return one;
@@ -452,8 +453,8 @@ export function lawTally(s: GameState, eventId: string, c: Record<string, string
   const f = s.people[String(c.pid)] ? shortName(s.people[String(c.pid)]) : 'He';
   for (const [at, i] of order.entries()) {
     const one = c.end === 'hangs' && at === order.length - 1 ? 1 : 0, all = list[i][1] - one, mine = Math.min(yes[i], all); y += mine; n += all - mine;
-    beats.push({ name: list[i][0], n: all, yours: mine, his: all - mine, text: y >= 15 && n >= 15 ? 'Nobody in the Forum is sitting down now.' : mine * 2 > all ? [`Your people shout. ${f} does not look up.`, 'They come out of the pens with their arms in the air.', `Somebody has begun to sing. ${f} speaks to his clerk.`, 'Your people have it before the herald does.'][up++ % 4]
-      : mine * 2 < all ? [`${f} counts them on his fingers.`, `${f}’s friends slap one another on the back.`, 'Your people have gone quiet.', `${f} looks across at you, and away.`][down++ % 4] : ['They split, and shout at one another.', 'Half of them go one way, and half the other.'][even++ % 2] });
+    beats.push({ name: list[i][0], n: all, yours: mine, his: all - mine, text: y >= 15 && n >= 15 ? 'Nobody in the Forum is sitting down now.' : mine * 2 > all ? [`Your people shout. ${f} does not look up.`, 'They come out of the pens with their arms in the air.', `Somebody has begun to sing. ${f} speaks to his clerk.`, 'Your people have it before the herald does.'][up++] ?? 'For you again.'
+      : mine * 2 < all ? [`${f} counts them on his fingers.`, `${f}’s friends slap one another on the back.`, 'Your people have gone quiet.', `${f} looks across at you, and away.`][down++] ?? 'For him again.' : ['They split, and shout at one another.', 'Half of them go one way, and half the other.'][even++ % 2] });
     if (y >= MOST || n >= MOST) break;
   }
   return { unit: 'tribes', need: MOST, beats, end: c.end === 'no' ? 'near' : 'won', rival: String(c.pid), law: 1 };

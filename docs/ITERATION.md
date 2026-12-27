@@ -85,6 +85,16 @@ Seventh round, on the fourth hunter's report (39 faults in the life, all mended)
 - A man condemned to exile was given a procession through the Forum. Another man's office gave a house its wax masks.
 - Words: the Annals made a verb of the surname Dives; an answer that could fail was labelled "It does not"; the short telling of a scene forgot who was in it; a debt was handed back as "0 properties".
 
+Ninth round, on what the RPG and history buyers of the two checks of 27 December named. Nothing added.
+
+- Market news came out of its season, laws and public readings carried names of a later age, and invented candidates had held offices at eleven.
+- A plan that had not begun could be spoiled for ten influence. The debts he had settled for two years were called in again after one.
+- A rival made for the first quarrel became head of his house over an aedile.
+- The page of a people's bill offered the walk to the left and the right of the House. It asks where he stands, and asks nobody about his own law.
+- Seals, children and errands were told of the wrong person, or twice: the widow signed as "he", daughters were "the boy", the shouts of one vote came round again.
+- Short tellings kept a line whose sense had been cut away. Fewer than a dozen words are no longer cut, and the vote on Gabinius' law says what the law is.
+- The source of a scene stands under it once, and a praetor of AD 303 is no longer sent to Cicero.
+
 Eighth round, on the fifth hunter's report (50 faults, all but two mended) and what three price buyers named. Checked: 5,946 tests (two asked for the old behaviour and were corrected, two recipes had gone stale, and one found that a choice had lost its odds), 156 whole lives without a crash (careerist: quaestor 100, praetor 92, consul 58), random clicks, old saves. The worst of it:
 - A creditor who said that he would ask again in a year came back within months, and the suit he brought had nothing to do with the loan and outlived it. It is over the loan now, and ends when the loan is paid.
 - A will was carried out before the man had died. A man who died in Gaul lay in his atrium in Rome.

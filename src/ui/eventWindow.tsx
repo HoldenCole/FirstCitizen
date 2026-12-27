@@ -148,8 +148,8 @@ function OutcomeOf({ s, text, prose, more }: { s: GameState; text: string; prose
 export const Continue = () => <div class="oc-foot" data-result><button class="btn primary" data-first onClick={() => store.readResult()}>Continue</button></div>;
 
 /** Where the scene comes from, in one line, for a reader who has not turned the notes off. */
-export function SourceLine({ id }: { id: string }) {
-  const at = store.prefs.sources ? sourceOf(id) : undefined;
+export function SourceLine({ id, year }: { id: string; year?: number }) {
+  const at = store.prefs.sources ? sourceOf(id, year) : undefined;
   const note = at ? noteOf(at) : '';
   return at ? <p class="ev-source">{at.src}.{note ? ` ${note}` : ''}</p> : null;
 }
@@ -209,7 +209,6 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           <Head s={s} sc={sc} side={side} />
           {sc.chose && <p class="ev-chose"><span>Your answer</span> {sc.chose}</p>}
           <div class="ev-body"><ShortOutcome s={s} text={told.text} /></div>
-          <SourceLine id={sc.id} />
         </div>
         <Continue />
       </Modal>
@@ -237,7 +236,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           );
         })}
       </div>
-      <SourceLine id={sc.id} />
+      <SourceLine id={sc.id} year={s.year} />
       {tutorialActive() && <p class="tut-line small">{saysMore ? 'The tour waits while you answer. Read what each choice may bring, then take one.' : 'The tour waits while you answer. What these bring is known only once you have answered: take the one you would say.'} <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
     </Modal>
   );

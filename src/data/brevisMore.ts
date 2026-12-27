@@ -151,6 +151,10 @@ export const BREVIS_MORE: Record<string, Way[]> = {
   hg_pons_wall: [
     [/^The same day\. He has gone out\./, 'Maxentius has gone out to fight, and you watch from the wall. A brown cloud comes nearer, and then the bridge of boats opens in the middle, and men are in the water. Below you men are beating on the Flaminian Gate to be let in. The officer has gone, and the men at the windlass look up at you.'],
   ],
+  hg_tab_aloud: [
+    [/^This is how Rome votes\.[\s\S]*Your clients have come down/, 'At the top of a plank a clerk asks each man how he votes, and he says it out loud. A tribune called Gabinius wants it done in writing, on a slip of wood, which nobody else may read. His law is voted on today, aloud, and your clients are looking at you.'],
+    [/^This is how Rome votes\./, 'At the top of a plank a clerk asks each man how he votes, and he says it out loud. A tribune called Gabinius wants it done in writing, on a slip of wood, which nobody else may read. His law is voted on today, aloud, and the man who owns your stairs stands at the foot of your plank.'],
+  ],
   hg_tab_wax: [
     [/^The Field of Mars, an hour after dawn[\s\S]*The man who owns your stairs/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. The man who owns your stairs is at the end of the gangway, where he always is. He will not be able to hear you today. He has put out his hand, with the palm up, and he is smiling.'],
     [/^The Field of Mars, an hour after dawn[\s\S]*Your (\S+(?: \S+){0,4}) are coming along/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. Your $1 clients come along the gangway, each with his tablet flat against his chest. Nobody can make them show it, says the law. It does not say that nobody may stand here with his hand out.'],

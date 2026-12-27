@@ -220,10 +220,10 @@ export function Senate({ s }: { s: GameState }) {
                   <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal' || !!notAsked(s, m)} onClick={() => {
                     s.player.actionsLeft--;
                     const r = filibuster(s);
-                    say('speech', r.ok ? 'Filibuster!' : 'Filibuster fails', r.text);
+                    say('speech', r.ok ? 'You Talked Until Sunset' : 'They Did Not Let You Finish', r.text);
                     store.commit();
-                  }} data-tip="Talk until sunset so no vote can be taken. Success depends on oratory and seniority.">
-                    Filibuster · {pct(filibusterChance(s))} · 1 action
+                  }} data-tip="No vote can be taken after dark: hold the floor until then. Success depends on oratory and seniority.">
+                    Talk until sunset · {pct(filibusterChance(s))} · 1 action
                   </button>
                 )}
                 {canVeto(s) && m.proposerId !== s.playerId && (
@@ -236,17 +236,17 @@ export function Senate({ s }: { s: GameState }) {
                   </button>
                 )}
               </div>
-              {canAttend && (
+              {canAttend && !(m.route === 'tribal' && m.proposerId === s.playerId) && (
                 <>
-                  <h3 style={{ marginTop: 12 }}>Your vote</h3>
+                  <h3 style={{ marginTop: 12 }}>{m.route === 'tribal' ? 'Where you stand' : 'Your vote'}</h3>
                   <div class="row">
                     {(['for', 'abstain', 'against'] as const).map((v) => (
                       <button key={v} class={`btn ${store.vote === v ? 'primary' : ''}`} onClick={() => { store.vote = v; store.emit(); }}>
-                        {v === 'for' ? 'Aye — walk to the left' : v === 'against' ? 'Nay — walk to the right' : 'Abstain'}
+                        {m.route === 'tribal' ? (v === 'for' ? 'For it' : v === 'against' ? 'Against it' : 'Say nothing') : v === 'for' ? 'Aye — walk to the left' : v === 'against' ? 'Nay — walk to the right' : 'Abstain'}
                       </button>
                     ))}
                   </div>
-                  <p class="small muted">{m.vetoed ? 'The motion has been blocked and will lapse.' : 'The division is taken at the end of the month.'} {s.flags.mustVoteAgainst ? 'You have taken money to vote against this motion.' : ''}</p>
+                  <p class="small muted">{m.vetoed ? 'The motion has been blocked and will lapse.' : m.route === 'tribal' ? 'The tribes decide it at the end of the month; men remember which side you were on.' : 'The division is taken at the end of the month.'} {s.flags.mustVoteAgainst ? 'You have taken money to vote against this motion.' : ''}</p>
                 </>
               )}
             </>
@@ -306,7 +306,7 @@ function MotionSupport({ s }: { s: GameState }) {
           <People vote mine={yes} all={total} label={`${yes} aye, ${no} nay`} />
         </>
       ) : (
-        <p class="small">A tribune has taken this bill straight to the Plebeian Council. The people vote at the end of the month: the Senate can only watch, or a tribune can veto it.{tribes !== undefined && <> As the tribes stand, <b>{pct(tribes)}</b> that they carry it.{m.params?.canvass !== undefined && <> <PageLink t="You go round them on your Overview page." /></>}</>}</p>
+        <p class="small">A tribune has taken this bill straight to the Plebeian Council. The people vote at the end of the month: the Senate can only watch, or a tribune can veto it.{tribes !== undefined && <> As the tribes stand{m.params?.canvass !== undefined ? ', if nobody goes round them again' : ''}, <b>{pct(tribes)}</b> that they carry it.{m.params?.canvass !== undefined && <> <PageLink t="You go round them on your Overview page." /></>}</>}</p>
       )}
       {tribes === undefined && <table style={{ marginTop: 6 }}>
         <tbody>

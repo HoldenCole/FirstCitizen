@@ -18,7 +18,7 @@ export const PROOF: Record<ProofKind, { name: Record<Side, string>; short: strin
   alibi: { name: two('The man you dined with', 'His steward’s letter'), short: 'Proof of the day', fails: 'He says that it was another evening' },
   letters: { name: two('His own letters'), short: 'His letters' },
   friend: { name: two('Your friend’s oath'), short: 'Friend', fails: 'Your friend speaks too long' },
-  family: { name: two('Your children'), short: 'Children', fails: 'The boy waves to somebody and laughs' },
+  family: { name: two('Your children'), short: 'Children', fails: 'The youngest waves to somebody and laughs' },
   scars: { name: two('Your scars'), short: 'Scars', fails: 'Somebody asks to see the front' },
   mask: { name: two('Your father’s mask'), short: 'Father’s mask', fails: 'They liked your father better' },
   purse: { name: two('A purse'), short: 'A purse' },

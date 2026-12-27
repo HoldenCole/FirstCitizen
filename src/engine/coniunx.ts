@@ -319,7 +319,7 @@ function brideMind(s: GameState, w: Person): 'glad' | 'duty' | 'afraid' | 'other
 const BRIDE: Record<ReturnType<typeof brideMind>, string> = {
   glad: '"Yes," she says at once, and then, because that seemed too short: "I had you pointed out to me at the games. I asked for you. You may as well know it now as in ten years."',
   duty: '"My father wishes it," she says, and thinks about it. "I do not wish against it. I do not know you. I expect that comes afterwards, or it does not."',
-  afraid: '"No," she says, and puts a hand over her mouth. Then she takes the hand away. "It is not you. It is the house. I have never slept in another house." You tell her that you have, and that it passes.',
+  afraid: '"No," she says, and puts a hand over her mouth. Then she takes the hand away. "It is not you. It is the house. I have never slept in another house." You tell her that a strange house stops being strange in about a month.',
   other: '"There was someone," she says. "Nobody that my father would have to dinner. He has gone to Asia. I will not speak of it again, but I would rather you had it from me than from my cousins."',
 };
 /** The same question put to a woman who has kept a house before: she has had time to think about it. */
@@ -408,7 +408,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask what was expected of you.', labelFn: (s, c) => `Ask ${P(s, c) ? him(P(s, c)!) : 'them'} what ${P(s, c) ? he(P(s, c)!) : 'they'} thought that you would say.`, hint: (s, c) => `${P(s, c) ? His(P(s, c)!) : 'Their'} opinion +2`,
         effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `asked ${him(p)} what ${he(p)} had expected of you`, 2); return `"That you would forget," ${he(p)} says. "I had all of it ready, what I should say to you when you had." ${He(p)} seems a little sorry to lose it (${his(p)} opinion +2)`; } },
       { label: 'Say nothing, and make room on the bench.', hint: () => 'Stress −4', effect: (s, c) => { const p = P(s, c)!; return fx.join(`${He(p)} sits down. Nobody in the house asks you for anything until the lamp wants oil`, fx.stress(s, -4)); } },
-      { label: 'Say that you ought to have done it sooner.', hint: (s) => `Stress +1; ${s.people[s.playerId] ? 'it will be remembered: opinion +4' : ''}`, effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `said that you ought to have done it sooner`, 4); return fx.join(`"Yes," ${he(p)} says. ${He(p)} does not say it unkindly, and does not take it back either (${his(p)} opinion +4)`, fx.stress(s, 1)); } },
+      { label: 'Say that you should not have had to be asked.', hint: (s) => `Stress +1; ${s.people[s.playerId] ? 'it will be remembered: opinion +4' : ''}`, effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `said that you should not have had to be asked`, 4); return fx.join(`"Yes," ${he(p)} says. ${He(p)} does not say it unkindly, and does not take it back either (${his(p)} opinion +4)`, fx.stress(s, 1)); } },
     ],
   },
   near_asks: {

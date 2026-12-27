@@ -60,7 +60,7 @@ describe('R579: the sources of the scenes', () => {
     expect(line('clades_cannae_1')).toBe('Livy 22.45–51; Polybius 3.115–116. The battle is in Livy; your place in the line is invented.');
     expect(line('clades_war_end')).toBeUndefined();
     // both views of the window hold it: the question, and what came of the answer
-    expect(EventWindow.toString().match(/SourceLine/g)?.length).toBe(2);
+    expect(EventWindow.toString().match(/SourceLine/g)?.length).toBe(1);
     // and so does the stage, where the battles are fought (ui/stage.tsx)
     expect(StageWindow.toString()).toMatch(/SourceLine/);
     store.prefs = { ...DEFAULT_PREFS, sources: false };

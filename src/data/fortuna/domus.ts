@@ -117,7 +117,7 @@ export const DOMUS: Fors[] = [
       opts: [sure('Ask her.', (s, c) => { later(s, 'fo_dv_trade', 1, him(c)); return j('"Next month," she says', likes(s, who(s, c), 4), str(s, 2)); }),
         risk('Open it with a hairpin.', check('intrigue', 6), (s, c) => { later(s, 'fo_dv_trade', 1, him(c)); return j('Bills of lading. Hers', str(s, -2)); }, (s, c) => j('She is standing behind you', likes(s, who(s, c), -18), str(s, 5)))] },
     { id: 'fo_dv_trade', p: 0, image: '🧾', title: 'She Is Richer Than You Think', place: 'loom', after: ['fo_dv_judge'],
-      text: (s, c) => `${fn(who(s, c))} has been selling purple wool through her freedman for years. She needs ${den(sum(c, 400))}, or she loses a cargo.`,
+      text: (s, c) => `${fn(who(s, c))} has been selling purple wool through her freedman since before she married you. She needs ${den(sum(c, 400))}, or she loses a cargo.`,
       opts: [risk('Lend it to her.', 0.7, (s, c) => { keep(s, 'a wife with ships'); return j('She pays you back with interest, primly', coin(s, c, 900), likes(s, who(s, c), 14)); }, (s, c) => j('Lost off Crete. She is very quiet', likes(s, who(s, c), 10)), costs(400)),
         sure('Tell her to stop.', (s, c) => j('She stops telling you', likes(s, who(s, c), -20), dig(s, 1)))] },
     { id: 'fo_dv_judge', p: 0.6, cast: spouse, image: '⚖', title: 'She Has Been to See the Judge\'s Wife', place: 'garden',

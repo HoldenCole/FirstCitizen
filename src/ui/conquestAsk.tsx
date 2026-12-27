@@ -185,7 +185,7 @@ export const whyLost = (w: Why, p: number): string => { const x = p < 0.75 ? w.l
 /** ...and the second of them, with what stood best for him: two lines, and no more (R778). */
 export const alsoLost = (w: Why, p: number): string | undefined => {
   if (p >= 0.75) return undefined; const bad = w.l.filter((q) => q.pts <= -2).sort((a, b) => a.pts - b.pts)[1], good = w.l.filter((q) => q.pts >= 2).sort((a, b) => b.pts - a.pts)[0];
-  return bad || good ? [bad && `Next came ${bad.what === 'wrong' ? NAME.wrong : NAME[bad.what].replace(/^the leader$/, 'their leader')}.`, good && `Best for you: ${NAME[good.what].replace(/^the leader$/, 'your leader')}.`].filter(Boolean).join(' ') : undefined;
+  return bad || good ? [bad && `Next came ${bad.what === 'wrong' ? NAME.wrong : NAME[bad.what].replace(/^the leader$/, 'their leader')}.`, good && `Best for you: ${good.what === 'ranks' || good.what === 'hunger' ? `their ${NAME[good.what]}` : NAME[good.what].replace(/^the leader$/, 'your leader')}.`].filter(Boolean).join(' ') : undefined;
 };
 const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others', crews: 'the crews', line: 'the two lines', road: 'help nearby', sharp: 'a hard enemy', post: 'rest and works' };
 const ink = 'stroke="var(--ink)" stroke-linejoin="round" stroke-linecap="round"';

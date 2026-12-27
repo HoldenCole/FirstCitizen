@@ -106,7 +106,8 @@ export function allOffers(s: GameState): Offer[] {
   if (throne) { const p = row.filter((x) => x.senator).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0]; if (p) add('throne', 4, { man: p }); }
   else if (pc.exiled) { const c = condemner(s); add('ruin', 3, c && !c.exiled && big && !c.hist ? { man: c } : {}); }
   else if (!(his && sworn?.id === his.id)) add('ruin', big && sworn ? 4 : 2, sworn && big && !sworn.hist ? { man: sworn } : {});
-  if (owes(s) > 0 && !throne) add('debt', 5);
+  // he came to terms with all three, and they gave him two years: nobody buys the notes before they fall due
+  if (owes(s) > 0 && !throne && (s.player.money < 0 || (s.player.debts ?? []).some((d) => d.due - now(s) < 24))) add('debt', 5);
   if (honosFree(s) && billsOf(s).length) add('law', 5, { about: billWords(billsOf(s)[0].id) });
   if (condemned(s) && exileTerm(s) !== undefined && yearsBetween(s.year, exileTerm(s)!) > 1) { const c = condemner(s); add('recall', 8, c && !c.exiled ? { man: c } : {}); }
   const war = openWars(s)[0];
@@ -320,7 +321,7 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     if (id === 'all') payOff(s, b.sum[i]);
     if (id === 'pledge') { s.player.influence -= 14; b.surety = 1; }
     if (id === 'time') { fx.dignitas(s, -1); if (ok) b.sand[i] += 3; const who = i === 2 ? 'She' : 'He'; c.last = ok ? `${who} fills the water-clock again.` : `${who} looks at the water-clock, and not at you.`; }
-    else { if (ok) b.need[i] = Math.max(0, b.need[i] - (id === 'all' ? 9 : id === 'pledge' ? 2 : 1)); c.last = ok ? (b.need[i] ? 'He puts a seal to it.' : 'He signs. That is one of them.') : 'He wants it in full.'; }
+    else { if (ok) b.need[i] = Math.max(0, b.need[i] - (id === 'all' ? 9 : id === 'pledge' ? 2 : 1)); c.last = ok ? (b.need[i] ? 'There is a seal on it. It is a beginning.' : ['', 'That is one of them settled.', 'That is two of them settled.', 'That is the last of them settled.'][b.need.filter((n) => !n).length]) : `${i === 2 ? 'She' : 'He'} wants it in full.`; }
   }
   reached(s, c);
   return true;

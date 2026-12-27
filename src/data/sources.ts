@@ -842,7 +842,9 @@ export const HA_WARNING = 'The Historia Augusta is a late book, and often invent
 export const noteOf = (x: Source): string => [x.note, /Historia Augusta/.test(x.src) && !/may be (made up|invented)/.test(x.note ?? '') ? HA_WARNING : ''].filter(Boolean).join(' ');
 
 /** The source of a scene: its own, else that of the nearest family it belongs to. */
-export function sourceOf(id: string): Source | undefined {
+/** `year`: the praetor of the late empire gives games, and Cicero had been dead three hundred years. */
+export function sourceOf(id: string, year = 0): Source | undefined {
+  if (id === 'intro_honos' && year >= 284) return { src: 'Theodosian Code 6.4', note: 'That a praetor had to give games, and at his own cost, is history; the man against you is invented.' };
   if (Object.hasOwn(SOURCES, id)) return SOURCES[id];
   const f = FAMILIES.find((p) => id.startsWith(p));
   return f === undefined ? undefined : SOURCES[`${f}*`];
