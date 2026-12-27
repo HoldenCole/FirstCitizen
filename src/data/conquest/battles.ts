@@ -37,7 +37,7 @@ const b = (tag: string, long: string, q = 1, who?: string): Line => ({ tag, long
 const h = (tag: string, long: string, q = 1, who?: string): Line => ({ ...b(tag, long, q, who), horse: true });
 const RED = { colour: '#a3301f', dark: '#c4442f' }, PURPLE = { colour: '#5c3f86', dark: '#9d7fd0' }, GREEN = { colour: '#33643c', dark: '#6fa860' }, BLUE = { colour: '#27466f', dark: '#8eabd6' }, OCHRE = { colour: '#6d5614', dark: '#c9a052' };
 const romans = { ...RED, look: 'romans' as const, style: 'romans' as const, name: 'Rome' }, punic = { ...PURPLE, look: 'punic' as const, style: 'punic' as const, name: 'Carthage' };
-const WINGS: [Line, Line] = [h('Horse', 'the horse on the left'), h('Horse', 'the horse on the right')];
+const WINGS: [Line, Line] = [h('Left horse', 'the horse on the left'), h('Right horse', 'the horse on the right')];
 
 export const BATTLES: Battle[] = [
   {
@@ -85,8 +85,8 @@ export const BATTLES: Battle[] = [
   {
     id: 'cynoscephalae', name: 'Cynoscephalae', year: -197, place: 'on a ridge in Thessaly', kind: 'field', ground: 'hills', lands: ['open', 'open', 'crag', 'crag', 'open'], age: 'manipular', winner: 0, unit: 'men', from: 'Polybius, book 18; Livy, book 33',
     hosts: [
-      { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Horse', 'the horse on the right', 1)], say: 'A rough ridge, and his left is still climbing it.', did: 'A tribune took twenty maniples into the backs of the pikes.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
-      { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Horse', 'the horse on the right', 1)], say: 'Your right has formed. Your left is still climbing.', did: 'Philip charged with the right before the left had formed.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
+      { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Right horse', 'the horse on the right', 1)], say: 'A rough ridge, and his left is still climbing it.', did: 'A tribune took twenty maniples into the backs of the pikes.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
+      { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Left horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Right horse', 'the horse on the right', 1)], say: 'Your right has formed. Your left is still climbing.', did: 'Philip charged with the right before the left had formed.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
     ],
     then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.125], odds: [0.62, 0.34], wear: [0.31, 0.54] },
   {
@@ -99,7 +99,7 @@ export const BATTLES: Battle[] = [
   {
     id: 'carrhae', name: 'Carrhae', year: -53, place: 'in the plain of Mesopotamia', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'cohort', winner: 1, unit: 'men', dry: true, from: 'Plutarch, Crassus; Cassius Dio, book 40',
     hosts: [
-      { ...romans, chief: 'Licinius Crassus', men: 'about 40,000 men', line: [h('Gallic horse', 'Publius and the Gauls', 1.1, 'Publius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Crassus'), b('Right', 'the right', 1, 'Cassius'), h('Horse', 'the horse on the right', 0.9)], say: 'You stand on an open plain, without water, riders all round.', did: 'Crassus stood in a square, and sent Publius out to his death.', lost: 20_000, cost: 'Rome lost 20,000 dead and 10,000 taken.', voice: 7 },
+      { ...romans, chief: 'Licinius Crassus', men: 'about 40,000 men', line: [h('Gallic horse', 'Publius and the Gauls', 1.1, 'Publius'), b('Left', 'the left'), b('Middle', 'the middle', 1, 'Crassus'), b('Right', 'the right', 1, 'Cassius'), h('Right horse', 'the horse on the right', 0.9)], say: 'You stand on an open plain, without water, riders all round.', did: 'Crassus stood in a square, and sent Publius out to his death.', lost: 20_000, cost: 'Rome lost 20,000 dead and 10,000 taken.', voice: 7 },
       { name: 'Parthia', ...PURPLE, look: 'riders', folk: 'parthians', style: 'riders', chief: 'Surena', men: 'about 10,000 riders', line: [h('Archers', 'the archers on the left', 0.9), h('Archers', 'the archers left of you', 0.9), h('Lancers', 'the mailed lancers', 1.35, 'Surena'), h('Archers', 'the archers right of you', 0.9), h('Archers', 'the archers on the right', 0.9)], say: 'All of yours ride. A thousand camels carry the arrows.', did: 'Surena shot all day, and drew Publius away from the rest.', cost: 'What it cost Surena is not known.', voice: 14 },
     ],
     then: 'Crassus was killed at a parley. The eagles stayed in Parthia for thirty-three years.', edge: [0.8987, 1.0488], odds: [0.32, 0.64], wear: [0.48, 0.29] },
@@ -148,8 +148,8 @@ export const BATTLES: Battle[] = [
   {
     id: 'milvius', name: 'The Milvian Bridge', year: 312, place: 'on the Tiber, north of Rome', kind: 'field', ground: 'plain', lands: ['open', 'open', 'open', 'open', 'open'], age: 'late', winner: 0, unit: 'men', from: 'Lactantius, On the Deaths of the Persecutors; Zosimus, book 2',
     hosts: [
-      { ...romans, name: 'Constantine', chief: 'Constantine', men: 'under 40,000 men', line: [h('Horse', 'the horse on the left', 1.08), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.03), b('Right', 'the right', 1.03), h('Horse', 'the horse on the right', 1.12, 'Constantine')], say: 'The river runs close behind their line.', did: 'Constantine led his own horse at theirs, and broke it.', cost: 'What it cost Constantine is not known.', voice: 15 },
-      { name: 'Maxentius', ...BLUE, look: 'romans', style: 'romans', chief: 'Maxentius', men: 'many more than that', line: [h('Horse', 'the horse on the left', 0.96), b('Left', 'the left', 0.98), b('Praetorians', 'the Praetorians', 1.25), b('Right', 'the right', 0.98), h('Horse', 'the horse on the right', 0.96, 'Maxentius')], say: 'The river runs close behind you, with one bridge of boats.', did: 'Maxentius fought with the river at his back, and drowned in it.', cost: 'What it cost Maxentius is not known.' },
+      { ...romans, name: 'Constantine', chief: 'Constantine', men: 'under 40,000 men', line: [h('Left horse', 'the horse on the left', 1.08), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.03), b('Right', 'the right', 1.03), h('Right horse', 'the horse on the right', 1.12, 'Constantine')], say: 'The river runs close behind their line.', did: 'Constantine led his own horse at theirs, and broke it.', cost: 'What it cost Constantine is not known.', voice: 15 },
+      { name: 'Maxentius', ...BLUE, look: 'romans', style: 'romans', chief: 'Maxentius', men: 'many more than that', line: [h('Left horse', 'the horse on the left', 0.96), b('Left', 'the left', 0.98), b('Praetorians', 'the Praetorians', 1.25), b('Right', 'the right', 0.98), h('Right horse', 'the horse on the right', 0.96, 'Maxentius')], say: 'The river runs close behind you, with one bridge of boats.', did: 'Maxentius fought with the river at his back, and drowned in it.', cost: 'What it cost Maxentius is not known.' },
     ],
     then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 0.964], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
