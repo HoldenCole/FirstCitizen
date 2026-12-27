@@ -85,7 +85,7 @@ Seventh round, on the fourth hunter's report (39 faults in the life, all mended)
 - A man condemned to exile was given a procession through the Forum. Another man's office gave a house its wax masks.
 - Words: the Annals made a verb of the surname Dives; an answer that could fail was labelled "It does not"; the short telling of a scene forgot who was in it; a debt was handed back as "0 properties".
 
-Eighth round, on the fifth hunter's report (50 faults, all but two mended) and what three price buyers named. The worst of it:
+Eighth round, on the fifth hunter's report (50 faults, all but two mended) and what three price buyers named. Checked: 5,946 tests (two asked for the old behaviour and were corrected, two recipes had gone stale, and one found that a choice had lost its odds), 156 whole lives without a crash (careerist: quaestor 100, praetor 92, consul 58), random clicks, old saves. The worst of it:
 - A creditor who said that he would ask again in a year came back within months, and the suit he brought had nothing to do with the loan and outlived it. It is over the loan now, and ends when the loan is paid.
 - A will was carried out before the man had died. A man who died in Gaul lay in his atrium in Rome.
 - "Prop it, and rebuild that side" was paid for the tenement and mended whatever he had bought first. An answer that could cost him the whole building warned of popularity only.
