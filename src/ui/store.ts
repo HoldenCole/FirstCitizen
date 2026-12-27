@@ -196,6 +196,11 @@ class Store {
   personId?: string;
   /** the window of his own plot stands open (ui/plotGame.tsx) */
   plot = false;
+  /** the page of his great work stands open (ui/opusGame.tsx), and what came of its opening day */
+  opus = false;
+  opusEnd?: import('./opusGame').OpusEnd;
+  /** ends the month without a page turned over it (App.tsx), for a window that goes from month to month */
+  endNow?: () => void;
   /** The zoomed-in map that is open. */
   mapView?: MapView;
   vote: 'for' | 'against' | 'abstain' | 'unset' = 'unset'; // unset: no choice made (a promised vote is then cast)

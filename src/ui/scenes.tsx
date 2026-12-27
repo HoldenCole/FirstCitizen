@@ -150,6 +150,8 @@ export const MARBLE = -20;
 /** what stood there in a year */
 export const forumIn = (year: number): Landmark[] => FORUM.filter((l) => year >= l.from && (l.to === undefined || year <= l.to));
 
+/** the Forum's own small drawings, for what a house may raise */
+const forumKind = (k: string): ForumKind => (k === 'temple' || k === 'portico' || k === 'basilica' ? k : k === 'shrine' ? 'column' : k === 'market' ? 'round' : k === 'library' ? 'temple' : 'basilica');
 /** The Forum as it stands this year, with the buildings your house has raised among the old ones. */
 export function ForumView({ s }: { s: GameState }) {
   const now = forumIn(s.year);
@@ -165,7 +167,7 @@ export function ForumView({ s }: { s: GameState }) {
           <ForumPlate year={s.year} back={slots.map((w, i) => (
             <g key={i} class="fa-place" {...tell(`${w.name} (${yearLabel(w.year)}): built by your house`)}>
               <rect x={w.x - 8} y={PLATE.hill} width={w.wd + 16} height="60" class="fa-terrace" />
-              <g transform={`translate(${(w.x * 0.18).toFixed(1)} ${(PLATE.hill * 0.18).toFixed(1)}) scale(.82)`}><ForumBuilding kind={w.kind} x={w.x + w.wd * 0.11} w={w.wd} base={PLATE.hill} m="mine" /></g>
+              <g transform={`translate(${(w.x * 0.18).toFixed(1)} ${(PLATE.hill * 0.18).toFixed(1)}) scale(.82)`}><ForumBuilding kind={forumKind(w.kind)} x={w.x + w.wd * 0.11} w={w.wd} base={PLATE.hill} m="mine" /></g>
               <rect x={w.x - 8} y={PLATE.hill - 136} width={w.wd + 16} height="152" fill="transparent" />
             </g>
           ))}>

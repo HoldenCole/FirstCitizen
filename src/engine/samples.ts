@@ -11,12 +11,13 @@ import { KNOWN, openCircus, stable } from './quadrigae';
 import { addBond } from './bonds';
 import { hold } from './indicia';
 import { beginPlot } from './machinae';
+import { newOpus } from './opus';
 import { inRomeNow } from './presence';
 import { giveCommand } from './military';
 import { fastiMen, mintConsul, prepareFasti } from './fasti';
 import { age, player, seatsFor } from './util';
 
-export type SampleId = 'acies' | 'ranks' | 'siege' | 'wall' | 'sea' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll';
+export type SampleId = 'acies' | 'ranks' | 'siege' | 'wall' | 'sea' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll' | 'opus';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
   { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
@@ -27,6 +28,7 @@ export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'court', name: 'The court', say: 'fifty jurors, and your name at stake' },
   { id: 'circus', name: 'The Circus', say: 'four teams, seven laps, and your money' },
   { id: 'plot', name: 'A plot of yours', say: 'four months to ruin a man, or be found out' },
+  { id: 'opus', name: 'A great work', say: 'build a portico, and open it before your rival' },
   { id: 'contio', name: 'The Rostra', say: 'ask the crowd for the praetorship' },
   { id: 'poll', name: 'The election', say: 'watch the centuries vote, and move them' },
 ];
@@ -108,6 +110,7 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
     if (f) { f.opinion = 50; addBond(s, 'amicitia', f.id, 'the year you served together'); }
     return beginPlot(s, foe, 'client') ? s : undefined;
   }
+  if (id === 'opus') { s.player.money = 1_100_000; s.player.opus = newOpus(s, 'portico'); return s; }
   if (id === 'court') {
     scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 0.5 });
     const t = s.player.trial!;

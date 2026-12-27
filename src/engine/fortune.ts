@@ -58,7 +58,7 @@ function styleYearly(s: GameState, lines: string[]): void {
 }
 
 // ————— great works —————
-const WORK_GLORY: Record<string, number> = { temple: 1, portico: 2, basilica: 3 };
+const WORK_GLORY: Record<string, number> = { shrine: 0, market: 1, temple: 1, portico: 2, library: 2, baths: 3, basilica: 3, theatre: 3 };
 /** Each January your works keep your name before the people, for a generation. */
 export function worksGlory(s: GameState): { dig: number; pop: number } {
   const live = (s.player.works ?? []).filter((w) => s.year - w.year < 40);

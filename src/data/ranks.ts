@@ -154,7 +154,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
   TOWN: `finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
     mala_bread mala_hide mala_bury mala_child church_defensor plead_church`,
-  CIVIL: `banquet endow_building household_style found_titulus`,
+  CIVIL: `banquet endow_building great_work household_style found_titulus`,
   CAESAR: `donative flatter_senate imperial_grain proscribe appoint_prefect appoint_guard_captain groom_heir commend_candidate imperial_forum
     imperial_tour`,
   CAMP: `legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,

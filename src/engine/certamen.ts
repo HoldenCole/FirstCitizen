@@ -55,14 +55,14 @@ export const mayStrive = (s: GameState): boolean => !s.gameOver && !isWard(s) &&
 /** He moves among those whose names are in the lists. */
 const great = (s: GameState): boolean => onThrone(s) || player(s).senator || !!s.flags.equestrian || (!humbleBorn(s) && !streetMan(s));
 /** A man of the street, whom the lists do not know: always the same man for the same matter. */
-function streetFoe(s: GameState, key: CertKey): Person {
+export function streetFoe(s: GameState, key: CertKey | 'opus'): Person {
   const h = hash(`${s.playerId}|${key}|${now(s)}|${s.seed}`), n = (k: number, m: number) => Math.floor(h / k) % m, own = player(s).nomen;
   const names = STREET_NAMES.filter((x) => x !== own);
   return { id: `cert_${key}_${now(s)}`, praenomen: PRAENOMINA_M[n(3, Math.min(8, PRAENOMINA_M.length))], nomen: names[n(29, names.length)], gender: 'm', birthYear: addYears(s.year, -(32 + n(311, 22))), birthMonth: 4, familyId: s.playerFamilyId, alive: true,
     stats: { oratory: 5 + n(7, 4), martial: 4 + n(11, 4), intrigue: 5 + n(13, 4), stewardship: 5 + n(17, 4), learning: 3 + n(19, 4) }, traits: [], faction: 'moderates', dignitas: 5, health: 85, childrenIds: [], opinion: -20, offices: [], senator: false, ambition: 0.6 };
 }
 /** Those who may stand against him, the likeliest first: his sworn enemies, the man he is measured by, and then whoever likes him least. */
-function foes(s: GameState): Person[] {
+export function rivalsOf(s: GameState): Person[] {
   const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && !p.hist && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && age(s, p) >= 22 && age(s, p) <= 72;
   const h = honosOf(s), l = lisOf(s), old = s.families[s.sflags.inheritedFoe ?? ''];
   const first = [nemesisHead(s), h && s.people[h.foe], l && s.people[l.foe], old && !s.sflags.inimEnd ? headOf(s, old) : undefined, aemulus(s)].filter(ok);
@@ -95,7 +95,7 @@ const seatGone = (s: GameState): boolean => s.player.houseHistory.some((h) => / 
 /** What he could set himself this month, the fittest first. No dice: the same month always offers the same. */
 export function allOffers(s: GameState): Offer[] {
   if (!mayStrive(s)) return [];
-  const pc = player(s), big = great(s), throne = onThrone(s), vow = vowOf(s), row = big ? foes(s) : [], used = new Set<string>(), out: Offer[] = [];
+  const pc = player(s), big = great(s), throne = onThrone(s), vow = vowOf(s), row = big ? rivalsOf(s) : [], used = new Set<string>(), out: Offer[] = [];
   const away = !!(s.player.command || s.player.staffPost), rome = s.player.inRome && !pc.exiled, past = s.player.certPast;
   const add = (key: CertKey, score: number, o: Partial<Offer> & { man?: Person; about?: string } = {}) => {
     const d = CERTAMINA[key], man = o.man ?? row.find((p) => !used.has(p.id) && p.id !== o.aim), serves = !!vow && d.serves.includes(vow);

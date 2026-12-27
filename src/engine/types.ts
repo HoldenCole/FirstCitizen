@@ -588,7 +588,8 @@ export interface PlayerState {
   /** the last election you stood in */
   lastElection?: ElectionNight;
   /** buildings your house raised in the Forum */
-  works?: { kind: 'temple' | 'portico' | 'basilica'; name: string; year: number }[];
+  works?: { kind: 'temple' | 'portico' | 'basilica' | import('../data/opera').OpusKind; name: string; year: number; /** where it stands (R844) */ site?: import('../data/opera').OpusSite; /** opened before it was finished */ bare?: 1 }[];
+  opus?: import('./opusState').Opus;
   money: number;
   influence: number;
   popularity: number; // 0-100 favour of the people

@@ -2,6 +2,7 @@ import { held, holdName } from '../engine/indicia';
 import { monthsFor } from '../data/world';
 import { doorsNow } from '../engine/ianuae';
 import { plotLine } from '../engine/machinae';
+import { opusLine } from './opusGame';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { RIPE } from '../engine/officia';
@@ -46,6 +47,7 @@ export function Threads({ s }: { s: GameState }) {
   const items: { g?: Group; text: string; cls?: string; tip?: string; go?: Tab; pid?: string; run?: () => void }[] = [];
   { const l = lisLine(s); if (l) items.push({ g: 'due', cls: 'bad', ...l }); } // the one long matter of his first years (R703)
   { const x = plotLine(s); if (x) items.push({ g: 'due', cls: x.warn ? 'bad' : undefined, text: x.text, tip: 'Your own plot. One deed a month; strike when you dare.', run: () => { store.plot = true; store.emit(); } }); } // (engine/machinae.ts, R729)
+  { const x = opusLine(s); if (x) items.push({ g: 'due', cls: x.warn ? 'bad' : undefined, text: x.text, tip: 'Your great work. Its gangs are paid each month.', run: () => { store.opus = true; store.emit(); } }); } // (engine/opus.ts, R844)
   for (const o of doorsNow(s)) items.push({ g: 'due', pid: o.man.id, text: `${o.door.news}: ${o.left === 1 ? 'the last month' : `${o.left} months`}.`, tip: o.why ?? 'Press his name and go to him.' }); // (engine/ianuae.ts)
   for (const h of held(s)) items.push({ g: 'owed', pid: h.who, text: `You hold ${holdName(s, s.people[h.who])}: ${shortName(s.people[h.who])}.`, tip: 'Use it on him, in court or in the Senate. It is spent once.' });
   const t = s.player.trial;

@@ -43,6 +43,7 @@ import { onFloor, OratioWindow } from './oratio';
 import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { atPlot, PlotWindow } from './plotGame';
+import { atOpus, OpusWindow } from './opusGame';
 import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
@@ -150,16 +151,17 @@ function GameScreen({ s }: { s: GameState }) {
   const staged = !races && !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
+  const opus = !races && !spoken && !staged && !field && !plot && !st.lastResult && atOpus(s); // his great work (ui/opusGame.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
   const [armed, setArmed] = useState(false), lean = useRef(false), pressed = useRef(0);
-  const doEnd = () => {
+  const doEnd = (quiet?: true) => {
     const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
     if (s.pending.length || twice) return; // a double click is one press (R831)
-    if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
+    if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
     st.toasts = []; // last month's notes are last month's
@@ -168,15 +170,15 @@ function GameScreen({ s }: { s: GameState }) {
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
     const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
-    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
+    if (!s.gameOver && !quiet) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
     // (and then once, not every month of a lean year: it lay over the right side of the page, R728)
     const short = rep.income < rep.upkeep, newly = short && !lean.current; lean.current = short;
-    if (!s.gameOver && (newly || (innerWidth > 720 && !st.prefs.monthPage && news.length > 0))) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
+    if (!s.gameOver && !quiet && (newly || (innerWidth > 720 && !st.prefs.monthPage && news.length > 0))) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
-  const endRef = useRef(doEnd); endRef.current = doEnd;
+  const endRef = useRef(doEnd); endRef.current = doEnd; st.endNow = () => doEnd(true);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || (atMap(s) && !topWindow())) return; // at the war on his map the keys are the map's (ui/vitaWar.tsx, R742)
@@ -241,7 +243,7 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>End Month</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>End Month</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
         {armed && p.actionsLeft > 0 && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
@@ -280,6 +282,7 @@ function GameScreen({ s }: { s: GameState }) {
       <VitaWar s={s} />
       {/* what came of the last answer is read before the next question is put */}
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
+      {opus && <OpusWindow s={s} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
       {talk && !told && <OratioWindow s={s} />}
       {voted && !told && <ComitiaWindow s={s} />}

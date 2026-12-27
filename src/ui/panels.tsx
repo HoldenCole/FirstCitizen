@@ -493,6 +493,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { lis
   let text = performAction(s, a.id, arg);
   if (a.id === 'go_races') text = [settleTold(s), text].filter(Boolean).join(' '); // ...or told out at once
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
+  if (a.id === 'great_work' && s.player.opus && !s.player.opus.site) { store.opus = true; store.commit(); return; } // the page is the answer (ui/opusGame.tsx)
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
   const late = s.pending.some((e) => EVENTS[e.eventId]?.goesOn), title = actionName(s, a);

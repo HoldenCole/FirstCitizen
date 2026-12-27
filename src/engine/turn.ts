@@ -36,6 +36,7 @@ import { holdElections, inaugurate, polled } from './elections';
 import { petitioMonthly } from './comitia';
 import { honosCalls, honosKeepsLot, honosMonthly, honosTurn, honosVotes } from './honos';
 import { certamenTurn } from './certamen';
+import { opusTurn } from './opus';
 import { benchesAfterCannae, leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
@@ -537,6 +538,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   honosTurn(s); // a man who began in office: his errands, and the enemy's, before the vote (R716)
   petitioMonthly(s); // the canvass he plays: his rivals make their rounds (R722)
   certamenTurn(s); // the contest he has set himself: the other man's move (R724); nothing for a man who has chosen none
+  opusTurn(s); // the great work that his house has in hand (R844)
   lisBegin(s); // the one long matter of his first two years, and who the enemy is (R703): no dice
   primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);
