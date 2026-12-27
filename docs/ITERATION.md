@@ -87,6 +87,8 @@ Seventh round, on the fourth hunter's report (39 faults in the life, all mended)
 
 Ninth round, on what the RPG and history buyers of the two checks of 27 December named. Nothing added. Checked: 5,952 tests (three were wrong about the game and were corrected: one read a scene that the game would have put by, one forgot that a brother may inherit, one asked more of a boyhood than its neighbours do), 156 simulated lives without a crash, old saves, and some 500 random clicks.
 
+Tenth round, on what the casual buyer of the third check of 27 December met. Nothing added. No contest to ruin the emperor who banished you, and a rival who comes to the throne is let go; the contest over debts is only for a man who cannot simply pay them, and its prize says what it is; a creditor comes in the month that the ledger names, not one later; a bridge that is down is down while you are still asked about it; scenes of a man's own step, kitchen and garden wait while he is on campaign; "End it: as good as won" says what the button does ("End it now, and win"); what helps "in the city" is not told to an exile; "0 action unused"; a commander abroad does not "leave Rome quietly".
+
 - Market news came out of its season, laws and public readings carried names of a later age, and invented candidates had held offices at eleven.
 - A plan that had not begun could be spoiled for ten influence. The debts he had settled for two years were called in again after one.
 - A rival made for the first quarrel became head of his house over an aedile.

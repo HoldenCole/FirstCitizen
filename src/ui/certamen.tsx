@@ -68,6 +68,8 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
   const idle = c.turn === 'ill', still: Contest['b'] = !idle ? b : b.t === 'props' ? { ...b, hold: 1 } : b.t === 'stair' ? { ...b, bar: 1 } : b.t === 'market' ? { ...b, plan: { ...b.plan, i: -1 } } : b.t === 'doors' ? { ...b, mark: -1 } : b; // nothing on the board says that he will move
   const part = b.t === 'props' ? columnsOf(s, c)[i][0] : b.t === 'doors' ? CREDITORS[i] : '';
   const left = c.until - s.stats.monthsPlayed + 1, acts = s.player.actionsLeft;
+  // what helps in the city does not help a man who is not in it
+  const helps = c.key === 'army' ? 'In the camp' : c.key === 'recall' ? 'From here' : s.player.inRome && !player(s).exiled ? 'In the city' : '';
   return (
     <section class={`ce ce-run ce-${b.t}`} aria-label={certTitle(s, c)}>
       <div class="ce-head"><FaceOf s={s} p={player(s)} w={50} />
@@ -90,7 +92,7 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
           <p class={`ce-last ${c.ok === 1 ? 'ok' : c.ok === 0 ? 'no' : ''}`} aria-live="polite">{c.last || c.his || `${acts === 1 ? 'One action' : `${acts} actions`} this month.`}</p>
         </div>
       </div>
-      <p class="ce-foot">{c.deed === s.stats.monthsPlayed ? 'The city has done its part this month.' : `In the city, once a month, this helps too: ${d.city}.`}{' '}
+      <p class="ce-foot">{c.deed === s.stats.monthsPlayed ? 'The city has done its part this month.' : helps ? `${helps}, once a month, this helps too: ${d.city}.` : ''}{' '}
         {acts > 0 && <button class="linkish" onClick={() => done(() => certamenAuto(s))}>Let your friends see to it</button>}{' '}
         {sure ? <button class="linkish" onClick={() => done(() => giveUp(s))}>Yes, give it up, and lose</button> : <button class="linkish" onClick={() => setSure(true)}>Give it up</button>}</p>
     </section>

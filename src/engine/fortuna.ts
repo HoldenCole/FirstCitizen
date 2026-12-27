@@ -55,13 +55,16 @@ function mine(s: GameState): State | undefined {
 }
 
 /** May it happen to him today? */
-export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (f.place !== 'farm' || s.player.inRome) && (!f.when || f.when(s)); }
+export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (f.place !== 'farm' || s.player.inRome) && !(AT_HOME.has(f.place ?? '') && away(s) && !OF_THE_ROAD.has(f.id) && !OF_THE_CAMP.has(f.id)) && (!f.when || f.when(s)); }
 const heardBefore = (s: GameState, id: string): number => [1, 0.3, 0.15][Math.min(2, s.heard?.[`fo:${id}`] ?? 0)];
 /** a number of this life's own, the same in every month of it */
 const ofLife = (s: GameState, ...what: string[]): number => lot({ seed: s.seed, playerId: s.playerId, stats: { monthsPlayed: 0 } } as GameState, ...what);
 const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEANS;
 /** He has a war on his hands (R812): what comes to him then is of the road and the camp, seldom a tooth or a barber, and less of it. */
 const atWar = (s: GameState): boolean => !!s.vita || !!s.player.command?.war || (!!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province));
+/** What happens on his own step, or in his own kitchen, waits while he lies in a tent: a dog growled at the shutters of a camp. */
+const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && atWar(s);
+const OF_THE_CAMP = new Set([...FILES.soldier, ...FILES.ripa].map((f) => f.id));
 const OF_THE_ROAD = new Set([...FILES.dux, ...FILES.province, ...FILES.viator].map((f) => f.id)), IN_WAR = 0.15, WAR_DRY = 0.4;
 /** Everything that could come this month, with its chance in hundredths. */
 export function openNow(s: GameState): [Fors, number][] {

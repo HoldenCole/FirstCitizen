@@ -89,9 +89,9 @@ function princepsLine(s: GameState, c: Record<string, unknown>): string {
   }
   if (beneathNotice(s) && (won || against)) {
     return won ? `You chose the winning side. He has friends of higher rank to reward, and ${beneathWhy(s)} is thanked, and no more.`
-      : `You stood against him. But his anger is for men of rank, and ${beneathWhy(s)} is beneath it.`;
+      : `You declared for the other side. But his anger is for men of rank, and ${beneathWhy(s)} is beneath it.`;
   }
-  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You stood against him. He has offered clemency, this time.' : player(s).birthYear > s.year - 17 ? 'Nobody asks a child which side he was on.' : 'You sat out the war. He is coolly polite.';
+  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You declared for the other side, and he has the letters. He has offered clemency, this time.' : player(s).birthYear > s.year - 17 ? 'Nobody asks a child which side he was on.' : 'You sat out the war. He is coolly polite.';
 }
 /** How the Senate takes your part in the war it won (republic_saved). */
 function savedLine(s: GameState, c: Record<string, unknown>): string {
@@ -359,7 +359,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       effect: (s) => {
         s.people[s.princepsId!].opinion = -5;
         const inf = Math.floor(s.player.influence / 2);
-        return fx.join('You leave Rome quietly and write letters about agriculture', fx.dignitas(s, -30), fx.popularity(s, -10), fx.influence(s, -inf));
+        return fx.join(s.player.inRome ? 'You leave Rome quietly and write letters about agriculture' : 'You write to him that you ask for nothing more than your fields, and that you will see them when your time here is out', fx.dignitas(s, -30), fx.popularity(s, -10), fx.influence(s, -inf));
       },
     }],
   },

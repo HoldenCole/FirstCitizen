@@ -104,10 +104,10 @@ export function allOffers(s: GameState): Offer[] {
   const old = s.families[s.sflags.inheritedFoe ?? ''], his = old && !s.sflags.inimEnd && s.player.generation >= 1 && pc.fatherId && !s.people[pc.fatherId]?.alive ? headOf(s, old) : undefined, sworn = nemesisHead(s);
   if (!throne && big && his && !his.hist && !pc.exiled) add('avenge', 4, { man: his });
   if (throne) { const p = row.filter((x) => x.senator).sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0]; if (p) add('throne', 4, { man: p }); }
-  else if (pc.exiled) { const c = condemner(s); add('ruin', 3, c && !c.exiled && big && !c.hist ? { man: c } : {}); }
+  else if (pc.exiled) { const c = condemner(s); add('ruin', 3, c && !c.exiled && big && !c.hist && !wearsPurple(s, c) /* nobody ruins the emperor from an island */ ? { man: c } : {}); }
   else if (!(his && sworn?.id === his.id)) add('ruin', big && sworn ? 4 : 2, sworn && big && !sworn.hist ? { man: sworn } : {});
   // he came to terms with all three, and they gave him two years: nobody buys the notes before they fall due
-  if (owes(s) > 0 && !throne && (s.player.money < 0 || (s.player.debts ?? []).some((d) => d.due - now(s) < 24))) add('debt', 5);
+  if (owes(s) > 0 && !throne && s.player.money < owes(s) /* who can pay it all has nothing to fight for */ && (s.player.money < 0 || (s.player.debts ?? []).some((d) => d.due - now(s) < 24))) add('debt', 5);
   if (honosFree(s) && billsOf(s).length) add('law', 5, { about: billWords(billsOf(s)[0].id) });
   if (condemned(s) && exileTerm(s) !== undefined && yearsBetween(s.year, exileTerm(s)!) > 1) { const c = condemner(s); add('recall', 8, c && !c.exiled ? { man: c } : {}); }
   const war = openWars(s)[0];
@@ -380,13 +380,13 @@ export function certamenTurn(s: GameState): void {
 }
 function turnOf(s: GameState, c: Certamen | undefined): void {
   if (!c || s.gameOver) return;
-  const pc = player(s), p = certFoe(s, c), gone = !p?.alive || !!p.exiled;
+  const pc = player(s), p = certFoe(s, c), gone = !p?.alive || !!p.exiled, crowned = !gone && ['ruin', 'avenge'].includes(c.key) && wearsPurple(s, p!);
   if (!mayStrive(s)) { delete s.player.certamen; return; }
   // the matter itself is no more: a bride who has died, a war that is over, a man under sentence
   const w = c.aim ? s.people[c.aim] : undefined, x = c.bride?.person ?? s.people[c.aim2 ?? ''];
   const void1 = (c.key === 'match' && (!w?.alive || w.spouseId || !x?.alive || x.spouseId)) || (c.key === 'command' && !s.world.wars.some((v) => v.id === c.aim)) || (c.key === 'ear' && (!w?.alive || w.exiled)) || (c.key === 'recall' && !condemned(s)) || (c.key === 'citizen' && isCitizen(s))
-    || (pc.exiled && !['recall', 'fortune', 'debt', 'match', 'ruin', 'avenge'].includes(c.key)) || (c.key === 'army' && !s.player.command) || (['ruin', 'avenge', 'throne'].includes(c.key) && gone) || (['command', 'street', 'college'].includes(c.key) && !s.player.inRome);
-  if (void1) { past(s, c, undefined, gone && ['ruin', 'avenge', 'throne'].includes(c.key) ? `${p ? shortName(p) : 'He'} is ${p?.alive ? 'in exile' : 'dead'}, and it is over.` : 'Nothing is left to fight over.'); return; }
+    || (pc.exiled && !['recall', 'fortune', 'debt', 'match', 'ruin', 'avenge'].includes(c.key)) || (c.key === 'army' && !s.player.command) || (['ruin', 'avenge', 'throne'].includes(c.key) && gone) || crowned || (['command', 'street', 'college'].includes(c.key) && !s.player.inRome);
+  if (void1) { past(s, c, undefined, crowned ? `${shortName(p!)} is emperor now, and nobody brings him down.` : gone && ['ruin', 'avenge', 'throne'].includes(c.key) ? `${p ? shortName(p) : 'He'} is ${p?.alive ? 'in exile' : 'dead'}, and it is over.` : 'Nothing is left to fight over.'); return; }
   if (gone) { finish(s, c, true); return; } // nobody stands against him any more
   const f = shortName(p!), b = c.b, times = c.turn === 'ill' ? 0 : c.turn === 'haste' ? 2 : 1, twice = Array.from({ length: times }); let said = '';
   if (b.t === 'props') {
@@ -491,7 +491,7 @@ function prize(s: GameState, c: Certamen, p: Person): string[] {
     case 'debt': {
       let off = 0; if (s.player.money < 0) { off += Math.round(-s.player.money / 2); s.player.money += off; }
       for (const x of s.player.debts ?? []) { const n = Math.round(x.amount / 2); off += n; x.amount -= n; x.due += 24; }
-      return [off ? `${n0(off)} denarii struck off` : 'you owed nothing by then'];
+      return [off ? `${n0(off)} denarii struck off` : 'you owe nobody anything'];
     }
     default: return [];
   }

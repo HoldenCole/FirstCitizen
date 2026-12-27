@@ -33,6 +33,7 @@ export const WANTED: Record<Boon, number> = { mines: 2.4, engineers: 1.5, recrui
 /** A road over the mountains is shut in winter, but for a man who marches as others do not; and a bridge can be down. */
 export const shutRoad = (c: Conquest, a: string, b: string, hardy: boolean): 'snow' | 'bridge' | undefined => {
   const w = warOf(c.war), s = c.shut;
+  if (c.asks?.some((k) => k.id === 'bridge' && ((k.at === a && k.who === b) || (k.at === b && k.who === a)))) return 'bridge'; // it is down until somebody has said what is to be done
   if (s && s.until > c.turn && ((s.a === a && s.b === b) || (s.a === b && s.b === a))) return 'bridge';
   return !hardy && seasonAt(c) === 'Winter' && isPass(w, a, b) ? 'snow' : undefined;
 };

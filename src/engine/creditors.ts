@@ -72,11 +72,12 @@ export function creditorsMonthly(s: GameState): void {
   for (const d of s.player.debts) if (!s.people[d.personId]?.alive) log(s, `${s.people[d.personId] ? shortName(s.people[d.personId]) : 'Your creditor'} is dead, and his heirs cannot find the paper: the ${d.amount.toLocaleString('en-US')} denarii you owed him will not be asked for.`, 'good');
   s.player.debts = s.player.debts.filter((d) => s.people[d.personId]?.alive);
   for (const x of s.player.debts) {
-    const why = x.due > absMonth(s) ? badTime(s, x) : undefined;
+    const why = x.due > absMonth(s) + 1 ? badTime(s, x) : undefined;
     // the interest is only for the time he has had it
     if (why) { x.amount = Math.round(x.amount * (1 + 0.12 * (absMonth(s) - x.at!) / 12) / 1.36); x.early = why; x.due = absMonth(s); }
   }
-  const d = s.player.debts.find((x) => x.due <= absMonth(s));
+  // this is the end of a month: he comes on the first of the one that the tablets name, and not a month after it
+  const d = s.player.debts.find((x) => x.due <= absMonth(s) + 1);
   if (d) s.pending.push({ eventId: 'debt_due', ctx: { pid: d.personId } });
 }
 

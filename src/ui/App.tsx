@@ -241,8 +241,8 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed}>End Month</span><span aria-hidden={!armed}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
-        {armed && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
+        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>End Month</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        {armed && p.actionsLeft > 0 && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
         <nav class="nav">
