@@ -85,7 +85,7 @@ Seventh round, on the fourth hunter's report (39 faults in the life, all mended)
 - A man condemned to exile was given a procession through the Forum. Another man's office gave a house its wax masks.
 - Words: the Annals made a verb of the surname Dives; an answer that could fail was labelled "It does not"; the short telling of a scene forgot who was in it; a debt was handed back as "0 properties".
 
-Ninth round, on what the RPG and history buyers of the two checks of 27 December named. Nothing added.
+Ninth round, on what the RPG and history buyers of the two checks of 27 December named. Nothing added. Checked: 5,952 tests (three were wrong about the game and were corrected: one read a scene that the game would have put by, one forgot that a brother may inherit, one asked more of a boyhood than its neighbours do), 156 simulated lives without a crash, old saves, and some 500 random clicks.
 
 - Market news came out of its season, laws and public readings carried names of a later age, and invented candidates had held offices at eleven.
 - A plan that had not begun could be spoiled for ten influence. The debts he had settled for two years were called in again after one.
