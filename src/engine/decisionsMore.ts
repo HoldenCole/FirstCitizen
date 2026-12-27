@@ -340,7 +340,7 @@ const MORE: DecisionDef[] = [
     run: (s) => {
       const quiet = rand(s) < (player(s).traits.includes('deceitful') ? 0.85 : 0.65);
       const w = wife(s);
-      if (quiet) return fx.join('Discreet, and delightful', fx.stress(s, -12));
+      if (quiet) return fx.join('Discreet, and delightful', s.player.stress > 0 ? fx.stress(s, -12) : 'you had no cares to forget');
       const wf = w ? Object.values(s.families).find((f) => !f.isPlayer && w.nomen.startsWith(f.nomen.slice(0, -2))) : undefined;
       if (wf) addRelation(s, wf.id, -15);
       if (w) addOpinion(w, -20);

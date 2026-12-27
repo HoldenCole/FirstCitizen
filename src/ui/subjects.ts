@@ -44,6 +44,7 @@ export const SUBJECT_IDS: readonly string[] = [...OF.keys()];
 /** the rooms where a letter is read; one that reaches him in the field or at the door is the place's */
 const READ = /^(desk|study|library|atrium|chamber|loom|tent|mess|barrack|morning|palace)$/, FORMS: readonly Still[] = ['letter', 'packet', 'letter2', 'tablets'];
 export function subjectOf(t: { id: string; image?: string; title: string }, place: string): Subject | undefined {
+  if (t.id === 'propos_ask' && t.title !== 'The Day for the Masks') return t.title === 'The Bigger Half' ? { still: 'cheese' } : undefined; // the wall of masks is for the house that has one (R846)
   const own = OF.get(t.id); if (own && !(t.id === 'lib_tessera' && /Vote/.test(t.title))) return own; // a citizen's tribe is a vote first, and a ticket for the corn later
   if (READ.test(place) && (t.image === '✉' || /\b[Ll]etters?\b|\bwrites from\b/.test(t.title))) { let h = 0; for (const c of t.id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { still: FORMS[h % FORMS.length] }; }
   return undefined;
