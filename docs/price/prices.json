@@ -503,7 +503,7 @@
  {
   "build": "26 Dec, 3rd",
   "title": "the third version of 26 December",
-  "what": "A legate\u2019s start with his own column, a staff on the war map, champions who ride out, weather in battle",
+  "what": "A legate’s start with his own column, a staff on the war map, champions who ride out, weather in battle",
   "before": "26 Dec, 2nd",
   "same_buyers_gave_it": 20.3333,
   "casual": {
@@ -543,7 +543,7 @@
  {
   "build": "26 Dec, 4th",
   "title": "the fourth version of 26 December",
-  "what": "A gentler first command, enemies with their own names, Vespasian\u2019s war in Judaea",
+  "what": "A gentler first command, enemies with their own names, Vespasian’s war in Judaea",
   "before": "26 Dec, 3rd",
   "casual": {
    "pay": 14,
@@ -739,5 +739,45 @@
    "too_dear": 28
   },
   "same_buyers_gave_it": 18.0
+ },
+ {
+  "build": "27 Dec, 3rd",
+  "title": "the third version of 27 December",
+  "what": "Ninth bug hunt: rivals, debts, votes of the people, trial cards, dates",
+  "before": "27 Dec, 2nd",
+  "casual": {
+   "pay": 16,
+   "buy_at_10": 78,
+   "buy_at_15": 54,
+   "buy_at_20": 24,
+   "refund": 15,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 18,
+   "too_dear": 26
+  },
+  "rpg": {
+   "pay": 20,
+   "buy_at_10": 88,
+   "buy_at_15": 77,
+   "buy_at_20": 57,
+   "refund": 9,
+   "too_cheap": 5,
+   "bargain": 14,
+   "dear": 25,
+   "too_dear": 35
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 85,
+   "buy_at_15": 55,
+   "buy_at_20": 22,
+   "refund": 8,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "same_buyers_gave_it": 16.6667
  }
 ]
