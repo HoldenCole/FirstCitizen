@@ -113,6 +113,7 @@ export function join(...parts: string[]): string {
     else if (p.startsWith('(')) out += ' ' + p;
     // after a bracket a capital starts a new sentence ("(no improvement this time). Officers' regard +2")
     else if (/\)$/.test(out)) out += (/^[A-Z‘“]/.test(p) ? '. ' : ', ') + p;
+    else if (/[^\s(]"$/.test(out) && /^[A-Z‘“]/.test(p)) out = `${out.slice(0, -1)}." ${p}`; // the stop of his words stands inside them (R837)
     else if (/^[A-Z‘“]/.test(p)) out += '. ' + p;
     else out += ', ' + p;
   }

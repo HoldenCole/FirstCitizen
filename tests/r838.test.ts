@@ -1,0 +1,48 @@
+// R838: the eleventh round of repairs: second halves wait for the first, the great battles stand in the annals, and a consul of history is no debt-buyer.
+import { describe, expect, it } from 'vitest';
+import '../src/engine/conquest/modules';
+import '../src/engine/game';
+import { FORS } from '../src/data/fortuna/index';
+import { FASTI } from '../src/data/fasti';
+import { HIST_WARS, greatDay } from '../src/data/histwars';
+import { annalLine, digestYear } from '../src/engine/annals';
+import { SEQUELS, fits, openNow } from '../src/engine/fortuna';
+import * as fx from '../src/engine/effects';
+import { lisOf } from '../src/engine/lisState';
+import { createNewGame } from '../src/engine/newgame';
+import type { GameState, LogEntry } from '../src/engine/types';
+import { yearBehind } from '../src/ui/accounts';
+import { readChoice, readResult } from '../src/ui/facts';
+
+const life = (seed: number, scenario: string, background = 'nobilis'): GameState => createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background, seed, scenario } as never);
+
+describe('R838', () => {
+  it('a scene that speaks of an earlier one waits for it', () => {
+    for (const id of SEQUELS) { expect(FORS[id], id).toBeTruthy(); expect(Object.values(FORS).some((f) => f.after?.includes(id)), id).toBe(true); }
+    const s = life(3, 'catiline'); Object.assign(s, { fortuna: { man: s.playerId, from: 0, sets: ['do_wolf'], had: {} } }); s.stats.monthsPlayed = 20;
+    const has = (): boolean => openNow(s).some(([f]) => f.id === 'fo_dw_cub');
+    expect(fits(s, FORS.fo_dw_cub)).toBe(true); expect(has()).toBe(false);
+    s.fortuna!.had.fo_dw_boy = '0+'; expect(has()).toBe(true);
+  });
+  it('a day of history stands first on the page of the new year, and in the annals, in the past tense', () => {
+    const s = life(4, 'hannibal'), text = 'The Trebia: On the Trebia, the army of Ti. Sempronius Longus wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.';
+    expect(greatDay(text)).toBe(true); expect(greatDay('Your house: a fire')).toBe(false);
+    s.log.push({ year: -218, month: 11, kind: 'bad', text } as LogEntry); s.year = -217; s.month = 0;
+    expect(yearBehind(s, [])[0]).toBe(text); expect(yearBehind(s, [text])).not.toContain(text);
+    expect(digestYear(s, -218).join(' ')).toMatch(/the army of Ti\. Sempronius Longus waded a freezing river/);
+    for (const w of HIST_WARS) for (const c of w.chapters) for (const n of [c.news].flat()) if (typeof n === 'string') expect(annalLine({ year: -200, month: 3, kind: 'bad', text: `${c.title}: ${n.replace('{gov}', 'C. Flaminius')}` } as LogEntry, 'Marcus')).not.toMatch(/not spoke|\b(?:wades|stalls|closes|ambushes|survives|swallow|carve)\b/);
+  });
+  it('nobody whom history makes consul soon buys up your debts', () => {
+    for (let seed = 1; seed <= 40; seed++) for (const sc of ['catiline', 'gracchi']) {
+      const s = life(seed, sc), foe = s.people[lisOf(s)?.foe ?? '']; if (!foe) continue;
+      const name = [foe.praenomen, foe.nomen, foe.cognomen].filter(Boolean).join('|');
+      for (let y = s.year - 3; y <= s.year + 12; y++) expect(FASTI[y]?.some((n) => n.replace(/^[^A-Za-z]+/, '') === name) ?? false, `${sc} ${seed} ${name}`).toBe(false);
+    }
+  });
+  it('results and hints read as sentences', () => {
+    expect(fx.join('He says "Mind the corner by the baker"', 'Stress −2')).toBe('He says "Mind the corner by the baker." Stress −2');
+    const f = readChoice('35% your name goes down on the tablet (Dignitas −1, Stress +8); otherwise Clients +3, Learning +1', 'words')[0];
+    expect('fork' in f && f.fork.otherName).toBe('It goes well');
+    const r = readResult('They stay. Influence +3, regard of the house of Porcius +5'); expect(r.prose).toBe('They stay.'); expect(JSON.stringify(r.facts)).toMatch(/house of Porcius/);
+  });
+});

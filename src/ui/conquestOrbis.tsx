@@ -167,7 +167,7 @@ function End({ o, leave }: { o: Orbis; leave: () => void }) {
   return <div class={`cq cq-choose orb orb-p${o.me}`} style={us(o)} data-won={o.won ? 'yes' : 'no'} ref={top}>
     <div class="orb-mid"><WorldMap o={o} quiet show={seatOf(o, o.me)} /></div>
     <div class="cq-last"><h1>{o.won ? 'Nobody is left to fight' : `${nameOf(o, o.me)} ${many(nameOf(o, o.me)) ? 'have' : 'has'} fallen`}</h1><p>{o.won ? `${n} of the ${KEYS.length} countries are ${midOf(o, o.me)}'${/s$/.test(nameOf(o, o.me)) ? '' : 's'}, and no other seat stands.` : by ? `${nameOf(o, by.by)} took ${townOf(land(o, seatOf(o, o.me)))} on turn ${by.turn}.` : `It was given up on turn ${o.turn}.`}</p>
-      <dl class="cq-sum">{([['Turns', o.turn], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Countries taken', t.taken], ['Seats taken', t.seats]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl class="cq-sum">{([['Turns', o.turn], ['Battles won', t.won + t.lost ? `${t.won} of ${t.won + t.lost}` : 'none fought'], ['Countries taken', t.taken], ['Seats taken', t.seats]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {o.won && <Earned />}
       <div class="row"><button class="btn primary" data-first onClick={leave}>{o.won ? 'Another world' : 'Try again'}</button></div></div>
   </div>;

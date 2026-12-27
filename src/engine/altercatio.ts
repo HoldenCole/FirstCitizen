@@ -69,8 +69,10 @@ export function opponentFor(s: GameState, stance: 'for' | 'against', st: Record<
   const dir = stance === 'for' ? 1 : -1;
   const opp = FACTIONS.filter((f) => st[f] * dir < -0.1);
   if (!opp.length) return undefined;
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && inRomeNow(s, p) && opp.includes(p.faction))
-    .sort((a, b) => b.dignitas - a.dignitas)[0];
+  // who has spoken in this debate stands where he spoke: first the men who are against you, and never one who is with you (R837)
+  const spoke = (p: Person) => s.senate.motion?.debate?.find((d) => d.speakerId === p.id)?.stance, rank = (p: Person) => (spoke(p) ? 0 : 1);
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && inRomeNow(s, p) && (spoke(p) ? spoke(p) !== stance : opp.includes(p.faction)))
+    .sort((a, b) => rank(a) - rank(b) || b.dignitas - a.dignitas)[0];
 }
 export const styleFor = (s: GameState): Style => pick(s, ['wit', 'fact', 'fear'] as Style[]);
 

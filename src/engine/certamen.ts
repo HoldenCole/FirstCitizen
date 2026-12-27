@@ -5,6 +5,7 @@
 // too, once a month (certamenDeed, from engine/actions.ts). What the other man will do is always shown before he does it.
 // No window is ever opened. Whoever does not choose (the bots, an old save) has no contest, and no die is thrown for him.
 import { FINES } from '../data/certFines';
+import { price as going } from './commerce';
 import type { GameState, Person, StatKey } from './types';
 import { ACTIONS, CONTEST } from './actions';
 import { MONTH_TURNS, TURNS_ON, CERT_TOLD, CERTAMINA, COLUMNS, STREET_NAMES, WARES, type CertKey } from '../data/certamina';
@@ -41,7 +42,7 @@ import { PROVINCES } from '../data/world';
 import { PRAENOMINA_M } from '../data/names';
 import { monthsFor } from '../data/world';
 import { chance, clamp, rand, randInt } from './rng';
-import { addOpinion, addRelation, addYears, age, designateBar, gentes, netWorth, player, shortName, stat, wearsPurple, yearLabel, yearsBetween } from './util';
+import { addOpinion, addRelation, addYears, age, designateBar, gentes, log, netWorth, player, shortName, stat, wearsPurple, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
@@ -111,7 +112,7 @@ export function allOffers(s: GameState): Offer[] {
   // he came to terms with all three, and they gave him two years: nobody buys the notes before they fall due
   if (owes(s) > 0 && !throne && s.player.money < owes(s) /* who can pay it all has nothing to fight for */ && (s.player.money < 0 || (s.player.debts ?? []).some((d) => d.due - now(s) < 24))) add('debt', 5);
   if (honosFree(s) && billsOf(s).length) add('law', 5, { about: billWords(billsOf(s)[0].id) });
-  if (condemned(s) && exileTerm(s) !== undefined && yearsBetween(s.year, exileTerm(s)!) > 1) { const c = condemner(s); add('recall', 8, c && !c.exiled ? { man: c } : {}); }
+  if (condemned(s) && exileTerm(s) !== undefined && yearsBetween(s.year, exileTerm(s)!) > 1) { const c = condemner(s); add('recall', 8, c && !c.exiled && !wearsPurple(s, c) /* he is at the gate of Rome already */ ? { man: c } : {}); }
   const war = openWars(s)[0];
   if (rome && big && war && commandRank(s) && actionOpen(s, 'seek_command_senate') && !fieldBar(s) && !designateBar(s)) add('command', 5, { aim: war.id, about: war.name });
   if (rome && !throne && pc.senator && !collegeOf(s) && !seatGone(s) && actionOpen(s, 'seek_priesthood')) { const c = s.year >= -196 && pc.dignitas < 120 ? 'epulo' : hash(s.playerId) % 2 ? 'pontifex' : 'augur'; add('college', 4, { aim: c, about: { epulo: 'Keepers of the Feasts', pontifex: 'pontiffs', augur: 'augurs' }[c] }); }
@@ -138,6 +139,8 @@ export function offers(s: GameState): Offer[] {
 /** Something else is being fought out on the page already: the count of a law, or an election that is played (R722). */
 export const busy = (s: GameState): boolean => { const h = honosOf(s); return !!plotNow(s) || (!!h && h.phase === 'count' && !honosFree(s)) || !!(s.player.candidacy as { play?: unknown } | undefined)?.play; };
 
+/** what the day-book says is cheap is cheap on the quay too (engine/commerce.ts): wool has no price of its own there (R837) */
+const ofTown = (s: GameState, i: number): number => { const c = (['grain', 'oil', 'wine'] as const)[i]; return c ? going(s, c) / 100 : 1; };
 // ——— the boards as they are laid out ———
 function lay(s: GameState, o: Offer): Board {
   const d = CERTAMINA[o.key], cracked = d.board === 'props' ? randInt(s, 0, 4) : 0, cracked2 = d.board === 'props' ? (cracked + randInt(s, 1, 4)) % 5 : 0; // nobody stands quite sound
@@ -145,7 +148,7 @@ function lay(s: GameState, o: Offer): Board {
     case 'props': return { t: 'props', hp: [3, 3, 3, 3, 3].map((h, i) => (i === cracked || i === cracked2 ? 2 : h)), mend: randInt(s, 0, 4), blow: 'name', err: 0 };
     case 'stair': return { t: 'stair', me: 0, him: 1, n: 8, gates: [2, 5], open: [], plan: 1 };
     case 'scales': { const love = randInt(s, 0, 2) as 0 | 1 | 2; return { t: 'scales', mine: [], his: [{ k: 1, w: 2 }], plan: suit(s, love), love, pledged: 0 }; }
-    case 'market': return { t: 'market', price: [5, 4, 6, 5].map((x) => clamp(x + randInt(s, -1, 1), 2, 8)), mine: [0, 0, 0, 0], his: [0, 0, 0, 0], gain: 0, hisGain: 0, plan: { sell: false, i: randInt(s, 0, 3) }, tide: tides(s), know: [], unit: Math.round(clamp(s.player.money * 0.015, 4, 1500)) };
+    case 'market': return { t: 'market', price: [5, 4, 6, 5].map((x, i) => clamp(Math.round(x * ofTown(s, i)) + randInt(s, -1, 1), 2, 8)), mine: [0, 0, 0, 0], his: [0, 0, 0, 0], gain: 0, hisGain: 0, plan: { sell: false, i: randInt(s, 0, 3) }, tide: tides(s), know: [], unit: Math.round(clamp(s.player.money * 0.015, 4, 1500)) };
     case 'crowd': return { t: 'crowd', safe: 0, his: 4, plan: 4, goal: 50 };
     default: { const x = owes(s); return { t: 'doors', need: [3, 4, 4], sand: [3, 4, 5], sum: [0.3, 0.3, 0.4].map((k) => Math.max(1, Math.round(x * k))), mark: randInt(s, 0, 2), seized: 0 }; }
   }
@@ -222,12 +225,12 @@ function ways(s: GameState, i = -1): Stroke[] {
     }
     case 'stair': {
       const shut = b.gates.find((g) => b.me === g && !b.open.includes(g)) !== undefined, stop = shut ? 'The porter bars the way.' : undefined, pay = priceNow(s, 0.05);
-      const says = { 1: 'he will go up one step', 2: 'he will go up two steps', [-1]: 'he will trip you' }[b.plan];
+      const says = { 1: 'he does not go up his step', 2: 'he does not go up his two steps', [-1]: 'he does not trip you' }[b.plan];
       return [
         ...(shut ? [{ id: 'fee', name: 'Pay the porter', p: 1, does: `the way is open; ${n0(pay)} denarii`, why: cash(pay) }, { id: 'word', name: 'Use a friend’s name', p: 1, does: 'the way is open; influence −6', why: inf(6) }, { id: 'talk', name: 'Talk your way past him', p: gift(s, k, 0.16), does: 'the way is open', why: none }] : []),
         { id: 'climb', name: 'Go up a step', p: gift(s, k, 0.4), does: 'one step', why: stop ?? none },
         { id: 'leap', name: 'Take the stair at a run', p: gift(s, k, 0.12), does: 'three steps; if it fails, one step back', why: stop ?? none },
-        { id: 'bar', name: 'Get in his way', p: gift(s, 'intrigue', 0.42), does: idle ? 'there is nothing to stop' : `${says}: he does not`, why: idle ?? none ?? (b.bar ? 'He is stopped already.' : undefined) },
+        { id: 'bar', name: 'Get in his way', p: gift(s, 'intrigue', 0.42), does: idle ? 'there is nothing to stop' : says, why: idle ?? none ?? (b.bar ? 'He is stopped already.' : undefined) },
       ];
     }
     case 'scales': {
@@ -291,7 +294,7 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     else if (b.t === 'crowd') { b.his = Math.max(0, b.his - 2 * w); c.last = `The street has heard about ${n}.`; }
     addOpinion(p, -10, 'You brought it out against him');
   } else if (b.t === 'props') {
-    if (id === 'buy') { fx.money(s, -bought(s, b)); b.paid = (b.paid ?? 0) + 1; b.paidAt = now(s); }
+    if (id === 'buy') { const n = bought(s, b); fx.money(s, -n); log(s, `You pay ${n0(n)} denarii to a man who holds ${f} up.`, 'info'); b.paid = (b.paid ?? 0) + 1; b.paidAt = now(s); }
     if (id === 'cover') { b.cover = 1; c.last = 'You are on your guard.'; }
     else if (id === 'hold') { if (ok) b.hold = 1; c.last = ok ? 'The mason has gone home.' : 'The mason goes on with his work.'; }
     else crack(s, c, b, i, ok ? (id === 'ram' ? 2 : 1) : 0, id === 'ram');

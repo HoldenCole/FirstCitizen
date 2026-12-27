@@ -29,7 +29,7 @@ export const TAUNTS: [string, (s: GameState) => boolean][] = [
   ['your debts, and the moneylenders who sit on your doorstep', () => true],
   ['your son\'s debts and your son\'s mistresses', grownSon],
   ['the Greek you speak at dinner, and the Greek boys who serve it', () => true],
-  ['your fishponds, and the bearded mullets you feed by hand', () => true],
+  ['your fishponds, and the bearded mullets you feed by hand', (s) => s.year >= -100],
   ['your accent, which still smells of the country town you came from', newMan],
   ['the freedmen who run your house, and the one who runs you', () => true],
   ['your perfume, your curled hair and the way you scratch your head with one finger', () => true],

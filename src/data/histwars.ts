@@ -1224,6 +1224,9 @@ HIST_WARS.push(
   },
 );
 
+let days: Set<string> | undefined;
+/** A line of the day-book that tells a day of history ("Lake Trasimene: In the mist …"): a battle lost is as great as one won (R837). */
+export const greatDay = (t: string): boolean => (days ??= new Set(HIST_WARS.flatMap((w) => w.chapters.flatMap((c) => [c.title, ...(c.again ? [c.again.title] : [])])))).has(t.slice(0, Math.max(0, t.indexOf(': '))));
 export const HIST_BY_ID: Record<string, HistWarDef> = Object.fromEntries(HIST_WARS.map((w) => [w.id, w]));
 
 /** The chapter stands as history tells it in this game (Round 481): its last fighting went history's way, and the man

@@ -21,6 +21,7 @@ import { patronOf } from './libertusState';
 import { makePerson } from './newgame';
 import { marry } from './family';
 import { femaleName, PRAENOMINA_M } from '../data/names';
+import { FASTI } from '../data/fasti';
 import { beganInOffice } from './honosState';
 import { keepLis, lisOf, lisRuns, type LisState } from './lisState';
 import { clamp } from './rng';
@@ -52,14 +53,16 @@ const now = (s: GameState): number => s.stats.monthsPlayed;
 const lot = (s: GameState, word: string): number => steady(s.seed, s.playerId, `lis ${word}`);
 const theFarm = (s: GameState) => s.player.properties.find((p) => p.type === 'farm');
 
+/** History gives this very man the consulship within these years: he does not buy up debts in a cookshop (R837, D. Junius Silanus in 63 BC). */
+const consulToBe = (s: GameState, p: { praenomen: string; nomen: string; cognomen?: string }): boolean => { for (let y = s.year - 3; y <= s.year + 12; y++) if (FASTI[y]?.some((n) => n.replace(/^[^A-Za-z]+/, '') === [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join('|'))) return true; return false; };
 // ——— who he is ———
-const mayBe = (s: GameState, p: Person): boolean => p.alive && !p.exiled && !p.hist && !p.currentOffice && p.id !== s.princepsId && p.id !== s.sflags.pretender && p.health > 45 && age(s, p) >= 32 && age(s, p) <= 60;
+const mayBe = (s: GameState, p: Person): boolean => p.alive && !p.exiled && !p.hist && !consulToBe(s, p) && !p.currentOffice && !p.offices.some((o) => o.office === 'consul') && p.id !== s.princepsId && p.id !== s.sflags.pretender && p.health > 45 && age(s, p) >= 32 && age(s, p) <= 60;
 function aManOf(s: GameState, f: Family, woman: boolean): Person {
   const all = Object.values(s.people).filter((p) => p.familyId === f.id && mayBe(s, p) && (p.gender === 'f') === woman);
   const one = all.sort((a, b) => Math.abs(age(s, a) - 46) - Math.abs(age(s, b) - 46) || (a.id < b.id ? -1 : 1))[0];
   if (one || woman) return one ?? aManOf(s, f, false);
   // a house with nobody of the right age has a cousin who has: made without a die
-  const taken = new Set(Object.values(s.people).filter((p) => p.nomen === f.nomen).map((p) => p.praenomen)), names = PRAENOMINA_M.filter((n) => !taken.has(n));
+  const taken = new Set(Object.values(s.people).filter((p) => p.nomen === f.nomen).map((p) => p.praenomen)), names = PRAENOMINA_M.filter((n) => !taken.has(n) && !consulToBe(s, { praenomen: n, nomen: f.nomen, cognomen: f.cognomen }));
   return makePerson(s, { familyId: f.id, gender: 'm', birthYear: s.year - 46 - (s.year > 0 && s.year <= 46 ? 1 : 0), birthMonth: 4, nomen: f.nomen, cognomen: f.cognomen, praenomen: (names.length ? names : PRAENOMINA_M)[Math.floor(lot(s, 'praenomen') * (names.length || PRAENOMINA_M.length))],
     keepName: true, stats: { oratory: 8, martial: 5, intrigue: 8, stewardship: 9, learning: 7 }, traits: [], health: 85, ambition: 0.4, dignitas: 40, faction: f.faction });
 }

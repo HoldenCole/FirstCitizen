@@ -6,6 +6,7 @@
 // The log speaks to the player in the present ("You return to Rome"); the annals speak of him in the past ("Marcus
 // returned to Rome": engine/annalVoice.ts). Each year is headed, as the Romans named a year, by its consuls: that
 // heading is kept as the year's first line ("In the consulship of …"), so the saved shape of the annals is unchanged.
+import { greatDay } from '../data/histwars';
 import { lateConsuls } from './consulesSeri';
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
@@ -27,7 +28,7 @@ const WEIGHT: Partial<Record<LogEntry['kind'], number>> = { family: 3, war: 2, p
 
 /** the routine of the Republic that every year has: not what a house remembers */
 const NOISE = [
-  /: (?:your household saw to it|it took its usual course|you had it from others)\b/, // a trifle that his people answered, or another man's day (engine/quies.ts): no deed of his (R831)
+  /: (?:your household (?:saw to it|answered)|it took its usual course|you had it from others)\b/, // a trifle that his people answered, or another man's day (engine/quies.ts): no deed of his (R831)
   /^A new year begins/, /^The Ides of March, and new consuls\. /, /^The consuls (for the year|elected)/, /^You declare your candidacy/, /^Your chief rival/, /lapses after/,
   /^(PASSED|REJECTED)\b/, /\b(begins|finishes) [A-Z][\w' ]+ \(/, /^News from Rome: the consuls/, /^Market:/,
   // the glossary notes that explain a new word ("Sworn friend (amicitia): ...")
@@ -163,8 +164,11 @@ export function annalLine(e: LogEntry, name = 'He'): string {
     const [title, label] = parts;
     t = scene(capFirst(titleVoice(title.replace(/^[A-Z]{3,}$/, (m) => capFirst(m.toLowerCase())))), choiceVoice(label, name, who));
   } else t = pastVoice(t, name, who);
+  if (greatDay(e.text)) for (const [re, to] of DAY_PAST) t = t.replace(re, to);
   return endStop(capFirst(t));
 }
+/** The days of history as the chronicle has them: the verbs that the rule for the past (engine/annalVoice.ts) leaves or spoils there (R837). */
+const DAY_PAST: [RegExp, string][] = [[/\bwould not spoke to/, 'would not speak to'], [/\bscythed chariots carve/, 'scythed chariots carved'], [/\bengines batter /, 'engines battered '], [/\band his army runs/, 'and his army ran'], [/\bThe legions grumble in/, 'The legions grumbled in'], [/\band they march again/, 'and they marched again'], [/\btold them they bleed/, 'told them that they bled'], [/\barchers shoot at/, 'archers shot at'], [/\bthe Nervii catch the/, 'the Nervii caught the'], [/\btrap closes on/, 'trap closed on'], [/\barmy of ([^,]+) wades/, 'army of $1 waded'], [/\bHannibal ambushes the/, 'Hannibal ambushed the'], [/\bRome ever raised survives/, 'Rome ever raised survived'], [/\binvasion of Africa stalls/, 'invasion of Africa stalled'], [/\bbefore the town rises/, 'before the town rose'], [/\bor lays down his arms/, 'or laid down his arms'], [/\bThe gladiators climb down/, 'The gladiators climbed down'], [/\band fall on the praetor's/, "and fell on the praetor's"], [/\band the army fears its/, 'and the army feared its'], [/\bbefore the next one arrives/, 'before the next one arrived'], [/\band the Danube floods and swept/, 'and the Danube flooded and swept'], [/\bmountains swallow the/, 'mountains swallowed the'], [/\bdown the Tigris stalls/, 'down the Tigris stalled'], [/\bof the diaspora revolt from/, 'of the diaspora revolted from'], [/\bthe legions follow the Goths/, 'the legions followed the Goths'], [/\bof Mysia still hold against/, 'of Mysia still held against']];
 
 /** an office taken, as the house chronicle notes it ("M. Valerius Consul.") */
 const OFFICE_TAKEN = new RegExp(`^((?:[A-Z][a-z]{0,3}\\.|M'\\.) [A-Z][a-z]+(?: [A-Z][a-z]+)*) (${Object.values(OFFICES).map((o) => o.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\.$`);
@@ -279,18 +283,19 @@ export function digestYear(s: GameState, year: number): string[] {
     }
     const home = aboutHouse(s, e);
     // the world's small things (a wagon's wheel, a farm with a full barn) are not the house's; nor what it has told lately
-    if (!home && !/^(politics|war)$/.test(e.kind)) return;
+    const great = greatDay(e.text);
+    if (!home && !great && !/^(politics|war)$/.test(e.kind)) return;
     // what a man says from his deathbed is his own, though it is written down after him (R834)
     const line = annalLine(e, v.died && e.text.startsWith('The Deathbed of ') && v.names.some((x) => /[. ]/.test(x) && x.includes(v.died!.name.split(' ')[1]) && e.text.startsWith(`The Deathbed of ${x}`)) ? v.died.name.split(' ')[0] : name);
     // the first words of a fight tell nothing without the rest of it ("The third wagon loses a wheel …")
     if (home && e.kind !== 'family' && e.kind !== 'event' && !new RegExp(`\\b(${name}|he|his|him|himself|house|${s.families[s.playerFamilyId]?.nomen ?? name})\\b`).test(line)) return;
     if (e.kind !== 'family' && home && !WANTED.test(e.text) && old.has(sortOf(line))) return;
-    const it: Item = { t: line, i, w: w + (home ? 2 : 0) + wanted(e.text) + (e.kind === 'event' ? weightOfResult(e) : 0), home, scene: e.kind === 'event' };
+    const it: Item = { t: line, i, w: (great ? Math.max(w, 5) : w) + (home ? 2 : 0) + wanted(e.text) + (e.kind === 'event' ? weightOfResult(e) : 0), home, scene: e.kind === 'event' };
     if (e.kind === 'family' && KIN_DIES.test(e.text)) unmourned.push(it);
     items.push(it);
   });
   // a law is told once in its year, by what became of it: what the chronicle has already, else the last that was heard of it (R815)
-  const lexOf = (t: string): string | undefined => t.match(/\b[Ll]ex [A-Z]\w+(?: [A-Z]\w+)*/)?.[0].toLowerCase();
+  const lexOf = (t: string): string | undefined => t.match(/\b[Ll]ex (?:(?:de|in|ad) )?[A-Z]\w+(?: [A-Z]\w+)*/)?.[0].toLowerCase();
   const lexTold = new Set(out.map(lexOf)), lexLast = new Map<string, Item>(); for (const it of items) { const l = lexOf(it.t); if (l) lexLast.set(l, it); }
   const sides = Object.values(s.arcs ?? {}).flatMap((a) => a.stances).filter((x) => x.endsWith(`, ${yearLabel(year)}`)).map((x) => x.slice(0, x.lastIndexOf(',')));
   // a death, a post, a new emperor and an adoption are each told once in the year, in the chronicle's words if it has them (R835)

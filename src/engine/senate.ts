@@ -1013,7 +1013,7 @@ export function enactMotion(s: GameState, m: Motion): void {
       s.stats.lawsPassed++;
       pc.dignitas += 15 + (l.id === 'lex_aqua' ? 25 : 0);
       const was = s.player.popularity; s.player.popularity = clamp(s.player.popularity + l.plebs * 12, 0, 100); const got = Math.round(s.player.popularity - was);
-      log(s, `The ${l.name.replace(/^The /, '')} has your name on it: dignitas +${15 + (l.id === 'lex_aqua' ? 25 : 0)}${got ? `, popularity ${got > 0 ? '+' : '−'}${Math.abs(got)}` : ''}.`, got < 0 ? 'info' : 'good');
+      log(s, `The ${l.name.replace(/^The /, '')} has your name on it (dignitas +${15 + (l.id === 'lex_aqua' ? 25 : 0)}${got ? `, popularity ${got > 0 ? '+' : '−'}${Math.abs(got)}` : ''}).`, got < 0 ? 'info' : 'good');
       for (const f of FACTIONS) addStanding(s, f, Math.round(l.stance[f] * 12));
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} carried the ${l.name}.`);
       s.families[s.playerFamilyId].prestige += 2;

@@ -25,7 +25,7 @@ export function proscriptionSaleMonthly(s: GameState): void {
 }
 
 const buy = (s: GameState) => { s.player.properties.push({ id: newId(s, 'pr'), type: 'farm', name: '', condition: 75, boughtYear: s.year }); return `a farm worth ${PROPERTY_TYPES.farm.cost.toLocaleString()} is yours`; };
-const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f = fam(s, c); if (!f) return ''; f.relation = clamp(f.relation + d, -100, 100); return `the house of ${f.nomen}: regard ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
+const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f = fam(s, c); if (!f) return ''; f.relation = clamp(f.relation + d, -100, 100); return `regard of the house of ${f.nomen} ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
 
 const EV: Record<string, EventDef> = {
   proscription_sale: {

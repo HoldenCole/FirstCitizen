@@ -16,7 +16,7 @@ const optOf = (c: Ctx, i: number): FineOpt | undefined => fineOf(c)?.opts(String
 /** a man of the lists, whose opinion is kept; a rival out of the street has none */
 const known = (s: GameState, id: unknown): Person | undefined => (id ? s.people[String(id)] : undefined);
 const sgn = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-const sum = (s: GameState, part: number): number => priceNow(s, part);
+const sum = (s: GameState, part: number): number => Math.max(40, priceNow(s, part)); // six mules are not six denarii, however poor the man who buys them (R837)
 
 /** What an answer brings, in the words of the hint: a thing that this man cannot have is left out. */
 function hintOf(s: GameState, c: Ctx, d: Dues): string {

@@ -117,7 +117,7 @@ export function fieldEnd(a: Acies): string {
   const won = a.over === 'won', l = won ? a.foe : a.mine, ran = l.filter((b) => !b.up).length, most = Math.ceil(l.length / 2), other = won ? a.mine : a.foe, both = weight(other) < 15 * other.length || other.filter((b) => !b.up).length >= most;
   if (a.how !== 'broke') return won ? 'It grows dark, and yours is the stronger line.' : 'It grows dark, and theirs is the stronger line.';
   if (ran >= most) return `${cap(NUMBER[ran] ?? String(ran))} of ${won ? 'their' : 'your'} ${NUMBER[l.length] ?? l.length} bodies have run, and the rest follow.`;
-  return both ? `Both lines are breaking, and ${won ? 'theirs' : 'yours'} breaks first.` : won ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.';
+  return both ? `Both lines are breaking, and ${won ? 'theirs' : 'yours'} breaks first.` : won ? 'The enemy has no heart left, and gives up the field.' : 'Your men have no heart left, and give up the field.';
 }
 const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 /** What a battle with a thing of its own says and shows (Conquest's great battles, ui/conquestBattles.tsx): the names of its places, its first

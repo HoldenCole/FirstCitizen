@@ -325,6 +325,7 @@ const OFFICERS: ReadonlySet<string> = new Set(['trib_lat', 'leg_legionis', 'prae
 export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId {
   if ((e.id === 'day_told' || (e.id === 'quoted' && at.home)) && BY_TITLE[e.title]) return inYear(BY_TITLE[e.title], s.year, false);
   if (s.year >= 312 && /^lis_(?:test|limes|nomen|fama)_7$/.test(e.id)) return 'church'; // the bishop judges it, in a room behind the church (engine/lis.ts)
+  if (e.title === 'How You Came to Be Here') return s.sflags.background === 'libertus' ? 'study' : 'kitchen'; // his patron's room, or his mother with the beans in her lap (R837)
   if (e.id === 'mors_subita') { const pe = s.pending[0], p = pe?.eventId === e.id ? evePlace(pe.ctx) : undefined; if (p) return inYear(p as PlaceId, s.year, !at.home); } // the last day of a man (engine/mortes.ts)
   const here = hereOf(s, at), tale = /^hg_/.test(e.id), said = wordsPlace(e, at.home && !tale), abroad = !at.home;
   let p = said.place ?? here.else;

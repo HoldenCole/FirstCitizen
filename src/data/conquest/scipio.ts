@@ -10,7 +10,7 @@ export const SCIPIO: War = {
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 5, ships: 4, general: c('Publius Scipio', 'voice'),
       chiefs: [c('Gaius Laelius', 'horse'), c('Marcus Silanus', 'store'), c('Lucius Marcius', 'foot')],
       armies: [{ at: 'emporiae', chief: 'Publius Scipio', units: [['foot', 3], ['horse', 1], ['light', 1]] }],
-      units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'His first army, and three of theirs in Spain. New Carthage is almost empty.' },
+      units: { foot: 'Legionaries', guard: 'Triarii', horse: 'Roman horse', light: 'Velites' }, say: 'His first army. Theirs are scattered over Spain. New Carthage is almost empty.' },
     { name: 'Carthage', people: 'Punic', colour: '#5c3f86', dark: '#9d7fd0', look: 'punic', style: 'punic', silver: 3, ships: 1, general: c('Hasdrubal Barca', 'march'),
       chiefs: [c('Mago Barca', 'foot'), c('Hasdrubal Gisco', 'store')],
       armies: [{ at: 'castulo', chief: 'Hasdrubal Barca', units: [['foot', 1], ['horse', 1]] }],

@@ -131,7 +131,7 @@ export function Senate({ s }: { s: GameState }) {
                 if (!p) return null;
                 return (
                   <div class="speech" key={i}>
-                    <div class="small"><b><Who s={s} p={p} you /></b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.hedge ? 'muted' : d.stance === 'for' ? 'good' : 'bad'}>{d.hedge ? `will not say, and leans ${d.stance}` : d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    <div class="small"><b><Who s={s} p={p} you /></b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.hedge ? 'muted' : d.stance === 'for' ? 'good' : 'bad'}>{d.hedge ? `will not say, and leans ${d.stance}` : d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} {Math.abs(d.moved) === 1 ? 'vote' : 'votes'}</span> : null}</div>
                     {d.how && <div class="small how">{d.how}</div>}
                     <div class="quote">“{d.line}”</div>
                   </div>

@@ -204,7 +204,7 @@ const EV: Record<string, EventDef> = {
     // boats and twenty slaves or freedmen (Dio 56.27.2–3)
     id: 'exs_island', image: '🌊', title: (s) => `The Island of ${exileSeat(s)?.name ?? 'Your Exile'}`,
     valid: (s) => condemned(s) && confined(s),
-    text: (s) => { const x = exileSeat(s); return `${x ? `${x.name}: ${x.what}` : 'The island'}, and you may not leave it. A boat comes from the mainland when the weather allows, with water and grain at the boatmen's prices and letters a month old. The law lets an exile keep one merchant ship and twenty slaves; it does not make the island any larger.`; },
+    text: (s) => { const x = exileSeat(s); return `You know every path on it by now. ${x ? `${x.name}: ${x.what}` : 'The island'}, and you may not leave it. A boat comes from the mainland when the weather allows, with water and grain at the boatmen's prices and letters a month old. The law lets an exile keep one merchant ship and twenty slaves; it does not make the island any larger.`; },
     options: [
       { label: 'Pay what the boatmen ask, and live decently.',
         hint: () => `Costs ${den(ISLAND_COST)}; health +4; stress −6`,

@@ -121,7 +121,7 @@ function givenAs(label: string): string {
   const w = out.split(' '); return (w.length > 12 ? w.slice(0, 12).join(' ') + '…' : out).replace(/[,;:]$/, '');
 }
 /** One line for the log: what it was, what the household chose for him, and what changed (R728). */
-const lineOf = (title: string, chose: string, out: string, abroad = false, camp = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : camp ? 'it took its usual course' : 'your household saw to it'}${chose ? `. The answer was "${chose.charAt(0).toUpperCase()}${chose.slice(1)}"` : ''}${f.length ? ` (${f.join(', ')})` : ''}.`; };
+const lineOf = (title: string, chose: string, out: string, abroad = false, camp = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : camp ? 'it took its usual course' : chose ? 'your household answered' : 'your household saw to it'}${chose ? `${abroad || camp ? '. The answer was' : ''} "${chose.charAt(0).toUpperCase()}${chose.slice(1)}"` : ''}${f.length ? ` (${f.join(', ')})` : ''}.`; };
 
 /** A story of his own (his lawsuit, his sickbed, his age, a challenge): nobody hears of it from others. */
 const HIS_STORY = /^(hg_lis_|mors$|aetas$|valetudo$|provocatio$)/;

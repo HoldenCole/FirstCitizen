@@ -63,16 +63,18 @@ const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEA
 /** He has a war on his hands (R812): what comes to him then is of the road and the camp, seldom a tooth or a barber, and less of it. */
 const atWar = (s: GameState): boolean => !!s.vita || !!s.player.command?.war || (!!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province));
 /** What happens on his own step, or in his own kitchen, waits while he lies in a tent: a dog growled at the shutters of a camp. */
-const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && atWar(s);
+const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && (atWar(s) || !!s.player.staffPost);
 const OF_THE_CAMP = new Set([...FILES.soldier, ...FILES.ripa].map((f) => f.id));
 const OF_THE_ROAD = new Set([...FILES.dux, ...FILES.province, ...FILES.viator].map((f) => f.id)), IN_WAR = 0.15, WAR_DRY = 0.4;
+/** The second half of a story: it speaks of a statue, a lender, an ape or a cub as of one that he knows, and waits until the first half has come (R837). */
+export const SEQUELS: ReadonlySet<string> = new Set('sr_offer sl_price sl_read sl_hand st_nose st_beard st_melt ms_man mi_crack mi_top mi_rent mn_ledger mn_heir dn_dinner dw_boy dw_cub dw_man dg_win dl_cousin dl_parrot du_known du_men us_again us_bet ur_boat ur_after ur_grain up_read up_moves up_good up_fame uh_thief uh_race uk_king uk_find uk_sick uw_first uw_second uw_third ursa_bread ursa_dance ursa_pole ursa_night fur_servant fur_dream simia_ring simia_dinner simia_lesson simia_roof barbarus_duel barbarus_mother'.split(' ').map((x) => `fo_${x}`));
 /** Everything that could come this month, with its chance in hundredths. */
 export function openNow(s: GameState): [Fors, number][] {
   const st = mine(s); if (!st || isCaptive(s)) return [];
   const role = whoNow(s).role, sets = new Set(st.sets), old = new Set(st.old), m = s.stats.monthsPlayed;
   const near = new Set(Object.keys(st.had).flatMap((id) => FORS[id]?.after ?? []));
   const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s);
-  return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && (!f.great || great) && fits(s, f, role))
+  return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && (near.has(f.id) || !SEQUELS.has(f.id)) && (!f.great || great) && fits(s, f, role))
     .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM) * (war && !OF_THE_ROAD.has(f.id) && !f.great ? IN_WAR : 1)]);
 }
 

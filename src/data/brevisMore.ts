@@ -160,7 +160,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/^The Field of Mars, an hour after dawn[\s\S]*Your (\S+(?: \S+){0,4}) are coming along/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. Your $1 clients come along the gangway, each with his tablet flat against his chest. Nobody can make them show it, says the law. It does not say that nobody may stand here with his hand out.'],
   ],
   scaena_star: [
-    [/^([^,]+), (?:the great tragedian|the tragic actor)/, '$1, the tragic actor, comes with a gift. The law shuts actors out of office, and they may plead for nobody: every one of them needs a great man behind him, to get his company hired and speak for him when he is sued. He asks you to be that man.'],
+    [/^([^,]+), (?:the great tragedian|the tragic actor)/, '$1, the tragic actor, comes with a gift. The law shuts actors out of office, and they may plead for nobody: every one of them needs a great man behind him, to get his company hired and speak for him when he is sued. He asks you to be his.'],
   ],
   day_court_urn: [
     [/^They write, and get up one after another[\s\S]*?([A-Z]\w+ for (?:her|him), and \w+ for (?:her|him)\.)\s+She is his\./, 'Each of them drops a tablet into the jar, and the clerk reads them aloud. $1 She is his. It takes a moment to reach her. Then she asks whether she may go back and see to the fire first, and is told no.'],

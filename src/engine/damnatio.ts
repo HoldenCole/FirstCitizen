@@ -18,7 +18,7 @@ export function damnatioMonthly(s: GameState): void {
   const who = DAMNED[s.year];
   // in this Rome he may still be alive, or never have reigned: only when the throne has passed from him
   const pr = reigningPrinceps(s);
-  if (!who || !pr || fullName(pr).includes(who) || s.flags.damnatioYear === s.year || s.era !== 'principate' || !pc.senator || pc.exiled || s.princepsId === s.playerId || s.gameOver || s.pending.length || !chance(s, 0.25)) return;
+  if (!who || !pr || fullName(pr).includes(who) || s.flags.damnatioYear === s.year || s.era !== 'principate' || !pc.senator || pc.exiled || !s.player.inRome /* the ladders are at the Curia (R837) */ || s.princepsId === s.playerId || s.gameOver || s.pending.length || !chance(s, 0.25)) return;
   s.flags.damnatioYear = s.year;
   s.pending.push({ eventId: 'damnatio', ctx: { who } });
 }

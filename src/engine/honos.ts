@@ -158,7 +158,7 @@ export function runErrand(s: GameState, way: Way, i = -1): boolean {
     if (way === 'purse') { s.player.money -= priceOf(s, h, w); h.paid = (h.paid ?? 0) + 1; if (rand(s) < 0.5) h.con++; }
     if (way === 'favour') s.player.influence -= w * 2;
     if (ok) h.side[i] = h.side[i] === -1 ? 0 : 1;
-    h.last = ok ? (h.side[i] === 1 ? `${name} ${are} yours: ${w} more.` : `${name} ${are} no longer his, nor yours yet.`) : `${name}: not this month.`;
+    h.last = ok ? (h.side[i] === 1 ? `${name} ${are} yours: ${w} more.` : `${name} ${are} no longer his, nor yours yet.`) : `${name}: they would not hear of it this month.`;
   }
   if (h.phase === 'count' && ok) fewer(h);
   keepHonos(s, h);

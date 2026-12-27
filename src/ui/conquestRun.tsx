@@ -96,7 +96,7 @@ function After({ c, n, f, go }: { c: Conquest; n: number; f?: Sworn; go: () => v
   const met = f && c.dux?.met?.find((x) => x.name === f.name), won = c.won === c.me, top = useRef<HTMLDivElement>(null), t = c.tally; useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-over" style={colours(war(c), c.me)} data-won={won ? 'yes' : 'no'} ref={top}><EndScene c={c} />
     <div class="cq-last"><h1>{won ? `War ${n} is won` : 'The road ends here'}</h1><p>{c.dux?.fell ? `${c.dux.name} fell at ${placeOf(c, c.dux.fell.at).name}. ` : ''}{held(c, c.me).length} of the {Object.keys(c.towns).length} places are yours.</p>{met && <p>{met.name} {met.how === 'fled' ? 'ran from' : 'beat'} you at {met.at.replace(/^The /, 'the ')}.</p>}
-      <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', `${t.won} of ${t.won + t.lost}`], ['Bands wiped out', t.bands], ['Of theirs', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl class="cq-sum">{([['Turns', t.turns], ['Battles won', t.won + t.lost ? `${t.won} of ${t.won + t.lost}` : 'none fought'], ['Bands wiped out', t.bands], ['Of theirs', t.hisBands]] as [string, string | number][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="row"><button class="btn primary" data-first onClick={go}>{won ? 'What it has given him' : 'What he leaves behind'}</button></div></div>
     <div class="ws-after"><WarMap c={c} quiet /><Story c={c} /></div></div>;
 }

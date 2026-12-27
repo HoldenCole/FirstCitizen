@@ -11,7 +11,7 @@ import { shortName } from './util';
 // The trigger, clientsAdrift, lives in courts.ts (exileNpc) to keep the import graph acyclic.
 
 const fam = (s: GameState, c: Record<string, unknown>) => s.families[String(c.fam)];
-const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f = fam(s, c); if (!f) return ''; f.relation = clamp((f.relation ?? 0) + d, -100, 100); return `the house of ${f.nomen}: regard ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
+const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f = fam(s, c); if (!f) return ''; f.relation = clamp((f.relation ?? 0) + d, -100, 100); return `regard of the house of ${f.nomen} ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
 
 const EV: Record<string, EventDef> = {
   clients_adrift: {
