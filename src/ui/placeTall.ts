@@ -347,10 +347,10 @@ const wedding: Draw = (v) => {
 };
 const rostra: Draw = (v) => {
   let o = sky(v, 570) + capitol(250, 620, 1) + F.g(row(-20, 420, 0, 72, 44, 60), 'translate(0 670)') + temple(-40, 684, 130, 210, 5, 40) + slabs(680);
-  o += drawn(poly([70, 660], [360, 660], [384, 682], [48, 682]), 'marble', 1.7) + drawn(rect(48, 682, 336, 104), 'stone', 1.8) + hatch(rect(48, 682, 336, 104), 'brick', 0.6);
-  for (let i = 0; i < 4; i++) o += big(drawn('M 0 -14 C 14 -18 22 -12 40 -16 L 30 -7 L 42 -4 L 28 0 L 38 6 C 22 8 12 6 0 12 Z', 'gold', 1.5) + line('M 4 -8 H 26 M 4 4 H 24', 1, 0.8), 70 + i * 78, 726, 1.35);
-  o += man({ border: true, arm: 'fold', head: 'bald' }, 104, 672, false, 1.7) + sit({ border: true }, 318, 676, true, 1.6) + lictor(364, 672, true, 1.55) + man({ border: true, arm: v.turn ? 'out' : 'up', beard: bearded(v) }, 206, 676, false, 2.05);
-  return o + CUT + crowd(v.turn ? 23 : 5, 838, 1.45, 78) + crowd(v.turn ? 7 : 13, 916, 2.1, 112);
+  let p = drawn(poly([70, 660], [360, 660], [384, 682], [48, 682]), 'marble', 1.7) + drawn(rect(48, 682, 336, 104), 'stone', 1.8) + hatch(rect(48, 682, 336, 104), 'brick', 0.6);
+  for (let i = 0; i < 4; i++) p += big(drawn('M 0 -14 C 14 -18 22 -12 40 -16 L 30 -7 L 42 -4 L 28 0 L 38 6 C 22 8 12 6 0 12 Z', 'gold', 1.5) + line('M 4 -8 H 26 M 4 4 H 24', 1, 0.8), 70 + i * 78, 726, 1.35);
+  p += man({ border: true, arm: 'fold', head: 'bald' }, 104, 672, false, 1.55) + sit({ border: true }, 318, 676, true, 1.6) + lictor(364, 672, true, 1.55) + man({ border: true, arm: v.turn ? 'out' : 'up', beard: bearded(v) }, 206, 676, false, 1.72);
+  return o + F.g(p, 'translate(0 30)') + CUT + crowd(v.turn ? 23 : 5, 838, 1.45, 78) + crowd(v.turn ? 7 : 13, 916, 2.1, 112);
 };
 const basilica: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h1', 0.6) + drawn(rect(98, 260, 204, 430), 'wall', 1.6) + drawn('M 98 260 L 200 190 L 302 260 Z', 'roof', 1.5) + drawn('M 150 640 V 480 a 50 46 0 0 1 100 0 V 640 Z', 'hole', 1.6) + figure(200, 600, 1.05) + drawn('M 116 380 V 330 a 20 18 0 0 1 40 0 V 380 Z M 244 380 V 330 a 20 18 0 0 1 40 0 V 380 Z', 'low', 1.4);
@@ -575,6 +575,8 @@ function company(v: PlaceView, c: Company): string {
   const thing = t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '', far = /^(horse|mule|ox)$/.test(t.thing ?? '');
   return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps || (SEATED.has(v.place) && (c.self ?? 'man') === 'man') ? '' : lifted(c.low && c.self === 'boy', oneself(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
 }
+/** where the low strip of a phone begins, in the places where somebody stands higher than the rest: at 612 he lost his head */
+const LOW_FROM: Partial<Record<PlaceId, number>> = { rostra: 510, theatre: 504, palace: 536, hall: 550, campus: 550, doorstep: 550, wedding: 560, basilica: 560, court: 562, comitium: 580, forum: 580, baths: 584, church: 584, dinner: 586, summer: 586, garden: 590, nursery: 590, street: 594, tavern: 596, loom: 600, sickroom: 586, mars: 586, portico: 600, school: 604, highway: 604, watchfires: 630 };
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */
 export function tallPlate(v: PlaceView, c: Company = {}): string {
@@ -585,7 +587,7 @@ export function tallPlate(v: PlaceView, c: Company = {}): string {
 function compose(v: PlaceView, w: PlaceView, c: Company): string {
   const [place, ...folk] = TALL[v.place](w).split(CUT), told = !!c.troupe && (c.troupe.who.length > 0 || !!c.troupe.thing), keeps = KEEPS.has(v.place), own = folk.join('');
   const d = c.empty ? place + (keeps ? own : '') : !told ? place + own : keeps ? place + company(w, { ...c, troupe: { who: c.troupe!.who } }) + own + company(w, { ...c, troupe: { who: [], thing: c.troupe!.thing } }) : place + company(w, c);
-  return `<svg viewBox="${c.low ? `0 612 ${TW} 212` : `0 0 ${TW} ${TH}`}" preserveAspectRatio="xMidY${c.low ? 'Min' : 'Max'} slice" aria-hidden="true" focusable="false">${DEFS}${v.turn && v.place !== 'school' ? `<g transform="translate(${TW} 0) scale(-1 1)">${d}</g>` : d}${INDOORS.has(v.place) ? '' : weather(v.air)}</svg>`;
+  return `<svg viewBox="${c.low ? `0 ${LOW_FROM[v.place] ?? 612} ${TW} 212` : `0 0 ${TW} ${TH}`}" preserveAspectRatio="xMidY${c.low ? 'Min' : 'Max'} slice" aria-hidden="true" focusable="false">${DEFS}${v.turn && v.place !== 'school' ? `<g transform="translate(${TW} 0) scale(-1 1)">${d}</g>` : d}${INDOORS.has(v.place) ? '' : weather(v.air)}</svg>`;
 }
 /** by night a place under the open sky takes the colours of the night */
 export const darkens = (v: PlaceView): boolean => v.night && !INDOORS.has(v.place);

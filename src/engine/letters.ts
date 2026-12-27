@@ -78,11 +78,13 @@ export function lettersMonthly(s: GameState): void {
   // a letter every four or five years, and no more than LETTER_CAP in a life
   const n = s.flags[`letterN_${s.playerId}`] ?? 0;
   if (n >= LETTER_CAP || s.stats.monthsPlayed - (s.flags.letterAt ?? -999) < LETTER_GAP || !chance(s, 0.18)) return;
+  // never the same kind of letter twice running; a senator's table talk is no use to a man in the ranks
+  const kinds = KINDS.filter((k) => k !== s.sflags.letterKind && (k !== 'counsel' || s.player.stress >= 15) /* nobody has heard that you are troubled when you are not (R837) */ && (k !== 'statues' || (s.year >= ART_FROM && !s.player.soldier)) && !(k === 'gossip' && s.player.soldier));
+  if (!kinds.length) return; // a man in the ranks with nothing on his mind: his friend has nothing for him this month (R838)
   s.flags.letterAt = s.stats.monthsPlayed;
   s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
-  // never the same kind of letter twice running; a senator's table talk is no use to a man in the ranks
-  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && (k !== 'counsel' || s.player.stress >= 15) /* nobody has heard that you are troubled when you are not (R837) */ && (k !== 'statues' || (s.year >= ART_FROM && !s.player.soldier)) && !(k === 'gossip' && s.player.soldier)));
+  const kind = pick(s, kinds);
   s.sflags.letterKind = kind;
   const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
   s.flags.letterV = (s.flags.letterV ?? 0) + 1;

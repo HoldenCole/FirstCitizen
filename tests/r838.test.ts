@@ -8,6 +8,7 @@ import { HIST_WARS, greatDay } from '../src/data/histwars';
 import { annalLine, digestYear } from '../src/engine/annals';
 import { SEQUELS, fits, openNow } from '../src/engine/fortuna';
 import * as fx from '../src/engine/effects';
+import { lettersMonthly } from '../src/engine/letters';
 import { lisOf } from '../src/engine/lisState';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState, LogEntry } from '../src/engine/types';
@@ -36,6 +37,12 @@ describe('R838', () => {
   it('the Republic page and the map speak of the war in the East as the World page does', () => {
     const s = life(6, 'catiline'); expect(s.world.wars).toHaveLength(0);
     expect(beyondLine(s)).toMatch(/^Beyond them Rome is at war with .*Pontus/); expect(warsSummary(s)).toContain(beyondLine(s));
+  });
+  it('a friend abroad writes only when he has something to say', () => {
+    const s = life(3, 'catiline', 'miles'); s.player.stress = 0; s.sflags.letterKind = 'tip'; s.player.soldier ??= {} as never; s.people[s.playerId].birthYear = s.year - 30;
+    for (let i = 0; i < 80; i++) { s.pending = []; s.stats.monthsPlayed += 50; lettersMonthly(s); expect(s.pending).toHaveLength(0); }
+    s.player.stress = 40; let n = 0; for (let i = 0; i < 80 && !n; i++) { s.pending = []; s.stats.monthsPlayed += 50; lettersMonthly(s); n = s.pending.length; }
+    expect(s.pending[0]?.ctx.kind).toBe('counsel');
   });
   it('nobody whom history makes consul soon buys up your debts', () => {
     for (let seed = 1; seed <= 40; seed++) for (const sc of ['catiline', 'gracchi']) {
