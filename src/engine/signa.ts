@@ -44,7 +44,6 @@ export function fieldMeans(a: Acies, i: number): Meaning<FoeAct>[] {
 export function wallMeans(o: Obsidio, i: number): Meaning<OutAct | InAct | 'none'>[] {
   const s = o.mind?.sign[i] as WallSign | undefined; if (!s || o.over) return [];
   const his = o.side === 'out' ? 'in' : 'out', l = movesFor(o, i, his), by = nearWall(o, i), work = o.posts[i].work;
-  if (s === 'hammers' && his === 'in' && work?.kind !== 'mine') return [['mend', 1]]; // nobody digs to a mine that is not there (R848)
   return weigh(OFTEN[his], shown<OutAct | InAct | 'none'>(by, (x) => onWall(o, x === 'none' ? undefined : x, by), s, (x) => (!['none', 'guard', 'man'].includes(x) ? { none: 1 } : his === 'out' ? { storm: 1, shoot: 1 } : { sally: 1, fire: 1 })), (x) => x === 'none' || l.some((m) => m.act === x) || (x === 'counter' && work?.kind === 'mine'));
 }
 /** On the water. */

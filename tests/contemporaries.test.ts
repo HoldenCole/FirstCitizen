@@ -25,26 +25,27 @@ describe('men of the age', () => {
 
   /** offices and deaths of the famous men in bot games of thirty years; `drift`: history has left its rails from the first day */
   const tally = (drift: boolean) => {
-    let fates = 0, kept = 0, deaths = 0, onTime = 0;
+    let fates = 0, kept = 0, deaths = 0, onTime = 0, left = 0;
     for (const scen of ['hannibal', 'gracchi', 'social', 'catiline']) {
       for (let seed = 1; seed <= 4; seed++) {
         const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed: 300 + seed, scenario: scen });
         if (drift) s.flags.fasti_drift = 1;
-        for (let m = 0; m < 12 * 30 && !s.gameOver; m++) botMonth(s, 'careerist');
+        let until = 9999; // a life that changes history itself (it beats Caesar in the field) is off the rails from that year
+        for (let m = 0; m < 12 * 30 && !s.gameOver; m++) { botMonth(s, 'careerist'); if (!drift && until === 9999 && s.flags.fasti_drift) { until = s.year; left++; } }
         for (const f of figuresFor(scen)) {
           const p = Object.values(s.people).find((x) => x.hist === f.key);
           if (!p) continue;
           for (const [o, y] of f.fate ?? []) {
-            if (o === 'dictator' || y > s.year) continue;
+            if (o === 'dictator' || y > s.year || y >= until) continue;
             fates++;
             if (p.offices.some((r) => r.office === o && r.year === y)) kept++;
           }
-          if (f.dies !== undefined && f.dies <= s.year) { deaths++; if (p.deathYear === f.dies) onTime++; }
+          if (f.dies !== undefined && f.dies <= s.year && f.dies < until) { deaths++; if (p.deathYear === f.dies) onTime++; }
         }
       }
     }
     console.log(`${drift ? 'off' : 'on'} the rails: fated offices won on time: ${kept}/${fates}; deaths in the historical year: ${onTime}/${deaths}`);
-    return { fates, kept, deaths, onTime };
+    return { fates, kept, deaths, onTime, left };
   };
   it('history mostly happens, but not always', () => {
     const { fates, kept, deaths, onTime } = tally(true);
@@ -53,9 +54,10 @@ describe('men of the age', () => {
     expect(onTime / deaths).toBeGreaterThan(0.4);
   }, 1_200_000);
   it('on its rails history happens (R541)', () => {
-    const { fates, kept, deaths, onTime } = tally(false);
+    const { fates, kept, deaths, onTime, left } = tally(false);
+    expect(left).toBeLessThan(8); // and most lives leave it on them
     expect(kept / fates).toBeGreaterThan(0.9);
-    expect(onTime / deaths).toBeGreaterThan(0.8);
+    expect(onTime / deaths).toBeGreaterThan(0.85);
   }, 1_200_000);
 });
 

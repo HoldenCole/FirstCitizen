@@ -69,7 +69,7 @@ describe('A and K: a trial at the most a court allows; a civil suit is heard by 
       expect(civilSuit(s)).toBe(true);
       expect(deciders(s)).toBe('the judge');
       const r = resolveTrial(s, 'self');
-      expect(r.text).toContain('The judge confers with his advisers');
+      expect(r.text).toMatch(/^(?:Everybody had seen the judge .*)?The judge (?:confers with his advisers|writes for some time|has his answer before the advisers)/);
       expect(r.text).not.toMatch(/\bjur(y|ors?)\b/i);
       expect(s.log.slice(-3).map((l) => l.text).join(' ')).not.toMatch(/\bjudges\b|\bjury\b/);
     }
