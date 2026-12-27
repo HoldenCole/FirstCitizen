@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { EVENTS, resolveEvent } from '../src/engine/events';
+import { cleanPending, EVENTS, resolveEvent } from '../src/engine/events';
 import { ARCS } from '../src/engine/arcs';
 import { player, age } from '../src/engine/util';
 import { absMonth } from '../src/engine/courts';
@@ -261,6 +261,7 @@ describe('a soldier\'s life with the new scenes', () => {
       const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'miles', seed: 7700 + seed, scenario: 'gracchi' });
       const first = s.playerId;
       for (let m = 0; m < 12 * 8 && !s.gameOver && s.playerId === first; m++) {
+        cleanPending(s); // as the game does before it shows one (ui/App.tsx)
         fallen += s.pending.filter((p) => p.eventId === 'contub_fallen').length;
         for (const p of s.pending) {
           const ev = EVENTS[p.eventId];
