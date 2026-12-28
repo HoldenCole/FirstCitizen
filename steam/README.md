@@ -6,9 +6,9 @@ Everything for the store page is in this folder. Work down the list; each step s
 
 1. Sign up at partner.steamgames.com with the name you want to be paid under, and fill in the bank and tax forms. The tax check can take up to 30 days, so do this first.
 2. Pay the $100 fee for the game. You get it back once the game has earned $1,000. The game can't be released until 21 days after the fee is paid.
-3. Choose the developer and publisher name buyers will see. It can be your own name or a studio name.
+3. The studio name is **Night Geese**, used as both developer and publisher. It comes from the sacred geese whose noise woke the Romans when the Gauls climbed the Capitol at night (Livy 5.47). Buyers see this name. Steamworks also asks for a legal name, which must match your bank and tax papers: that is your own name unless you register a company.
 4. Make a support email address for players. It is shown in public, so don't use your private one.
-5. Search the name "First Citizen" on Steam and at the US trademark office (tmsearch.uspto.gov). A web search found no game with this name, but it was not a legal check.
+5. Search the names "First Citizen" and "Night Geese" on Steam and at the US trademark office (tmsearch.uspto.gov). A web search found no game called First Citizen and no game studio called Night Geese, only a small music project of that name in Wichita. It was not a legal check.
 
 ## 2. Fill in the page
 

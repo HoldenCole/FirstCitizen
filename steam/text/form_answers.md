@@ -5,7 +5,8 @@
 - **Type:** Game
 - **Genres:** RPG (main), Simulation, Strategy, Indie
 - **Release date shown:** the year only, until the Windows version is approved
-- **Developer / publisher:** *yours to choose*
+- **Developer:** Night Geese
+- **Publisher:** Night Geese
 - **Support email:** *yours to make; it is public*
 
 ## Tags, in this order
@@ -60,4 +61,4 @@ These are estimates. Check them on the Windows version when it exists.
 - Conquest is part of the game and is not sold separately.
 
 ## Legal line
-> © [year] [your name or studio]. Fonts: Marcellus © 2012 Astigmatic, Spectral © 2017 The Spectral Project Authors, both under the SIL Open Font License 1.1. Map data: Natural Earth (public domain). Portraits made with MakeHuman and MPFB assets (CC0).
+> © [year] Night Geese. Fonts: Marcellus © 2012 Astigmatic, Spectral © 2017 The Spectral Project Authors, both under the SIL Open Font License 1.1. Map data: Natural Earth (public domain). Portraits made with MakeHuman and MPFB assets (CC0).
