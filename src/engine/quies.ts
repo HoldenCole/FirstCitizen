@@ -12,7 +12,7 @@ import { rulerWords } from './rulerWords';
 import { player } from './util';
 import { ROLES as SEASON_ROLES } from './season';
 import { homeMonths } from './homeScenes';
-import { heartOf, knownShare, sentenceKeys, sentences, SHORT, wordCount } from './brevis';
+import { heartOf, knownShare, resultLine, sentenceKeys, sentences, SHORT, wordCount } from './brevis';
 import { BREVIS } from '../data/brevis';
 import { BREVIS_MORE } from '../data/brevisMore';
 import { BREVIS_TERTIA } from '../data/brevisTertia';
@@ -261,6 +261,11 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
     const cut = full.indexOf('\n\n'), news = cut > 0 && /[+−]\d/.test(full.slice(0, cut)) ? full.slice(0, cut) : '', scene = news ? full.slice(cut + 2) : full;
     if (!known && wordCount(scene) <= 80) return full;
     if (news) return `${news}\n\n${heartOf(scene, say, known && new Set(known.keys))}`;
+  }
+  // the second course of a dinner: what the seating brought stands first, and then the scene by itself (R854)
+  if (pe.eventId === 'convivium' && Number(pe.ctx.turn) === 2) {
+    const cut = full.lastIndexOf('\n\n'), scene = full.slice(cut + 2);
+    return `${resultLine(full.slice(0, cut))}\n\n${stale || wordCount(scene) <= 45 ? scene : byHand('convivium', scene) ?? heartOf(scene, say, known && new Set(known.keys))}`;
   }
   return heartOf(full, say, known && new Set(known.keys));
 }

@@ -8,7 +8,7 @@ import { tradeLost } from './galliae';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, pick, rand } from './rng';
-import { aOrAn, fmtMoney, log, player, rankOf, stat, isPrinceps } from './util';
+import { aOrAn, fmtMoney, lawEnacted, log, player, rankOf, stat, isPrinceps } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -384,7 +384,7 @@ export function ventureBlocked(s: GameState, kind: string): string | null {
   const v = VENTURES[kind];
   if ((s.player.ventures?.length ?? 0) >= MAX_VENTURES) return `You already have ${MAX_VENTURES} ventures out.`;
   if (v.sea && SAILING_CLOSED.has(s.month)) return 'The sea is closed for winter: no ship sails until April.';
-  if ((kind === 'oil_spain' || kind === 'tin_britain') && s.year >= -217 && s.year <= -205) return 'There is war with Carthage in Spain, and no captain will go.'; // 218 to 206 BC
+  if ((kind === 'oil_spain' || kind === 'tin_britain') && s.year >= -218 && s.year <= -205) return 'There is war with Carthage in Spain, and no captain will go.'; // 218 to 206 BC
   if (s.player.money < v.stake) return `Needs ${fmtMoney(v.stake)} denarii.`;
   return null;
 }
@@ -481,7 +481,7 @@ export function financeVenture(s: GameState, kind: string): string {
   (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
   const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(partner, 'manages', 'manage')} it for you.`;
   let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} denarii at today's prices. Something may happen on the way, and you may have a decision to make.`;
-  if (player(s).senator) text += ` A senator in trade: ${s.year > -218 ? 'the law on senators\' ships says no, and men talk' : 'men talk'}. ${fx.dignitas(s, -2)}.`;
+  if (player(s).senator) text += ` A senator in trade: ${s.year > -150 || lawEnacted(s, 'lex_claudia') ? 'the law on senators\' ships says no, and men talk' : 'men talk'}. ${fx.dignitas(s, -2)}.`;
   return text;
 }
 

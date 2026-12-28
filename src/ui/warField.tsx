@@ -64,6 +64,7 @@ export function called(l: readonly { name: string; vet: number }[]): [string, bo
 /** ...and the one name that there is room for under a body: a band's own, if it is short enough, or what most of them are. All of them are told by "What is this?" (R744). */
 export function shortly(l: readonly { name: string; vet: number }[]): [string, boolean][] {
   const own = l.filter((u) => /^The /.test(u.name) && u.name.length <= 22).sort((x, y) => y.vet - x.vet || x.name.length - y.name.length)[0]; if (own) return [[own.name, own.vet > 1]];
+  if (l.length === 1 && /^Legionaries$/.test(l[0].name)) return [[l[0].vet > 1 ? 'veteran legionaries' : 'Legionaries', l[0].vet > 1]];
   const m = new Map<string, number>(); for (const u of l) if (!/^The /.test(u.name)) m.set(u.name, (m.get(u.name) ?? 0) + 1); const [k, n] = [...m].sort((x, y) => y[1] - x[1])[0] ?? ['Veterans', 0], old = l.some((u) => u.vet > 1);
   return [[`${n > 1 ? `${n} ` : ''}${n > 1 || k.length > 16 ? k : old && k !== 'Veterans' ? `veteran ${k.replace(/^(Legionaries|Elephants|Horse)$/, (x) => x.toLowerCase())}` : k}`, old]];
 }

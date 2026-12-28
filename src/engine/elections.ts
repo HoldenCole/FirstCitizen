@@ -547,6 +547,20 @@ export function winChance(s: GameState, office: string, extra = 0): number {
   return placeChance(me.score + extra, rows.filter((r) => !r.isPlayer).map((r) => r.score), seatsFor(s, office));
 }
 
+/** Why a chance is poor (R854): the man who would take the last seat, and the two things in which he is furthest ahead. */
+export function whyBehind(s: GameState, office: string): string {
+  const rows = projectRace(s, office).filter((r) => !r.isPlayer).sort((a, b) => b.score - a.score), at = Math.min(seatsFor(s, office), rows.length) - 1, last = rows[at];
+  // a man from the towns, whom the game does not name, may hold the last seat: then the nearest man with a name is measured
+  const p = rows.slice(Math.max(0, at)).concat(rows).map((r) => s.people[r.id]).find(Boolean);
+  if (!last || !p) return '';
+  const mine = candidateScore(s, player(s), office), his = new Map(candidateScore(s, p, office).parts), own = new Map(mine.parts);
+  // his clients and yours stand under two names; what a canvass brings is told by the chance after a full campaign
+  own.set('Family clients', own.get('Clients') ?? 0); own.delete('Clients'); for (const k of ['Canvassing', 'Largesse and friends']) his.delete(k);
+  if (last.score <= mine.total) return '';
+  const gaps = [...new Set([...his.keys(), ...own.keys()])].map((k): [string, number, number] => [k, own.get(k) ?? 0, his.get(k) ?? 0]).filter(([, a, b]) => b - a >= 3).sort((x, y) => (y[2] - y[1]) - (x[2] - x[1])).slice(0, 2);
+  return `The last seat would go to ${s.people[last.id] ? shortName(p) : last.name.replace(/^An? /, (x) => x.toLowerCase())}: strength ${last.score}, and yours is ${mine.total}, or about ${mine.total + campaignEstimate(office)} after a full campaign.${gaps.length ? ` ${s.people[last.id] ? 'You are furthest behind' : `Beside ${shortName(p)} you are furthest behind`} in ${gaps.map(([k, a, b]) => `${k.replace(/ \(.*\)$/, '').replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())} (${a} against ${b})`).join(' and ')}.` : ''}`;
+}
+
 /** The same chance for a man of another house standing this year, with `extra` added to his score (engine/suffragium.ts:
  *  a senator who canvasses for him). The field is the projected one, without you. */
 export function npcWinChance(s: GameState, p: Person, office: string, extra = 0): number {

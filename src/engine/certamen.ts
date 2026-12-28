@@ -243,9 +243,9 @@ function ways(s: GameState, i = -1): Stroke[] {
     case 'scales': {
       const pay = priceNow(s, 0.03), gold = b.mine.filter((x) => x.k === 0).length, top = priceNow(s, 0.12);
       return [
-        { id: 'gold', name: 'Promise more money', p: 1, does: `money, 2; ${n0(top)} denarii, if you win`, why: none ?? (gold >= 3 ? 'They would begin to wonder.' : s.player.money < b.pledged + top ? `It costs ${(b.pledged + top).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) },
+        { id: 'gold', name: s.people[c.aim!]?.gender === 'f' ? 'Promise a larger dowry' : 'Promise the bride richer gifts', p: 1, does: `money, 2; ${n0(top)} denarii, if you win`, why: none ?? (gold >= 3 ? 'They would begin to wonder.' : s.player.money < b.pledged + top ? `It costs ${(b.pledged + top).toLocaleString('en-US')} denarii, and you have not that much.` : undefined) },
         { id: 'name', name: 'Have a great man praise your house', p: gift(s, 'oratory', 0.45), does: 'honour, 3; influence −4', why: inf(4) },
-        { id: 'meet', name: 'Let the two of them meet', p: gift(s, 'learning', 0.42), does: 'kindness, 3; if it fails, he gains 1', why: none },
+        { id: 'meet', name: c.aim === s.playerId ? 'Walk with her in the garden' : 'Let the two of them meet', p: gift(s, 'learning', 0.42), does: 'kindness, 3; if it fails, he gains 1', why: none },
         { id: 'gift', name: 'Send the mother something', p: 1, does: `kindness, 1; ${n0(pay)} denarii`, why: cash(pay) },
         { id: 'slur', name: 'Say what you know of him', p: gift(s, 'intrigue', 0.24), does: 'his heaviest stone goes; if it fails, he gains 2', why: none ?? (b.his.length ? undefined : 'He has laid nothing in yet.') },
         ...(b.know ? [] : [{ id: 'nurse', name: 'Ask the nurse what they care for', p: 0.8, does: 'one kind counts double there: which?', why: none }]),
@@ -315,7 +315,7 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     if (id === 'gold') { b.pledged += priceNow(s, 0.12); b.mine.push({ k: 0, w: 2 }); c.last = 'The father writes the sum down.'; }
     if (id === 'name') { s.player.influence -= 4; if (ok) b.mine.push({ k: 1, w: 3 }); c.last = ok ? 'It is said at the right table.' : 'He forgets to say it.'; }
     if (id === 'gift') { fx.money(s, -priceNow(s, 0.03)); b.mine.push({ k: 2, w: 1 }); c.last = 'She keeps it by her.'; }
-    if (id === 'meet') { if (ok) b.mine.push({ k: 2, w: 3 }); else b.his.push({ k: 2, w: 1 }); c.last = ok ? 'They talk until the lamps are lit.' : 'Neither of them can think of a word.'; }
+    if (id === 'meet') { if (ok) b.mine.push({ k: 2, w: 3 }); else b.his.push({ k: 2, w: 1 }); c.last = ok ? (c.aim === s.playerId ? 'You talk until the lamps are lit.' : 'They talk until the lamps are lit.') : c.aim === s.playerId ? 'Neither of you can think of a word.' : 'Neither of them can think of a word.'; }
     if (id === 'slur') { if (ok) { const top = b.his.reduce((a, y, n) => (weigh(b, [y]) > weigh(b, [b.his[a]]) ? n : a), 0); b.his.splice(top, 1); } else b.his.push({ k: 1, w: 2 }); c.last = ok ? `They think less of ${f}.` : `They think the better of ${f}.`; }
     if (id === 'nurse') { if (ok) b.know = 1; c.last = ok ? `In that house ${['money', 'honour', 'kindness'][b.love]} counts double.` : 'The nurse is hard of hearing today.'; }
   } else if (b.t === 'market') {
@@ -326,7 +326,7 @@ export function strike(s: GameState, id: string, i = -1): boolean {
     if (id === 'feed') { fx.money(s, -priceNow(s, 0.04)); b.safe += 3; b.fed = 1; c.last = 'Three more are sure.'; }
     if (id === 'stand') { b.stand = 1; c.last = `${f} finds you there before him.`; }
     if (id === 'out') { b.night = { n: 1, crowd: 2 }; c.last = 'Two come out to see who it is.'; }
-    if (id === 'on') { if (ok) { b.night!.crowd += nextVoices(b.night!.n); b.night!.n++; c.last = `${b.night!.crowd} are walking behind you.`; } else { c.last = `The watch breaks it up. ${b.night!.crowd} voices gone.`; delete b.night; } }
+    if (id === 'on') { if (ok) { b.night!.crowd += nextVoices(b.night!.n); b.night!.n++; c.last = `${b.night!.crowd} are walking behind you.`; } else { c.last = `${s.year >= 6 ? 'The watch breaks' : 'The aedile’s men break'} it up. ${b.night!.crowd} voices gone.`; delete b.night; } }
     if (id === 'home') { b.safe += b.night!.crowd; c.last = `${b.night!.crowd} go home with your name on their lips.`; delete b.night; }
   } else {
     if (id === 'part') fx.money(s, -Math.max(2, Math.round(b.sum[i] * 0.14)));

@@ -85,7 +85,7 @@ export const hisWish = (s: GameState): VowKey | undefined => (s.player.generatio
 
 /** The three that come to his mind; one that he has already is not wanted. The dead man's wish is the first of them. */
 export function offered(s: GameState): VowKey[] {
-  const his = hisWish(s), row = BY_BIRTH[voiceOf(s)].filter((k) => stands(s, k) < 2 && !(k === 'mask' && !houseHasMasks(s)) && k !== his);
+  const his = hisWish(s), row = BY_BIRTH[voiceOf(s)].filter((k) => stands(s, k) < 2 && !(k === 'mask' && !houseHasMasks(s)) && !(k === 'first' && player(s).senator) /* he sits there already (R854) */ && k !== his);
   const at = (s.seed >>> 3) % Math.max(1, row.length); // not always the same three from one life to the next
   const turned = row.length > 3 ? [...row.slice(at), ...row.slice(0, at)] : row;
   return [...(his && stands(s, his) < 2 ? [his] : []), ...turned].slice(0, 3);

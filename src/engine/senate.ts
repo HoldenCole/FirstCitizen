@@ -629,7 +629,8 @@ function scheduleMotionInner(s: GameState): void {
   // candidate laws: ones the proposer's faction likes
   // (the powers of the Princeps are voted on his accession, never moved as a senator's bill: imperiumConferred)
   const his = honosOf(s);
-  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id) && !(his?.phase === 'count' && his.bill === `l:${l.id}`)); // nor the one the player has before the tribes (R810)
+  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id) && !(his?.phase === 'count' && his.bill === `l:${l.id}`) // nor the one the player has before the tribes (R810)
+    && !s.senate.history.some((h) => !h.passed && h.title.startsWith(l.name) && (s.year - h.year) * 12 + s.month - h.month < 12)); // nor one thrown out within the year (R854)
   const repeals = s.laws.filter((x) => repealable(x.id, s.year, imperialNames(s)) && LAWS[x.id].stance[prop.faction] < -0.6 && diceMayMove(s, x.id));
   if (repeals.length && chance(s, 0.2)) {
     const r = pick(s, repeals);

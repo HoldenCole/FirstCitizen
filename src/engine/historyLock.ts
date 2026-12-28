@@ -205,7 +205,8 @@ export function firstManOf(s: GameState): string | undefined {
 /** The chief priest history gives this year, living and free, or undefined. `made`: he may be made if the game has not met him. */
 export function chiefPriestOf(s: GameState): Person | undefined {
   if (!fastiOnRails(s) || s.year >= -12) return undefined;
-  const i = CHIEF_PRIESTS.map(([y]) => y <= s.year).lastIndexOf(true);
+  // Metellus Pius wore the robe until his death in the middle of 63 BC, and Caesar after him (R854)
+  const i = CHIEF_PRIESTS.map(([y]) => (y === -63 && s.year === -63 ? s.month >= 6 : y <= s.year)).lastIndexOf(true);
   if (i < 0 || (s.year >= -174 && s.year <= -142)) return undefined;
   const [from, name] = CHIEF_PRIESTS[i];
   return seat(s, name, from);
@@ -215,7 +216,7 @@ export function seatChiefPriest(s: GameState): void {
   if (s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive)) return;
   const p = chiefPriestOf(s);
   if (!p) return;
-  const from = CHIEF_PRIESTS.filter(([y]) => y <= s.year).pop()![0];
+  const from = CHIEF_PRIESTS.filter(([y]) => (y === -63 && s.year === -63 ? s.month >= 6 : y <= s.year)).pop()![0];
   s.magistrates.pontifex_maximus = [p.id];
   if (!p.offices.some((o) => o.office === 'pontifex_maximus')) p.offices.push({ office: 'pontifex_maximus', year: from });
 }
