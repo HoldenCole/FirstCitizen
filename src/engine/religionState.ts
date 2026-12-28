@@ -53,6 +53,11 @@ export function festivalOf(year: number, month: number): string | undefined {
   return FESTIVALS[month];
 }
 
+/** The old calendar's day in a month that has no games yet, so that the festival year has no holes (R852): the feasts in the
+ *  large letters of the painted calendar of Antium and of Ovid's Fasti. */
+const FASTI_DAYS: Record<number, string> = { 2: 'Quinquatrus (Minerva)', 3: 'Cerealia and Parilia', 4: 'Lemuria (the restless dead)', 5: 'Vestalia', 6: 'Neptunalia', 7: 'Volcanalia', 10: 'The Feast of Jupiter' };
+export const feastOf = (year: number, month: number): string | undefined => festivalOf(year, month) ?? (year < 390 ? FASTI_DAYS[month] : undefined);
+
 // ——— The yearly rites ———
 // The festivals come round every year, and a scene that comes every year reads the same every year. After a man has
 // seen a rite once as a scene, it comes back as one only every few years, or sooner when something is at stake for him

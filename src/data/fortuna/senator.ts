@@ -77,8 +77,8 @@ export const SENATOR: Fors[] = [
       opts: [risk('Stop the furnace.', check('martial', 7), (s) => j('You ride home on your own shoulders', pop(s, 6), dig(s, 3)), (s) => { lose(s, 'a statue by the fish market'); return j('Your head goes in as you arrive', hp(s, -4), dig(s, -3)); }),
         risk('Wait for the unveiling.', check('oratory', 7), (s, c) => { lose(s, 'a statue by the fish market'); return j('You point out your feet on him', dig(s, 7), likes(s, who(s, c), -15)); }, (s) => { lose(s, 'a statue by the fish market'); return j('It is a better likeness of you both', dig(s, -2)); })] },
     { id: 'fo_st_inscription', p: 0.7, cast: man(-100, 0), image: '🖌', title: 'One Letter Wrong', place: 'portico',
-      text: (s, c) => `The new inscription thanks you for the public baths. ${nm(s, c)} paid the mason. It says "public debts".`,
-      opts: [risk('Have it cut again tonight.', 0.75, (s) => j('By dawn it says fountains', dig(s, 2)), (s) => j('The mason had been paid twice', dig(s, -5)), costs(50)),
+      text: (s, c) => `The new inscription thanks you for your public gifts. ${nm(s, c)} paid the mason. It says "public debts".`,
+      opts: [risk('Have it cut again tonight.', 0.75, (s) => j('By dawn it says gifts', dig(s, 2)), (s) => j('The mason had been paid twice', dig(s, -5)), costs(50)),
         risk('Pay some debts, publicly.', 0.8, (s) => j('Thirty poor men kiss the stone', pop(s, 10), cl(s, 3)), (s) => j('Three thousand arrive', pop(s, -4), str(s, 6)), costs(350))] },
   ]),
   // ————— the vote that hangs on you —————

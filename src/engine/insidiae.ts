@@ -38,7 +38,7 @@ function plot(s: GameState): Plot {
   };
 }
 const kindFor = (s: GameState): PlotId | undefined => {
-  if (s.player.soldier) return 'castra';
+  if (s.player.soldier) return s.player.soldier.rank < 3 ? 'castra' : undefined; // a tent of eight, and a centurion over them: it is no tale of a centurion's own (R851)
   if (!s.player.inRome || !plotter(s)) return undefined;
   return TALES[s.sflags.background] && s.seed % 5 < 3 ? 'fama' : s.player.money >= 400 ? 'tabula' : undefined;
 };
@@ -57,7 +57,7 @@ export function plotScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
     s.sflags[ID] = kind; s.sflags[FOE] = kind === 'castra' ? '' : plotter(s)!.id; s.sflags.insDid = '';
   } else {
     // he has left the camp or the city, or the man is dead: it comes to nothing
-    if ((k === 'castra') !== !!s.player.soldier || (k !== 'castra' && !s.people[s.sflags[FOE]]?.alive)) { end(s); return undefined; }
+    if ((k === 'castra') !== !!s.player.soldier || (s.player.soldier?.rank ?? 0) >= 3 || (k !== 'castra' && !s.people[s.sflags[FOE]]?.alive)) { end(s); return undefined; }
     if (now(s) < (s.flags.insAt ?? 0) || (k !== 'castra' && !s.player.inRome)) return undefined;
   }
   s.flags.insAt = now(s) + GAP;

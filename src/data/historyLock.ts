@@ -349,6 +349,11 @@ export const PROVINCE_WARS: { province: string; foe: string; from: number; to: n
 
 /** Dated news the chronicle has nowhere else, told once in its month while history runs on its rails. */
 export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war' | 'politics'; text: string } & AsWent)[] = [
+  // the autumn of 218 BC, of which the day-book said nothing between the declaration and the Trebia (R852): Livy 21.26-29 and
+  // Polybius 3.41-45 (the Rhone), Polybius 3.56.4 (what came down from the Alps), Livy 21.45-46 (the Ticinus)
+  { id: 'rhone', year: -218, month: 8, kind: 'war', text: 'P. Scipio landed at the mouth of the Rhone on his way to Spain, and found Hannibal there before him. Their horsemen met, and ours had the better of it. When the legions had marched up the bank the camp was empty, and Hannibal was three days gone toward the Alps.' },
+  { id: 'alps', year: -218, month: 9, kind: 'war', text: 'Hannibal has come down out of the Alps into Italy. The passes have cost him nearly half his army: he has twenty thousand foot left, and six thousand horse. The Senate has called the other consul home from Sicily.' },
+  { id: 'ticinus', year: -218, month: 10, kind: 'war', text: 'The consul P. Scipio met Hannibal\'s horsemen by the Ticinus and was beaten. He is wounded, and they say that his son, a boy of seventeen, rode in and brought him out. He has gone back over the Po to Placentia.' },
   // Livy 23.24.3: named at the end of the year, before the news from Gaul
   { id: 'postumius_elected', year: -216, month: 10, kind: 'politics', text: 'The consuls elected for next year: L. Postumius Albinus and Ti. Sempronius Gracchus. Postumius is in Cisalpine Gaul with two legions, and was chosen in his absence.' },
   // Livy 23.24.6-13

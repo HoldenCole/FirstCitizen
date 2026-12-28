@@ -18,6 +18,8 @@ export interface FirstContact {
   source: string;
   /** a meeting inside the game told elsewhere, and where: no line of its own */
   quiet?: string;
+  /** the year from which everybody in Rome could have named their king, though no envoy had gone to him yet (R852) */
+  known?: number;
   /** ids of dated lines in data/foreignNews.ts that tell the meeting: the line waits for them, and is not logged once one is heard */
   told?: string[];
   /** ids of dated lines in data/foreignNews.ts the meeting follows: the line waits until they are heard (never, if they are not heard that year) */
@@ -73,8 +75,8 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   },
   macedon: {
     rumour: 'the Macedonians',
-    // after Trasimene, among the embassies that closed the year
-    year: -217, month: 9,
+    // after Trasimene, among the embassies that closed the year; Demetrius had run to Philip two years before (Polybius 3.19.8)
+    year: -217, month: 9, known: -219,
     how: 'The Senate has sent envoys to King Philip of Macedon, to demand that he give up Demetrius of Pharos, who fled to his court when Rome beat him in Illyria.',
     source: 'Livy 22.33.3',
   },
@@ -330,7 +332,7 @@ export function metRome(s: GameState, id: string): boolean {
  *  before (engine/foreign.ts, engine/foreignWars.ts); a war of a power Rome knows against one it does not is told as a
  *  rumour of a people (`rumour`). The World tab can read the same to leave an unknown court off the map's names. */
 export function knownToRome(s: GameState, id: string): boolean {
-  if (metRome(s, id) || s.flags[`fc_${id}`] !== undefined) return true;
+  if (metRome(s, id) || s.flags[`fc_${id}`] !== undefined || s.year >= (FIRST_CONTACT[id]?.known ?? Infinity)) return true;
   return !!FIRST_CONTACT[id]?.told?.some((n) => s.flags[`fn_${n}`] !== undefined);
 }
 

@@ -1,5 +1,6 @@
 // What the places are called, in the drawn hall, the drawn city, and where he is when he is not in Rome.
 import { foeAtHome, isFar, type Spot } from '../engine/ring';
+import { judgeWord } from '../engine/papilio';
 import type { GameState } from '../engine/types';
 import { gentes } from '../engine/util';
 
@@ -13,6 +14,8 @@ const FAR: Record<Kind, Record<string, string>> = {
 };
 export const farKind = (s: GameState): Kind => (s.player.soldier ? 'ranks' : s.player.command ? 'command' : s.player.staffPost ? 'staff' : 'away');
 export function spotName(s: GameState, spot: Spot): string {
+  // to a centurion "the centurion" is himself (R852): who stands there is the man who judges him
+  if (isFar(s) && spot === 'staff' && s.player.soldier) return judgeWord(s).replace(/^t/, 'T');
   if (isFar(s)) return spot === 'self' ? 'You' : FAR[farKind(s)][spot] ?? ROME[spot] ?? '';
   if (spot === 'temple' && s.year >= 392) return 'The churches';
   if (spot === 'rival') { const p = foeAtHome(s), f = p && s.families[p.familyId]; if (f) return `House of the ${gentes(f.nomen)}`; }

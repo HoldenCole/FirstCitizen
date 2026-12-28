@@ -141,6 +141,9 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 /* ——— a figure at the top says for a moment what it changed by ——— */
 .res-item { position: relative; }
 .res-by { position: absolute; left: 0; top: 100%; font-size: 0.84rem; line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; animation: res-by 5s ease var(--res-wait, 0s) both; pointer-events: none; }
+/* over how many months, once, beside the first of them (R851: under each figure they ran into one another) */
+.res-over { position: absolute; right: 100%; margin-right: 10px; font-weight: 400; font-style: italic; font-size: inherit; color: var(--bar-dim); }
+@media (max-width: 1100px) { .res-over { display: none; } }
 .res-by.up { color: #b5d69c; } .res-by.down { color: #f3a08e; }
 @keyframes res-by { 0% { opacity: 0; transform: translateY(-9px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
@@ -214,3 +217,12 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 
 /* a first word of one letter stands apart from the next one: "A tall man", not "Atall man" (R805) */
 .ev-text.ev-text p.lede.lede-1:not(.lede-n)::first-letter { padding-right: 15px; }
+/* a tablet: one line at the top, as on a wide screen. The name of the game, the Enter key and the consuls gave it three (R851) */
+@media (min-width: 721px) and (max-width: 1099px) {
+  .topbar { flex-wrap: nowrap; gap: 14px; } .brand-name, .end-btn kbd { display: none; } .topbar .date { flex: 1 1 0; min-width: 0; }
+  .res { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; gap: 14px; } .res-item { min-width: 0; }
+}
+@media (min-width: 721px) and (max-width: 1040px) { .topbar :is(.cos, .auc) { display: none; } }
+@media (min-width: 721px) and (max-width: 880px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; } .topbar .res { order: 9; flex: 1 0 100%; justify-content: space-between; } .res-item { flex-direction: row; align-items: baseline; gap: 7px; }
+}

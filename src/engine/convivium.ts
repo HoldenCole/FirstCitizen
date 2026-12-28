@@ -131,7 +131,7 @@ const EV: Record<string, EventDef> = {
           addRelation(s, g.familyId, -5); addRelation(s, h.familyId, -5);
           return fx.join(`${say(s, 'quarrel', QUARREL, g, h)}: both houses −5`, fx.dignitas(s, -3));
         } }),
-      option(2, { label: 'Keep the cups full, and listen.', hint: (s) => `Your intrigue decides it: ${pct(listenChance(s))} a secret slips (a rival's plan set back 35%, or influence +6). Otherwise nothing but bad poetry (stress −2)`,
+      option(2, { label: 'Keep the cups full, and listen.', hint: (s) => `Your intrigue decides it: ${pct(listenChance(s))} a secret slips (a rival's plan set back 35%, or influence +6). Otherwise you hear only bad poetry (stress −2)`,
         effect: (s) => {
           if (!chance(s, listenChance(s))) return fx.join(say(s, 'nothing', NOTHING), fx.stress(s, -2));
           const r = rivals(s)[0];

@@ -34,12 +34,11 @@ const HOSPITES: Record<string, Host[]> = {
   // Jugurtha 70), and Bomilcar, Jugurtha's confidant, from the Muthul to his death (Sallust, Jugurtha 49–52, 61, 70–72);
   // Masintha, the young noble Caesar defended against King Hiempsal and hid in his house (Suetonius, Julius 71); and
   // Saburra, King Juba's general against Curio (Caesar, Civil War 2.38–42; African War 95), all in their own years. For
-  // any year: Naravas, the name of the Massylian noble who rode over to Hamilcar with two thousand horse a generation
-  // before the kingdom (Polybius 1.78); Ateban, of the Libyan and Punic inscription of the mausoleum at Thugga (RIL 1);
+  // any year: Zelalsan, the name of Masinissa's grandfather in the temple inscription of Thugga (RIL 2); Ateban, of the Libyan and Punic inscription of the mausoleum at Thugga (RIL 1);
   // and Abdeshmun and Baalyaton, Punic names of the stelae of El Hofra at Cirta, which date themselves by the Numidian
   // kings' years. Not Gulussa or Mastanabal, who shared the kingdom with Micipsa from 148 BC (Sallust, Jugurtha 5.6), nor
   // Massiva, a claimant murdered in Rome in 110 BC (35)
-  numidia: [['Misagenes', -171, -168], ['Masgaba', -170, -166], ['Nabdalsa', -112, -106], ['Bomilcar', -109, -107], ['Masintha', -63, -60], ['Saburra', -50, -46], 'Naravas', 'Ateban', 'Abdeshmun', 'Baalyaton'],
+  numidia: [['Misagenes', -171, -168], ['Masgaba', -170, -166], ['Nabdalsa', -112, -106], ['Bomilcar', -109, -107], ['Masintha', -63, -60], ['Saburra', -50, -46], 'Zelalsan', 'Ateban', 'Abdeshmun', 'Baalyaton'],
   // Dabar, of Masinissa's blood, dear to King Bocchus and a friend to the Romans (Sallust, Jugurtha 108), and Volux, the
   // king's son, who brought Sulla through Jugurtha's country (Sallust, Jugurtha 101, 105–107), in their own years. Few
   // Moorish names survive beside the kings': Mazippa, who led the Moors in Tacfarinas' war (Tacitus, Annals 2.52); Bostar,

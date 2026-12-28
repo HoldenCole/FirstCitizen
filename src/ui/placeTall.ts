@@ -43,7 +43,8 @@ const soldier = (v: PlaceView, x: number, y: number, flip = false, k = at(y)): s
 const lictor = (x: number, y: number, flip = false, k = at(y), axe = false): string => set(F.lictor(axe), x, y, k, flip);
 const bearded = (v: PlaceView): boolean => v.year > 117 && v.year < 312;
 /** the man of the house */
-const you = (v: PlaceView, x: number, y: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold', flip = false, k = at(y)): string => own({ border: v.border, arm, beard: bearded(v) }, x, y, flip, k);
+let armed = false; // he serves, or commands, and the picture is of a camp or a field (R851: the centurion sat in his tent in a toga)
+const you = (v: PlaceView, x: number, y: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold', flip = false, k = at(y)): string => armed && isHim() ? his(set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'bare', stride: 0.5, own: hisDress({}).own, beard: false }) + look(0, hisChin(false)), x, y, k, flip), x, y, k) : own({ border: v.border, arm, beard: bearded(v) }, x, y, flip, k);
 const own = (o: Man, x: number, y: number, flip = false, k = at(y)): string => his(set(F.citizen(hisDress(o ?? {})) + look(0, hisChin(!!o?.beard)), x, y, k, flip), x, y, k);
 const ownSit = (o: Man, x: number, y: number, flip = false, k = at(y)): string => his(set(F.seated(hisDress(o ?? {})) + look(18, hisChin(!!o?.beard)), x, y, k, flip), x + (flip ? -8 : 8) * k, y, k);
 const child = (x: number, y: number, c = 'toga2', flip = false, arm: 'down' | 'out' | 'up' = 'down', long = false): string => { const k = at(y); return near(kid(0, 0, 1, c, false, arm, long), k).replace(/^<g transform="[^"]*">/, `<g transform="translate(${n(x)} ${n(y)}) scale(${n(flip ? -k : k)} ${n(k)})">`); };
@@ -444,7 +445,7 @@ const camp: Draw = (v) => {
   let o = sky(v, 580) + trees(v, [[14, 636, 2], [386, 640, 2.2]]) + soil(620, v, 'hill', 33) + stakes(664, 60, [172, 238]) + drawn(`${rect(110, 520, 64, 146)} ${rect(238, 520, 64, 146)}`, 'edge', 1.7) + hatch(`${rect(110, 520, 64, 146)} ${rect(238, 520, 64, 146)}`, 'v', 0.8) + drawn(rect(100, 506, 212, 20), 'roof', 1.6) + soldier(v, 142, 508, false, 0.62) + soldier(v, 270, 508, true, 0.62) + soil(662, v, 'hill', 8);
   o += big(tentAt(0, 0, 1), 330, 744, 1.8) + big(tentAt(0, 0, 1), 214, 722, 1.2) + big(drawn('M -96 0 V -46 L -70 -84 H 76 L 104 -46 V 0 Z', 'red', 1.7) + line('M -96 -46 H 104 M -40 -84 L -52 0 M 6 -84 L 6 0 M 50 -84 L 60 0', 1.2, 0.7) + drawn('M -16 0 L 6 -46 L 28 0 Z', 'hole', 1.3), 66, 760, 1.35) + F.g(F.eagle(), 'translate(182 786) scale(1.5)') + F.g(F.standard(), 'translate(218 780) scale(1.35)');
   o += fire(320, 846, 1.3, v.night) + smoke(320, 790, 1.6) + soldier(v, 380, 822, true);
-  return o + CUT + set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), 252, 862, at(862)) + (v.border ? own({ border: true, arm: 'out', beard: bearded(v) }, 120, 884) : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.6 }), 120, 884, at(884)));
+  return o + CUT + set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), 252, 862, at(862)) + (v.border ? you(v, 120, 884, 'out') : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.6 }), 120, 884, at(884)));
 };
 const tent: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h2', 0.7) + drawn('M -20 720 V 330 L 200 90 L 420 330 V 720 Z', 'toga2', 1.9) + line('M 200 90 L 100 720 M 200 90 L 300 720 M 200 90 L 20 380 M 200 90 L 380 380 M -10 400 C 90 420 130 410 160 420 M 240 420 C 280 410 330 420 410 400', 1.2, 0.6);
@@ -587,6 +588,9 @@ export function tallPlate(v: PlaceView, c: Company = {}): string {
   made.set(key, got = asHim(c.me, () => compose(v, w, c))); return got;
 }
 function compose(v: PlaceView, w: PlaceView, c: Company): string {
+  armed = c.self === 'soldier' && ARMED.has(v.place); try { return composed(v, w, c); } finally { armed = false; }
+}
+function composed(v: PlaceView, w: PlaceView, c: Company): string {
   const [place, ...folk] = TALL[v.place](w).split(CUT), told = !!c.troupe && (c.troupe.who.length > 0 || !!c.troupe.thing), keeps = KEEPS.has(v.place), own = folk.join('');
   const d = c.empty ? place + (keeps ? own : '') : !told ? place + own : keeps ? place + company(w, { ...c, troupe: { who: c.troupe!.who } }) + own + company(w, { ...c, troupe: { who: [], thing: c.troupe!.thing } }) : place + company(w, c);
   return `<svg viewBox="${c.low ? `0 ${LOW_FROM[v.place] ?? 612} ${TW} 212` : `0 0 ${TW} ${TH}`}" preserveAspectRatio="xMidY${c.low ? 'Min' : 'Max'} slice" aria-hidden="true" focusable="false">${DEFS}${v.turn && v.place !== 'school' ? `<g transform="translate(${TW} 0) scale(-1 1)">${d}</g>` : d}${INDOORS.has(v.place) ? '' : weather(v.air)}</svg>`;

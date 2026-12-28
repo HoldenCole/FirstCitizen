@@ -267,7 +267,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
             <div class="ng-tell ng-birth">
               <BirthScene bg={bg} year={sc.year} />
               <h2>{b.name}</h2>
-              <p>{backgroundDesc(bg, scen)}</p>
+              <p>{backgroundDesc(bg, scen, office?.office === 'centurion')}</p>
               <dl class="ng-facts"><div><dt>{dated('Denarii', sc.year)}</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
               <h3>Begin as</h3>
               <div class="row ng-begin">

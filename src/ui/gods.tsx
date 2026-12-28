@@ -4,7 +4,7 @@ import { Meter, Section } from './common';
 import { store } from './store';
 import { PageLink } from './pageLink';
 import { monthsFor } from '../data/world';
-import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, type College, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
+import { COLLEGES, CULTS, feastOf, battleReligion, collegeOf, collegeTitle, type College, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
 import { imperialNames } from '../engine/factionNames';
 import { homeRitesBanned, ritesBanned } from '../engine/riteLaw';
@@ -47,7 +47,7 @@ export function Gods({ s }: { s: GameState }) {
       <PatronCard s={s} />
       <div class="card">
         <h3>The festival year</h3>
-        <div class="festivals">{monthsFor(s.year).map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {festivalOf(s.year, i) ?? '—'}</span>)}</div>
+        <div class="festivals">{monthsFor(s.year).map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {feastOf(s.year, i) ?? '—'}</span>)}</div>
       </div>
       <div class="card">
         <h3>The priestly colleges</h3>

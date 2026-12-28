@@ -16,6 +16,7 @@ import { chance } from './rng';
 import { ruleScale } from './rules';
 import { player, STAT_NAMES } from './util';
 import { withTheEight } from './place';
+import { HIST_WARS } from '../data/histwars';
 import { whoNow } from './whoNow';
 
 type State = NonNullable<GameState['fortuna']>;
@@ -65,6 +66,8 @@ const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEA
 const atWar = (s: GameState): boolean => !!s.vita || !!s.player.command?.war || (!!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province));
 /** The three years when Hannibal broke four armies: a soldier or a rider with the legions has the war to think of (R846). */
 const darkYears = (s: GameState): boolean => s.year >= -218 && s.year <= -216 && (withTheEight(s) || s.player.soldier?.province === 'italia') && s.world.wars.some((w) => w.hist === 'hannibal');
+/** The month in which a great defeat is told in Rome, and the month after it (R852): in the week of Cannae a bull stood in the neighbour's dining room. */
+const inGrief = (s: GameState): boolean => HIST_WARS.some((w) => w.chapters.some((ch) => ch.year !== undefined && ch.month !== undefined && s.sflags[`hwc_${w.id}_${ch.id}`] === 'lost' && [0, 1].includes((s.year - ch.year) * 12 + s.month - ch.month)));
 /** What happens on his own step, or in his own kitchen, waits while he lies in a tent: a dog growled at the shutters of a camp. */
 const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && (atWar(s) || !!s.player.staffPost);
 const OF_THE_CAMP = new Set([...FILES.soldier, ...FILES.ripa].map((f) => f.id));
@@ -78,8 +81,8 @@ export function openNow(s: GameState): [Fors, number][] {
   const st = mine(s); if (!st || isCaptive(s)) return [];
   const role = whoNow(s).role, sets = new Set(st.sets), old = new Set(st.old), m = s.stats.monthsPlayed;
   const near = new Set(Object.keys(st.had).flatMap((id) => FORS[id]?.after ?? []));
-  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s), dark = darkYears(s);
-  return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && !(TWIN[f.id] && st.had[TWIN[f.id]] !== undefined) && (near.has(f.id) || !SEQUELS.has(f.id)) && (!f.great || great) && fits(s, f, role))
+  const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12, war = atWar(s), dark = darkYears(s), grief = inGrief(s);
+  return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && !(TWIN[f.id] && st.had[TWIN[f.id]] !== undefined) && (near.has(f.id) || !SEQUELS.has(f.id)) && (!f.great || great) && fits(s, f, role) && (!grief || !!f.great || f.set === 'punica' || OF_THE_CAMP.has(f.id)))
     .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM) * (war && !OF_THE_ROAD.has(f.id) && !f.great ? IN_WAR : dark && !OF_THE_CAMP.has(f.id) && f.set !== 'punica' && !f.great ? IN_WAR : 1)]);
 }
 
@@ -152,7 +155,7 @@ function shadow(s: GameState): GameState {
   return { ...s, player: copy(s.player), flags: { ...s.flags }, sflags: { ...s.sflags }, world: copy(s.world), religion: copy(s.religion), rivals: copy(s.rivals), senate: copy(s.senate), fortuna: copy(s.fortuna), provinces: copy(s.provinces), quies: undefined, heard: undefined, pending: [], log: [], people: lazy(s.people), families: lazy(s.families) };
 }
 /** The figures of a line, which a choice shows beforehand; what else it says is told when it comes. */
-const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence stays at its limit' : x === 'It is yours no longer' ? 'you lose the building' : x === 'It is yours' ? 'it is yours to keep' : x)).filter((x) => /[+−]\d|^influence stays at its limit$|^you lose the building$|^it is yours to keep$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
+const figures = (t: string): string => fx.tidy(t).split(/[,;] |[.!?] |[.!?]$/).map((x) => x.trim()).map((x) => (/^Influence is at its limit/.test(x) ? 'influence +0' : x === 'It is yours no longer' ? 'you lose the building' : x === 'It is yours' ? 'it is yours to keep' : x)).filter((x) => /[+−]\d|^you lose the building$|^it is yours to keep$|you owe /.test(x) && x.split(' ').length <= 9).join(', ');
 const ahead = new WeakMap<Ctx, string[]>();
 function hintsOf(s: GameState, f: Fors, c: Ctx): string[] {
   const had = ahead.get(c); if (had) return had;

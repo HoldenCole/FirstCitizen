@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { giftOf, tentOf, type Tent } from '../engine/papilioState';
-import { choosePrize, contestChance, doAbove, doAgainst, doDuty, dutiesNow, dutyName, endQuiet, gainsText, heOf, judgeWord, NEED, prizeName, quietNow, seasonWord, setCare, standBeside, waysAbove, waysAgainst, waysWith, withMan, type Way } from '../engine/papilio';
+import { choosePrize, doAbove, doAgainst, doDuty, dutiesNow, dutyName, endQuiet, gainsText, heOf, judgeWord, monthEndChance, NEED, prizeName, quietNow, seasonWord, setCare, standBeside, waysAbove, waysAgainst, waysWith, withMan, type Way } from '../engine/papilio';
 import { marchOn } from '../engine/agmen';
 import { nickOf } from '../engine/soldierState';
 import { GIFT } from '../data/papilio';
@@ -73,7 +73,7 @@ export function TentBoard({ s }: { s: GameState }) {
   const plans = c.plans.map((p) => ({ off: p.off, t: p.what === 'duty' ? dutyName(p.at).toLowerCase() : p.what === 'man' ? `win ${nickOf(p.at)} over` : 'tell tales of you' }));
   return (
     <section class={`pp${quiet ? ' pp-q' : ''}`} aria-label="Your season in the ranks">
-      <div class="pp-head"><h3>{quiet ? 'A quiet half year' : prizeName(s, c.prize)}</h3><p>{seasonWord(s)}. {cap(count(months, 'month'))} left{quiet ? '.' : <>. Decided today: <b>{pct(contestChance(t))}</b> for you. {NEED} steps take it at once.</>}</p></div>
+      <div class="pp-head"><h3>{quiet ? 'A quiet half year' : prizeName(s, c.prize)}</h3><p>{seasonWord(s)}. {cap(count(months, 'month'))} left{quiet ? '.' : <>. {months > 1 ? 'As it goes now' : 'It is decided when the month ends'}: <b>{pct(monthEndChance(s))}</b> for you. {NEED} steps take it at once.</>}</p></div>
       {!quiet && <div class="pp-road" role="img" aria-label={`You have ${c.me} steps of ${NEED}, ${he} ${c.him}`}>
         <svg class="pp-ground" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q250 10 500 14T1000 22" /></svg>
         <div class="pp-marks" aria-hidden="true">{Array.from({ length: NEED }, (_x, i) => <i key={`a${i}`} class={i < c.me ? 'a' : ''} style={{ left: `${2 + (i + 1) * 4.05}%` }} />)}{Array.from({ length: NEED }, (_x, i) => <i key={`b${i}`} class={i < c.him ? 'z' : ''} style={{ left: `${98 - (i + 1) * 4.05}%` }} />)}</div>

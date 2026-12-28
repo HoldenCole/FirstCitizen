@@ -125,7 +125,8 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
 /** A background's line for the chosen start date: BACKGROUNDS' desc is the Republic's; under the emperors some lines
  *  change (there are no "natural rulers of the Republic" in AD 68, and an heir's father was consul years ago, not this
  *  year: createNewGame seats him so). The new-game screen and any text that quotes the blurb should call this. */
-export function backgroundDesc(k: Background, scenario?: string): string {
+export function backgroundDesc(k: Background, scenario?: string, centurion = false): string {
+  if (centurion && k === 'miles') return 'A farmer\'s son from the hills, taken by the levy when you were a boy. Now you have eighty men, a tent of your own and a stick of vine wood. First spear is above you, and above that the equestrian order and the Forum. (Hard, a story of rags to riches)'; // the borrowed sword was twelve years ago (R852)
   const sc = scenarioOf(scenario);
   const base = BACKGROUNDS[k].desc;
   if (sc.era !== 'principate') return base;

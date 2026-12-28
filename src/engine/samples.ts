@@ -15,6 +15,7 @@ import { newOpus } from './opus';
 import { inRomeNow } from './presence';
 import { giveCommand } from './military';
 import { fastiMen, mintConsul, prepareFasti } from './fasti';
+import { HIST_BY_ID } from '../data/histwars';
 import { age, player, seatsFor } from './util';
 
 export type SampleId = 'acies' | 'ranks' | 'siege' | 'wall' | 'sea' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll' | 'opus';
@@ -68,9 +69,10 @@ function atYear(s: GameState, year: number): void {
   const men = fastiMen(s, year).map((p) => p.id); if (men.length === 2) s.magistrates.consul = men;
 }
 /** A great day out of a war's chapters, for the man who has the command. */
-function chapter(hw: string, ch: string, foe: string, year: number, prov: string, seed: number): GameState {
+function chapter(hw: string, ch: string, foe: string, prov: string, seed: number): GameState {
+  const day = HIST_BY_ID[hw].chapters.find((x) => x.id === ch)!, year = day.year!; // the page said June 87 BC over the siege of March 86 (R852)
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario: 'gracchi', background: 'nobilis', startAge: 16 }), pc = player(s);
-  atYear(s, year); s.month = 5; pc.birthYear = year - 44; pc.stats.martial = 12; career(s);
+  atYear(s, year); s.month = day.month ?? 5; pc.birthYear = year - 44; pc.stats.martial = 12; career(s);
   s.world.wars = [{ id: 'sample', name: foe, province: prov, enemyStrength: 60, startedYear: year - 1, progress: 30, severity: 2, hist: hw, chapter: 0 }];
   s.pending = []; giveCommand(s, 'consul', prov, { years: 3 }); s.player.command!.war = 'sample';
   s.pending = [{ eventId: `hwc_${hw}_${ch}`, ctx: { war: 'sample' } }];
@@ -90,8 +92,8 @@ function circus(seed: number): GameState {
 /** The scene, already begun; undefined when no opponent could be found in this Rome. */
 export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   if (id === 'acies' || id === 'ranks') return battle(id, seed);
-  if (id === 'siege') return chapter('mithridates', 'athens', 'Mithridates of Pontus', -87, 'macedonia', seed);
-  if (id === 'wall') return chapter('gaul', 'alesia', 'Vercingetorix and the Gauls', -52, 'gallia_transalpina', seed);
+  if (id === 'siege') return chapter('mithridates', 'athens', 'Mithridates of Pontus', 'macedonia', seed);
+  if (id === 'wall') return chapter('gaul', 'alesia', 'Vercingetorix and the Gauls', 'gallia_transalpina', seed);
   if (id === 'sea') { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario: 'gracchi', background: 'nobilis', startAge: 16 }); atYear(s, -31); s.magistrates.consul = [mintConsul(s, { praenomen: 'Gaius', nomen: 'Julius', cognomen: 'Caesar' }, -31).id, mintConsul(s, { praenomen: 'Marcus', nomen: 'Valerius', cognomen: 'Messalla Corvinus' }, -31).id]; s.month = 8; player(s).birthYear = -73; player(s).stats.martial = 5; s.pending = [{ eventId: 'classis_pugna', ctx: { day: 'actium' } }]; return s; }
   if (id === 'circus') return circus(seed);
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', background: 'nobilis', seed, scenario: 'gracchi', startAge: 16 });

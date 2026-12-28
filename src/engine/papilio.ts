@@ -253,10 +253,23 @@ export const heOf = (t: Tent): string => nickOf(t.rival.n).replace(/^the /, 'The
 
 // ——— the day ———
 /** The chance if it were decided today. */
-export function contestChance(t: Tent): number {
+export function contestChance(t: Tent, more = 0): number {
   const c = t.c; if (!c) return 0;
   const men = t.men.filter((m) => m.side === 1).length - t.men.filter((m) => m.side === -1).length;
-  return clamp(0.5 + (c.me - c.him) * 0.08 + men * 0.05, 0.05, 0.95);
+  return clamp(0.5 + (c.me - c.him) * 0.08 + (men + more) * 0.05, 0.05, 0.95);
+}
+/** ...and when the other man has done what he means to this month, which is how it is judged (R852): the page said "decided
+ *  today: 66%", and then he took his steps, and it was decided at less. */
+export function monthEndChance(s: GameState): number {
+  const t = tentOf(s)!, c = t.c!, q = 0.62 + s.player.soldier!.rank * 0.02;
+  let ways: { p: number; me: number; him: number; men: number }[] = [{ p: 1, me: c.me, him: c.him + 1, men: 0 }];
+  for (const x of c.plans) {
+    if (x.off) continue;
+    if (x.what === 'duty') { const n = dutyOf(x.at).n; ways = ways.flatMap((w) => [{ ...w, p: w.p * q, him: w.him + n }, { ...w, p: w.p * (1 - q) }]); }
+    else if (x.what === 'tale') for (const w of ways) { w.him++; w.me = Math.max(0, w.me - 1); }
+    else { const m = t.men.find((y) => y.n === x.at); if (m && m.k < 85 && m.side > -1) for (const w of ways) w.men--; }
+  }
+  return ways.reduce((sum, w) => sum + w.p * (w.him >= NEED && w.him > w.me ? 0 : contestChance({ ...t, c: { ...c, me: w.me, him: w.him } }, w.men)), 0);
 }
 function goal(s: GameState): void { const t = tentOf(s)!, c = t.c!; if (!quietNow(t) && c.me >= NEED) finish(s, true, 'steps'); }
 function finish(s: GameState, won: boolean, by: 'steps' | 'day', p?: number): void {

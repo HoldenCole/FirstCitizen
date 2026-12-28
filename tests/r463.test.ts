@@ -214,10 +214,11 @@ describe('R463: a people Rome knows only by hearsay', () => {
     expect(c.traders).toContain(POWER_DEFS.parthia.goods[0]);
     expect(`${c.sub} ${c.traders}`).not.toMatch(/\b9[56] BC|Orobazus|Arsaces|Sulla/); // nothing of the meeting to come, nor of their kings
     // the map: a dim name, an unnamed seat, no borders (the Parthians' lands are too narrow for a name in 218 BC, the
-    // Macedonians' are not: Rome first deals with Philip in 217 BC); the province map's hover: hearsay rows only
+    // Macedonians' are not, and since Demetrius ran to Philip in 219 BC all Rome knows whose they are, R852); the province map's hover: hearsay rows only
     const L = mapLayout(s, 'known', 'wars');
     expect(L.capitals.find((x) => x.id === 'parthia')?.hearsay).toBe(true);
-    expect(L.powerLabels.find((l) => l?.o === 'macedon')).toMatchObject({ hearsay: true, text: POWER_DEFS.macedon.people });
+    expect(L.powerLabels.find((l) => l?.o === 'macedon')?.hearsay).toBeFalsy(); expect(L.powerLabels.find((l) => l?.o === 'macedon')).toBeTruthy();
+    const far = L.powerLabels.find((l) => l?.hearsay)!; expect(far.text).toBe(POWER_DEFS[far.o].people);
     expect(L.powerLabels.filter((l) => l?.hearsay).length).toBeGreaterThan(5);
     const rows = courtLines(s, 'parthia');
     expect(rows.some((r) => Array.isArray(r) && r[0] === 'Ruled by')).toBe(false);

@@ -142,7 +142,7 @@ export const ARBITRIA: Hearing[] = [
     id: 'emporia_193', year: -193, month: 3, venue: 'ground', over: 'the Emporia', holder: 'a',
     groundTo: 'Africa', at: 'in the Emporia', reach: 2, away: 6,
     // the Numidian and Carthaginian envoys of 193 BC are not named: names of their peoples (engine/hospites.ts)
-    a: NUMIDIA('Naravas', 'two Numidian horses with silver trappings', 4000),
+    a: NUMIDIA('Zelalsan', 'two Numidian horses with silver trappings', 4000),
     b: CARTHAGE('Hanno', 'a cloak of Tyrian purple and a silver dish of Carthaginian work', 4000),
     titles: { door: 'Two Embassies from Africa', seat: 'Judges for Africa', rule: 'Judging the Emporia' },
     door: `Carthage has sent envoys to complain of King Masinissa. His horsemen have ridden into the Emporia, the rich coast of the Lesser Syrtis, laid waste the open country and made its towns pay him tribute; Leptis alone pays Carthage a talent a day. The king's envoys answer that the land was never Carthage's to begin with. Both embassies are going round the houses of the senators before the House hears them, and this morning both came to yours.\n\nNaravas, of the king's household, left two Numidian horses with silver trappings in your stable yard. Hanno, for Carthage, left a cloak of Tyrian purple and a silver dish of Carthaginian work on the table in your atrium. Neither asked for anything in so many words.`,

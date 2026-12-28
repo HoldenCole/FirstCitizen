@@ -64,7 +64,7 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   const foe = c.armies.find((x) => x.id === f.foe), out: Order[] = [], trick = c.strat[c.me] ? 'You hold a stratagem already' : f.used.length ? 'One trick in a battle' : undefined, why = spent(c), put = (way: Way, name: string, text: string, no?: string) => { if (knows(d, way)) out.push({ way, name, say: text, ...(why || no ? { why: why ?? no } : {}) }); };
   if (f.kind === 'field' && foe) {
     const no = why ?? (b.health < 40 ? 'He is hurt too badly' : foe.chief.health < 40 ? 'He lies in his tent' : f.d ? 'Once in a battle' : undefined), text = `${pct(duelChance(c))}: he is carried off, else ${last(d.name)} is; ten exchanges end it`;
-    if (knows(d, 'duel')) put('duel', `Call out ${last(foe.chief.name)}`, text, no); else if (!no && callsOut(c, f)) out.push({ way: 'duel', name: `${last(foe.chief.name)} calls you out`, say: `go, or stay where you are; ${text}` });
+    if (knows(d, 'duel')) put('duel', `Call out ${last(foe.chief.name)}`, text, no); else if (!no && CALLS.has(sideOf(c, other(c.me)).style ?? 'host') && callsOut(c, f)) out.push({ way: 'duel', name: `${last(foe.chief.name)} calls you out`, say: `go, or stay where you are; ${text}` });
     put('bait', 'Feign a flight', `${pct(baitChance(c, f))}: they come on in disorder; if not, yours believe it`, trick);
   }
   if (f.kind === 'field') put('swear', 'Swear to stay', `every heart is higher; if it is lost, he is cut down: health −${SWORN}`, trick);
@@ -72,6 +72,8 @@ export function ordersEve(c: Conquest, f: Fight): Order[] {
   return out;
 }
 const last = (n: string): string => shortOf(n);
+/** Whose chiefs fight before their armies. Hannibal, Pompey and a king's marshal never did (R852). */
+const CALLS: ReadonlySet<string> = new Set(['host', 'hillmen', 'slaves', 'riders']);
 /** Now and then it is he who rides out between the lines, and then any man may go (R786). It hangs on the day and not on the dice: to look twice changes nothing. */
 export const callsOut = (c: Conquest, f: Fight): boolean => { const foe = c.armies.find((x) => x.id === f.foe); if (!foe || c.war === FIRST.id || f.lair) return false; let h = (c.seed ^ (c.turn * 7919) ^ (foe.id * 104729)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h % 100 < 30; };
 /** He goes out: it is fought, and not rolled. What it is worth is what the button said. */

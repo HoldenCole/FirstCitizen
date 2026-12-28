@@ -15,7 +15,7 @@ import { consulship } from '../src/engine/fasti';
 
 describe('R721: a scene by itself, from the title', () => {
   it('stands under its own year\'s consuls, among men of a likely age', () => {
-    for (const [id, names] of [['siege', /Octavius.*Cinna|Cinna.*Octavius/], ['wall', /Pompe/], ['sea', /Caesar and M. Valerius Messalla/]] as const) for (let k = 0; k < 6; k++) {
+    for (const [id, names] of [['siege', /Cinna and C. Marius/], ['wall', /Pompe/], ['sea', /Caesar and M. Valerius Messalla/]] as const) for (let k = 0; k < 6; k++) {
       const s = sampleGame(id, 77 + k * 7919)!;
       expect(consulship(s, true), id).toMatch(names);
       expect(Math.max(...Object.values(s.people).filter((p) => p.alive).map((p) => s.year - p.birthYear)), id).toBeLessThan(90);
