@@ -98,7 +98,7 @@ describe('the lists, and the neighbour', () => {
 
 describe('a Caesar who lost his war', () => {
   it('has no heir in the consulship, no Three, no lists and no Philippi; and the game goes on', () => {
-    const { s, days, seen, log } = play({ until: -36, won: false, pick: { civil_war: 0, hg_fin_appia: 4 } });
+    const { s, days, seen, log } = play({ until: -36, won: false, pick: { civil_war: 0, hg_fin_appia: 4 }, seed: 6 }); // a life in which Pompey does not die of age before he is at the gate
     expect(caesarLost(s)).toBe(true); expect(idesCame(s)).toBe(false); expect(fastiOnRails(s)).toBe(false);
     expect(days).toEqual(['fin_appia -49,1', 'fin_door -49,3', 'sal_men -48,10', 'sal_pompey -47,2', 'sal_boy -47,8']);
     expect(seen.filter((x) => THREE.test(x))).toEqual([]);
