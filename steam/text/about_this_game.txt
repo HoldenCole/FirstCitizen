@@ -1,0 +1,46 @@
+[h2]One family. Five centuries of Rome.[/h2]
+You begin with a name, a family and a little money. What becomes of them is up to you. Study, marry, stand for office, make money, make enemies, go to war. When you die, your heir takes up the name with everything you left behind, good and bad.
+
+[img]{STEAM_APP_IMAGE}/extras/2_trial.gif[/img]
+
+[h2]Win Rome over, face to face[/h2]
+Courts, crowds and elections are played out in front of you, not settled by one roll of the dice.
+[list]
+[*][b]In court[/b], lay down proofs, break the other side's, and watch fifty jurors make up their minds bench by bench.
+[*][b]On the Rostra[/b], read the crowd and choose what to say before it turns cold.
+[*][b]In the Senate[/b], cross the floor, talk men round and count the votes.
+[*][b]On election day[/b], work the voting lines century by century while your rivals do the same.
+[/list]
+
+[img]{STEAM_APP_IMAGE}/extras/3_race.gif[/img]
+
+[h2]A life, not a ledger[/h2]
+[list]
+[*]More than 2,800 events, many of them tied to the real people and years they come from, with the ancient source named.
+[*]A family of living people with their own faces, ages and tempers. They grow up, fall out, marry and die.
+[*]Rival houses that plot against yours, and patrons who remember what you owe them.
+[*]Farms, ships and loans to run, races to stage, gods to keep happy.
+[*]Great works to raise in the city: pick the site, fight for the money, and see the building stand in Rome.
+[/list]
+
+[img]{STEAM_APP_IMAGE}/extras/1_battle.gif[/img]
+
+[h2]Take command[/h2]
+Fight in the front rank as a young officer, then lead the army as a general. You give orders to each part of the line, or draw a manoeuvre across the field and see your men carry it out: pull back the centre, close the wings, hold the hill. There are sieges, sea battles and single combat too. If you would rather not fight, settle any battle at the odds and get back to your life.
+
+[img]{STEAM_APP_IMAGE}/extras/4_siege.gif[/img]
+
+[h2]Conquest: a war game of its own[/h2]
+From the main menu you can also play Conquest, with no life attached.
+[list]
+[*]Ten wars on the map, from Hannibal in Italy to Caesar in Gaul.
+[*]Sixteen great battles, each from either side.
+[*]Make a war of your own, or carry one commander through war after war.
+[*]Two players on one screen.
+[/list]
+
+[h2]Ten places to begin[/h2]
+Start with Hannibal at the gates, beside the Gracchi, in Cicero's Rome, in the year of four emperors, under the persecution of the Christians, or as Constantine marches on the city. Set how harsh the world is before you begin.
+
+[h2]Fair with you[/h2]
+Every risky choice shows its odds before you make it, and every result says what it changed. Practice grounds teach the fighting at your own pace. You can play with a mouse, the keyboard or a controller.
