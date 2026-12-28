@@ -137,7 +137,7 @@ export const URBS: Fors[] = [
         sure('Crown the clerk instead.', (s) => j('He goes as red as a pot', pop(s, 4), inf(s, 2)))] },
     { id: 'fo_uk_find', p: 0.7, image: '🪙', title: 'They Found It First', place: 'yard',
       text: () => 'The children have a gold cup, and they are using it for mud pies. It has a consul\'s name on it. They want to know what you will give.',
-      opts: [risk('A hoop, a drum and a puppy.', 0.75, (s, c) => j('Done. The consul\'s house pays a reward', coin(s, c, 420), inf(s, 4)), (s) => j('Their mother wants it back, and the puppy', pop(s, 2)), costs(15)),
+      opts: [risk('Give a drum and a puppy for it.', 0.75, (s, c) => j('Done. The consul\'s house pays a reward', coin(s, c, 420), inf(s, 4)), (s) => j('Their mother wants it back, and the puppy', pop(s, 2)), costs(15)),
         sure('Tell them what it is.', (s) => j('They march it home themselves, with the drum', pop(s, 6), dig(s, 3)))] },
     { id: 'fo_uk_sick', p: 0.6, image: '🤒', title: 'The Pot Is Not on Duty', place: 'sickroom', when: (s) => been(s, 'fo_uk_war'),
       text: () => 'The smallest of them has come to your door alone. Their general is ill. He is seven. She has brought his helmet to pay with.',

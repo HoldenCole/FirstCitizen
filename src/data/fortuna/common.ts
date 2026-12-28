@@ -466,7 +466,7 @@ export const COMMON: Fors[] = [
       risk('Take the hand.', 0.8, (s) => j('You are dry. The others are not', dig(s, -8), str(s, 14)), (s) => j('The boat turns over', hp(s, -20), dig(s, -8)))] },
   { id: 'fo_great_treasure', p: 0.3, great: true, when: (s) => home(s) && !been(s, 'fo_buried_jar'), image: '✨', title: 'Under the Kitchen Floor', place: 'kitchen',
     text: (s) => `The oven sank a foot, and there is a stair. At the bottom are chests with a dead man\'s seal: ${s.year >= -81 && s.year < 20 ? 'one of those they hunted' : 'he went to a war, and never came back for them'}.`,
-    opts: [sure('Seek out his heirs.', (s, c) => { keep(s, 'the friendship of the heirs'); return j('Two poor sisters. They make you take a share', coin(s, c, 1500), dig(s, 14), pop(s, 8)); }),
+    opts: [sure('Seek out the dead man\'s heirs.', (s, c) => { keep(s, 'the friendship of the heirs'); return j('Two poor sisters. They make you take a share', coin(s, c, 1500), dig(s, 14), pop(s, 8)); }),
       risk('Tell nobody. It is yours.', 0.6, (s, c) => j('You are a rich man this morning', coin(s, c, 6000), str(s, 6)), (s, c) => j('A mason talks. It goes to the treasury', coin(s, c, 300), dig(s, -15)))] },
   { id: 'fo_great_double', p: 0.3, great: true, when: (s) => inRome(s) && !s.player.soldier, cast: (s) => { const m = foe(s); return m && { who: m.id }; }, image: '🗡', title: 'He Has Fallen at Your Feet', place: 'street',
     text: (s, c) => `${nm(s, c)}, your enemy, alone, with blood on his neck and four men behind him. The street is empty. He looks up at you.`,

@@ -35,7 +35,7 @@ export function Certamen({ s }: { s: GameState }) {
   if (c) return <Running s={s} c={c} />;
   const plot = plotNow(s);
   if (plot && !plot.end) return (
-    <section class="ce" aria-label="Your own plot"><h3>{plotName(s, plot)}</h3><p>Your grip on him is {plot.grip}%. {doneNow(s, plot) ? 'This month\'s deed is done.' : 'This month\'s deed is not done.'}</p>
+    <section class="ce" aria-label="Your own plot"><h3>{plotName(s, plot)}</h3><p>Your grip on him is {plot.grip}%. {doneNow(s, plot) ? 'This month\'s deed is done.' : 'This month\'s deed is not done.'} Until it is over you begin nothing else.</p>
       <button class="btn small" onClick={() => { store.plot = true; store.emit(); }}>{doneNow(s, plot) ? 'See how it stands' : 'Go on with it'}</button></section>
   );
   if (!mayStrive(s) || busy(s)) return null;

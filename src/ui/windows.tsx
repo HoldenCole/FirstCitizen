@@ -93,7 +93,7 @@ export function overAutosave(what: string, yes: string, run: () => void) {
     title: what,
     text: `${lifeOf(describeSave(old))} is in the autosave, and the other game takes its place there.${free ? '' : ' All six places are full: clear one first if you want to keep him.'}`,
     yes, run,
-    alt: free ? { label: 'Keep him first', run: () => { if (saveToSlot(old, free)) run(); else store.toast('This game could not be kept: the storage is full. Clear a place first, or copy its code.', true); } } : undefined,
+    alt: free ? { label: 'Keep him, and begin', run: () => { if (saveToSlot(old, free)) run(); else store.toast('This game could not be kept: the storage is full. Clear a place first, or copy its code.', true); } } : undefined,
   });
 }
 

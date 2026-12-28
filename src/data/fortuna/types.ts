@@ -143,7 +143,7 @@ export function greatMan(s: GameState, from = -100, to = 100): Person | undefine
   const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= from && p.opinion <= to && !p.hist && !wearsPurple(s, p) && age(s, p) >= 25 && age(s, p) < 76);
   // the same few men come back (R817): one whom chance has brought before, if he fits; a new face now and then until there are six of them
   const met = s.fortuna?.met, had = met ? men.filter((p) => met[p.id]) : [], full = had.length > 0 && Object.keys(met!).filter((id) => s.people[id]?.alive).length >= MET;
-  return one(s, had.length && (full || lot(s, 'again') < 0.65) ? had : men, `man${from}${to}`);
+  return one(s, had.length && (full || lot(s, 'again') < 0.85) ? had : men, `man${from}${to}`);
 }
 /** How many men of the Senate the small scenes of a life go round among. */
 const MET = 6;
