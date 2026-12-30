@@ -189,6 +189,14 @@ export function newTongues(s: GameState, origin?: string): Record<string, Tongue
   return out;
 }
 
+/** A Roman child of a Greek city had two mother tongues (R870); one of Africa or Gaul had words of his nurse's. */
+export function townTongue(s: GameState, town: { prov: string; name: string; kind: string }): void {
+  const t = town.name === 'Tarentum' ? 'greek' : town.kind === 'province' ? provinceTongues(town.prov, s.year).find((x) => x === 'greek') ?? provinceTongues(town.prov, s.year)[0] : undefined;
+  if (!t || t === 'latin') return;
+  const ts = (s.player.tongues ??= {}), level = t === 'greek' ? 3 : 2;
+  if ((ts[t]?.level ?? 0) < level) ts[t] = { level, how: `learned as a child at ${town.name}`, since: s.people[s.playerId]?.birthYear ?? s.year };
+}
+
 /** He has the tongue at this level now, if that is more than he had: `how` is what the sheet says of it, `line` goes to
  *  the log. Returns whether anything changed. */
 export function learn(s: GameState, t: string, level: number, how: string, line?: string): boolean {

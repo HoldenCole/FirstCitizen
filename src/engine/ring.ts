@@ -69,7 +69,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['subura', 'board_watch board_streets aedile_works keep_compitalia child_mischief puer_out mala_hide mistress'],
   ['temple', 'seek_vates call_bishop speak_faith house_church send_mission sacrifice consult_haruspex seek_priesthood watch_skies pontifical_ruling sibylline_oracle vestal_intercede raise_temple endow_building great_work vow_temple join_cult keep_lupercalia incubation serve_church attend_instruction aid_christians imperial_forum'],
   ['treasury', 'audit_treasury quaestor_grain quaestor_skim board_mint censor_contracts grain_supply imperial_grain post_duty post_skim post_resign aurum_coronarium'],
-  ['docks', 'mercator_go institor_send abroad_season lib_sevir pilgrimage imperial_tour delphi eleusis'],
+  ['docks', 'home_town mercator_go institor_send abroad_season lib_sevir pilgrimage imperial_tour delphi eleusis'],
   ['school', 'enrol_course attend_course leave_school philosophy child_greek_tutor'],
   ['palace', 'court_salutatio petition_post appoint_prefect appoint_guard_captain groom_heir puer_council puer_camp puer_sit strenae child_page latus_clavus state_cult religious_edict lex_sacra ask_lex divine_life'],
   ['rival', 'treat_rival counter_rival feud_dirt feud_reconcile feud_terms vengeance_vow'],

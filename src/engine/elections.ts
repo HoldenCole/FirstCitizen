@@ -7,6 +7,7 @@ import { heldElsewhere } from './presence';
 import { chargeable } from './courts';
 import { iusLiberorumPart } from './iusLiberorum';
 import { tribusPart } from './tribus';
+import { patriaParts } from './origoState';
 import { followingPart } from './followingState';
 import { dynastPart, rivalDynastPart } from './dynastState';
 import { rivalPush, rivalWithdrawn } from './rivalCandState';
@@ -295,6 +296,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     const ius = iusLiberorumPart(s); if (ius) parts.push(ius);
     const trib = tribusPart(s); if (trib) parts.push(trib);
+    parts.push(...patriaParts(s)); // his own town, and what Rome says of it (engine/origo.ts, R870)
     const dyn = dynastPart(s); if (dyn) parts.push(dyn);
     const rdyn = rivalDynastPart(s); if (rdyn) parts.push(rdyn);
     const fol = followingPart(s); if (fol) parts.push(fol);

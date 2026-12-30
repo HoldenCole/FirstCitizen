@@ -145,7 +145,7 @@ const who = (s: GameState, k: PrimThread['needs']): Person | undefined => {
   return p?.alive && !p.exiled ? p : undefined;
 };
 const fits = (s: GameState, t: PrimThread): boolean => t.births.includes(s.sflags.background as Background) && (!t.years || (s.year >= t.years[0] && s.year <= t.years[1]))
-  && (!t.christian || isChristian(s)) && (!t.needs || !!who(s, t.needs));
+  && (!t.christian || isChristian(s)) && !(s.sflags.patria && t.id === (s.sflags.patria === 'roma' ? 'municipes' : 'vocales')) /* no cousins from a town he does not come from (R870), and his own town has its own first question */ && (!t.needs || !!who(s, t.needs));
 
 /** One thread as it stands: "o" is still to open, "r" waits for what comes of it; the month it is due; what he chose. */
 interface Strand { id: string; step: 'o' | 'r'; due: number; did: string }

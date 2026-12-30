@@ -26,7 +26,8 @@ import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 import { beginAvitum, HEIRS } from './avitumState';
-import { newTongues } from './linguae';
+import { newTongues, townTongue } from './linguae';
+import { bornAt, patria } from './origoState';
 import { freedAge, makePatron, SERVILE } from './libertusState';
 import { army, commandStart, IN_COMMAND, IN_OFFICE, IN_STAFF, legateStart, makeCenturion, officeStart, seatOfficer } from './inOffice';
 
@@ -49,6 +50,8 @@ export interface NewGameOptions {
   startAge?: number;
   /** the face made on the new-game screen (ui/lookEditor.tsx); none: left to blood and fashion */
   look?: Look;
+  /** where he was born and of what people, from the pages of the birthplace and the family (engine/origo.ts, R870); left out, a game goes on as it always did */
+  origin?: import('./origoState').Origin;
   /** the dials on the new-game screen (engine/rules.ts); any left out are ordinary */
   rules?: Partial<GameRules>;
   /** the war that his house won before him, brought from Conquest (engine/conquest/domum.ts); for a house of consuls only */
@@ -544,7 +547,9 @@ export function createNewGame(opts: NewGameOptions): GameState {
   // the Christians' standing in law when the game opens
   if (s.era === 'principate' && s.year >= 40) setStatus(s, sc.persecution ? 0 : s.year >= 313 ? 3 : s.year >= 311 || (s.year >= 260 && s.year < 303) ? 2 : 1);
   // the faith you were raised in
-  const origin = opts.background === 'provincial' || opts.background === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
+  if (opts.origin) bornAt(s, opts.origin, opts.background, sc.auxLevy ?? sc.levy);
+  const town = opts.origin ? patria(s) : undefined;
+  const origin = town ? town.prov : opts.background === 'provincial' || opts.background === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = s.era === 'principate' ? birthChristianChance(s.year, origin) : 0;
   const christian = opts.faith === 'christian' ? odds > 0 || s.year >= 50 : opts.faith === 'fate' ? rand(s) < odds : false;
   if (christian && s.era === 'principate' && s.year >= 50) {
@@ -556,9 +561,10 @@ export function createNewGame(opts: NewGameOptions): GameState {
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
   inheritTie(s, opts.background);
   if (opts.avitum && (HEIRS as readonly string[]).includes(opts.background)) beginAvitum(s, opts.avitum);
-  if (opts.background === 'provincial') nativeMother(s, sc.auxLevy ?? sc.levy);
+  if (opts.background === 'provincial') nativeMother(s, town?.prov ?? sc.auxLevy ?? sc.levy);
   // the tongues he speaks (engine/linguae.ts, R472): Latin, the Greek his schooling gave him, a provincial's own tongue
-  s.player.tongues = newTongues(s, opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : undefined);
+  s.player.tongues = newTongues(s, opts.background === 'provincial' ? town?.prov ?? sc.auxLevy ?? sc.levy : undefined);
+  if (town && opts.background !== 'provincial') townTongue(s, town);
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);

@@ -136,3 +136,11 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - Two testers went through every religious scene and rule. A man who lapses or converts now leaves or enters the Church in one place, so orders, offices and patrons follow; persecution is asked one question everywhere (is he hunted, here, this month); an heir has his own faith; a vow belongs to its own war; the emperor's change of the state's god pays once; prodigies are a scene every six years at most and a line in between; only pontiffs stand for chief priest.
 - Bishops of Rome by name, with what a man can ask of them; 18 laws on religion with their date and maker; 44 seers, teachers and saints where they were in the year they were there; prophecies that are kept and come out or do not; speaking of the faith to one's own; a house church; missions; kin taken in a persecution; five great days.
 - Mostly actions: a scene comes the first time, and a line after that, never the same one twice running.
+
+## Where you are born, and of what people (30 December, R870)
+
+- A new life now has six pages: the age, the birthplace (a map; Rome is chosen already; 22 other towns, each only in the years when it stood and a man of that birth could come from it), the family (its rank, how old you are, what your father was, what sort of boy you were, what he left you), the person (the face and body), the nature, and the life.
+- What it changes: abilities (Italy +1 and +1, a province +2 and +1, each answer +1; Rome gives influence and popularity instead); votes from your own town at every election, and what Rome thinks of people from there, which fades by AD 193; your home on the map, your first language, the odds of a Christian family.
+- What comes later: 64 dated days of history that reach your own town (a letter if you are in a camp or a province, a line for your heirs); a first slight about where you are from; somebody who knew your father; the thing that he left you; a war at home; being governor of your own people; and a town that asks you to be its patron.
+- One action, the town you come from: go back, speak for it in the Senate, or give it a schoolmaster, a library or baths.
+- A game begun with no birthplace (old saves, the bots) goes on exactly as before.

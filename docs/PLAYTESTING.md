@@ -3406,4 +3406,7 @@ a lost war seen only in the log; R528, R529); text claims a birth the player lac
 Quaestor/praetor/consul: careerist 100/96/67, demagogue 100/88/71, merchant 100/71/46, warlord 96/75/42, random 92/33/8; consul at 49.8 on average for the careerist. Nobody became Princeps. No crashes in 120 games plus 36 background runs. Praetors stand above the band and wait for the tuning, which is on hold.
 
 ### After R864 (religion: bishops, laws, prophets, converting, and the faults found there)
-Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/75, merchant 100/58/46, warlord 96/62/54, random 71/33/8. Princeps: careerist 8%, demagogue 17%, warlord 12%, random 17%, merchant none. No crashes in 156 games. Balance numbers are left as they are, by the owner's choice.
+Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/75, merchant 100/58/46, warlord 96/62/54, random 71/33/8. The house died out in careerist 8%, demagogue 17%, warlord 12%, random 17%, merchant none; nobody became Princeps. (This line first gave the houses that died out as Princeps; put right at R870.) No crashes in 156 games. Balance numbers are left as they are, by the owner's choice.
+
+### After R870 (where you are born, and of what people)
+Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/75, merchant 100/58/46, warlord 96/62/54, random 71/33/8; nobody became Princeps. The same numbers as after R864, as they should be: these bots begin with no birthplace, and such a life plays as before. A second set, 22 lives of 20 years begun in different towns and years, had no crash and met every kind of new scene. No crashes in 156 games.

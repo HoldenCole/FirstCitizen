@@ -144,7 +144,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     choose_ambition`,
   BENCHES: `go_races`,
   EVERYONE: `enrol_course attend_course rest`,
-  PRIVATE: `take_calling practise_calling contubernium prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
+  PRIVATE: `home_town take_calling practise_calling contubernium prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
     seek_priesthood mithraeum petition_post post_duty post_skim post_resign abroad_season seek_staff_post staff_duty lead_column hold_assizes
     seek_prorogation aedile_games aedile_works quaestor_skim quaestor_grain praetor_edict praetor_quaestio seek_command_senate

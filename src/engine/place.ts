@@ -45,6 +45,7 @@ import { hearingOf } from '../data/arbitria';
 import { rulerNow } from './foreignState';
 import { hostTown } from './hospites';
 import { SEAT_BY_ID, SERVICE_NAMES, campLine, exileTerm, inExileCamp } from './exsiliumState';
+import { ownTown } from './origoState';
 import { placeAt, type PlaceAt } from './iterVitae';
 import { governorOf } from './provstate';
 import { onTheMarch, shortName, yearLabel } from './util';
@@ -150,7 +151,7 @@ export function generalIn(s: GameState, prov: string): string | undefined {
 const CITY_POSTS = new Set(['praef_classis', 'praef_annonae', 'praef_praetorio', 'praef_urbi', 'vicarius_urbis', 'curator_aquarum']);
 const livedInRome = (s: GameState): boolean => [...(s.player.postsHeld ?? []), s.player.post?.id ?? ''].some((id) => CITY_POSTS.has(id));
 /** He was born in Rome: not at a home town of his own (a provincial, an ally, a soldier's son), and not a slave there. */
-export const bornInRome = (s: GameState): boolean => s.player.generation > 1 || !(HOME_TOWN.has(s.sflags.background ?? '') || s.sflags.background === 'libertus');
+export const bornInRome = (s: GameState): boolean => s.player.generation > 1 || (s.sflags.patria ? s.sflags.patria === 'roma' : !(HOME_TOWN.has(s.sflags.background ?? '') || s.sflags.background === 'libertus'));
 /** A man of a home-town background (a soldier's son, a provincial, an Italian ally) whose house is at his own town, not
  *  Rome, until the Senate, an office or a candidacy makes him a man of the city. A veteran who left the ranks a Roman
  *  went to Rome (engine/soldier.ts endService), and his heirs were born there. */
@@ -403,6 +404,9 @@ export function placeOf(s: GameState): Place {
   }
   // a man of a home-town background at his own town, until the Senate or an office makes him a man of the city
   if (homeTownMan(s)) {
+    // the town that he chose to be born in (engine/origo.ts, R870), while it stands
+    const town = s.flags.patriaGone ? undefined : ownTown(s);
+    if (town) return { kind: 'home', at: town.name, where: `at ${town.name}`, home: true, pin: { key: `town_${town.id}`, name: town.name, lon: town.lon, lat: town.lat, ...(town.kind === 'province' ? { prov: town.prov } : {}) }, ...(town.kind === 'province' ? { prov: town.prov } : {}), text: `At home at ${town.name}` };
     if (s.sflags.background === 'provincial') {
       // his province: where the levy that took him (or his father) found the house (as engine/iterVitae.ts lifeOf has it)
       const ranks = (s.player.journeys ?? []).find((j) => j.what === 'ranks');

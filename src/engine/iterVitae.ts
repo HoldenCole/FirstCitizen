@@ -22,6 +22,7 @@ import { houseRefuges } from './abroadState';
 import { EXILE_SEATS, SEAT_BY_ID } from './exsiliumState';
 import { addYears, shortName, yearLabel, yearsBetween } from './util';
 import { studyingAt } from './place';
+import { ownTown } from './origoState';
 
 /** The journeys kept: a long life's worth, and the oldest of a dead head's go first. */
 export const JOURNEYS_KEPT = 60;
@@ -200,8 +201,9 @@ export function lifeOf(s: GameState): Life {
   const first = (s.player.generation ?? 1) <= 1;
   const ranks = (s.player.journeys ?? []).find((j) => j.what === 'ranks' && (j.by ?? s.playerId) === s.playerId);
   const home = first && bg === 'provincial' ? placeAt(ranks?.place ?? s.player.soldier?.province ?? '', from) : undefined;
-  const born: PlaceAt = home ?? (first && bg === 'socius' ? { key: 'italy', name: 'Italy', lon: 14.6, lat: 41.6 } : { key: 'rome', name: 'Rome', lon: ROME_LONLAT[0], lat: ROME_LONLAT[1] });
-  put(born, { kind: 'born', from, text: first && bg === 'libertus' ? 'was a slave, and was freed in the city' : home ? 'was born in the province' : born.key === 'italy' ? 'was born among the Italian allies' : 'was born in the city' });
+  const town = first ? ownTown(s) : undefined;
+  const born: PlaceAt = town ? { key: `town_${town.id}`, name: town.name, lon: town.lon, lat: town.lat } : home ?? (first && bg === 'socius' ? { key: 'italy', name: 'Italy', lon: 14.6, lat: 41.6 } : { key: 'rome', name: 'Rome', lon: ROME_LONLAT[0], lat: ROME_LONLAT[1] });
+  put(born, { kind: 'born', from, text: town ? 'was born here' : first && bg === 'libertus' ? 'was a slave, and was freed in the city' : home ? 'was born in the province' : born.key === 'italy' ? 'was born among the Italian allies' : 'was born in the city' });
 
   // the journeys he made (an heir keeps his father's in the record, under the father's name)
   for (const j of s.player.journeys ?? []) {

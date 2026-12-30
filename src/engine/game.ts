@@ -272,6 +272,7 @@ import './episcopi';
 import './legesSacrae';
 import './conversio';
 import './vates';
+import './origo';
 import './hingeFides';
 import './faith';
 import './decisions';

@@ -257,6 +257,8 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
   if (pe.eventId === 'sessio' && wordCount(full) <= 85) return full;
   // he meets each of the seers and teachers once in his life, and the point is what they say (R861)
   if (pe.eventId === 'vates_met' && wordCount(full) <= 110) return full;
+  // what came to the town he was born in, and is told once in a life (R870)
+  if (pe.eventId.startsWith('ori_') && !known && wordCount(full) <= 105) return full;
   // a conversation is told in full up to eighty words: shortened, it spoke of "it" and "this" when the thing itself had gone (R828). What the
   // last thing brought him stands before it, and is not a sentence of the scene
   if (pe.eventId === 'sermo') {
