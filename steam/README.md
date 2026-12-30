@@ -10,6 +10,17 @@ Everything for the store page is in this folder. Work down the list; each step s
 4. Make a support email address for players. It is shown in public, so don't use your private one.
 5. Search the names "First Citizen" and "Night Geese" on Steam and at the US trademark office (tmsearch.uspto.gov). A web search found no game called First Citizen and no game studio called Night Geese, only a small music project of that name in Wichita. It was not a legal check.
 
+### The studio logo
+
+`logo/` holds four designs for Night Geese. `logo/contact_sheet.png` shows them side by side, large and small. Pick one and delete the rest.
+
+1. **Red moon:** one goose calling in front of a red moon. It stays clear at the smallest size, so it is the best one for avatars.
+2. **Rooftop:** a temple front with geese standing where its roof ornaments go.
+3. **Coin:** a goose on a silver coin with the name round the edge.
+4. **Procession:** three geese in a row over the name; the one in front has heard something. Best for a banner or a title screen.
+
+Each comes square (800 x 800) and wide (1460 x 400), on light, on dark and with no background, as SVG (sharp at any size) and PNG. Steam uses the square one for the studio's page and its developer avatar.
+
 ## 2. Fill in the page
 
 | In Steamworks | Use |
