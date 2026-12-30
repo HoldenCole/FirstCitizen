@@ -3404,3 +3404,6 @@ a lost war seen only in the log; R528, R529); text claims a birth the player lac
 
 ### After R788 (Conquest only; the lives were played again to see that nothing moved by accident)
 Quaestor/praetor/consul: careerist 100/96/67, demagogue 100/88/71, merchant 100/71/46, warlord 96/75/42, random 92/33/8; consul at 49.8 on average for the careerist. Nobody became Princeps. No crashes in 120 games plus 36 background runs. Praetors stand above the band and wait for the tuning, which is on hold.
+
+### After R864 (religion: bishops, laws, prophets, converting, and the faults found there)
+Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/75, merchant 100/58/46, warlord 96/62/54, random 71/33/8. Princeps: careerist 8%, demagogue 17%, warlord 12%, random 17%, merchant none. No crashes in 156 games. Balance numbers are left as they are, by the owner's choice.
