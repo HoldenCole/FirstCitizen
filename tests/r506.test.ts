@@ -21,6 +21,7 @@ function life(year: number, o: { christian?: boolean; status?: 0 | 1 | 2 | 3 | 4
   s.year = year;
   s.pending = [];
   s.player.inRome = true;
+  s.people[s.playerId].senator = true; // a public rite is a senator's to move
   if (o.christian && !rel(s).cults.includes('christ')) rel(s).cults.push('christ');
   if (o.status !== undefined) setStatus(s, o.status);
   if (o.newRome) s.sflags.novaRoma = 'went';
@@ -50,7 +51,8 @@ describe('R506: the pestilence names its own age', () => {
 
 describe('R506: what Rome may do against it', () => {
   it('a dictator drives the nail only in the Republic; under the emperors the Senate decrees a supplication', () => {
-    const rep = life(-100);
+    expect(pestRite(life(-100))).toBe('supplication'); // no dictator was named from 202 to 82 BC
+    const rep = life(-60);
     expect(pestRite(rep)).toBe('nail');
     expect(optionLabel(rep, rite, {})).toMatch(/dictator/);
     const emp = life(120, { status: 1 });

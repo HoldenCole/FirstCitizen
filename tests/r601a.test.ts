@@ -224,7 +224,7 @@ describe('what a man can be asked', () => {
   });
   it('a man in flight does not stand for chief priest', () => {
     const s = game('catiline', 'nobilis', -44, 3);
-    s.magistrates.pontifex_maximus = []; me(s).senator = true; s.player.inRome = true;
+    s.magistrates.pontifex_maximus = []; me(s).senator = true; me(s).traits.push('pontifex'); s.player.inRome = true;
     expect(EVENTS.pm_race.valid!(s, {})).toBe(true);
     me(s).exiled = true; s.player.inRome = false;
     expect(EVENTS.pm_race.valid!(s, {})).toBe(false);
