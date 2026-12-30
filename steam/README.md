@@ -12,14 +12,13 @@ Everything for the store page is in this folder. Work down the list; each step s
 
 ### The studio logo
 
-`logo/` holds four designs for Night Geese. `logo/contact_sheet.png` shows them side by side, large and small. Pick one and delete the rest.
+`logo/` holds the Night Geese logo: a black goose calling in front of a red moon.
 
-1. **Red moon:** one goose calling in front of a red moon. It stays clear at the smallest size, so it is the best one for avatars.
-2. **Rooftop:** a temple front with geese standing where its roof ornaments go.
-3. **Coin:** a goose on a silver coin with the name round the edge.
-4. **Procession:** three geese in a row over the name; the one in front has heard something. Best for a banner or a title screen.
+- `night_geese_square` (800 x 800) is for the studio's page, its avatar and any other studio icon. The game keeps its own icons in `icons/`.
+- `night_geese_wide` (1460 x 400) has the name beside it, for banners and headers.
+- The `_transparent` ones have no background. Use them on light pages only: the black goose is lost on a dark one, and Steam's pages are dark.
 
-Each comes square (800 x 800) and wide (1460 x 400), on light, on dark and with no background, as SVG (sharp at any size) and PNG. Steam uses the square one for the studio's page and its developer avatar.
+Each comes as PNG and as SVG, which stays sharp at any size. The three designs that were not chosen are in the project's history, and `make/logo/` can draw them again.
 
 ## 2. Fill in the page
 
