@@ -12,7 +12,7 @@ import { rulerWords } from './rulerWords';
 import { player } from './util';
 import { ROLES as SEASON_ROLES } from './season';
 import { homeMonths } from './homeScenes';
-import { heartOf, knownShare, sentenceKeys, sentences, SHORT, wordCount } from './brevis';
+import { heartOf, knownShare, resultLine, sentenceKeys, sentences, SHORT, wordCount } from './brevis';
 import { BREVIS } from '../data/brevis';
 import { BREVIS_MORE } from '../data/brevisMore';
 import { BREVIS_TERTIA } from '../data/brevisTertia';
@@ -255,12 +255,19 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
   if (own) return own;
   // an evening at home that he asked for himself, three with each of them in a life: folded, it lost the line that it turns on (R849)
   if (pe.eventId === 'sessio' && wordCount(full) <= 85) return full;
+  // he meets each of the seers and teachers once in his life, and the point is what they say (R861)
+  if (pe.eventId === 'vates_met' && wordCount(full) <= 110) return full;
   // a conversation is told in full up to eighty words: shortened, it spoke of "it" and "this" when the thing itself had gone (R828). What the
   // last thing brought him stands before it, and is not a sentence of the scene
   if (pe.eventId === 'sermo') {
     const cut = full.indexOf('\n\n'), news = cut > 0 && /[+−]\d/.test(full.slice(0, cut)) ? full.slice(0, cut) : '', scene = news ? full.slice(cut + 2) : full;
     if (!known && wordCount(scene) <= 80) return full;
     if (news) return `${news}\n\n${heartOf(scene, say, known && new Set(known.keys))}`;
+  }
+  // the second course of a dinner: what the seating brought stands first, and then the scene by itself (R854)
+  if (pe.eventId === 'convivium' && Number(pe.ctx.turn) === 2) {
+    const cut = full.lastIndexOf('\n\n'), scene = full.slice(cut + 2);
+    return `${resultLine(full.slice(0, cut))}\n\n${stale || wordCount(scene) <= 45 ? scene : byHand('convivium', scene) ?? heartOf(scene, say, known && new Set(known.keys))}`;
   }
   return heartOf(full, say, known && new Set(known.keys));
 }

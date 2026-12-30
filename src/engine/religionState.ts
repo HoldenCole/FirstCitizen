@@ -26,7 +26,7 @@ export function collegeTitle(year: number, c: College): { name: string; member: 
 
 export interface CultDef { id: string; name: string; from: number; to?: number; desc: string; risk: string; soldier?: boolean; empire?: boolean }
 export const CULTS: Record<string, CultDef> = {
-  bacchus: { id: 'bacchus', name: 'The Bacchic mysteries', from: -190 /* men are let in only shortly before 186 BC (Livy 39.13) */, desc: 'Night rites of wine and frenzy, open to men and women, slaves and free. Stress falls; the fellowship brings friends among the people.', risk: 'The Senate fears the cult. In 186 BC it was hunted down; thousands died.' },
+  bacchus: { id: 'bacchus', name: 'The Bacchic mysteries', from: -190, to: -187 /* men are let in only shortly before 186 BC (Livy 39.13) */, desc: 'Night rites of wine and frenzy, open to men and women, slaves and free. Stress falls; the fellowship brings friends among the people.', risk: 'It is done at night, and outside the law, and the old senators have begun to ask who goes.' },
   isis: { id: 'isis', name: 'The mysteries of Isis', from: -100, desc: 'The Egyptian mother of sorrows, who promises a life beyond death. Calm, health and a devoted community.', risk: 'Her altars on the Capitol are torn down more than once; conservative senators sneer.' },
   magna_mater: { id: 'magna_mater', name: 'The Great Mother (Cybele)', from: -204, desc: 'The goddess the Sibylline Books brought from Phrygia to save Rome from Hannibal. Her rites are a state cult, her festival the Megalesia.', risk: 'Roman citizens may honour her, but not join her eunuch priests.' },
   mithras: { id: 'mithras', name: 'The mysteries of Mithras', from: 70, desc: 'A soldiers\' god of the bull-slaying, worshipped in underground caves. Seven grades of initiation, from Raven to Father: a brotherhood that follows the army.', risk: 'Men only. Officers and men in the same cave: discipline cuts both ways.', soldier: true, empire: true },
@@ -233,7 +233,7 @@ export function battleReligion(s: GameState): { total: number; parts: [string, n
     const label = isChristian(s) ? (r.auspices.good ? 'The sign of Christ on the shields' : 'The sign forced on unwilling men') : r.auspices.good ? 'Favourable auspices' : 'You fought against the auspices';
     parts.push([label, r.auspices.good ? 0.06 : -0.05]);
   }
-  if (r.vow && !r.vow.won) parts.push([`Your vow of a temple to ${r.vow.god}`, 0.04]);
+  if (r.vow && !r.vow.won && (!r.vow.war || r.vow.war === s.player.command?.war)) parts.push([`Your vow of a temple to ${r.vow.god}`, 0.04]);
   const pb = patronBattle(s);
   if (pb && r.patron) parts.push([`Your patron, ${PATRONS[r.patron].name}`, pb]);
   return { total: parts.reduce((a, p) => a + p[1], 0), parts };
@@ -245,7 +245,7 @@ export function electionReligion(s: GameState): [string, number][] {
   const out: [string, number][] = [];
   const pv = r.pietas < 20 ? (isChristian(s) ? 0 : -2) : r.pietas >= 50 ? Math.min(4, 1 + Math.floor((r.pietas - 50) / 15)) : 0;
   if (pv) out.push([pv > 0 ? 'Your reputation for piety' : 'Whispers that you neglect the gods', pv]);
-  if (r.omen && r.omen.year === s.year) out.push([r.omen.good ? 'The haruspices read favourable omens' : 'The haruspices found the omens dark', r.omen.good ? 3 : -3]);
+  if (r.omen && r.omen.year === s.year && !r.omen.averted) out.push([r.omen.good ? 'The haruspices read favourable omens' : 'The haruspices found the omens dark', r.omen.good ? 3 : -3]);
   if (patron(s) === 'jupiter') out.push(['Jupiter, your patron', 2]);
   // when the Christians are many and the law lets them be seen, they vote for their friends
   const st = christianStatus(s), fav = r.favour ?? 0;
@@ -266,7 +266,7 @@ export function religionWarEnded(s: GameState, won: boolean): string {
   const r = rel(s);
   const parts: string[] = [];
   if (r.vow && !r.vow.won) {
-    if (won) { r.vow.won = true; r.vow.dueBy = absMonth(s) + 36; parts.push(`Your vow to ${r.vow.god} falls due, and you have three years to build the temple`); s.pending.push({ eventId: 'vow_due', ctx: {} }); }
+    if (won && (!r.vow.war || !s.player.command?.war || r.vow.war === s.player.command.war)) { r.vow.won = true; r.vow.dueBy = absMonth(s) + 36; parts.push(`Your vow to ${r.vow.god} falls due, and you have three years to build the temple`); s.pending.push({ eventId: 'vow_due', ctx: {} }); }
     else { r.vow = undefined; parts.push('Your vow lapses with the war'); }
   }
   return parts.join('. ');

@@ -35,6 +35,7 @@ export function pmChance(s: GameState, staked: boolean): number {
   return clamp(p, 0.05, 0.9);
 }
 
+const mayStand = (s: GameState): boolean => { const pc = player(s); return !!pc.senator && pc.traits.includes('pontifex') && !s.flags.rexSacrorum && !s.flags.devotusVivit; };
 /** Monthly: a vacant chief priesthood is a race the player may enter (once per vacancy). */
 export function pontifexMonthly(s: GameState): void {
   if (s.gameOver || !republican(s)) return;
@@ -45,7 +46,8 @@ export function pontifexMonthly(s: GameState): void {
   const pc = player(s);
   if (s.pending.some((e) => e.eventId === 'pm_race')) return;
   // a man abroad, outside the Senate or of no account does not stand: the tribes choose among the consulars without him
-  if (!pc.senator || pc.exiled || pc.dignitas < 80 || !s.player.inRome) { if (pmRivals(s)[0]) log(s, `The chief priest is dead. ${lose(s)}`, 'politics'); return; }
+  // …and only among the pontiffs (Livy 25.5; Cicero, On the Agrarian Law 2.18); the King of the Rites holds no other place (Livy 40.42), and a man who devoted himself and lived may not sacrifice (Livy 8.10)
+  if (!mayStand(s) || pc.exiled || pc.dignitas < 80 || !s.player.inRome) { if (pmRivals(s)[0]) log(s, `The chief priest is dead. ${lose(s)}`, 'politics'); return; }
   if (s.flags.pmRaceYear === s.year) return;
   s.flags.pmRaceYear = s.year;
   s.pending.push({ eventId: 'pm_race', ctx: {} });
@@ -65,10 +67,12 @@ function lose(s: GameState): string {
   return `The tribes choose ${r ? shortName(r) : 'another man'}.`;
 }
 
+/** Sosigenes was Caesar's man (Pliny, Natural History 18.211) */
+const sunYear = (s: GameState): boolean => s.year >= -50;
 const EV: Record<string, EventDef> = {
   pm_race: {
     id: 'pm_race', image: '🏛', title: () => 'The Chief Priesthood Is Vacant',
-    valid: (s) => !s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive) && !!player(s).senator && !player(s).exiled && s.player.inRome, // the tribes may have chosen in the meantime
+    valid: (s) => !s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive) && mayStand(s) && !player(s).exiled && s.player.inRome, // the tribes may have chosen in the meantime
     text: (s) => {
       const rv = pmRivals(s);
       return `The Pontifex Maximus is dead. The chief priesthood of Rome, held for life, goes to whoever the tribes choose. ${rv.length ? `${rv.map((p) => `${shortName(p)} (dignitas ${p.dignitas})`).join(' and ')} have already declared.` : ''} Your own chance as things stand: ${pct(pmChance(s, false))}. If you stake everything on it, buying every tribe that can be bought: ${pct(pmChance(s, true))}.`;
@@ -83,9 +87,10 @@ const EV: Record<string, EventDef> = {
   },
   calendar_reform: {
     id: 'calendar_reform', image: '☀', title: () => 'The Calendar Has Lost the Sun',
-    text: (s) => `The calendar has drifted ${s.flags.calendarDrift} months from the seasons. The harvest festival falls in spring; the generals cannot say what month it truly is. An astronomer from Alexandria, Sosigenes, says a year of 365 days and a quarter, with a day added every fourth year, would hold the calendar to the sun for ever.`,
+    text: (s) => `The calendar has drifted ${s.flags.calendarDrift} months from the seasons. The harvest festival falls in spring; the generals cannot say what month it truly is. ${sunYear(s) ? 'An astronomer from Alexandria, Sosigenes, says a year of 365 days and a quarter, with a day added every fourth year, would hold the calendar to the sun for ever.' : 'The farmers have stopped asking the priests, and go by the Pleiades. It is your college that has done it, a month at a time, for its friends. It could be put right in the same way.'}`,
     options: [
-      { label: 'Reform the calendar. Let Rome count the year by the sun.', hint: () => 'A year of 445 days to catch up, then the new calendar: dignitas +40, house prestige +10, peace with the gods +10. Every man who dates a letter will care',
+      { label: 'Put back every month that is owed.', hidden: (s) => sunYear(s), blocked: (s) => (sunYear(s) ? 'There is a better way now.' : null), hint: () => 'The calendar is true again; dignitas +8, peace with the gods +8; Optimates −4: some men had plans for a short year', effect: (s) => { delete s.flags.calendarDrift; rel(s).pax = clamp(rel(s).pax + 8, 0, 100); return fx.join('It is a long year. By the end of it the vintage falls in the month of the vintage, and an old farmer at the market lifts his hat to you', fx.dignitas(s, 8), 'peace with the gods +8', fx.standing(s, 'optimates', -4)); } },
+      { label: 'Reform the calendar. Let Rome count the year by the sun.', hidden: (s) => !sunYear(s), blocked: (s) => (sunYear(s) ? null : 'Nobody in Rome can do the sum.'), hint: () => 'A year of 445 days to catch up, then the new calendar: dignitas +40, house prestige +10, peace with the gods +10. Every man who dates a letter will care',
         effect: (s) => { delete s.flags.calendarDrift; s.flags.calendarReformed = 1; s.families[s.playerFamilyId].prestige += 10; rel(s).pax = clamp(rel(s).pax + 10, 0, 100); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} reformed the calendar.`); return fx.join('The "year of confusion" runs 445 days. After it, the seasons stay where they belong', fx.dignitas(s, 40), 'house prestige +10', 'peace with the gods +10'); } },
       { label: 'Not yet.', hint: () => 'The drift goes on', effect: () => 'The calendar can wait. It has waited this long.' },
     ],

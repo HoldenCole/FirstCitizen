@@ -3,7 +3,7 @@ import type { GameState } from '../engine/types';
 import { Meter } from './common';
 import { PageLink } from './pageLink';
 import { POSTS, POST_BY_ID, postTitle, careerTrack, postOdds } from '../engine/imperial';
-import { PROVINCES } from '../data/world';
+import { provinceNameIn } from '../data/world';
 import { absMonth } from '../engine/courts';
 import { fame, isGreat, pactPartners } from '../engine/greatness';
 import { imperialNames } from '../engine/factionNames';
@@ -26,7 +26,7 @@ export function ImperialService({ s }: { s: GameState }) {
       <h3>Imperial service <span class="small muted">· {track === 'humble' ? 'the places a man of the street may have' : `the ${track} career`}</span></h3>
       {post && def ? (
         <div>
-          <div><b>{postTitle(s, def).name}</b> <span class="muted small">({postTitle(s, def).latin}){post.province ? ` · ${PROVINCES[post.province]?.name}` : ''}</span></div>
+          <div><b>{postTitle(s, def).name}</b> <span class="muted small">({postTitle(s, def).latin}){post.province ? ` · ${provinceNameIn(post.province, s.year)}` : ''}</span></div>
           <div class="small">Salary {coins(def.salary)} a month · {leftOf(post.until - absMonth(s))} left</div>
           <Meter label="Merit" value={post.merit} tip="Built by attending to your post and handling its crises well; it fades a little each month. When the post ends, merit sets the Princeps' opinion of you. Below 15 he may recall you." />
         </div>

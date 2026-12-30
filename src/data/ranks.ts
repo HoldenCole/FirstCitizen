@@ -139,7 +139,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     campaign_march campaign_forage campaign_siege campaign_storm winter_quarters levy_auxiliaries consul_agenda consul_levy censor_lectio
     censor_contracts censor_princeps lay_down_command estate_orders keep_parentalia keep_megalesia keep_october keep_saturnalia
     keep_compitalia intercalate rex_auxilia write_memoirs raise_temple incubation serve_church choose_patron attend_instruction
-    aid_christians religious_edict state_cult pilgrimage near_talk near_counsel near_gift near_grant near_promise near_peace
+    aid_christians religious_edict lex_sacra ask_lex seek_vates call_bishop speak_faith go_with_them recall_kin house_church send_mission state_cult pilgrimage near_talk near_counsel near_gift near_grant near_promise near_peace
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
   BENCHES: `go_races`,

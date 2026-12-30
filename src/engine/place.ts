@@ -201,9 +201,14 @@ const TOLD: Record<string, ToldAt> = {
   vis_tricennalia: { where: 'at Constantinople', pin: 'Constantinople' }, nicaea: { where: 'at Nicaea', pin: 'Nicaea' }, contub_home: { where: 'in the hills' },
   hora_laelius: { where: 'on the beach at Caieta' }, hora_scaevola: { where: 'on the road to his farm' }, hora_cato_e: { where: 'in the Sabine country' }, hora_pliny: { where: 'at his Tuscan farm' }, hora_spurinna: { where: 'at his country house' }, hora_frontinus: { where: 'at the fifth mile' }, iter_tempestas: { where: 'at sea' },
 };
+/** Seers who are a day or two from Rome, or have a place of their own in a province (data/vates.ts) */
+const SEERS_AT: Record<string, ToldAt> = {
+  praeneste: { where: 'at Praeneste' }, cumae: { where: 'at Cumae' }, basilides: { where: 'on Mount Carmel' }, baptist: { where: 'by the Jordan' }, simeon: { where: 'on a hill near Antioch' }, antony: { where: 'in the desert beyond the Nile' }, martin: { where: 'at Tours' }, polycarp: { where: 'at Smyrna' }, cyprian: { where: 'at Carthage' }, augustine: { where: 'at Hippo' }, ambrose: { where: 'at Milan' }, veleda: { where: 'on the river Lippe' },
+};
 const ROAD: Record<string, string> = { appia: 'on the Appian Way', flaminia: 'on the Flaminian Way', aurelia: 'on the Aurelian Way', rhegium: 'on the road to Rhegium' };
 function toldAt(id: string, ctx: Record<string, unknown>): ToldAt | undefined {
   if (/^iter_(caupona|viator|latrones|diploma)$/.test(id)) return { where: ROAD[String(ctx.road)] ?? 'on the road' };
+  if (id === 'vates_met') return SEERS_AT[String(ctx.id)];
   if (id === 'iter_mare_clausum') return ctx.port ? { where: `at ${String(ctx.port)}`, pin: String(ctx.port) } : { where: 'on the coast' };
   if (/^fo_navis_(chest|lots|sail|drunk|over)$/.test(id)) return { where: 'at sea' };
   if (id === 'mors_subita' && ctx.ev === 'road') return { where: 'on the road' };

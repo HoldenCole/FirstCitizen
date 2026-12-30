@@ -45,7 +45,7 @@ import { praeturaLine } from '../engine/praetura';
 import { tresviriLine } from '../engine/tresviri';
 import { lawAvailable } from '../engine/senate';
 import { commanderOf } from '../engine/military';
-import { PROVINCES } from '../data/world';
+import { provinceNameIn } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
 import { westTroubles } from '../engine/galliae';
 import { beyondLine } from './mapTemper';
@@ -436,7 +436,7 @@ export function Republic({ s }: { s: GameState }) {
         {westTroubles(s).map((x) => <p class="small" key={x.line}>{x.line}</p>)}
         {w.wars.length === 0 ? (westTroubles(s).length ? null : <p class="muted small">{beyondLine(s) ? `The provinces are at peace. ${beyondLine(s)}` : 'Rome is at peace — for now.'}</p>) : (
           <table><thead><tr><th>Enemy</th><th>Province</th><th>Severity</th><th>Progress</th><th>Commander</th></tr></thead><tbody>
-            {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x)}</div> : null}</td><td>{PROVINCES[x.province]?.name}</td><td class="signs" title={['', 'A small war', 'A serious war', 'A great war'][x.severity] ?? 'A great war'}>{Array.from({ length: x.severity }, (_, i) => <Sign name="swords" key={i} />)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : commanderOf(s, x.id).replace(/^t/, 'T')}</td></tr>)}
+            {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x)}</div> : null}</td><td>{provinceNameIn(x.province, s.year)}</td><td class="signs" title={['', 'A small war', 'A serious war', 'A great war'][x.severity] ?? 'A great war'}>{Array.from({ length: x.severity }, (_, i) => <Sign name="swords" key={i} />)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : commanderOf(s, x.id).replace(/^t/, 'T')}</td></tr>)}
           </tbody></table>
         )}
       </div>
@@ -486,7 +486,7 @@ export function Help({ s }: { s: GameState }) {
         <h3>Elections</h3>
         {threeHold(s) || listed(s, 'praetor') ? <p>{praeturaLine(s) ?? tresviriLine(s) ?? ''} {ladderNote(s)}</p> : <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : `From January to ${s.year === -59 ? 'September' : 'June'} you may declare candidacy (Career page) for any office you are eligible for. Elections are held in ${s.year === -59 ? 'October this year, by the edict of the consul Bibulus' : s.year < -44 ? 'Quintilis (July)' : 'July'}; you take office in January.`} {ladderNote(s)} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>}
         <h3>The Senate</h3>
-        <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change {caesars ? 'the state' : 'the Republic'}: unrest, grain, the treasury, stability.</p>
+        <p>{s.year < -81 ? 'A man who has been quaestor sits in the Senate for life, once the censors have written him in.' : 'Holding the quaestorship makes you a senator for life.'} Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change {caesars ? 'the state' : 'the Republic'}: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>
         <p>Marry to gain a dowry and an allied house. Have sons — or adopt one — so that when you die, you continue as your heir. Educate your children. A house with no heir ends the game.</p>
         <h3>Tutorial and cheats</h3>

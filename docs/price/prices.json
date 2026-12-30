@@ -1019,5 +1019,45 @@
    "too_dear": 38
   },
   "same_buyers_gave_it": 20.333333333333332
+ },
+ {
+  "build": "28 Dec",
+  "title": "the version of 28 December",
+  "what": "Repairs only: the top bar, answers that make sense by themselves, and faults from the check before",
+  "before": "27 Dec, 9th",
+  "casual": {
+   "pay": 17,
+   "buy_at_10": 82,
+   "buy_at_15": 60,
+   "buy_at_20": 27,
+   "refund": 15,
+   "too_cheap": 4,
+   "bargain": 12,
+   "dear": 20,
+   "too_dear": 27
+  },
+  "rpg": {
+   "pay": 22,
+   "buy_at_10": 93,
+   "buy_at_15": 84,
+   "buy_at_20": 64,
+   "refund": 9,
+   "too_cheap": 6,
+   "bargain": 13,
+   "dear": 25,
+   "too_dear": 35
+  },
+  "history": {
+   "pay": 22,
+   "buy_at_10": 88,
+   "buy_at_15": 77,
+   "buy_at_20": 60,
+   "refund": 10,
+   "too_cheap": 6,
+   "bargain": 14,
+   "dear": 28,
+   "too_dear": 38
+  },
+  "same_buyers_gave_it": 20.0
  }
 ]

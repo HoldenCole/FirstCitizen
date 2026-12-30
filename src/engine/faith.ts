@@ -23,7 +23,8 @@ import { PROVINCES } from '../data/world';
 import { isChristian, rel } from './religionState';
 import { pietas, pax } from './religion';
 import { churchRank } from './christianEmpire';
-import { PATRONS, STATUS_NAMES, STATUS_SAID, christianStatus, patron, patronsFor, readmit, readmitHint, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
+import { PATRONS, STATUS_NAMES, STATUS_SAID, christianStatus, patron, patronsFor, readmit, readmitHint, regionalShare, setStatus, shareText, type ChristianStatus, enterChurch, hunted, leaveChurch, merit, meritGain, meritNote, withMerit } from './faithState';
+export { merit, meritGain } from './faithState';
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -40,38 +41,16 @@ export function favour(s: GameState, d: number): string {
   const got = Math.round(r.favour - before);
   return got ? `The Christians' regard for you ${sgn(got)}` : '';
 }
-/** What merit(s, d) would add: nothing for a man outside the Church, a quarter more for one under Peter's patronage. */
-export const meritGain = (s: GameState, d: number) => (!isChristian(s) ? 0 : patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d);
-/** A hint's words for merit(s, d), exactly as the effect will report it ('' when it would add nothing). */
-const meritNote = (s: GameState, d: number) => { const m = meritGain(s, d); return m ? `standing in the Church ${sgn(m)}` : ''; };
-const withMerit = (s: GameState, d: number) => { const n = meritNote(s, d); return n ? `; ${n}` : ''; };
 /** Isis as the high god of Rome (state_cult): the city's freedmen, women and sailors love her, the old houses do not. */
 export const ISIS_POP = 6;
 export const ISIS_OPT = 4;
 export const ISIS_PIETAS = 2;
-export const merit = (s: GameState, d: number) => {
-  if (!isChristian(s)) return '';
-  const m = meritGain(s, d);
-  s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + m, 0, 200);
-  return m ? `Standing in the Church ${sgn(m)}` : '';
-};
-function baptise(s: GameState): void {
-  const r = rel(s);
-  if (!r.cults.includes('christ')) r.cults.push('christ');
-  s.flags.heardGospel = 1;
-  delete s.flags.catechumen;
-  delete s.flags.lapsed;
-  const pc = player(s);
-  pc.traits = pc.traits.filter((t) => !['pontifex', 'augur', 'xvvir', 'epulo'].includes(t));
-  if (r.patron && !PATRONS[r.patron]?.christian) delete r.patron;
-  s.player.houseHistory.push(`${yl(s)}: ${shortName(pc)} was baptised at the Easter vigil.`);
+function baptise(s: GameState): string {
+  const left = enterChurch(s);
+  s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was baptised at the Easter vigil.`);
+  return left;
 }
-function lapse(s: GameState): void {
-  const r = rel(s);
-  r.cults = r.cults.filter((x) => x !== 'christ');
-  delete s.flags.churchRank;
-  s.flags.lapsed = 1;
-}
+const lapse = leaveChurch;
 
 // ————————————————— Monthly —————————————————
 
@@ -99,9 +78,9 @@ export function faithMonthly(s: GameState): void {
   const st = christianStatus(s);
   const cmd = s.player.command;
   // a governor receives the edict
-  const hunted = huntedHere(s); // not in Gaul, nor in the West once Diocletian was gone (engine/edictLand.ts)
-  if (st === 0 && hunted && cmd && cmd.enforce === undefined && regionalShare(s, cmd.province) >= 0.5 && !pending(s, 'persecution_orders')) s.pending.push({ eventId: 'persecution_orders', ctx: { province: cmd.province } });
-  if ((st !== 0 || !hunted) && cmd) delete cmd.enforce;
+  const inForce = huntedHere(s); // not in Gaul, nor in the West once Diocletian was gone (engine/edictLand.ts)
+  if (st === 0 && inForce && cmd && cmd.enforce === undefined && regionalShare(s, cmd.province) >= 0.5 && !pending(s, 'persecution_orders')) s.pending.push({ eventId: 'persecution_orders', ctx: { province: cmd.province } });
+  if ((st !== 0 || !inForce) && cmd) delete cmd.enforce;
   if (st === 0 && cmd?.enforce !== undefined) {
     const e = cmd.enforce;
     const ps = provState(s, cmd.province);
@@ -111,8 +90,8 @@ export function faithMonthly(s: GameState): void {
   }
   // the army is purged first
   const sol = s.player.soldier;
-  if (st === 0 && hunted && sol && !s.flags.armySacrifice && chance(s, 0.05)) { s.flags.armySacrifice = 1; s.pending.push({ eventId: 'army_sacrifice', ctx: {} }); }
-  if (st === 0 && hunted && cmd && cmd.legions > 0 && !s.flags.legionChristians && chance(s, 0.03)) { s.flags.legionChristians = 1; s.pending.push({ eventId: 'christian_soldiers', ctx: {} }); }
+  if (st === 0 && inForce && sol && !s.flags.armySacrifice && chance(s, 0.05)) { s.flags.armySacrifice = 1; s.pending.push({ eventId: 'army_sacrifice', ctx: {} }); }
+  if (st === 0 && inForce && cmd && cmd.legions > 0 && !s.flags.legionChristians && chance(s, 0.03)) { s.flags.legionChristians = 1; s.pending.push({ eventId: 'christian_soldiers', ctx: {} }); }
   if (st !== 0) { delete s.flags.armySacrifice; delete s.flags.legionChristians; }
 
   // the way into the Church: meeting it
@@ -132,10 +111,10 @@ export function faithMonthly(s: GameState): void {
   if (st >= 2 && s.year > 230 && r.christians >= 3 && chance(s, 0.006) && absMonth(s) - (s.flags.relicsAt ?? -1e6) > 120) { s.flags.relicsAt = absMonth(s); s.pending.push({ eventId: 'martyr_relics', ctx: { saint: pick(s, ([['Hippolytus', 235], ['Cecilia', 230], ['Laurence', 258], ['Sebastian', 288], ['Agnes', 304], ['Pancras', 304], ['Marcellinus and Peter', 304]] as [string, number][]).filter(([, d]) => s.year > d).map(([n]) => n)) } }); }
   // the see of Peter
   const rank = churchRank(s);
-  if (rank === 4 && s.player.inRome && age(s, pc) >= 45 && chance(s, 0.006) && !pending(s, 'papal_election')) s.pending.push({ eventId: 'papal_election', ctx: {} });
+  // (the election itself comes when history's bishop dies: engine/episcopi.ts)
   if (rank === 5) {
     if (s.month % 2 === 1) s.player.influence = clamp(s.player.influence + 2, 0, 9999);
-    if (st === 0 && chance(s, 0.03) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+    if (hunted(s) && chance(s, 0.03) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   }
 }
 
@@ -217,12 +196,12 @@ const FAITH_EVENTS: Record<string, EventDef> = {
   meet_christian: {
     id: 'meet_christian', image: '🕊', title: () => 'An Encounter',
     valid: (s) => !isChristian(s),
-    text: (_s, c) => ({
+    text: (s, c) => ({
       physician: 'Your son burns with fever for six days, and the physicians you pay give up. A Greek doctor from the Esquiline, a Christian, sits with the boy through the night, asks nothing for it, and the fever breaks at dawn. Before he goes he makes a small sign over the child: a cross.',
       slave: 'A slave of your household is caught at a Christian meeting before dawn. Brought before you, she does not deny it or beg. She says she will serve you faithfully in everything but this, and that she prays for you every morning. You have never seen anyone so calm.',
       plague: 'Plague in the city. The rich flee to the hills, the shops are shut, and the bodies lie in the streets. The only people moving among the dying with water and bread are the Christians, who nurse their own and everyone else\'s, and bury the dead.',
       martyrs: 'You cannot stop thinking about the martyrs: the way they went to their deaths, the young woman who forgave her executioner. A man who saw it too, a decurion of the town, comes to you quietly. He has begun to go to their meetings. Would you come and hear what their bishop says?',
-      neighbour: 'Your neighbour, a senator\'s widow of impeccable family, invites you to a reading in her house. It turns out to be a Christian gathering: a priest reads letters of Paul, there is bread and wine, and a collection for widows and prisoners. Half the guests are people you know.',
+      neighbour: `Your neighbour, a senator's widow of impeccable family, invites you to a reading in her house. It turns out to be a Christian gathering: ${s.year < 58 ? 'an old man tells what he saw in Judaea' : 'a priest reads letters of Paul'}, there is bread and wine, and a collection for widows and prisoners. Half the guests are people you know.`,
     }[String(c.kind)] ?? 'You meet a Christian.'),
     options: [
       { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: () => 'Life goes on.' },
@@ -241,7 +220,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     valid: (s) => !isChristian(s) && !!s.flags.catechumen,
     text: (s) => `The night before Easter. ${s.year >= 325 ? 'Since Lent you have' : 'These last days you have'} fasted, been examined, exorcised, and taught the Creed and the Our Father. Now, in the dark, the bishop blesses the water. You will renounce Satan and all his works, go down naked into the font, be anointed with chrism, put on a white robe, and for the first time stay for the whole Mass and receive the Body of Christ.${christianStatus(s) === 0 ? '\n\nThe Church is being hunted. To be baptised now is to put your life in danger.' : christianStatus(s) === 1 ? '\n\nIt is still illegal. Your name will be in the church\'s book.' : ''}`,
     options: [
-      { label: 'Go down into the water.', hint: (s) => `You become a Christian: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress −25, clients +8, the Christians\' regard +20`, effect: (s) => { baptise(s); return fx.join('You come up out of the water into the light of the Easter candles, and the congregation sings', fx.stress(s, -25), fx.clients(s, 8), favour(s, 20)); } },
+      { label: 'Go down into the water.', hint: (s) => `You become a Christian: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress −25, clients +8, the Christians\' regard +20`, effect: (s) => { const left = baptise(s); return fx.join('You come up out of the water into the light of the Easter candles, and the congregation sings', left, fx.stress(s, -25), fx.clients(s, 8), favour(s, 20)); } },
       { label: 'Ask to wait until you are older, as many do.', hint: () => 'You stay a catechumen (the emperor Constantine was baptised on his deathbed)', effect: () => 'The bishop sighs and blesses you.' },
       { label: 'Turn back.', hint: () => 'You are no longer a catechumen', effect: (s) => { delete s.flags.catechumen; return 'You leave before the vigil.'; } },
     ],
@@ -250,7 +229,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     id: 'christian_easter', image: '🕯', title: () => 'Easter',
     valid: (s) => isChristian(s),
     text: (s) => {
-      const open = 'You have not eaten since yesterday, and you have been standing since dark. After the fast of Lent and the long vigil there is one candle, and then there are a great many. Those who were baptised tonight come in wearing white. One of them is a fishmonger whom you know, with his hair wet, and he cannot stop smiling.';
+      const open = `You have not eaten since yesterday, and you have been standing since dark. ${s.year >= 325 ? 'After the fast of Lent and the long vigil' : 'After the fast and the long vigil'} there is one candle, and then there are a great many. Those who were baptised tonight come in wearing white. One of them is a fishmonger whom you know, with his hair wet, and he cannot stop smiling.`;
       // no hall was built for them in Rome before Constantine gave the Lateran, after 312
       const place = s.year < 313 ? (christianStatus(s) <= 1 ? 'You are in an upstairs room behind the baths, with a boy at the door to listen for the watch. When the Alleluia is sung, it is sung in whispers.' : 'You are in a house by the river, with the wall between two rooms knocked out. The neighbours are Christians or have learned to sleep through it, and the Alleluia is sung out loud.')
         : s.year < 325 ? 'The bishop has the Lateran now, the emperor\'s gift, and there are still masons\' ladders against the wall. The Alleluia goes up past the ladders. Nobody has sung it so loud before, and people laugh from surprise.'
@@ -259,8 +238,8 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     },
     options: [
       { label: 'Keep the vigil and receive the Eucharist.', hint: (s) => `Stress −12${withMerit(s, 3)}`, effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
-      { label: 'Feed the poor of the congregation at your house.', hint: (s) => `−2,000 denarii; popularity +3${withMerit(s, 5)}`, blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },
-      { label: 'Host the bishop and the clergy at dinner.', hint: () => '−1,000 denarii; influence +3', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.influence(s, 3), merit(s, 2)) },
+      { label: 'Feed the poor of the congregation at your house.', hint: (s) => `−2,000 denarii; popularity +3${withMerit(s, 5)}; the Christians' regard +5`, blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },
+      { label: 'Host the bishop and the clergy at dinner.', hint: (s) => `−1,000 denarii; influence +3${withMerit(s, 2)}`, blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.influence(s, 3), merit(s, 2)) },
     ],
   },
   martyr_relics: {
@@ -269,27 +248,29 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `In the catacombs outside the walls, where the Christians bury their dead in galleries cut into the rock, pilgrims crowd around the tomb of the ${two(c) ? 'martyrs' : 'martyr'} ${c.saint}. They scratch prayers on the walls and lower cloths to touch the bones. The bishop says the ${two(c) ? 'saints deserve' : 'saint deserves'} better: a church over the tomb, where the Mass can be said above the ${two(c) ? "martyrs' bodies" : "martyr's body"}.`,
     options: [
       { label: 'Build a basilica over the tomb.', hint: (s) => `−100,000 denarii${withMerit(s, 20)}; the Christians' regard +15; dignitas +10; your name over the door`, blocked: (s, c) => (s.player.works?.some((w) => w.name === `Basilica of Saint ${c.saint}`) ? 'Your house has built it already.' : s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
-      { label: 'Ask for a relic for your house chapel.', hint: () => '−3,000 denarii; stress −10; standing +4', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },
+      { label: 'Ask for a relic for your house chapel.', hint: (s) => `−3,000 denarii; stress −10${withMerit(s, 4)}`, blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },
       { label: 'Leave it to the bishop.', hint: () => 'Nothing', effect: () => 'Others will build it.' },
     ],
   },
   papal_election: {
     id: 'papal_election', image: '🗝', title: () => 'The See of Peter',
-    valid: (s) => churchRank(s) === 4,
-    text: (s) => `The bishop of Rome is dead. The clergy and people of the city must choose his successor: the heir of Peter, to whom Christ gave the keys, first among the bishops of the world. The bishops of Italy have come to consecrate him. Your name is shouted in the streets, with two others${christianStatus(s) === 0 ? ' (and in a persecution the bishop of Rome is the first man the police look for)' : ''}.`,
+    valid: (s) => churchRank(s) >= 2 && churchRank(s) <= 4,
+    text: (s, c) => `${c.last ? `${c.last}, the bishop of Rome, is dead` : 'The bishop of Rome is dead'}. The clergy and people of the city must choose his successor: the heir of Peter, to whom Christ gave the keys, first among the bishops of the world. The bishops of Italy have come to consecrate him. Your name is shouted in the streets, with two others${churchRank(s) === 4 ? s.year >= 325 ? '. There are some who say that a bishop is married to his own town, and that the council at Nicaea forbade him to leave her for a richer one' : '' : ', as the name of a man of the city\'s own clergy, whom they know'}${christianStatus(s) === 0 ? ' (and in a persecution the bishop of Rome is the first man the police look for)' : ''}.`,
     options: [
-      { label: 'Let your name go forward.', hint: (s) => `${pct(papalOdds(s))}: you are chosen bishop of Rome (influence +25, dignitas +40, clients +50); otherwise the people choose another`, effect: (s) => {
-        if (rand(s) < papalOdds(s)) { s.flags.churchRank = 5; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop of Rome, successor of Saint Peter.`); log(s, `${shortName(player(s))} is consecrated bishop of Rome.`, 'event'); return fx.join('Holy Father, they call you: papa. You take your seat in the cathedra of Peter', fx.influence(s, 25), fx.dignitas(s, 40), fx.clients(s, 50)); }
-        return 'The people choose another. You kneel to kiss his ring.';
+      { label: 'Let your name go forward.', hint: (s) => `${pct(papalOdds(s))}: you are chosen bishop of Rome (influence +25, dignitas +40, clients +50); otherwise the people choose another`, effect: (s, c) => {
+        if (rand(s) < papalOdds(s)) { s.flags.churchRank = 5; delete s.sflags.see; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop of Rome, successor of Saint Peter.`); log(s, `${shortName(player(s))} is consecrated bishop of Rome.`, 'event'); return fx.join('Holy Father, they call you: papa. You take your seat in the cathedra of Peter', fx.influence(s, 25), fx.dignitas(s, 40), fx.clients(s, 50)); }
+        return `The people choose ${c.next ?? 'another'}. You kneel to him with the rest, and he raises you up quickly, as though he would sooner that you had won.`;
       } },
-      { label: 'Decline: your own church needs you.', hint: (s) => `Standing in the Church ${sgn(meritGain(s, 5))}`, effect: (s) => merit(s, 5) },
+      { label: 'Decline: your own church needs you.', labelFn: (s) => (churchRank(s) === 4 ? 'Decline: your own church needs you.' : 'Decline: you are not the man for it.'), hint: (s) => `Standing in the Church ${sgn(meritGain(s, 5))}`, effect: (s) => merit(s, 5) },
     ],
   },
 };
 
+/** The clergy of the city are chosen before a bishop from outside it. */
 export function papalOdds(s: GameState): number {
   const pc = player(s);
-  return clamp(0.15 + stat(pc, 'oratory') * 0.012 + stat(pc, 'intrigue') * 0.008 + s.player.influence / 1500 + (s.flags.confessor ? 0.15 : 0) - (s.flags.traditor ? 0.3 : 0), 0.05, 0.7);
+  const from = churchRank(s) === 4 ? (s.year >= 325 ? -0.15 : -0.05) : 0; // Nicaea, canon 15: no bishop is to move from town to town
+  return clamp(0.15 + from + stat(pc, 'oratory') * 0.012 + stat(pc, 'intrigue') * 0.008 + s.player.influence / 1500 + (s.flags.confessor ? 0.15 : 0) - (s.flags.traditor ? 0.3 : 0), 0.05, 0.7);
 }
 
 Object.assign(EVENTS, FAITH_EVENTS);
@@ -340,6 +321,11 @@ const INSTRUCTION_RISK = 0.05;
 const ALMS_RISK = 0.05;
 const PILGRIM_RISK = 0.08;
 
+/** The high god of the state: a Christian on the throne does not sacrifice, and a gift pays once. */
+const XN = (s: GameState): string | undefined => (isChristian(s) ? 'You are a Christian yourself: you could not.' : undefined);
+const renew = (s: GameState): boolean => !s.flags.cultRenewed;
+const st4 = (s: GameState): string => (christianStatus(s) === 4 ? ' The Church is then no longer the religion of the state, only tolerated.' : '');
+
 /** The shrine of Peter once a Christian may go there openly: Constantine's basilica was begun over it some years after
  *  he won Rome, and was finished only under his sons. */
 export const peterShrine = (y: number): string => (y >= 350 ? 'You kneel in the vast basilica of Saint Peter, among pilgrims from Gaul and Syria'
@@ -371,7 +357,7 @@ ACTIONS.push(
       s.flags.instructAt = absMonth(s);
       s.flags.instruction = (s.flags.instruction ?? 0) + 1;
       const n = s.flags.instruction;
-      const risk = christianStatus(s) === 0 && rand(s) < INSTRUCTION_RISK;
+      const risk = hunted(s) && rand(s) < INSTRUCTION_RISK;
       if (risk) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
       return fx.join(`Lesson ${n}: ${['the one God, maker of heaven and earth', 'Christ, born of the Virgin Mary, crucified under Pontius Pilate', 'the resurrection of the body', 'the Our Father, word by word', 'the commandments, and what you must give up', 'the sacraments of the Church'][(n - 1) % 6]}`, fx.stress(s, -3), n >= 4 ? 'You are ready for baptism at Easter (April)' : `${4 - n} more before you can be baptised`, risk ? 'Someone saw you go in' : '');
     },
@@ -384,13 +370,13 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'How?', options: (s) => [
         { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: `The Christians' regard +6${withMerit(s, 3)}; in a persecution, ${Math.round(ALMS_RISK * 100)}% someone talks.`, disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
-        { value: 'shelter', label: 'Hide a hunted priest in your house', detail: `Only in a persecution. The Christians' regard +18${withMerit(s, 8)}; 15%: you are discovered.`, disabled: christianStatus(s) !== 0 ? 'No one is being hunted.' : undefined },
+        { value: 'shelter', label: 'Hide a hunted priest in your house', detail: `Only in a persecution. The Christians' regard +18${withMerit(s, 8)}; 15%: you are discovered.`, disabled: !hunted(s) ? 'No one is being hunted here.' : undefined },
         { value: 'quash', label: 'Quash the charges against them in Rome (10 influence)', detail: 'Senators only, when they are illegal. The Christians\' regard +12; 20%: the Princeps hears of it (opinion −6).', disabled: !player(s).senator ? 'Senators only.' : christianStatus(s) >= 2 ? 'There are no charges to quash.' : s.player.influence < 10 ? 'You need 10 influence.' : undefined },
       ],
     },
     run: (s, arg) => {
-      const hunted = christianStatus(s) === 0;
-      if (arg === 'alms') { const parts = [fx.money(s, -3000), favour(s, 6), merit(s, 3)]; if (hunted && rand(s) < ALMS_RISK) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('Someone talks'); } return fx.join('The deacons distribute it at night', ...parts); }
+      const watched = hunted(s);
+      if (arg === 'alms') { const parts = [fx.money(s, -3000), favour(s, 6), merit(s, 3)]; if (watched && rand(s) < ALMS_RISK) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('Someone talks'); } return fx.join('The deacons distribute it at night', ...parts); }
       if (arg === 'shelter') { const parts = [favour(s, 18), merit(s, 8)]; if (rand(s) < 0.15) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('A slave sells the secret to an informer'); } return fx.join('A priest sleeps in your granary for a month, and says Mass for your household at dawn', ...parts); }
       if (arg === 'quash') { s.player.influence -= 10; const parts = ['Influence −10', favour(s, 12)]; if (rand(s) < 0.2) { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -6); parts.push('The Princeps hears of it. His opinion −6'); } return fx.join('Three accusations die in the prefect\'s office', ...parts); }
       return 'Nothing happens.';
@@ -464,9 +450,9 @@ ACTIONS.push(
       kind: 'route', label: 'The high god of Rome', options: (s) => {
         const cur = rel(s).stateCult ?? 'gods';
         return [
-          { value: 'gods', label: 'Jupiter and the gods of the Capitol', detail: 'The gods who made Rome great. Pietas and the Senate approve.', disabled: cur === 'gods' ? 'Already.' : undefined },
-          { value: 'isis', label: 'Isis, Queen of Heaven', detail: `The Egyptian mother of sailors, women and freedmen, whose temple stands on the Campus Martius. Popularity +${ISIS_POP}; standing with the optimates −${ISIS_OPT}; pietas −${ISIS_PIETAS}.`, disabled: cur === 'isis' ? 'Already.' : undefined },
-          { value: 'sol', label: 'Sol Invictus, the Unconquered Sun', detail: 'One high god whom every soldier and every province can honour. The legions\' loyalty +6.', disabled: cur === 'sol' ? 'Already.' : s.year < 218 ? 'His cult has not yet come to Rome.' : undefined },
+          { value: 'gods', label: 'Jupiter and the gods of the Capitol', detail: `The gods who made Rome great. ${renew(s) ? 'Pietas +6; peace with the gods +6; standing with the optimates +3' : 'You have done it once already, and nobody is moved a second time'}.${st4(s)}`, disabled: cur === 'gods' ? 'Already.' : XN(s) },
+          { value: 'isis', label: 'Isis, Queen of Heaven', detail: `The Egyptian mother of sailors, women and freedmen, whose temple stands on the Campus Martius. Popularity +${ISIS_POP}; standing with the optimates −${ISIS_OPT}; pietas −${ISIS_PIETAS}.${st4(s)}`, disabled: cur === 'isis' ? 'Already.' : XN(s) },
+          { value: 'sol', label: 'Sol Invictus, the Unconquered Sun', detail: `One high god whom every soldier and every province can honour. ${s.flags.solGiven ? 'The legions have had this from you before' : 'The legions\' loyalty +6'}; peace with the gods −2.${st4(s)}`, disabled: cur === 'sol' ? 'Already.' : s.year < 218 ? 'His cult has not yet come to Rome.' : XN(s) },
           { value: 'christ', label: 'Christ', detail: 'The God of the Christians as the God of Rome. Requires that the Christians be favoured; the old aristocracy will never forgive you.', disabled: cur === 'christ' ? 'Already.' : christianStatus(s) < 3 ? 'Favour the Church first.' : undefined },
         ];
       },
@@ -475,10 +461,13 @@ ACTIONS.push(
       const r = rel(s);
       s.flags.cultAt = absMonth(s);
       const to = (arg ?? 'gods') as 'gods' | 'isis' | 'sol' | 'christ';
+      // the old gods and the Church of the Empire cannot both be the religion of the state
+      const st = christianStatus(s);
+      const fall = to !== 'christ' && st === 4 ? (setStatus(s, 2), log(s, 'The Church is no longer the religion of the state. The Christians may worship as other men do.', 'politics'), policyShock(s, 4, 2)) : '';
       r.stateCult = to;
-      if (to === 'gods') return fx.join('The great sacrifice on the Capitol is renewed', pietas(s, 6), pax(s, 6), fx.standing(s, 'optimates', 3));
-      if (to === 'isis') return fx.join('The sistrum rattles before the emperor, and the Ship of Isis is launched from the Campus Martius in March', fx.popularity(s, ISIS_POP), fx.standing(s, 'optimates', -ISIS_OPT), pietas(s, -ISIS_PIETAS));
-      if (to === 'sol') { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 6, 0, 100); return fx.join('The coins show the radiate Sun, "companion of the emperor"', 'The legions\' loyalty +6', pax(s, -2)); }
+      if (to === 'gods') { const first = renew(s); s.flags.cultRenewed = 1; return fx.join('The great sacrifice on the Capitol is renewed', ...(first ? [pietas(s, 6), pax(s, 6), fx.standing(s, 'optimates', 3)] : []), fall); }
+      if (to === 'isis') return fx.join('The sistrum rattles before the emperor, and the Ship of Isis is launched from the Campus Martius in March', fx.popularity(s, ISIS_POP), fx.standing(s, 'optimates', -ISIS_OPT), pietas(s, -ISIS_PIETAS), fall);
+      if (to === 'sol') { const first = !s.flags.solGiven; s.flags.solGiven = 1; if (first) s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 6, 0, 100); return fx.join('The coins show the radiate Sun, "companion of the emperor"', first ? 'The legions\' loyalty +6' : '', pax(s, -2), fall); }
       if (christianStatus(s) < 4) { const from = christianStatus(s); setStatus(s, 4); return fx.join('The labarum, Christ\'s monogram on a purple banner, goes before the emperor', policyShock(s, from, 4)); }
       return 'Christ is the God of Rome.';
     },
@@ -492,7 +481,7 @@ ACTIONS.push(
       s.flags.pilgrimAt = absMonth(s);
       const open = christianStatus(s) >= 3 && s.year >= 333; // Constantine's church over the grave
       const parts = [fx.stress(s, -12), merit(s, 4)];
-      if (christianStatus(s) === 0 && rand(s) < PILGRIM_RISK) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
+      if (hunted(s) && rand(s) < PILGRIM_RISK) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
       return fx.join(open ? peterShrine(s.year) : s.year < 200 ? 'You find the grave among the tombs on the hill, and pray beside it until the light goes' : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
     },
   },

@@ -9,7 +9,7 @@ import { project } from '../data/mapPath';
 import { DETAIL_LAKES, DETAIL_LAND, RANGES, RIVERS } from '../data/mapDetail';
 import { ROADS } from '../data/mapRegions';
 import { ESTATES_TOWNS, ESTATES_VIEW, ESTATE_PLACES, PROVINCE_DETAIL, ROME_HILLS, type Place } from '../data/provinceDetail';
-import { PROPERTY_TYPES, propertyWords, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
+import { PROPERTY_TYPES, propertyWords, PROVINCES, enemiesFor, isRomanIn, provinceNameIn } from '../data/world';
 import { HOLDERS, LOST_LINE } from '../data/occidens';
 import { westHolder, westKing, westTroubles } from '../engine/galliae';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
@@ -1089,7 +1089,7 @@ export function MapWindow({ s, v }: { s: GameState; v: MapView }) {
       <div class="pm-head">
         <button class="btn small" onClick={close}>Back to the world</button>
         {v.kind === 'province' && s.player.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>}
-        {v.kind === 'estates' && whereProv(s) && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: whereProv(s)! })}>{PROVINCES[whereProv(s)!]?.name}</button>}
+        {v.kind === 'estates' && whereProv(s) && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: whereProv(s)! })}>{provinceNameIn(whereProv(s)!, s.year)}</button>}
       </div>
       {v.kind === 'province' ? <ProvinceMap key={v.id} s={s} id={v.id} /> : <EstatesMap s={s} />}
     </Modal>

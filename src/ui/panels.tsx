@@ -18,7 +18,7 @@ import { imperialNames } from '../engine/factionNames';
 import { isFreedman } from '../engine/libertusState';
 import { ForumTalk, Contemporaries } from './forum';
 import { humbleRung } from '../engine/humiles';
-import { PROVINCES } from '../data/world';
+import { provinceNameIn } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, rankIn } from '../engine/soldier';
 import { inCohort } from '../engine/castellumState';
@@ -61,7 +61,7 @@ import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { emperorNames } from '../engine/historyLock';
 import { isCaptive } from '../engine/captiveState';
 import { dayChance } from '../engine/comitia';
-import { candidateScore, eligibility, gone, imperialTribunes, ladder, ladderNote, leastAge, listed, needsLine, projectedWinChance, projectRace, quaestorAge, rungsNow, threeHold, winChance } from '../engine/elections';
+import { candidateScore, eligibility, gone, imperialTribunes, ladder, ladderNote, leastAge, listed, needsLine, projectedWinChance, whyBehind, projectRace, quaestorAge, rungsNow, threeHold, winChance } from '../engine/elections';
 import { isPatrician } from '../engine/decisionState';
 import { praeturaLine } from '../engine/praetura';
 import { tresviriLine } from '../engine/tresviri';
@@ -398,16 +398,16 @@ export function nextGoals(s: GameState): string[] {
     return out;
   }
   if (p.trial) out.push(`Your trial ${trialIs(s)}: use "Prepare Your Case" (${p.trial.prepared}/3).`);
-  if (p.command) out.push(`You govern ${PROVINCES[p.command.province]?.name ?? p.command.province}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
+  if (p.command) out.push(`You govern ${provinceNameIn(p.command.province, s.year)}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
   if (p.soldier) {
     const sol = p.soldier;
     const block = promotionBlock(s);
-    out.push(`You serve as ${rankIn(sol).name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${rankIn(sol, sol.rank + 1).name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The ${inCohort(s) ? 'Cohort' : 'Legion'} actions${p.soldier.tent ? '.' : '; when you fight, holding the line is always safe.'}`);
+    out.push(`You serve as ${rankIn(sol).name} in ${provinceNameIn(sol.province, s.year)}. ${sol.rank < 5 ? `Next rank: ${rankIn(sol, sol.rank + 1).name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The ${inCohort(s) ? 'Cohort' : 'Legion'} actions${p.soldier.tent ? '.' : '; when you fight, holding the line is always safe.'}`);
   }
   if (s.flags.peregrinus) out.push(p.soldier
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship, or twenty-five years; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
-  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role === 'legate' ? staffWord(s, 'legate') : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
+  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role === 'legate' ? staffWord(s, 'legate') : p.staffPost.role} in ${provinceNameIn(p.staffPost.province, s.year)}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
   if (inExileCamp(s)) out.push(`You left Rome for the war of your own will${s.flags.exileUntil !== undefined ? `, and will not be home before ${yearLabel(s.flags.exileUntil)} unless it is decided sooner` : ''}: no office, no Senate, no Forum until then. The Decisions tab has what a man may still settle from a camp.`);
   else if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
@@ -689,13 +689,13 @@ export function Career({ s }: { s: GameState }) {
   const stand = (o: string) => {
     const full = o === 'censor' ? 1 : projectedWinChance(s, o);
     if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit')) store.ask({ title: 'Stand for tribune?', text: 'The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul).', yes: 'Stand anyway', run: () => go(o) });
-    else if (full < 0.2) store.ask({ title: `Stand for ${OFFICES[o].name}?`, text: `Your chance is ${pct(winChance(s, o))} as things stand, and about ${pct(full)} after a full campaign. A lost election is remembered.`, yes: 'Stand anyway', run: () => go(o) });
+    else if (full < 0.2) store.ask({ title: `Stand for ${OFFICES[o].name}?`, text: `Your chance is ${pct(winChance(s, o))} as things stand, and about ${pct(full)} after a full campaign. ${whyBehind(s, o)} A lost election is remembered.`, yes: 'Stand anyway', run: () => go(o) });
     else go(o);
   };
   const mayStand = canDeclare ? [...ELECTED_OFFICES].reverse().concat(['censor']).filter((o) => eligibility(s, pc, o).ok) : [];
-  // an office below the highest he has held or holds is no step for him: it stays open, in a quiet line
+  // an office below the highest he has held or holds is no step for him: it stays open, in a quiet line (but one he never held, and must hold next, is)
   const top = Math.max(-1, ...[...pc.offices.map((o) => o.office), pc.currentOffice ?? ''].map((o) => OFFICES[o]?.rank ?? -1));
-  const back = mayStand.filter((o) => (OFFICES[o].rank ?? 0) < top), onward = mayStand.filter((o) => !back.includes(o));
+  const back = mayStand.filter((o) => (OFFICES[o].rank ?? 0) < top && o !== next?.office), onward = mayStand.filter((o) => !back.includes(o));
   // old enough this year, and kept from it by something else (a post abroad, a season in the ranks)
   const kept = next && next.year === s.year && declaring(s) ? eligibility(s, pc, next.office).reasons[0] : undefined;
   const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
@@ -718,6 +718,7 @@ export function Career({ s }: { s: GameState }) {
             <p>{nextLine}</p>
             {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
             {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
+            {onward.filter((o) => o !== 'censor' && projectedWinChance(s, o) < 0.25).map((o) => [o, whyBehind(s, o)]).filter(([, y]) => y).map(([o, y]) => <p class="small" key={o}><b>{OFFICES[o].name}.</b> {y}</p>)}
             {back.length > 0 && <p class="small muted">Behind you, but still open: {back.map((o, i) => <span key={o}>{i ? ', ' : ''}<button class="linkish" onClick={() => stand(o)}>{OFFICES[o].name}, {pct(winChance(s, o))}</button></span>)}.</p>}
           </>
         )}

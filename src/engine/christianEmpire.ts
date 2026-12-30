@@ -10,17 +10,17 @@ import { passio } from './martyr';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
-import { chance, clamp, rand } from './rng';
+import { chance, clamp, pick, rand } from './rng';
 import { onRomanSoil } from './place';
 import { streetMan } from './ownClass';
 import { addOpinion, age, log, player, shortName, stat } from './util';
-import { absMonth } from './courts';
+import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
 import { beginCivilWar, endCivilWar } from './era';
 import { campCaesarMonthly } from './civilwar';
 import { killPerson, playerDies } from './family';
-import { isChristian, rel } from './religionState';
-import { christianStatus, setStatus } from './faithState';
+import { isChristian } from './religionState';
+import { christianStatus, enterChurch, hunted, leaveChurch, merit, meritGain, meritNote, readmit, readmitHint, setStatus, withMerit } from './faithState';
 import { pietas } from './religion';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
@@ -43,30 +43,11 @@ const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId ==
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 export const churchRank = (s: GameState) => (isChristian(s) ? s.flags.churchRank ?? 0 : 0);
-const merit = (s: GameState, d: number) => {
-  s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + d, 0, 200);
-  return d ? `Standing in the Church ${d > 0 ? '+' : '−'}${Math.abs(d)}` : '';
-};
 const princepsHist = (s: GameState) => reigningPrinceps(s)?.hist;
-/** an emperor who favours the Church */
-/** an emperor who favours the Church (Constantine after Milan, or any Princeps under that policy) */
-export const christianEmperor = (s: GameState) => christianStatus(s) >= 3 && !!reigningPrinceps(s);
+/** an emperor who favours the Church (Constantine after Milan, or any Princeps under that policy, but Julian, who left the law and hated what it was for) */
+export const christianEmperor = (s: GameState) => christianStatus(s) >= 3 && !!reigningPrinceps(s) && princepsHist(s) !== 'julian';
 
-function becomeChristian(s: GameState): string {
-  const r = rel(s);
-  if (!r.cults.includes('christ')) r.cults.push('christ');
-  s.flags.heardGospel = 1;
-  const pc = player(s);
-  const lost = (['pontifex', 'augur', 'xvvir', 'epulo'] as const).filter((t) => pc.traits.includes(t));
-  pc.traits = pc.traits.filter((t) => !(lost as readonly string[]).includes(t));
-  return lost.length ? 'You resign your priesthood' : '';
-}
-function leaveChurch(s: GameState): void {
-  const r = rel(s);
-  r.cults = r.cults.filter((x) => x !== 'christ');
-  delete s.flags.churchRank;
-  s.flags.lapsed = 1;
-}
+const becomeChristian = enterChurch;
 /** prison for the faith: the edict may lapse before the jailers lose patience */
 function confess(s: GameState, deathChance: number): string {
   if (rand(s) < deathChance) {
@@ -160,15 +141,15 @@ export function christianMonthly(s: GameState): void {
   const rank = churchRank(s);
   // the Church notices the faithful: ordination
   // (his own church, so he is at home; and a man who has said that he is not worthy is not asked again)
-  if (rank < 4 && s.player.inRome && !s.flags[`noOrders_${s.playerId}`] && (s.flags.churchMerit ?? 0) >= CHURCH_MERIT[rank + 1] && age(s, pc) >= CHURCH_AGE[rank + 1] && !pending(s, 'ordination') && !pending(s, 'bishop_election') && chance(s, rank === 3 ? 0.04 : 0.12)) {
-    s.pending.push({ eventId: rank === 3 ? 'bishop_election' : 'ordination', ctx: { rank: rank + 1 } });
+  if (rank < 4 && !s.flags.penitent && s.player.inRome && !s.flags[`noOrders_${s.playerId}`] && (s.flags.churchMerit ?? 0) >= CHURCH_MERIT[rank + 1] && age(s, pc) >= CHURCH_AGE[rank + 1] && !pending(s, 'ordination') && !pending(s, 'bishop_election') && chance(s, rank === 3 ? 0.04 : 0.12)) {
+    s.pending.push({ eventId: rank === 3 ? 'bishop_election' : 'ordination', ctx: { rank: rank + 1, ...(rank === 3 ? { see: pick(s, SEES) } : {}) } });
   }
   // clergy are the first to be arrested
-  if (s.flags.persecution && rank >= 2 && chance(s, 0.004 * rank) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+  if (hunted(s) && rank >= 2 && chance(s, 0.004 * rank) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   // a bishop is a great man in his city
   if (rank >= 4) {
     if (s.month % 2 === 0) s.player.influence = clamp(s.player.influence + 1, 0, 9999);
-    if (s.flags.toleration && chance(s, 0.035) && !pending(s, 'bishop_court')) s.pending.push({ eventId: 'bishop_court', ctx: {} });
+    if (s.flags.toleration && s.year >= 318 && chance(s, 0.035) && !pending(s, 'bishop_court')) s.pending.push({ eventId: 'bishop_court', ctx: {} });
   }
   // a Christian emperor remembers his own
   const pr = reigningPrinceps(s);
@@ -178,13 +159,13 @@ export function christianMonthly(s: GameState): void {
     if (n) addOpinion(pr, n);
   }
   // the councils
-  if (christianEmperor(s) && s.year >= 314 && s.year <= 316 && !s.flags.donatists && (rank >= 3 || pc.senator) && chance(s, 0.05)) {
+  if (christianEmperor(s) && s.year === 314 && s.month <= 5 && !s.flags.donatists && (rank >= 3 || pc.senator) && chance(s, 0.25)) {
     s.flags.donatists = 1;
     s.pending.push({ eventId: 'donatists', ctx: {} });
   }
-  if (christianEmperor(s) && s.year === 325 && s.month >= 4 && !s.flags.nicaea) {
+  if (christianEmperor(s) && s.year === 325 && s.month >= (rank >= 4 ? 4 : 6) && !s.flags.nicaea) {
     s.flags.nicaea = 1;
-    s.pending.push({ eventId: rank >= 4 ? 'nicaea' : 'nicaea_news', ctx: {} });
+    s.pending.push({ eventId: rank === 5 ? 'nicaea_legates' : rank === 4 ? 'nicaea' : 'nicaea_news', ctx: {} });
   }
 }
 
@@ -326,7 +307,7 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
       },
       {
         label: 'Refuse. "I am a Christian."',
-        hint: (s) => `Prison; ${pct(prison)}: you die there${heirNote(s)}. Otherwise you come out a confessor (standing +40; health −15, stress +15, dignitas −20) and lose any office`,
+        hint: (s) => `Prison; ${pct(prison)}: you die there${heirNote(s)}. Otherwise you come out a confessor (standing in the Church +${meritGain(s, 40) || 40}; health −15, stress +15, dignitas −20) and lose any office`,
         blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'),
         effect: (s) => confess(s, prison),
       },
@@ -362,9 +343,9 @@ const CE_EVENTS: Record<string, EventDef> = {
     valid: (s) => edictHere(s, 'first') && onRomanSoil(s),
     text: () => 'The first edict: the churches are to be pulled down and the holy books handed over to be burned. As a cleric, you know where your church\'s books are kept. The magistrate\'s men are at the door, with a list.',
     options: [
-      { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing −30); stress +15', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
-      { label: 'Hand over books of medicine and heresy instead.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the clerks cannot read Greek (standing in the Church +10); if caught, you are denounced as a Christian`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('The magistrate burns a pile of Galen and is satisfied. The Gospels are under your floor', merit(s, 10)) : (s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }), 'A clerk who reads Greek opens a book and laughs.')) },
-      { label: 'Refuse: "I have them, and I will not give them up."', hint: (s) => `Prison; 20%: you die there${heirNote(s)}. Otherwise a confessor (standing +40; health −15, stress +15, dignitas −20) and you lose any office`, effect: (s) => confess(s, 0.2) },
+      { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing in the Church −30); stress +15', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
+      { label: 'Hand over books of medicine and heresy instead.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the clerks cannot read Greek${meritNote(s, 10) ? ` (${meritNote(s, 10)})` : ''}; if caught, you are denounced as a Christian`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('The magistrate burns a pile of Galen and is satisfied. The Gospels are under your floor', merit(s, 10)) : (s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }), 'A clerk who reads Greek opens a book and laughs.')) },
+      { label: 'Refuse: "I have them, and I will not give them up."', hint: (s) => `Prison; 20%: you die there${heirNote(s)}. Otherwise a confessor (standing in the Church +${meritGain(s, 40) || 40}; health −15, stress +15, dignitas −20) and you lose any office`, effect: (s) => confess(s, 0.2) },
     ],
   },
   lapsed_return: {
@@ -374,7 +355,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: () => 'The persecution is over. The Christians who sacrificed are knocking on the doors of the churches, asking to be taken back. The bishops argue about it furiously: some say never, some say after years of penance in sackcloth at the church door, and some confessors are handing out letters of pardon to anyone who asks.',
     options: [
       { label: 'Stay away. You made your choice.', hint: () => 'Nothing', effect: () => 'You keep to the old rites.' },
-      { label: 'Do penance and come back.', hint: () => 'You rejoin the Church after a public penance: stress +10, dignitas −5; you start again at the bottom', effect: (s) => { delete s.flags.lapsed; s.flags.churchMerit = 0; return fx.join(becomeChristian(s), 'You stand at the church door in sackcloth through a long winter, and then you are let in', fx.stress(s, 10), fx.dignitas(s, -5)); } },
+      { label: 'Do penance and come back.', hint: readmitHint, effect: (s) => { readmit(s); return fx.join('You stand at the church door in sackcloth through a long winter, and then you are let in', fx.stress(s, 10), fx.dignitas(s, -5)); } },
     ],
   },
   ordination: {
@@ -382,16 +363,16 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `The bishop and the congregation have chosen you to be ${RANK_DESC[Number(c.rank)]}. ${player(s).senator ? 'For a man of your rank this is a strange honour, and there will be talk.' : 'It is no small thing.'}`,
     options: [
       { label: 'Accept.', hint: (s, c) => `Clients +${5 * Number(c.rank)}, stress −5; you join the clergy${s.flags.persecution ? '; clergy are the first to be arrested' : ''}`, effect: (s, c) => { s.flags.churchRank = Number(c.rank); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was ordained ${CHURCH_RANKS[Number(c.rank)].toLowerCase()}.`); return fx.join(`You are ordained ${CHURCH_RANKS[Number(c.rank)].toLowerCase()} with the laying on of hands`, fx.clients(s, 5 * Number(c.rank)), fx.stress(s, -5)); } },
-      { label: 'Decline: you are not worthy.', hint: () => 'Standing in the Church −10', effect: (s) => { s.flags[`noOrders_${s.playerId}`] = 1; return merit(s, -10); } },
+      { label: 'Decline: you are not worthy.', hint: (s) => meritHint(s, -10), effect: (s) => { s.flags[`noOrders_${s.playerId}`] = 1; return merit(s, -10); } },
     ],
   },
   bishop_election: {
     id: 'bishop_election', image: '⛪', title: () => 'The Bishop Is Dead',
-    text: () => 'The old bishop is dead, and the church of the city must choose another. The clergy put forward names, the bishops of the neighbouring towns come to lay on hands, and the people shout for the man they want. Yours is one of the names. So is a rival presbyter\'s, a hard man who stood firm in the persecution.',
+    text: (s, c) => `The old bishop of ${seeOf(c)} is dead, and his church must choose another. The clergy put forward names, the bishops of the neighbouring towns come to lay on hands, and the people shout for the man they want. Yours is one of the names. So is a rival presbyter's, ${rivalOf(s.year)}.`,
     options: [
-      { label: 'Let your name go forward.', hint: (s) => `${pct(bishopOdds(s))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, effect: (s) => winBishop(s, bishopOdds(s)) },
-      { label: 'Feed the poor of the city before the vote.', hint: (s) => `−15,000 denarii; ${pct(Math.min(0.92, bishopOdds(s) + 0.2))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -15_000), winBishop(s, Math.min(0.92, bishopOdds(s) + 0.2))) },
-      { label: 'Withdraw in favour of the confessor.', hint: () => 'Standing in the Church +5', effect: (s) => fx.join('You kiss him and step aside', merit(s, 5)) },
+      { label: 'Let your name go forward.', hint: (s) => `${pct(bishopOdds(s))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, effect: (s, c) => winBishop(s, bishopOdds(s), seeOf(c)) },
+      { label: 'Feed the poor of the city before the vote.', hint: (s) => `−15,000 denarii; ${pct(Math.min(0.92, bishopOdds(s) + 0.2))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -15_000), winBishop(s, Math.min(0.92, bishopOdds(s) + 0.2), seeOf(c))) },
+      { label: 'Withdraw in his favour.', hint: (s) => meritHint(s, 5), effect: (s) => fx.join('You kiss him and step aside', merit(s, 5)) },
     ],
   },
   bishop_court: {
@@ -399,7 +380,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: () => 'Since the emperor gave bishops the right to judge civil cases, people prefer your court to the governor\'s: it is cheaper, quicker and less corrupt. This morning a widow of the congregation says a rich neighbour has moved her boundary stones. The neighbour, also a Christian, sits with his advocate and a purse he has not quite hidden.',
     options: [
       { label: 'Judge for the widow.', hint: () => 'Popularity +3, clients +5; the rich man is offended', effect: (s) => fx.join('The stones go back', fx.popularity(s, 3), fx.clients(s, 5)) },
-      { label: 'Reconcile them as brothers.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: they embrace (standing in the Church +5, influence +2); otherwise they leave angrier than they came`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? fx.join('They embrace, and he gives her a field besides', merit(s, 5), fx.influence(s, 2)) : 'They leave angrier than they came.') },
+      { label: 'Reconcile them as brothers.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: they embrace (${meritNote(s, 5)}, influence +2); otherwise they leave angrier than they came`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? fx.join('They embrace, and he gives her a field besides', merit(s, 5), fx.influence(s, 2)) : 'They leave angrier than they came.') },
       { label: 'Judge for the rich man, who gives to the church.', hint: () => '+4,000 denarii for the church (and you); standing in the Church −8', effect: (s) => fx.join(fx.money(s, 4000), merit(s, -8), 'The widow weeps in the street') },
     ],
   },
@@ -449,9 +430,14 @@ const CE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Keep to the gods of your fathers, quietly.', hint: () => 'Pietas +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('The old rites go on in your house', pietas(s, 3)) },
       { label: 'Ask to be taught the faith, as a catechumen.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back, after penance.' : 'Ask to be taught the faith, as a catechumen.'),
-        hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? 'you were baptised once and lapsed, so you may be readmitted after public penance' : 'you may be baptised'} (Actions: The Gods)`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
-        effect: (s) => { s.flags.heardGospel = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join(s.flags.lapsed ? 'You go to the bishop and ask to be enrolled among the penitents' : 'You begin to go to the instruction before Easter', 'The Princeps\' opinion +6'); } },
-      { label: 'Give thanks publicly, and give to the new churches.', hint: () => '−5,000 denarii; the Princeps\' opinion +8; standing in the Church +10', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : s.player.money < 5000 ? 'You need 5,000 denarii.' : null), effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return fx.join(fx.money(s, -5000), 'The Princeps\' opinion +8', merit(s, 10)); } },
+        hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? readmitHint(s) : 'you become a catechumen: instruction (Actions: The Gods), then baptism at Easter'}`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        effect: (s) => {
+          const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6);
+          if (s.flags.lapsed) { readmit(s); return fx.join('You go to the bishop, and stand among the penitents until he has laid his hands on you and given you back communion', fx.stress(s, 10), fx.dignitas(s, -5), 'The Princeps\' opinion +6'); }
+          s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction ??= 0;
+          return fx.join('A priest signs your forehead with the cross and writes your name among the catechumens. The instruction begins', 'The Princeps\' opinion +6');
+        } },
+      { label: 'Give thanks publicly, and give to the new churches.', hint: (s) => `−5,000 denarii; the Princeps' opinion +8${withMerit(s, 10)}`, blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : s.player.money < 5000 ? 'You need 5,000 denarii.' : null), effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return fx.join(fx.money(s, -5000), 'The Princeps\' opinion +8', merit(s, 10)); } },
       { label: 'Give thanks among the brethren, in the open.', hint: () => 'Stress −6', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : null), effect: (s) => fx.join('For the first time in your life the hymn is sung with the doors standing open. Some of the old men weep, and some keep looking at the street', fx.stress(s, -6)) },
     ],
   },
@@ -459,29 +445,48 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'donatists', image: '⛪', title: () => 'The Schism in Africa',
     text: () => 'The Church of Africa is split. A party of rigorists says that the new bishop of Carthage was consecrated by a traditor, a man who handed over the scriptures in the persecution, and so is no bishop at all. They have chosen their own, and their party, the followers of Donatus, holds half the churches of Africa. Both sides appeal to the emperor, who wants one Church and is losing patience. You are asked to speak at the hearing.',
     options: [
-      { label: 'Back Caecilian and the emperor\'s Church.', hint: () => 'The Princeps\' opinion +5; the Africans hate you', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 5); return fx.join('The council finds for Caecilian', 'The Princeps\' opinion +5'); } },
-      { label: 'Back Donatus and the Church of the martyrs.', hint: () => 'Clients +10; standing in the Church +5; the Princeps\' opinion −8', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -8); return fx.join('The rigorists cheer you through the streets of Carthage', fx.clients(s, 10), merit(s, 5), 'The Princeps\' opinion −8'); } },
-      { label: 'Plead for a council and forgiveness on both sides.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: a council at Arles (dignitas +8, standing in the Church +8); otherwise each side hears only what condemns the other`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Bishops are summoned to Arles; for a moment, both sides listen', fx.dignitas(s, 8), merit(s, 8)) : 'Each side hears only the half of your speech that condemns the other.') },
+      { label: 'Back Caecilian and the emperor\'s Church.', hint: () => 'The Princeps\' opinion +5', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 5); return fx.join('The council finds for Caecilian', 'The Princeps\' opinion +5'); } },
+      { label: 'Back Donatus and the Church of the martyrs.', hint: (s) => `Clients +10; the Princeps\' opinion −8${withMerit(s, 5)}`, effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -8); return fx.join('It is read out in the churches of Carthage, and the rigorists cheer your name', fx.clients(s, 10), merit(s, 5), 'The Princeps\' opinion −8'); } },
+      { label: 'Plead for a council and forgiveness on both sides.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: a council at Arles (dignitas +8${meritNote(s, 8) ? `, ${meritNote(s, 8)}` : ''}); otherwise each side hears only what condemns the other`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Bishops are summoned to Arles; for a moment, both sides listen', fx.dignitas(s, 8), merit(s, 8)) : 'Each side hears only the half of your speech that condemns the other.') },
     ],
   },
   nicaea: {
     id: 'nicaea', image: '☧', title: () => 'The Council of Nicaea',
     text: () => 'Some three hundred bishops have come to Nicaea at the emperor\'s expense, on the imperial post, many of them with scars from the persecution. Constantine opens the council himself, in purple and gold. The question is Arius\' teaching that the Son was created by the Father: "there was when He was not." Bishop Alexander of Alexandria and his deacon Athanasius want a creed that says the Son is "of one substance" with the Father. The emperor wants agreement, and will exile whoever refuses to sign.',
     options: [
-      { label: 'Sign the creed: the Son is of one substance with the Father.', hint: () => 'The Princeps\' opinion +10; standing in the Church +15; dignitas +20', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 10); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} signed the creed at the Council of Nicaea.`); return fx.join('You sign with the others, and dine with the emperor', 'The Princeps\' opinion +10', merit(s, 15), fx.dignitas(s, 20)); } },
+      { label: 'Sign the creed: the Son is of one substance with the Father.', hint: (s) => `The Princeps' opinion +10${withMerit(s, 15)}; dignitas +20`, effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 10); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} signed the creed at the Council of Nicaea.`); return fx.join('You sign with the others, and dine with the emperor', 'The Princeps\' opinion +10', merit(s, 15), fx.dignitas(s, 20)); } },
       { label: 'Sign, and tell your friends you meant it in your own sense.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 9))}: you keep your seat and your friends (influence +4); otherwise Athanasius calls you a hypocrite (standing in the Church −10)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 9)) ? fx.join('You keep your seat and your friends', fx.influence(s, 4)) : fx.join('Athanasius calls you a hypocrite in front of everyone', merit(s, -10))) },
-      { label: 'Stand with Arius and refuse.', hint: () => 'Exile for three years; you lose your see; dignitas −30, stress +20', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 3; s.flags.churchRank = 3; return fx.join('You are deposed and sent to Illyricum with Arius', fx.dignitas(s, -30), fx.stress(s, 20)); } },
+      { label: 'Stand with Arius and refuse.', hint: () => 'Exile for three years, and all that a sentence of exile costs; you lose your see; dignitas −30, stress +20', effect: (s) => { s.flags.churchRank = 3; delete s.sflags.see; const sent = exilePlayer(s, 3, { fled: true, town: { name: 'Sirmium', what: 'the emperor\'s city on the Save, where Arius is sent too' } }); return fx.join('You are deposed, and sent into Illyricum with Arius', sent, fx.dignitas(s, -30), fx.stress(s, 20)); } },
+    ],
+  },
+  // Sylvester was too old for the road and sent two priests, Vito and Vincentius (Eusebius, Life of Constantine 3.7; Sozomen 1.17)
+  nicaea_legates: {
+    id: 'nicaea_legates', image: '☧', title: () => 'The Emperor Calls a Council',
+    text: () => 'The post brings a letter with the emperor\'s own seal. The bishops of the whole world are to meet at Nicaea in Bithynia, on the question of Arius, who teaches that there was a time when the Son was not. The emperor would like the bishop of Rome to be there. It is seven weeks on the road, and in Rome there are the poor, and the new basilica, and nobody has ever heard of a council to which the see of Peter had to walk.',
+    options: [
+      { label: 'Send two priests, Vito and Vincentius, with your whole mind in a letter.', hint: (s) => `${cap(meritNote(s, 12))}; dignitas +10. They sign first, before all the bishops`, effect: (s) => { s.player.houseHistory.push(`${yl(s)}: the legates of ${shortName(player(s))}, bishop of Rome, signed the creed first at Nicaea.`); return fx.join('They are back by the autumn, brown and talkative. They signed in your name before any bishop did. "God from God, light from light," says Vincentius, who has learned it on the ship', merit(s, 12), fx.dignitas(s, 10)); } },
+      { label: 'Go yourself.', hint: (s) => `The Princeps' opinion +10; ${meritNote(s, 6)}; health −8, stress +8`, effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 10); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))}, bishop of Rome, sat at the Council of Nicaea.`); return fx.join('There are bishops there with one eye, and with burned hands, and Constantine kisses the empty sockets. You sign. You are ill at sea both ways', merit(s, 6), fx.health(s, -8), fx.stress(s, 8), 'The Princeps\' opinion +10'); } },
+      { label: 'Answer that Rome has judged already, and send nobody.', hint: (s) => `Influence +5; the Princeps' opinion −10; ${meritNote(s, -8)}`, effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -10); return fx.join('It is a fine letter. The council meets without it', fx.influence(s, 5), merit(s, -8), 'The Princeps\' opinion −10'); } },
     ],
   },
   nicaea_news: {
     id: 'nicaea_news', image: '☧', title: () => 'News from Nicaea',
     text: () => 'The emperor has called the bishops of the whole world to Nicaea, in Bithynia, to settle whether the Son of God was created or begotten. Some three hundred came. All but two signed a creed declaring the Son "of one substance with the Father", and Arius, the Alexandrian presbyter whose songs the dockworkers sing, has been exiled. The council also fixed the date of Easter. In the churches the creed is read out, and must be learned.',
     options: [
-      { label: 'Learn it.', hint: () => 'Standing in the Church +3', effect: (s) => merit(s, 3) },
+      { label: 'Learn it.', hint: (s) => (isChristian(s) ? meritHint(s, 3) : 'Learning may grow'), effect: (s) => (isChristian(s) ? merit(s, 3) : fx.improve(s, 'learning')) },
       { label: 'Keep your doubts to yourself.', hint: () => 'Nothing', effect: () => 'Many do.' },
     ],
   },
 };
+
+/** The towns round Rome with bishops of their own (Optatus 1.23 names several at the council of 313). */
+const SEES = ['Ostia', 'Portus', 'Praeneste', 'Tibur', 'Tres Tabernae', 'Centumcellae'] as const;
+const seeOf = (c: Record<string, string | number>): string => String(c.see ?? 'Ostia');
+/** the other candidate, as his age would have him */
+const rivalOf = (y: number): string => (y < 260 ? 'a hard man who was in prison under Decius and has the marks of it' : y < 303 ? 'a hard man, whom everybody respects and nobody asks to dinner' : y < 345 ? 'a hard man who stood firm in the persecution'
+  : y < 385 ? 'a hard man who once went into exile sooner than sign what an emperor had put before him' : 'a hard man who fasts, and tells people that they do not');
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const meritHint = (s: GameState, d: number): string => cap(meritNote(s, d)) || 'Nothing';
 
 function cw(s: GameState, toRebel: number): string {
   s.flags.cwProgress = (s.flags.cwProgress ?? 0) + toRebel;
@@ -492,15 +497,16 @@ export function bishopOdds(s: GameState): number {
   const pc = player(s);
   return clamp(0.25 + stat(pc, 'oratory') * 0.015 + s.player.popularity / 300 + s.player.clients / 400 + (s.flags.confessor ? 0.2 : 0) - (s.flags.libellaticus ? 0.15 : 0) - (s.flags.traditor ? 0.3 : 0), 0.05, 0.85);
 }
-function winBishop(s: GameState, p: number): string {
+function winBishop(s: GameState, p: number, see: string): string {
   if (rand(s) < p) {
     s.flags.churchRank = 4;
-    s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop by the people of his city.`);
-    log(s, `${shortName(player(s))} is consecrated bishop.`, 'event');
-    return fx.join('The crowd shouts your name until the bishops give way. You are consecrated bishop', fx.clients(s, 30), fx.influence(s, 10), fx.dignitas(s, 15));
+    s.sflags.see = see;
+    s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop by the people of ${see}.`);
+    log(s, `${shortName(player(s))} is consecrated bishop of ${see}.`, 'event');
+    return fx.join(`The crowd shouts your name until the bishops give way. You are consecrated bishop of ${see}`, fx.clients(s, 30), fx.influence(s, 10), fx.dignitas(s, 15));
   }
   s.flags.churchMerit = Math.max(0, (s.flags.churchMerit ?? 0) - 25);
-  return 'The crowd shouts for the confessor. You kneel to receive his blessing (standing in the Church −25).';
+  return 'The crowd shouts for the other man. You kneel to receive his blessing (standing in the Church −25).';
 }
 
 Object.assign(EVENTS, CE_EVENTS);
@@ -514,7 +520,7 @@ ACTIONS.push(
     visible: (s) => isChristian(s) && !s.player.soldier,
     cost: (s) => 300 * (churchRank(s) + 1),
     blocked: (s) => (absMonth(s) - (s.flags.churchAt ?? -1e6) < 2 ? 'You served this month and last.' : s.player.money < 300 * (churchRank(s) + 1) ? 'You cannot afford the alms.' : null),
-    odds: (s) => (s.flags.persecution ? 1 - 0.06 : 1),
+    odds: (s) => (hunted(s) ? 1 - 0.06 : 1),
     run: (s) => {
       const pc = player(s);
       s.flags.churchAt = absMonth(s);
@@ -522,7 +528,7 @@ ACTIONS.push(
       const parts = ['You read at the dawn meeting, carry bread to the prison and stand at a poor man\'s burial', fx.money(s, -300 * (churchRank(s) + 1)), merit(s, gain), fx.clients(s, 1), fx.stress(s, -4)];
       const next = CHURCH_MERIT[churchRank(s) + 1];
       if (next !== undefined) parts.push(`(${Math.round(s.flags.churchMerit ?? 0)}/${next} toward ${CHURCH_RANKS[churchRank(s) + 1].toLowerCase()}${age(s, pc) < CHURCH_AGE[churchRank(s) + 1] ? `, from age ${CHURCH_AGE[churchRank(s) + 1]}` : ''})`);
-      if (s.flags.persecution && rand(s) < 0.06) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('Someone followed you home from the meeting'); }
+      if (hunted(s) && rand(s) < 0.06) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('Someone followed you home from the meeting'); }
       return fx.join(...parts);
     },
   },

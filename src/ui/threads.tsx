@@ -17,7 +17,7 @@ import { absMonth } from '../engine/courts';
 import { upcoming, whenComing } from '../engine/calendar';
 import { RETURN as SEA_RETURN, SINGLE_RETURN as SEA_SINGLE } from '../engine/seaLoan';
 import { interest } from '../engine/alimenta';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, provinceNameIn } from '../data/world';
 import { store, type Tab } from './store';
 import { promised } from '../engine/promises';
 import { unfinished } from '../engine/sui';
@@ -83,7 +83,7 @@ export function Threads({ s }: { s: GameState }) {
   if (s.flags.tribeFavor !== undefined && tribesLive(s)) { const tp = tribusPart(s); items.push({ text: `Your tribe, the ${tribus(s)}: goodwill ${s.flags.tribeFavor}/10${tp ? ` (${tp[1] > 0 ? "+" : ""}${tp[1]} ${Math.abs(tp[1]) === 1 ? 'vote' : 'votes'})` : ""}.`, cls: s.flags.tribeFavor <= 1 ? "bad" : undefined, tip: "Help your tribesmen with dowries, loans and suits. While the tribes still elect (to AD 14), goodwill of 4 or more brings votes in every election; 1 or less costs them." }); }
   if (s.flags.alimentaCap) items.push({g: 'owe', text: `Your land is pledged to the alimenta: ${interest(s.flags.alimentaCap).toLocaleString()} denarii every January to feed your town's children, for you and your heirs.` });
   if (s.sflags.namedTutor && s.people[s.sflags.namedTutor]?.alive) items.push({ text: `Your will names ${shortName(s.people[s.sflags.namedTutor])} guardian of your heir, should you die before the boy comes of age.` });
-  if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${PROVINCES[s.sflags.patronOf].name}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });
+  if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${provinceNameIn(s.sflags.patronOf, s.year)}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });
   if (s.flags.seaLoanDue !== undefined) { const m = Math.max(0, s.flags.seaLoanDue - s.stats.monthsPlayed); items.push({g: 'owed', text: `A sea loan of yours is at sea: ${(s.flags.seaLoanSingle === 1 ? SEA_SINGLE : SEA_RETURN).toLocaleString()} denarii due in ${m} month${m === 1 ? '' : 's'}${s.flags.seaStorm === 1 ? ', if the ships survived the storm' : ''}.`, cls: 'good' }); }
   if (s.flags.caesarLoan) { const m = Math.max(0, (s.flags.caesarLoanDue ?? 0) - absMonth(s)); items.push({g: 'owe', text: `You owe ${s.flags.caesarLoan.toLocaleString()} denarii to Caesar's bank, due in ${m} month${m === 1 ? '' : 's'}.`, cls: 'bad', tip: 'Collected to the coin on the day: from your strongbox, or else your pledged estates at half their price.' }); }
   if (s.flags.oathLoanBack !== undefined) items.push({g: 'owed', text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });

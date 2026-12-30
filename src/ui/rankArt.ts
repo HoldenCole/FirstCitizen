@@ -53,8 +53,8 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
   };
   const foe = (i: number): string => {
     const f = o.foes[i], p0 = spot(o, i), p = f.kind === 'brute' && !f.rival && f.hp > 0 ? { ...p0, k: p0.k * 1.17 } : p0, look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
-    // in Conquest they are gone when it is said that they are: backs turned, shields thrown away, further off each (R744)
-    if (o.war && o.over === 'broke' && f.hp > 0) { const x = p.x + (96 + i * 26) * p.k; return lean(x, p.y, 9, c.put(`flee${i}`, () => F.warrior({ ...look, shield: 'none', arm: 'none', stride: 1.5 }), x, p.y - 10, p.k * 0.94)); }
+    // they are gone when it is said that they are: backs turned, shields thrown away, further off each (R744)
+    if (o.over === 'broke' && f.hp > 0) { const x = p.x + (96 + i * 26) * p.k; return lean(x, p.y, 9, c.put(`flee${i}`, () => F.warrior({ ...look, shield: 'none', arm: 'none', stride: 1.5 }), x, p.y - 10, p.k * 0.94)); }
     if (f.rival && f.hp > 0) return lean(p.x, p.y, f.look === 'raise' ? -5 : f.look === 'open' ? 6 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${rival(f.rival, f, p, look)}</g>`);
     if (f.hp <= 0) return c.put(`fdown${i}`, () => F.fallen(look.tunic ?? 'toga2', look.shield, look.paint), p.x + 22, p.y, p.k);
     const pose = f.look === 'raise' ? { ...look, arm: look.arm === 'spear' || look.arm === 'throw' ? 'throw' as const : 'sword' as const, stride: 1.3 } : f.look === 'open' ? { ...look, shield: 'none' as const, arm: 'none' as const, stride: 0.7 } : { ...look, stride: 0.6 };
@@ -70,7 +70,7 @@ export function rankFront(v: StageView, o: Ordo, key: string, open = false): str
   // the second rank, close behind, and paler: nothing is asked of them
   out += '<g opacity=".5">';
   for (const [x, y, k, i] of [[560, 420, 1, 1], [530, 512, 1.24, 2], [492, 612, 1.5, 0]] as const) out += c.put(`w${i}`, () => F.warrior(posed(us[i % us.length], 'wait')), x + o.line * 14, y, k);
-  for (const [x, y, k, i] of [[1016, 420, 1, 1], [1056, 512, 1.24, 2], [1104, 612, 1.5, 0]] as const) out += c.put(`g${i}`, () => F.warrior(posed(cast[(i + 1) % cast.length], 'wait')), x + o.line * 14 + (o.gap ? 34 : 0), y, k, true);
+  for (const [x, y, k, i] of [[1016, 420, 1, 1], [1056, 512, 1.24, 2], [1104, 612, 1.5, 0]] as const) out += o.over === 'broke' ? c.put(`gflee${i}`, () => F.warrior({ ...cast[(i + 1) % cast.length], shield: 'none', arm: 'none', stride: 1.5 }), x + 170 + i * 40, y - 14, k * 0.92) : c.put(`g${i}`, () => F.warrior(posed(cast[(i + 1) % cast.length], 'wait')), x + o.line * 14 + (o.gap ? 34 : 0), y, k, true);
   out += '</g>';
   // far to near, so that each stands before the one behind him
   out += foe(0) + mate('left') + foe(1) + me() + foe(2) + mate('right');

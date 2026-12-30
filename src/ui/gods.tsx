@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { coins } from './coins';
 import type { GameState } from '../engine/game';
 import { Meter, Section } from './common';
@@ -5,12 +6,17 @@ import { store } from './store';
 import { PageLink } from './pageLink';
 import { monthsFor } from '../data/world';
 import { COLLEGES, CULTS, feastOf, battleReligion, collegeOf, collegeTitle, type College, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
-import { player, shortName } from '../engine/util';
+import { player, shortName, yearLabel } from '../engine/util';
 import { imperialNames } from '../engine/factionNames';
 import { homeRitesBanned, ritesBanned } from '../engine/riteLaw';
 import { endedNow, layPlaces } from '../engine/deorumFinis';
 import { LAY_PLACES, endingOf } from '../data/deorumFinis';
-import { PATRONS, STATUS_NAMES, STATUS_SAID, christianStatus, policyStability, regionalShare, shareAbout, shareText, statusDesc } from '../engine/faithState';
+import { PATRONS, STATUS_NAMES, patronsFor, STATUS_SAID, christianStatus, policyStability, regionalShare, shareAbout, shareText, statusDesc } from '../engine/faithState';
+import { bishopOfRome, lastBishop } from '../engine/episcopi';
+import { lawMaker, lawPeace, lawsInForce } from '../engine/legesSacrae';
+import { nearFaith } from '../engine/conversio';
+import { foretoldLine, vatesHere } from '../engine/vates';
+import { Who } from './character';
 import { CHURCH_AGE, CHURCH_MERIT, CHURCH_RANKS, bishopOdds, christianEmperor, churchRank } from '../engine/christianEmpire';
 
 export function Gods({ s }: { s: GameState }) {
@@ -43,11 +49,14 @@ export function Gods({ s }: { s: GameState }) {
         </div>
       </div>
       {s.era !== 'republic' && s.year >= 40 && <FaithAndState s={s} />}
-      {r.christians >= 0.5 && s.era !== 'republic' && <Church s={s} />}
+      {(r.christians >= 0.5 || (r.christians > 0 && (isChristian(s) || !!s.flags.heardGospel || !!s.flags.catechumen))) && s.era !== 'republic' && <Church s={s} />}
+      <Laws s={s} />
+      <Voices s={s} />
       <PatronCard s={s} />
       <div class="card">
         <h3>The festival year</h3>
         <div class="festivals">{monthsFor(s.year).map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {feastOf(s.year, i) ?? '—'}</span>)}</div>
+        {isChristian(s) && s.year < 391 && <p class="small"><b>The brethren keep</b> {s.year < 258 ? 'the day of the Sun, and Easter with its vigil' : s.year < 336 ? 'the day of the Sun, Easter with its vigil, Peter and Paul on 29 June, and Laurence on 10 August' : 'the day of the Sun, Easter with its vigil, Peter and Paul on 29 June, Laurence on 10 August, and the birth of Christ on 25 December'}.</p>}
       </div>
       <div class="card">
         <h3>The priestly colleges</h3>
@@ -56,6 +65,36 @@ export function Gods({ s }: { s: GameState }) {
         <button class="btn small" onClick={() => store.setTab('actions')}>Religious actions</button>
       </div>
       {ritesBanned(s) && <LayPlaces s={s} />}
+    </div>
+  );
+}
+
+/** The emperors' laws on religion that stand, the latest first (R862). */
+const SHOWN = 3;
+function Laws({ s }: { s: GameState }) {
+  const [all, setAll] = useState(false);
+  const list = lawsInForce(s).sort((a, b) => (lawMaker(s, b.id)?.y ?? 0) - (lawMaker(s, a.id)?.y ?? 0));
+  if (!list.length) return null;
+  return (
+    <div class="card">
+      <h3>The laws on religion</h3>
+      {(all ? list : list.slice(0, SHOWN)).map((l) => { const by = lawMaker(s, l.id); return <p class="small" key={l.id} title={l.source}><b>{l.name}.</b> {l.what}{by ? <span class="muted"> {by.by}, {yearLabel(by.y)}.</span> : null}</p>; })}
+      {list.length > SHOWN && <button class="linkish small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Only the latest' : `All ${list.length} of them`}</button>}
+      {s.princepsId === s.playerId ? <p class="small muted"><PageLink t="You can make and unmake them (Decisions: Make a Law on Religion)." /></p> : null}
+    </div>
+  );
+}
+
+/** Who can be heard where he is, and what he was told that has not come yet (R861). */
+function Voices({ s }: { s: GameState }) {
+  const list = vatesHere(s), said = foretoldLine(s);
+  if (!list.length && !said) return null;
+  return (
+    <div class="card">
+      <h3>Prophets and teachers</h3>
+      {said && <p class="small"><b>You were told:</b> {said}</p>}
+      {list.map((v) => <p class="small" key={v.id}><b>{v.name}.</b> {v.who}.</p>)}
+      {list.length > 0 && <p class="small muted"><PageLink t="Go and hear one of them (Actions: The Gods)." /></p>}
     </div>
   );
 }
@@ -78,22 +117,27 @@ function Church({ s }: { s: GameState }) {
   const rank = churchRank(s);
   const merit = Math.round(s.flags.churchMerit ?? 0);
   const next = CHURCH_MERIT[rank + 1];
+  const pope = bishopOfRome(s), gone = lastBishop(s), near = nearFaith(s);
   const climate = ritesBanned(s) ? '' : christianEmperor(s) ? 'The emperor favours the Church. Bishops dine at court, and the old priesthoods are going out of fashion.' : '';
   return (
     <div class="card">
       <h3>The Church <span class="small muted">Ecclesia</span></h3>
       <p class="small">Of the Empire, {shareAbout(r.christians)} is Christian. {climate}</p>
+      {s.year >= 64 && (pope ? <p class="small"><b>Bishop of Rome:</b> {pope.name}. {pope.who}</p> : <p class="small"><b>Bishop of Rome:</b> nobody. {gone ? `${gone.name} is dead, and the` : 'The'} clergy have not dared to choose another.</p>)}
       {isChristian(s) ? (
         <>
           <p class="small"><b>Your place:</b> {rank ? CHURCH_RANKS[rank] : 'one of the faithful'}{s.flags.confessor ? ', a confessor of the persecution' : ''}{s.flags.traditor ? ' (some call you a traditor)' : ''}</p>
-          <Meter label={`Standing in the Church: ${merit}${next !== undefined ? ` / ${next} to be ${CHURCH_RANKS[rank + 1].toLowerCase()} (from age ${CHURCH_AGE[rank + 1]})` : ''}`} value={Math.min(100, next ? (merit / next) * 100 : 100)} tip="Earned by serving the Church (Actions: The Gods), by standing firm in persecution and by generosity. When it is high enough, the congregation may choose you for ordination. A bishop is chosen by the people of the city." />
-          {s.flags.catechumen ? <div class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons before baptism at Easter.</div> : null}
-          {rank === 3 && <div class="small">Chance to be chosen bishop if the see falls vacant: {Math.round(bishopOdds(s) * 100)}%</div>}
+          {next !== undefined ? <Meter label={`Standing in the Church: ${merit}${next !== undefined ? ` / ${next} to be ${CHURCH_RANKS[rank + 1].toLowerCase()} (from age ${CHURCH_AGE[rank + 1]})` : ''}`} value={Math.min(100, next ? (merit / next) * 100 : 100)} tip="Earned by serving the Church (Actions: The Gods), by standing firm in persecution and by generosity. When it is high enough, the congregation may choose you for ordination. A bishop is chosen by the people of the city." />
+            : <p class="small"><b>Standing in the Church:</b> {merit}</p>}
+          {s.flags.penitent ? <div class="small">You have done public penance, and can never be ordained.</div> : null}
+          {rank === 4 && s.sflags.see ? <div class="small">Your see is {s.sflags.see}.</div> : null}
+          {rank === 3 && !s.flags.penitent && <div class="small">Chance to be chosen bishop if the see falls vacant: {Math.round(bishopOdds(s) * 100)}%</div>}
           <p class="small muted">Lector → Deacon → Priest → Bishop → Bishop of Rome.{christianStatus(s) < 3 ? ' Clergy are the first to be arrested in a persecution.' : ''} <PageLink t="Serve the Church and pray at the tomb of Peter (Actions: The Gods)." /></p>
         </>
       ) : s.flags.lapsed ? <p class="small">You sacrificed in the persecution. The Church counts you among the lapsed.</p>
         : s.flags.catechumen ? <p class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons. <PageLink t="Attend instruction (Actions: The Gods); baptism comes at the Easter vigil in April." /></p>
         : <p class="small muted"><PageLink t={s.flags.heardGospel ? 'You have heard what the Christians teach. You could ask to be baptised (Actions: The Gods, Seek Initiation).' : 'You know little of what they believe.'} /></p>}
+      {near.length > 0 && <p class="small"><b>Of yours:</b> {near.map((x, i) => <span key={x.p.id}>{i ? '; ' : ''}<Who s={s} p={x.p} />, {x.what}, {x.line}</span>)}.</p>}
     </div>
   );
 }
@@ -101,7 +145,7 @@ function Church({ s }: { s: GameState }) {
 function FaithAndState({ s }: { s: GameState }) {
   const r = rel(s);
   const st = christianStatus(s);
-  const pol = policyStability(s);
+  const pol = policyStability(s) + lawPeace(s);
   const prov = s.player.command?.province;
   const fav = Math.round(r.favour ?? 0);
   const youRule = s.princepsId === s.playerId;
@@ -127,7 +171,7 @@ function PatronCard({ s }: { s: GameState }) {
       {p && !p.christian && homeRitesBanned(s) ? <p class="small">{p.name} was the patron of your house. {endingOf('patron').why} He does nothing for you now.{isChristian(s) ? '' : ' Only the baptised have patrons after that, and theirs are saints.'}</p>
         : p ? <p class="small"><b>{p.name}.</b> {p.desc} <b>Effect:</b> {p.effect}.</p>
         : !isChristian(s) && ritesBanned(s) ? <p class="small muted">Your house has no patron god, and the law of 391 lets it choose none.</p>
-        : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. <PageLink t="Choose one (Decisions: Choose a Patron)" /> for a lasting benefit: {isChristian(s) ? 'Peter, Paul, the Blessed Virgin, Laurence, Sebastian or Agnes' : 'Mars in battle, Mercury in trade, Jupiter at elections'}.</p>}
+        : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. <PageLink t="Choose one (Decisions: Choose a Patron)" /> for a lasting benefit: {isChristian(s) ? `${patronsFor(s).map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' or $1')}` : 'Mars in battle, Mercury in trade, Jupiter at elections'}.</p>}
     </div>
   );
 }

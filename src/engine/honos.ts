@@ -381,7 +381,7 @@ const intro: EventDef = {
   options: [0, 1, 2].map((i) => ({
     label: `Choice ${i + 1}`,
     labelFn: (s: GameState) => (honosBegin(s)?.kind === 'ludi' ? SHOWS[i].say : billsOf(s)[i]?.say ?? 'Begin the year.'),
-    hint: (s: GameState) => ((honosOf(s)?.kind ?? kindOf(s)) === 'ludi' ? `${SHOWS[i].cost.toLocaleString('en-US')} denarii; about ${SHOWS[i].start * 2} of 35 for you to begin with` : billsOf(s)[i] ? `${billsOf(s)[i].what.replace(/\.$/, '')}; about ${billsOf(s)[i].start * 2} of 35 for you to begin with` : 'Costs 0 denarii'),
+    hint: (s: GameState) => ((honosOf(s)?.kind ?? kindOf(s)) === 'ludi' ? `${SHOWS[i].cost.toLocaleString('en-US')} denarii; about ${SHOWS[i].start * 2} benches of 35 for you to begin with` : billsOf(s)[i] ? `${billsOf(s)[i].what.replace(/\.$/, '')}; about ${billsOf(s)[i].start * 2} of the 35 tribes for you to begin with` : 'Costs 0 denarii'),
     hidden: (s: GameState) => { const h = honosBegin(s); return h?.kind === 'ludi' ? false : i > 0 && !billsOf(s)[i]; },
     blocked: (s: GameState) => (honosBegin(s)?.kind === 'ludi' && s.player.money < SHOWS[i].cost ? `You need ${SHOWS[i].cost.toLocaleString('en-US')} denarii.` : null),
     effect: (s: GameState) => {

@@ -3,7 +3,9 @@
 // each region, the faith you are born into, and the patron gods and saints.
 import { homeRitesBanned, ritesBanned } from './riteLaw';
 import { imperialNames } from './factionNames';
-import type { GameState } from './types';
+import { clamp } from './rng';
+import { edictHere, huntedHere } from './edictLand';
+import type { GameState, Person } from './types';
 import { christianShare, isChristian, rel } from './religionState';
 
 /** the Christians' standing in law, from the arena to the throne */
@@ -39,22 +41,76 @@ export function setStatus(s: GameState, st: ChristianStatus): void {
   else if (r.stateCult === 'christ') r.stateCult = 'gods';
 }
 
+/** Are the Christians hunted where he is, this month? Not in Gaul under Constantius, nor in the West after Diocletian (engine/edictLand.ts). */
+export const hunted = (s: GameState): boolean => (christianStatus(s) === 0 && huntedHere(s)) || edictHere(s, 'first') || edictHere(s, 'fourth');
+/** May an informer lay the charge at all: they are hunted here, or the old law stands and nobody has set it aside. */
+export const mayBeDenounced = (s: GameState): boolean => hunted(s) || christianStatus(s) === 1;
+
+const PAGAN_PRIEST = ['pontifex', 'augur', 'xvvir', 'epulo'];
+/** Into the Church, by whatever door: he lays down the priesthoods, the mysteries, the patron and the vow of the old gods. Says what he gave up. */
+export function enterChurch(s: GameState): string {
+  const r = rel(s), pc = s.people[s.playerId], out: string[] = [];
+  if (pc.traits.some((t) => PAGAN_PRIEST.includes(t))) { pc.traits = pc.traits.filter((t) => !PAGAN_PRIEST.includes(t)); out.push('You resign your priesthood'); }
+  if (r.cults.some((c) => c !== 'christ')) out.push('You go no more to the mysteries');
+  r.cults = ['christ'];
+  if (r.patron && !PATRONS[r.patron]?.christian) { delete r.patron; delete r.patronAt; }
+  if (r.vow) { out.push(`The temple that you vowed to ${r.vow.god} will not be built`); delete r.vow; delete s.flags.vowDelays; }
+  delete r.auspices; delete r.omen;
+  delete s.flags.catechumen; delete s.flags.lapsed;
+  s.flags.heardGospel = 1;
+  return out.join('. ');
+}
+/** Out of it: he burned the incense, or turned back to the gods. A saint is no longer the patron of his house. */
+export function leaveChurch(s: GameState): void {
+  const r = rel(s);
+  if (r.cults.includes('christ')) s.flags.lapsed = 1;
+  r.cults = r.cults.filter((x) => x !== 'christ');
+  delete s.flags.churchRank; delete s.flags.catechumen;
+  delete s.sflags.see;
+  if (r.patron && PATRONS[r.patron]?.christian) { delete r.patron; delete r.patronAt; }
+}
+
+/** What a gain in standing comes to: nothing for a man outside the Church, a quarter more for one under Peter's patronage. */
+export const meritGain = (s: GameState, d: number): number => (!isChristian(s) ? 0 : patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d);
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+export const merit = (s: GameState, d: number): string => {
+  const m = meritGain(s, d);
+  if (!m) return '';
+  s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + m, 0, 200);
+  return `Standing in the Church ${signed(m)}`;
+};
+/** A hint's words for merit(s, d), exactly as the effect will report it ('' when it would add nothing). */
+export const meritNote = (s: GameState, d: number): string => { const m = meritGain(s, d); return m ? `standing in the Church ${signed(m)}` : ''; };
+export const withMerit = (s: GameState, d: number): string => { const n = meritNote(s, d); return n ? `; ${n}` : ''; };
+
 /** A Christian who lapsed is not baptised again: after public penance the bishop readmits him to communion, at the foot
  *  of the Church (his standing starts again from 0), and as at baptism he lays down any priesthood of the old gods and
  *  any pagan patron. The callers apply the penance itself (stress +10, dignitas −5) and show readmitHint. */
 export function readmit(s: GameState): void {
-  const r = rel(s);
-  if (!r.cults.includes('christ')) r.cults.push('christ');
-  delete s.flags.lapsed;
-  delete s.flags.catechumen;
-  s.flags.heardGospel = 1;
+  enterChurch(s);
   s.flags.churchMerit = 0;
-  const pc = s.people[s.playerId];
-  pc.traits = pc.traits.filter((t) => !['pontifex', 'augur', 'xvvir', 'epulo'].includes(t));
-  if (r.patron && !PATRONS[r.patron]?.christian) delete r.patron;
+  s.flags.penitent = 1; // a man who has done public penance is not ordained (Cyprian, Letter 67.6; Nicaea, canon 10)
 }
 /** The hint on every door back into the Church for the lapsed: what readmit and its penance do. */
-export const readmitHint = (s: GameState): string => `You were baptised and lapsed, and baptism is not given twice: public penance before the bishop, then readmission to communion. You are a Christian again: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress +10, dignitas −5; your standing in the Church starts again from 0`;
+export const readmitHint = (s: GameState): string => `You were baptised and lapsed, and baptism is not given twice: public penance before the bishop, then readmission to communion. You are a Christian again: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress +10, dignitas −5; your standing in the Church starts again from 0, and you can never be ordained`;
+
+/** The house passes to another man: his faith is his own. A son whom a Christian raised is one, unless he took up the old gods' priesthood
+ *  or was grown before his father ever heard of it; a father's initiations, his omens and his jokes about chickens end with him. */
+export function inheritFaith(s: GameState, dead: Person, heir: Person): void {
+  const r = rel(s), was = r.cults.includes('christ');
+  const kept = heir.creed === 'christ' || (was && heir.creed === undefined && !heir.traits.some((t) => PAGAN_PRIEST.includes(t)) && !s.flags[`oldGods_${heir.id}`]);
+  r.cults = kept ? ['christ'] : [];
+  if (kept) { heir.creed = 'christ'; s.flags.heardGospel = 1; }
+  if (heir.creed === 'hearer') { s.flags.heardGospel = 1; s.flags.catechumen = 1; }
+  if (was) dead.creed = 'christ';
+  if (r.patron && !!PATRONS[r.patron]?.christian !== kept) { delete r.patron; delete r.patronAt; }
+  if (r.vow) { if (kept || !r.vow.won) delete r.vow; else r.vow.his = 1; }
+  delete r.auspices; delete r.omen;
+  r.pietas = Math.round(35 + (r.pietas - 35) / 2);
+  if (r.favour) r.favour = Math.round(r.favour / 2); // they think half as much of him, good or bad, until he has done something himself
+  for (const k of ['drownedChickens', 'drownedLiver', 'libellus', 'armySacrifice', 'christianHouse', 'penitent', 'priestTry', 'prodigySeen', 'omenWait']) delete s.flags[k];
+  for (const k of ['see', 'horoscopeOf']) delete s.sflags[k];
+}
 
 /** Christians are far thicker in the Greek East and Africa than in the Latin West */
 export const REGION: Record<string, number> = {
@@ -67,7 +123,7 @@ export const REGION: Record<string, number> = {
 export const shareAbout = (pct: number): string => (pct < 0.1 ? shareText(pct) : `about ${shareText(pct)}`);
 export const shareText = (pct: number): string => (pct < 0.1 ? 'under 0.1%' : pct < 1 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`);
 
-export const regionalShare = (s: GameState, prov: string): number => Math.min(95, rel(s).christians * (REGION[prov] ?? 0.8));
+export const regionalShare = (s: GameState, prov: string): number => Math.min(95, rel(s).christians * (REGION[prov] ?? 0.8) + 2 * (rel(s).missions?.[prov] ?? 0));
 
 /** the chance of being born and raised a Christian, by year and birthplace */
 export function birthChristianChance(year: number, origin: string): number {
@@ -102,8 +158,8 @@ export const PATRONS: Record<string, PatronDef> = {
   apollo: { id: 'apollo', name: 'Apollo Medicus', christian: false, desc: 'The healer, god of the physicians and of prophecy.', effect: 'Health +2 a year' },
   ceres: { id: 'ceres', name: 'Ceres', christian: false, desc: 'Goddess of the harvest and the grain dole, the plebs\' own goddess on the Aventine.', effect: 'Popularity +1 a year' },
   sol: { id: 'sol', name: 'Sol Invictus', christian: false, from: 218, desc: 'The Unconquered Sun, the soldiers\' god, whom Aurelian made the high god of the Empire in 274.', effect: '+3% in battle; soldiers like you' },
-  peter: { id: 'peter', name: 'Saint Peter', christian: true, desc: 'The prince of the apostles, keeper of the keys, buried on the Vatican hill. The bishops of Rome are his successors.', effect: 'Faster rise in the Church' },
-  paul: { id: 'paul', name: 'Saint Paul', christian: true, desc: 'The apostle to the gentiles, a Roman citizen who appealed to Caesar, beheaded on the road to Ostia.', effect: 'Your oratory and learning grow faster' },
+  peter: { id: 'peter', name: 'Saint Peter', christian: true, from: 68, desc: 'The prince of the apostles, keeper of the keys, buried on the Vatican hill. The bishops of Rome are his successors.', effect: 'Faster rise in the Church' },
+  paul: { id: 'paul', name: 'Saint Paul', christian: true, from: 68, desc: 'The apostle to the gentiles, a Roman citizen who appealed to Caesar, beheaded on the road to Ostia.', effect: 'Your oratory and learning grow faster' },
   mary: { id: 'mary', name: 'The Blessed Virgin', christian: true, desc: 'The Mother of God, whose intercession the faithful seek for their families and the sick.', effect: 'Health +2 a year; less stress' },
   laurence: { id: 'laurence', name: 'Saint Laurence', christian: true, from: 258, desc: 'The deacon of Rome, roasted on a gridiron in 258. Told to hand over the Church\'s treasures, he brought the poor: "these are the treasures of the Church."', effect: 'Popularity +2 a year' },
   sebastian: { id: 'sebastian', name: 'Saint Sebastian', christian: true, from: 288, desc: 'An officer of the Guard, shot with arrows for the faith, the soldiers\' saint and a protector against plague.', effect: '+3% in battle' },

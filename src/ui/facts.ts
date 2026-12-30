@@ -198,6 +198,7 @@ const shield = (t: string): string => t.replace(/\([^()]*\)/g, (m) => '_'.repeat
 
 /** a fact in one breath: "Clients +5" */
 export const figureLine = (f: Fact): string => `${f.odds ? `${f.odds}: ` : ''}${f.label}${f.value ? ` ${f.value}` : ''}${f.note ? ` ${f.note}` : ''}`;
+const STILL = /^(?:and )?(?:Dignitas|Popularity|Stress|Health|Influence) can (?:fall no lower|rise no higher)$/;
 export interface Outcome { prose: string; facts: Fact[] }
 /** What came of it: the telling, and under it the figures. A figure leaves its sentence only from the end of it, or when the
  *  sentence is nothing else, so that what is left still reads. Figures stay figures here, whatever the setting. */
@@ -222,7 +223,8 @@ export function readResult(text: string): Outcome {
       }
       facts.push(...got.flat());
       const left = bits.slice(0, k).map((b) => b.t).join(', ');
-      if (left) kept.push(left + (/[.!?…:]$|[^\w,][”"’]$/.test(left) ? '' : s.sep === ';' && k === bits.length ? ';' : '.'));
+      // a thing that was at its floor or its roof already did not move, and there is nothing to tell (R854)
+      if (left && !STILL.test(left)) kept.push(left + (/[.!?…:]$|[^\w,][”"’]$/.test(left) ? '' : s.sep === ';' && k === bits.length ? ';' : '.'));
     }
     return kept.map((k, i) => (i && /[.!?…][”"’]?$/.test(kept[i - 1]) ? cap(k) : k)).join(' ').replace(/;$/, '.');
   });

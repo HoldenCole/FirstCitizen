@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'askLexAt', 'lexSacraAt', 'missionAt', 'wentWith', 'epiSaid', 'epiHeard', 'foretoldAt', 'foretoldWas', 'foretoldYear', 'foretoldTrue', // what he asked of bishops and seers (R860–R863)
   'leadGone', // a bloc that has had another leader for a month (senate.ts, R835)
   'heresMane', // (heresMane.ts, R710)
   'provN', 'provAt', // the men who came out before the line, and when the last of them did (provocatio.ts, R791)
@@ -60,6 +61,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'vatesMet', 'foretold', 'foretoldBy', 'foretoldWho', // whom he had heard, and what he was told (R861)
   'dinedLast', // who lay beside his guest of honour at the last dinner (engine/convivium.ts, R804)
   'salutAsk', // what the last man at his door came for (engine/salutatio.ts, R800)
   'ways', // how he fights, as his enemies tell it (engine/consuetudo.ts)
@@ -82,7 +84,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_'];
+export const HIS_PREFIXES = ['ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
 

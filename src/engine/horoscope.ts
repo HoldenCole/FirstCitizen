@@ -64,7 +64,7 @@ const EV: Record<string, EventDef> = {
   horoscope_found: {
     id: 'horoscope_found', image: '👁', title: () => 'The Chart in the Strongbox',
     text: (s, c) => { const b = s.people[String(c.sid)]; const pr = caesar(s); return `A freedman you dismissed last year has been to the Palatine. He swears that in your strongbox there is a chart, cast by an astrologer, promising that ${b ? shortName(b) : 'your son'} will rule the world. ${pr ? shortName(pr) : 'Caesar'} has consulted the stars about his own successor often enough to take such things very seriously.`; },
-    valid: (s, c) => !!caesar(s) && !!s.people[String(c.sid)]?.alive && s.sflags.horoscopeOf === String(c.sid),
+    valid: (s, c) => String(c.sid) !== s.playerId && !!caesar(s) && !!s.people[String(c.sid)]?.alive && s.sflags.horoscopeOf === String(c.sid),
     options: [
       { label: 'Burn it tonight and deny everything.', hint: (s) => `Intrigue check ${Math.round(fx.checkChance(s, 'intrigue', 10) * 100)}%: nothing is found; otherwise Caesar's opinion −25`,
         effect: (s) => {

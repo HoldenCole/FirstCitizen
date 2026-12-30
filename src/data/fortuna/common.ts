@@ -442,7 +442,7 @@ export const COMMON: Fors[] = [
     opts: [risk('Take the bet.', check('stewardship', 6), (s, c) => j('She fastens the bracelet on your wrist, laughing', likes(s, who(s, c), 6), str(s, -5)), (s, c) => j('Your shoes defeat you', likes(s, who(s, c), 8), dig(s, -1))),
       sure('Ask what she wants.', (s, c) => j('An evening. You give it her', likes(s, who(s, c), 9), inf(s, -1)))] },
   { id: 'fo_cousin_arrives', p: 0.5, when: (s) => manor(s), image: '🧳', title: 'Just for a Few Days', place: 'doorstep',
-    text: () => 'A cousin nobody has heard of stands in your hall with eight trunks, a lute and a cough. He has already found the good chair.',
+    text: () => 'A cousin nobody has heard of stands in your hall with eight trunks, a lyre and a cough. He has already found the good chair.',
     opts: [risk('Let him stay.', 0.5, (s) => { later(s, 'fo_cousin_song', 4); return j('He knows everybody, it turns out', inf(s, 6)); }, (s, c) => j('Four months. He eats like a legion', coin(s, c, -180), str(s, 5))),
       risk('Tell him there is fever here.', check('intrigue', 5), (s) => j('Gone, trunks and all, at a trot', str(s, -3)), (s) => j('He sits by your bed, and sings', str(s, 6)))] },
   { id: 'fo_cousin_song', p: 0, when: (s) => chose(s, 'fo_cousin_arrives', 0, true), image: '🎶', title: 'The Cousin Has Written a Song', place: 'dinner',

@@ -4,7 +4,7 @@ import { termEnd } from '../engine/romanYear';
 import type { GameState } from '../engine/types';
 import { Meter } from './common';
 import { Sign } from './signs';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, provinceNameIn } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
 import { hasHeld, minus, player, shortName, signed, yearLabel } from '../engine/util';
@@ -36,7 +36,7 @@ function SoldierPanel({ s }: { s: GameState }) {
   const block = promotionBlock(s);
   return (
     <div class="card hl province-panel soldier-panel">
-      <div class="spread"><h3 style={{ margin: 0 }}>{rankIn(sol).name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
+      <div class="spread"><h3 style={{ margin: 0 }}>{rankIn(sol).name} <span class="small muted">· {provinceNameIn(sol.province, s.year)}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
       {sol.unit && <div class="small"><b>{sol.unit === 'ala' ? 'Allied cohort' : 'Auxiliary cohort'}</b> <span class="muted">· {s.flags.peregrinus ? `you are not a Roman citizen${sol.unit === 'auxilia' && s.year >= BRONZE_FROM ? `; ${Math.min(served(s), FULL_TERM)} of ${FULL_TERM} years served towards the bronze diploma` : ''}` : 'a Roman citizen now'}</span></div>}
       <div class="soldier-controls small">
         <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} {mayAskPost(s) ? <button class="linkish" onClick={() => { askPost(s); store.commit(); }}>Ask for another</button> : <span class="muted">(chosen at the spring muster)</span>}</span>
@@ -122,7 +122,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
     return (
       <>
       <div class="card hl">
-        <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : staffWord(s, 'legate').replace(/^./, (x) => x.toUpperCase())} in {PROVINCES[sp.province]?.name}</h3>
+        <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : staffWord(s, 'legate').replace(/^./, (x) => x.toUpperCase())} in {provinceNameIn(sp.province, s.year)}</h3>
         <p class="small">You serve {g ? <b>{shortName(g)}</b> : sp.province === 'italia' ? 'the general' : 'the governor'}{sp.province === 'italia' ? ', who commands the army here' : ''} (his opinion of you: {g ? minus(g.opinion) : '—'}) until {termEnd(sp.untilYear)}. {sp.province === 'italia' ? 'The country' : 'The province'} is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
         <p class="small muted">Serve {sp.province === 'italia' ? 'your general' : 'the governor'} to learn and earn his friendship; ride the frontier for glory; court the {sp.province === 'italia' ? 'towns, and they may one day call your house their patron' : 'provincials, and the province may one day call your house its patron'}; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
         <MapWay s={s} />

@@ -20,6 +20,7 @@ import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { onRomanSoil } from './place';
 import { isFreedman } from './libertusState';
+import { lawGrowth } from './legesSacrae';
 import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, sgn, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
@@ -30,7 +31,7 @@ import {
   CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College,
   MEGALESIA_FROM, childAged, churchAge, flushRites, gravestWar, homeName, kinWord, newlyDead, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening,
 } from './religionState';
-import { GROWTH, christianStatus, readmit, readmitHint } from './faithState';
+import { GROWTH, christianStatus, hunted, leaveChurch, mayBeDenounced, readmit, readmitHint } from './faithState';
 
 // The pestilence of an angry heaven tells its own age (R506). The pits and pyres of the Esquiline were the Republic's:
 // Maecenas laid his gardens over them about 35 BC (Horace, Satires 1.8.7-16). The Romans burned their dead until the
@@ -64,8 +65,9 @@ const PEST_RITE: Record<PestRite, { label: string; done: string }> = {
 };
 export function pestRite(s: GameState): PestRite | undefined {
   if (isChristian(s)) return christianStatus(s) >= 2 ? 'bishop' : undefined;
-  if (christianStatus(s) >= 4 || ritesBanned(s)) return undefined;
-  return s.year < -44 ? 'nail' : 'supplication';
+  if (christianStatus(s) >= 4 || ritesBanned(s) || !player(s).senator) return undefined; // such a thing is moved in the Senate
+  // no dictator was named from 202 to 82 BC: in those years the Senate decreed a supplication (Livy 40.19 and 37)
+  return s.year < -44 && (s.year < -202 || s.year >= -82) ? 'nail' : 'supplication';
 }
 import * as fx from './effects';
 import { humbleBorn, ofStanding } from './station';
@@ -74,6 +76,9 @@ import { inUse } from '../data/datedThings';
 import { prodigyOf } from './curiaDay';
 import { waits } from './primordiaState';
 
+/** The Books burned with the Capitol on 6 July 83 BC, and new ones were not gathered until 76 (Dionysius 4.62; Tacitus, Annals 6.12). */
+const booksBurnt = (s: GameState): boolean => (s.year > -83 || (s.year === -83 && s.month >= 6)) && s.year < -76;
+const BOOKS_GONE = 'The Books burned with the Capitol, and nobody has gathered new ones yet.';
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
@@ -109,6 +114,8 @@ const INITIATION: Record<string, string> = {
 
 // ————————————————— Monthly —————————————————
 
+/** Months between two lists of prodigies that he sits through; the ones between are a line in the log. */
+const PRODIGY_SCENE = 72;
 export function religionMonthly(s: GameState): void {
   const r = rel(s);
   const pc = player(s);
@@ -121,7 +128,7 @@ export function religionMonthly(s: GameState): void {
     if (r.christians <= 0) r.christians = christianShare(s.year);
     const st = christianStatus(s);
     // an emperor's favour brings converts of convenience on top: office-seekers, courtiers, whole households
-    r.christians = Math.min(92, r.christians * Math.pow(1 + 0.034 * GROWTH[st] * (1 - r.christians / 100), 1 / 12) + // the more there are, the fewer are left to win (R835)
+    r.christians = Math.min(92, r.christians * Math.pow(1 + 0.034 * GROWTH[st] * lawGrowth(s) * (1 - r.christians / 100), 1 / 12) + // the more there are, the fewer are left to win (R835)
        (st === 3 ? 0.06 : st === 4 ? 0.2 : 0) / 12);
   }
   if (r.pietas < 15 && !isChristian(s)) r.pietas = 15; // a baseline of household rites
@@ -135,15 +142,20 @@ export function religionMonthly(s: GameState): void {
   // prodigies: read out, and paid for, until the sacrifices were forbidden
   if (!ritesUnpaid(s) && absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
     r.prodigyAt = absMonth(s);
-    const text = prodigyOf(s); // the prodigy of its year, or one of the common kinds (engine/curiaDay.ts, data/prodigia.ts)
-    if (pc.senator && s.player.inRome && !pending(s, 'prodigy')) s.pending.push({ eventId: 'prodigy', ctx: { text } });
+    const text = prodigyOf(s), scene = pc.senator && s.player.inRome && !isChristian(s) && absMonth(s) - (s.flags.prodigySeen ?? -1e6) >= PRODIGY_SCENE; // the prodigy of its year, or one of the common kinds (engine/curiaDay.ts, data/prodigia.ts)
+    if (scene && !pending(s, 'prodigy')) { s.flags.prodigySeen = absMonth(s); s.pending.push({ eventId: 'prodigy', ctx: { text } }); }
     else {
       log(s, `PRODIGIES: ${text} The Senate orders sacrifices to expiate them.`, 'event');
       r.pax = clamp(r.pax - 3, 0, 100);
     }
   }
+  // a vow is made for one war: when another man has ended it, or it burned out, the god is owed nothing
+  if (r.vow && !r.vow.won && (r.vow.war ? !s.world.wars.some((w) => w.id === r.vow!.war) : !s.player.command?.war)) {
+    log(s, `The war for which you vowed a temple to ${r.vow.god} is over, and it was not you who won it. The pontiffs say that nothing is owed.`, 'event');
+    r.vow = undefined;
+  }
   // the gods' anger shows
-  if (r.pax < 25 && chance(s, 0.04) && !pending(s, 'pestilence')) s.pending.push({ eventId: 'pestilence', ctx: {} });
+  if (r.pax < 25 && chance(s, 0.04) && !pending(s, 'pestilence') && (s.player.inRome && !pc.exiled && !s.player.soldier && !isWard(s) || void log(s, 'There is a sickness in Rome. The letters from home are short, and smell of vinegar.', 'event'))) s.pending.push({ eventId: 'pestilence', ctx: {} });
 
   // festivals of the year: a scene every few years or when something is at stake, a line in the log the other years
   // (the yearly rites, below); quiet months passed at your focus (engine/passtime.ts) only ever get the line
@@ -186,10 +198,9 @@ export function religionMonthly(s: GameState): void {
     const cmd = s.player.command;
     const east = cmd && ['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'africa'].includes(cmd.province);
     // once the Church is tolerated (311) no governor hears charges of being a Christian, and no informer denounces one
-    const hunted = christianStatus(s) < 2;
-    if (hunted && east && s.year >= (cmd.province === 'africa' ? AFRICA_TRIED : PLINY_YEAR) && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
-    if (!isChristian(s) && !s.flags.christianHouse && chance(s, 0.002 + r.christians / 3000)) { s.flags.christianHouse = 1; s.pending.push({ eventId: 'christian_household', ctx: {} }); }
-    if (hunted && isChristian(s) && chance(s, 0.006 * (s.flags.persecution ? 4 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+    if (christianStatus(s) < 2 && east && s.year >= (cmd.province === 'africa' ? AFRICA_TRIED : PLINY_YEAR) && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
+    if (!isChristian(s) && !s.flags.christianHouse && christianStatus(s) < 3 && chance(s, 0.002 + r.christians / 3000)) { s.flags.christianHouse = 1; const w = wifeOf(s); if (w) w.creed = 'christ'; s.pending.push({ eventId: 'christian_household', ctx: {} }); }
+    if (mayBeDenounced(s) && isChristian(s) && s.princepsId !== s.playerId && !isWard(s) && chance(s, 0.006 * (hunted(s) ? 4 : 1) * (s.flags.houseChurch ? 1.5 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   }
 }
 
@@ -429,7 +440,7 @@ function saturnalia(s: GameState, quiet: boolean): void {
 }
 
 function megalesia(s: GameState, quiet: boolean): void {
-  if (!quiet && !festOff(s) && (gamesGiver(s) || !waits(s, 'megalesia')) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
+  if (!quiet && !isChristian(s) && !festOff(s) && (gamesGiver(s) || !waits(s, 'megalesia')) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
   riteLog(s, 'megalesia', riteLine(s, 'megalesia', [
     early(s, 'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.'),
     early(s, 'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.'),
@@ -589,12 +600,12 @@ function badOmen(s: GameState, kind: Omen): string {
 const EV: Record<string, EventDef> = {
   prodigy: {
     id: 'prodigy', image: '⚡', title: () => 'Prodigies Reported to the Senate',
-    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' ? `\n\nAs one of ${sibylKeepers(s.year).few}, you could propose that the Sibylline Books be consulted, and read the oracle yourself.` : ''}`,
+    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' && !booksBurnt(s) ? `\n\nAs one of ${sibylKeepers(s.year).few}, you could propose that the Sibylline Books be consulted, and read the oracle yourself.` : ''}`,
     options: [
       { label: 'Speak for the full expiation.', hint: () => 'Treasury −300,000; peace with the gods +12; pietas +4; optimates +2', effect: (s) => { s.world.treasury -= 300_000; return fx.join('Treasury −300,000', pax(s, 12), pietas(s, 4), fx.standing(s, 'optimates', 2)); } },
       { label: 'A modest sacrifice will do.', hint: () => 'Treasury −60,000; peace with the gods +4', effect: (s) => { s.world.treasury -= 60_000; return fx.join('Treasury −60,000', pax(s, 4)); } },
       {
-        label: 'Consult the Sibylline Books, and read them yourself.', hint: (s) => `${sibylKeepers(s.year).member}s only. Peace with the gods +8; influence +8; pietas +3; for six months you may produce an oracle on any motion (The Gods actions)`, blocked: (s) => (collegeOf(s) === 'xvvir' ? null : `Only one of ${sibylKeepers(s.year).few} may open the Books.`),
+        label: 'Consult the Sibylline Books, and read them yourself.', hint: (s) => `${sibylKeepers(s.year).member}s only. Peace with the gods +8; influence +8; pietas +3; for six months you may produce an oracle on any motion (The Gods actions)`, blocked: (s) => (booksBurnt(s) ? BOOKS_GONE : collegeOf(s) === 'xvvir' ? null : `Only one of ${sibylKeepers(s.year).few} may open the Books.`),
         effect: (s) => { s.flags.sibylAt = absMonth(s); return fx.join(pax(s, 8), fx.influence(s, 8), pietas(s, 3), 'The Books say what Rome needs to hear, in verses only you can construe'); },
       },
       { label: 'Call it superstition for old women.', hint: (s) => (player(s).traits.includes('cynical') ? 'Peace with the gods −6; pietas −8; the populares like plain speaking' : 'Peace with the gods −6; pietas −10'), effect: (s) => fx.join(pax(s, -6), pietas(s, player(s).traits.includes('cynical') ? -8 : -10), fx.standing(s, 'populares', 1)) },
@@ -612,7 +623,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s) => PEST_RITE[pestRite(s) ?? 'nail'].label,
         hint: () => 'Peace with the gods +10; pietas +3; stability +2',
         hidden: (s) => !pestRite(s),
-        blocked: (s) => (pestRite(s) ? null : isChristian(s) ? 'The Church may not pray in the streets while the law forbids it.' : 'The emperors\' law forbids the old sacrifices.'),
+        blocked: (s) => (pestRite(s) ? null : !isChristian(s) && !player(s).senator && !ritesBanned(s) ? 'It is for a senator to move it.' : isChristian(s) ? 'The Church may not pray in the streets while the law forbids it.' : 'The emperors\' law forbids the old sacrifices.'),
         effect: (s) => { s.world.stability = clamp(s.world.stability + 2, 0, 100); return fx.join(PEST_RITE[pestRite(s) ?? 'nail'].done, pax(s, 10), pietas(s, 3), 'Stability +2'); } },
     ],
   },
@@ -657,7 +668,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Wait for better omens.', labelFn: (s, c) => (omenIn(s, c) === 'liver' ? 'Sacrifice again tomorrow, until the gods consent.' : omenIn(s, c) === 'sign' ? 'Let every man carry what god he will.' : 'Wait for better omens.'),
         hint: (s, c) => (omenIn(s, c) === 'sign' ? 'No battle bonus; the men approve your forbearance (loyalty +3)' : 'No battle bonus; your men approve your piety (loyalty +3); pietas +3'),
-        effect: (s, c) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); const kind = omenIn(s, c); return fx.join(kind === 'sign' ? 'They go into line as they are, some with the sign on the shield and some with a thunderbolt, and one with a duck. Nobody asks him about the duck' : kind === 'liver' ? 'It takes three more animals. The third has a liver without a mark on it, and there is a cheer all down the line, and mutton for everybody' : '', kind === 'sign' ? '' : pietas(s, 3), 'Loyalty +3'); } },
+        effect: (s, c) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); s.flags.omenWait = absMonth(s); const kind = omenIn(s, c); return fx.join(kind === 'sign' ? 'They go into line as they are, some with the sign on the shield and some with a thunderbolt, and one with a duck. Nobody asks him about the duck' : kind === 'liver' ? 'It takes three more animals. The third has a liver without a mark on it, and there is a cheer all down the line, and mutton for everybody' : '', kind === 'sign' ? '' : pietas(s, 3), 'Loyalty +3'); } },
       { label: 'Fight anyway.', labelFn: (s, c) => (omenIn(s, c) === 'sign' ? 'Have it painted on every shield, by order.' : 'Fight anyway.'),
         hint: (s, c) => (omenIn(s, c) === 'sign' ? 'Battle odds −5% for two months: the men of the old gods fight sullenly' : 'Battle odds −5% for two months; pietas −4'),
         effect: (s, c) => { rel(s).auspices = { at: absMonth(s), good: false }; return omenIn(s, c) === 'sign' ? 'The sign goes on every shield, and half the army curses it under its breath' : fx.join(pietas(s, -4), 'You will fight against the auspices'); } },
@@ -676,7 +687,7 @@ const EV: Record<string, EventDef> = {
   },
   vow_due: {
     id: 'vow_due', image: '🏛', title: () => 'Your Vow Falls Due',
-    text: (s, c) => { const v = rel(s).vow!; return `In the battle line you vowed a temple to ${v.god} if Rome won. Rome won. ${theGod(v.god)} side of the bargain; the priests ask, politely${Number(c.late) ? ' and now less politely' : ''}, when you will keep yours. A temple costs ${v.cost.toLocaleString()} denarii.`; },
+    text: (s, c) => { const v = rel(s).vow!; return `${v.his ? 'In the battle line your father vowed' : 'In the battle line you vowed'} a temple to ${v.god} if Rome won. Rome won.${v.his ? ' He is dead, and a vow is a debt like any other: it comes to the heir with the house.' : ''} ${theGod(v.god)} side of the bargain; the priests ask, politely${Number(c.late) ? ' and now less politely' : ''}, when ${v.his ? 'the house will keep its own' : 'you will keep yours'}. A temple costs ${v.cost.toLocaleString()} denarii.`; },
     options: [
       {
         label: 'Build the temple, in your name.', hint: (s) => `−${rel(s).vow!.cost.toLocaleString()} denarii; dignitas +25; pietas +15; peace with the gods +5`, blocked: (s) => (s.player.money < (rel(s).vow?.cost ?? 0) ? 'You cannot afford it yet.' : null),
@@ -753,7 +764,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `In ${PROVINCES[String(c.province)].name}, an anonymous pamphlet has been nailed up naming dozens of people as Christians: tradesmen, slaves, two of the town council, and a widow of good family. The temple priests say the sacrifices go unbought and the gods are neglected. The law is unclear. Those who admit it and persist are, in principle, to be executed for their obstinacy.`,
     options: [
       { label: 'Follow the emperor\'s line: do not hunt them; punish only those accused openly who refuse to sacrifice.', hint: () => 'Pietas +2; dignitas +2; some executions', effect: (s) => fx.join(pietas(s, 2), fx.dignitas(s, 2), 'A few die. Most sacrifice and go home. The pamphlet is ignored.') },
-      { label: 'Make an example of them.', hint: () => 'Pietas +5 with the temples; the Christians remember you; 20%: riots in the city (your legions\' loyalty −5, if you hold a command)', effect: (s) => { s.flags.persecutor = 1; const parts = [pietas(s, 5)]; if (rand(s) < 0.2 && s.player.command) { s.player.command.loyalty = clamp(s.player.command.loyalty - 5, 0, 100); parts.push('Riots: loyalty −5'); } return fx.join(...parts, 'The arena has its victims.'); } },
+      { label: 'Make an example of them.', hint: () => 'Pietas +5 with the temples; the Christians remember you; 20%: riots in the city (your legions\' loyalty −5, if you hold a command)', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { s.flags.persecutor = 1; const parts = [pietas(s, 5)]; if (rand(s) < 0.2 && s.player.command) { s.player.command.loyalty = clamp(s.player.command.loyalty - 5, 0, 100); parts.push('Riots: loyalty −5'); } return fx.join(...parts, 'The arena has its victims.'); } },
       { label: 'Throw out anonymous accusations: they have no place in our age.', hint: () => 'Pietas −2; a reputation for justice (dignitas +4)', effect: (s) => fx.join(pietas(s, -2), fx.dignitas(s, 4)) },
     ],
   },
@@ -762,18 +773,18 @@ const EV: Record<string, EventDef> = {
     text: (s) => { const sp0 = s.people[player(s).spouseId ?? '']; const sp = sp0?.alive ? sp0 : undefined; return `${sp ? `Your wife, ${sp.nomen},` : 'Your steward, a freedman you trust with everything,'} has begun to slip out before dawn on certain days, and no longer joins the household at the shrine of the Lares. When you ask, the answer is honest: ${sp ? 'she has' : 'he has'} become a Christian.`; },
     options: [
       { label: 'Tolerate it quietly.', hint: () => '15%: the household is talked about (dignitas −5)', effect: (s) => (rand(s) < 0.15 ? fx.dignitas(s, -5) : 'The house keeps its secret.') },
-      { label: 'Forbid it.', hint: () => 'Pietas +2; stress +5', effect: (s) => fx.join(s.people[player(s).spouseId ?? '']?.alive ? 'She hears you to the end. She does everything as she did it before, and the house is run as well as ever, and she does not sing in the yard any more' : '', pietas(s, 2), fx.stress(s, 5)) },
+      { label: 'Forbid it.', hint: (s) => `Pietas +2; stress +5${wifeOf(s) ? '; her opinion −6, and she does not leave them' : ''}`, effect: (s) => { const w = wifeOf(s); if (w) addOpinion(w, -6, 'You forbade me my faith'); return fx.join(w ? 'She hears you to the end. She does everything as she did it before, and the house is run as well as ever, and she does not sing in the yard any more' : '', pietas(s, 2), fx.stress(s, 5), w ? 'Her opinion −6' : ''); } },
       { label: 'Ask to hear what these people believe.', hint: () => 'Learning; a door opens (you may join the Christians later)', effect: (s) => { s.flags.heardGospel = 1; return fx.join(fx.improve(s, 'learning'), 'You listen through a long evening.'); } },
     ],
   },
   christian_denounced: {
     id: 'christian_denounced', image: '⚖', title: () => 'Denounced as a Christian',
-    valid: (s) => isChristian(s) && christianStatus(s) < 2 && onRomanSoil(s),
+    valid: (s) => (isChristian(s) || !!s.flags.catechumen) && mayBeDenounced(s) && s.princepsId !== s.playerId && !isWard(s) && onRomanSoil(s),
     text: (s, c) => c.again ? 'The informer has taken your money and gone back to the magistrate. You are sent for a second time. The altar is where it was, and so is the pinch of incense; the clerk who took your silver does not look up.'
       : s.player.generation % 2 === 0 ? 'Two men of the watch wait in your street until you come out. Somebody has given the magistrate a list, and your name is on it. In the court a clerk reads you what you are said to be, and asks if it is so. If it is not, there is the brazier, and there is the emperor\'s image: a little incense, a curse on Christ, and you may go home to your dinner. If it is, he will ask you twice more.'
       : 'An informer has laid a charge: you are a Christian. You are summoned before the magistrate, who is not a cruel man. He has an altar and a pinch of incense ready. Sacrifice to the gods and the emperor\'s genius, curse Christ, and you go free. Many have.',
     options: [
-      { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
+      { label: 'Burn the incense. God will understand, or will not.', hint: (s) => (isChristian(s) ? 'You go free; you have lapsed and leave the Church; stress +20' : 'You go free, and your name comes off the list of the catechumens; stress +20'), effect: (s) => { leaveChurch(s); return fx.join('You are free. The brethren will not look at you', fx.stress(s, 20)); } },
       { label: 'Buy off the informer and the magistrate\'s clerks.', hint: (s) => `−${Math.max(5000, Math.round(s.player.money * 0.25)).toLocaleString()} denarii; 70%: the charge is dropped, otherwise you must choose again`, effect: (s) => { const cost = Math.max(5000, Math.round(s.player.money * 0.25)); const parts = [fx.money(s, -cost)]; if (rand(s) < 0.7) return fx.join(...parts, 'The charge is dropped.'); s.pending.unshift({ eventId: 'christian_denounced', ctx: { again: 1 } }); return fx.join(...parts, 'The magistrate is not for sale.'); } },
       { label: 'Flee to a distant province.', hint: () => 'Five years in exile; you lose your office; dignitas −40', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 5; delete pc.currentOffice; return fx.join(fx.dignitas(s, -40), 'You slip away by night with your family.'); } },
       { label: '"Christianus sum." Confess, and die.', hint: (s) => `You will be executed${heirNote(s) || '; your heir inherits'}; the Church will keep your tomb and your day`, effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); const dead = player(s); playerDies(s, 'a martyr for the faith of Christ'); return passio(s, dead, 'sword'); } },
@@ -797,7 +808,11 @@ ACTIONS.push(
     visible: (s) => !isChristian(s) && !s.player.soldier,
     cost: sacrificeCost,
     blocked: (s) => notChristian(s) ?? banned(s) ?? notInRome(s) ?? (s.player.money < sacrificeCost(s) ? 'You cannot afford the victims.' : null),
-    run: (s) => fx.join(fx.money(s, -sacrificeCost(s)), pietas(s, 8), pax(s, 0.6), fx.stress(s, player(s).traits.includes('pious') ? -8 : -3)),
+    run: (s) => {
+      const o = rel(s).omen, dark = !!o && o.year === s.year && !o.good && !o.averted;
+      if (dark) o.averted = 1;
+      return fx.join(fx.money(s, -sacrificeCost(s)), pietas(s, 8), pax(s, 0.6), fx.stress(s, player(s).traits.includes('pious') ? -8 : -3), dark ? 'The haruspex looks at this liver for a long time and nods. The dark omen is turned away, and costs you no votes' : '');
+    },
   },
   {
     id: 'consult_haruspex', name: 'Consult a Haruspex', category: 'religion',
@@ -816,7 +831,7 @@ ACTIONS.push(
     id: 'seek_priesthood', name: 'Seek a Priesthood', category: 'religion',
     desc: 'Win co-optation into one of the great colleges of priests: a seat for life, dignitas, and a power to use in politics.',
     visible: (s) => player(s).senator && !collegeOf(s) && !isChristian(s),
-    blocked: (s) => inRome(s) ?? (s.flags.devotusVivit ? 'You devoted yourself to the gods below and lived: you may never sacrifice for Rome again.' : player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
+    blocked: (s) => inRome(s) ?? (s.flags.devotusVivit ? 'You devoted yourself to the gods below and lived: you may never sacrifice for Rome again.' : player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : absMonth(s) - (s.flags.priestTry ?? -1e6) < 12 ? 'You were passed over within the year. Wait for the next empty chair.' : null),
     arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).filter((c) => c !== 'epulo' || s.year >= -196 /* the epulones are first chosen in 196 BC: Livy 33.42 */).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: `${COLLEGES[c].power}${priestSponsor(s) ? ` ${shortName(priestSponsor(s)!)} will nominate you (+8%), and you will owe him.` : ' No friend in the Senate thinks well enough of you to nominate you (opinion 30).'}` })) },
     odds: (s, arg) => priestOdds(s, (arg as College) ?? 'pontifex'),
     run: (s, arg) => {
@@ -824,9 +839,10 @@ ACTIONS.push(
       const sp = priestSponsor(s);
       if (rand(s) < priestOdds(s, c)) {
         if (sp) addBond(s, 'gratia', sp.id, 'he nominated you to the college');
-        return fx.join(`The ${collegeTitle(s.year, c).name} co-opts you`, sp ? `${shortName(sp)} put your name forward, and you owe him for it (gratia)` : '', fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
+        return fx.join(tribesChoose(s.year) ? `Seventeen tribes, drawn by lot, vote for you, and the ${collegeTitle(s.year, c).name} must take you in` : `The ${collegeTitle(s.year, c).name} co-opts you`, sp ? `${shortName(sp)} put your name forward, and you owe him for it (gratia)` : '', fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
       }
-      return fx.join('The college chooses another man', fx.stress(s, 3));
+      s.flags.priestTry = absMonth(s);
+      return fx.join(tribesChoose(s.year) ? 'The tribes choose another man' : 'The college chooses another man', fx.stress(s, 3));
     },
   },
   {
@@ -870,7 +886,7 @@ ACTIONS.push(
     id: 'sibylline_oracle', name: 'Produce an Oracle', category: 'religion',
     desc: 'After a prodigy, the keepers of the Books consult the Sibylline Books. The verses are obscure; you decide what they mean. Swing the Senate for or against the motion before it.',
     visible: (s) => collegeOf(s) === 'xvvir',
-    blocked: (s) => (!s.senate.motion ? 'There is no motion before the Senate.' : absMonth(s) - rel(s).prodigyAt > 6 && absMonth(s) - (s.flags.sibylAt ?? -1e6) > 6 ? 'The Books are opened only after a prodigy (within six months).' : absMonth(s) - (s.flags.oracleAt ?? -1e6) < 12 ? 'You produced an oracle this year already.' : null),
+    blocked: (s) => (booksBurnt(s) ? BOOKS_GONE : !s.senate.motion ? 'There is no motion before the Senate.' : absMonth(s) - rel(s).prodigyAt > 6 && absMonth(s) - (s.flags.sibylAt ?? -1e6) > 6 ? 'The Books are opened only after a prodigy (within six months).' : absMonth(s) - (s.flags.oracleAt ?? -1e6) < 12 ? 'You produced an oracle this year already.' : null),
     gain: () => 'Support for the motion ±10 points in every bloc, as you read the verses; pietas −1',
     arg: { kind: 'route', label: 'What do the Books say?', options: () => [{ value: 'for', label: 'The gods favour the motion' }, { value: 'against', label: 'The gods forbid it' }] },
     run: (s, arg) => {
@@ -894,7 +910,7 @@ ACTIONS.push(
     id: 'take_auspices', name: 'Take the Auspices', category: 'command',
     desc: 'Before battle a general asks the gods for a sign: in the old way the sacred chickens must eat greedily, in later ages the victim\'s liver must be sound. A good omen and the men fight with a will. A bad one, and every soldier knows.',
     visible: (s) => !!s.player.command?.war && !isChristian(s),
-    blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'You have taken the auspices for this campaign.' : null),
+    blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'You have taken the auspices for this campaign.' : s.flags.omenWait === absMonth(s) ? 'You are waiting for better omens. Ask again next month.' : null),
     odds: (s) => auspiceOdds(s),
     gain: (s) => `Good omen: battle odds +6% for two months. Bad omen (${Math.round((1 - auspiceOdds(s)) * 100)}%): you must choose what to do about it.`,
     run: (s) => {
@@ -908,7 +924,7 @@ ACTIONS.push(
     id: 'paint_sign', name: 'Paint the Sign on the Shields', category: 'command',
     desc: 'A Christian general does not ask the chickens. Before the battle at the Milvian Bridge the emperor had the sign of Christ painted on his soldiers\' shields, and won. The Christians in the ranks will fight the harder for it; the men who keep the old gods may not carry it.',
     visible: (s) => !!s.player.command?.war && isChristian(s) && afterMilvian(s),
-    blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'The sign is already on the shields for this campaign.' : null),
+    blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'The sign is already on the shields for this campaign.' : s.flags.omenWait === absMonth(s) ? 'You have let each man carry what he will. Ask again next month.' : null),
     odds: (s) => signOdds(s),
     gain: (s) => `The whole army carries it: battle odds +6% for two months. Some refuse (${Math.round((1 - signOdds(s)) * 100)}%): you must choose what to do about it. The more Christians in the Empire, the better the odds.`,
     run: (s) => {
@@ -924,7 +940,7 @@ ACTIONS.push(
     run: (s) => {
       const god = pick(s, GODS);
       const cost = 40_000 + randInt(s, 0, 6) * 10_000;
-      rel(s).vow = { god, cost, at: absMonth(s) };
+      rel(s).vow = { god, cost, at: absMonth(s), war: s.player.command?.war };
       return fx.join(`Before the army you vow a temple to ${god}, costing ${cost.toLocaleString()} denarii, if Rome wins this war`, pietas(s, 4), 'Battle odds +4% until the war ends');
     },
   },
@@ -979,6 +995,8 @@ export function priestSponsor(s: GameState): Person | undefined {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= 30)
     .sort((a, b) => b.opinion - a.opinion)[0];
 }
+/** The lex Domitia gave the priesthoods to seventeen tribes (103 BC), Sulla gave them back, Labienus took them again in 63 (Cicero, On the Agrarian Law 2.18; Dio 37.37) */
+const tribesChoose = (y: number): boolean => (y >= -103 && y < -81) || (y >= -63 && y < -14);
 function priestOdds(s: GameState, c: College): number {
   const pc = player(s);
   const base = 0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400 + rel(s).pietas / 400;
