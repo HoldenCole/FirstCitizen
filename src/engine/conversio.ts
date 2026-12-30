@@ -215,7 +215,6 @@ function condemned(s: GameState, p: Person): string {
   const line = p.gender === 'f' ? 'She goes out with the others in the morning. She has done her hair' : 'He goes out with the others in the morning, and he is the one who starts the singing';
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(p)} died for the name of Christ.`);
   killPerson(s, p, ', put to death as a Christian', true);
-  s.flags.martyrKin = s.year;
   return line;
 }
 const EV: Record<string, EventDef> = {
