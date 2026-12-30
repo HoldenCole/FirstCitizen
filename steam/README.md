@@ -52,7 +52,6 @@ These do not stop the page from going up.
 - **The licence.** The code is public and marked MIT, which lets anyone copy it and sell it. Change this and make the repository private before you sell. Copies already taken under MIT stay legal.
 - **The free link.** The whole game is free to play on the web. Turn it into a short demo before launch.
 - **Achievement pictures.** The game has 90 achievements. The 30 for Conquest have pictures (`docs/steam/honours`). The 60 for a life do not yet.
-- **The paused fixes.** See `docs/paused/README.md`.
 
 ## Making the pictures again
 
