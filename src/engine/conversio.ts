@@ -95,7 +95,7 @@ ACTIONS.push(
     id: 'speak_faith', name: 'Speak of the Faith to One of Yours', category: 'religion',
     desc: 'Your wife, your mother, a child of seven or more, a sworn friend. Whoever hears you is taught through the winter, and goes down into the water at Easter.',
     visible: (s) => open(s) && isChristian(s) && unbaptised(s).length > 0, blocked: near,
-    odds: (s, arg) => { const p = s.people[String(arg)]; return p ? speakOdds(s, p) : -1; },
+    odds: (s, arg) => { const p = s.people[String(arg)]; return p ? speakOdds(s, p) : undefined; },
     arg: { kind: 'person', label: 'To whom?', options: (s) => optsOf(s, unbaptised(s), (p) => `${pct(speakOdds(s, p))}: ${he(p)} asks to be taught (${[meritNote(s, 4), 'opinion +4'].filter(Boolean).join('; ')}). If not, opinion −3${hunted(s) && isFriend(s, p) ? '; and in a persecution, 5% that it gets about' : ''}.`, (p) => wait(s, p)) },
     run: (s, arg) => {
       const p = s.people[String(arg)];
@@ -130,7 +130,7 @@ ACTIONS.push(
     id: 'recall_kin', name: 'Bring One of Yours Back to the Gods', category: 'religion',
     desc: 'One of yours has gone over to the Christians. You can talk about it, once a year, and it may even help.',
     visible: (s) => open(s) && !isChristian(s) && believers(s).length > 0, blocked: near,
-    odds: (s, arg) => { const p = s.people[String(arg)]; return p ? recallOdds(s, p) : -1; },
+    odds: (s, arg) => { const p = s.people[String(arg)]; return p ? recallOdds(s, p) : undefined; },
     arg: { kind: 'person', label: 'Whom?', options: (s) => optsOf(s, believers(s), (p) => `${pct(recallOdds(s, p))}: ${he(p)} leaves them (your pietas +4; the Christians' regard −5; ${his(p)} opinion −5). If not, opinion −8.`, (p) => wait(s, p)) },
     run: (s, arg) => {
       const p = s.people[String(arg)];
@@ -159,7 +159,7 @@ ACTIONS.push(
     visible: (s) => open(s) && churchRank(s) >= 4, blocked: (s) => (absMonth(s) - (s.flags.missionAt ?? -1e6) < 12 ? 'You sent men out within the year.' : s.player.money < MISSION ? `You need ${MISSION.toLocaleString('en-US')} denarii.` : null),
     cost: () => MISSION,
     arg: { kind: 'route', label: 'Where?', options: (s) => Object.keys(REGION).filter((k) => PROVINCES[k] && k !== 'italia' && regionalShare(s, k) < 60).sort((a, b) => regionalShare(s, a) - regionalShare(s, b)).map((k) => ({ value: k, label: PROVINCES[k].name, detail: `About ${shareText(regionalShare(s, k))} Christian now. ${pct(missionOdds(s, k))}: a church takes root (its share +${ROOT} points${withMerit(s, 8)}). If not, standing +2.`, disabled: (rel(s).missions?.[k] ?? 0) >= 3 ? 'There are bishops enough there now.' : undefined })) },
-    odds: (s, arg) => (arg ? missionOdds(s, arg) : -1),
+    odds: (s, arg) => (arg ? missionOdds(s, arg) : undefined),
     run: (s, arg) => {
       const k = arg ?? '';
       if (!PROVINCES[k]) return 'Nobody goes.';

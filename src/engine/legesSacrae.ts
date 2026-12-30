@@ -115,7 +115,7 @@ ACTIONS.push(
     desc: 'Emperors seldom think of laws. They are asked for them, by letter, by whoever has the right to write one: a senator, or a bishop.',
     visible: (s) => s.year >= 249 && s.princepsId !== s.playerId && !isWard(s) && !s.player.soldier && (!!player(s).senator || churchRank(s) >= 4) && !!reigningPrinceps(s),
     blocked: (s) => (player(s).exiled ? 'An exile\'s letters are not opened.' : absMonth(s) - (s.flags.askLexAt ?? -1e6) < 24 ? 'You asked him for a law less than two years ago.' : s.player.influence < ASK ? `You need ${ASK} influence.` : null),
-    odds: (s, arg) => { const l = lexById(arg ?? ''); return l ? askOdds(s, l) : -1; },
+    odds: (s, arg) => { const l = lexById(arg ?? ''); return l ? askOdds(s, l) : undefined; },
     arg: { kind: 'route', label: 'For which?', options: (s) => known(s).filter((l) => !rel(s).laws?.[l.id] && fits(s, l)).map((l) => ({ value: l.id, label: l.name, detail: `${l.what} ${pct(askOdds(s, l))}: he makes it. ${costs(s, l, false)}; dignitas +5. If he will not, his opinion −4. Influence −${ASK} either way.`, disabled: l.side === 'gods' && isChristian(s) ? 'You could not ask for that.' : l.side === 'church' && !isChristian(s) && (rel(s).favour ?? 0) < 0 ? 'He would wonder what you were up to.' : undefined })) },
     run: (s, arg) => {
       const l = lexById(arg ?? ''), pr = reigningPrinceps(s);

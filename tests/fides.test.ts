@@ -143,3 +143,13 @@ describe('the great days of the faith', () => {
     }
   });
 });
+
+describe('the chance on every action', () => {
+  it('is a chance, or nothing until somebody is chosen', () => {
+    for (const [y, st] of [[-60, 0], [64, 3], [250, 3], [330, 4], [330, 0], [390, 4]] as const) {
+      const s = at(game(ERA(y)), y);
+      if (y > 30) setStatus(s, st);
+      for (const a of ACTIONS) { if (!actionShown(s, a)) continue; const o = a.odds?.(s); if (o !== undefined) { expect(o, `${a.id} in ${y}`).toBeGreaterThanOrEqual(0); expect(o, `${a.id} in ${y}`).toBeLessThanOrEqual(1); } }
+    }
+  });
+});
