@@ -49,7 +49,7 @@ EVENTS.duo_episcopi = told({ id: 'duo_episcopi', image: '⛪', title: () => TWO_
   acts: 1,
   then: (s, _c, _i, x, out) => { const t = x.k === 'boni' ? merit(s, 6) : x.k === 'eula' ? merit(s, -4) : ''; return t ? `${out} ${t}.` : out; },
 });
-day({ id: 'duo_episcopi', at: [418, 11], ready: fastiOnRails, scenes: (s) => (s.player.inRome && !player(s).exiled && !s.player.soldier ? ['duo_episcopi'] : []),
+day({ id: 'duo_episcopi', at: [418, 11], ready: fastiOnRails, scenes: (s) => (s.player.inRome && !player(s).exiled && !s.player.soldier && churchRank(s) !== 5 ? ['duo_episcopi'] : []),
   news: () => 'Rome has two bishops. The deacons have made Eulalius in the Lateran and the priests have made Boniface, on the same Sunday, and the emperor is to say which.' });
 
 export const TITULUS = { church: { cost: 60_000, dig: 6, clients: 6, pop: 2, merit: 15 }, hostel: { cost: 35_000, dig: 3, clients: 2, pop: 6, merit: 12 } } as const;

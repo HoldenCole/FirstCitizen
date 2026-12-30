@@ -550,6 +550,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (christian && s.era === 'principate' && s.year >= 50) {
     s.religion.cults.push('christ');
     s.flags.heardGospel = 1;
+    for (const id of [pc.fatherId, pc.motherId, ...pc.childrenIds]) if (id && s.people[id]?.alive) s.people[id].creed = 'christ'; // the house he was baptised in
     s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} ${s.year - pc.birthYear > 18 || s.year - pc.birthYear < 14 ? 'was' : 'came of age'} a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)

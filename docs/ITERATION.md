@@ -130,3 +130,9 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - History: Metellus Pius is chief priest until the middle of 63 BC, then Caesar; no British tin from the first year of the war with Hannibal; a lyre for a lute; provinces are named as they were called in the year; a law thrown out is not brought back by another man within twelve months.
 - Contests: a father woos for his daughter in words that fit; in his own case he walks with her himself. Nobody can leave Rome for a year while he is on trial.
 - Screens: the buttons after a great battle stay on the screen however long the account of the day is; those who "break, and run" run in the picture too; the teaching hand does not lie over what a town is worth.
+
+## Religion: a check of everything, and more of it (30 December, R860–R864)
+
+- Two testers went through every religious scene and rule. A man who lapses or converts now leaves or enters the Church in one place, so orders, offices and patrons follow; persecution is asked one question everywhere (is he hunted, here, this month); an heir has his own faith; a vow belongs to its own war; the emperor's change of the state's god pays once; prodigies are a scene every six years at most and a line in between; only pontiffs stand for chief priest.
+- Bishops of Rome by name, with what a man can ask of them; 18 laws on religion with their date and maker; 44 seers, teachers and saints where they were in the year they were there; prophecies that are kept and come out or do not; speaking of the faith to one's own; a house church; missions; kin taken in a persecution; five great days.
+- Mostly actions: a scene comes the first time, and a line after that, never the same one twice running.

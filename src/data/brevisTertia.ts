@@ -591,4 +591,13 @@ export const BREVIS_TERTIA: Record<string, Way[]> = {
     [/^([\s\S]+?) \(the jurists say that makes the living a hire and the dead a sale\)\. (.+? would fight in the last pair, the one the crowd comes for\.)/, '$1. $2'],
     [/^([\s\S]+?) \(the jurists say that makes the living a hire and the dead a sale\)\./, '$1.'],
   ],
+  // the great days of the faith (engine/hingeFides.ts): cut by rule, the first of them never said what the lamps were (R864)
+  hg_xn_gardens: [
+    [/You know two of them\. One of them sees you\.$/, 'Nero has blamed the fire on the people called Christians. The gardens over the Tiber are open to everyone tonight, and you are some way along the avenue before you understand what it is lit with. Caesar walks about in the crowd, dressed as a charioteer. You know two of them. One of them sees you.'],
+    [/^Half the city is ash/, 'Nero has blamed the fire on the people called Christians. The gardens over the Tiber are open to everyone tonight, and you are some way along the avenue before you understand what it is lit with. Caesar walks about in the crowd, dressed as a charioteer. A woman next to you has covered her little boy\'s head.'],
+  ],
+  hg_xn_treasure: [[/The courtyard is full\./, 'They cut off the bishop\'s head four days ago. The deacon Laurence, who kept the money, asked the prefect for three days to bring the riches of the Church together. This is the third. The courtyard is full of blind men, and old women, and lepers, holding on to one another. "These are the treasures," says Laurence.']],
+  hg_xn_lateran: [[/^The horse guards of Maxentius/, 'Constantine has pulled down the barracks of the horse guards, and built the bishop of Rome a church on the top of them, with a roof like a law court\'s. Old Sylvester comes in under it very slowly. Behind him are people who used to meet over a stable, and a man who was sent to the mines with an eye put out. There is a table, where one may put down one\'s name for something.']],
+  hg_xn_sicininus: [[/^They are washing the floor/, 'Two men were chosen bishop of Rome, Damasus and Ursinus, and their people fought it out with axes. They are washing the floor of the basilica: a hundred and thirty-seven dead. Praetextatus, a priest of nearly everything, says that he would turn Christian tomorrow if they would make him bishop of Rome. One dines better than the emperor.']],
+  hg_xn_mincio: [[/^Aquileia is gone/, 'Attila has burned Aquileia, and there is no army between him and Rome. The Senate is sending three men to talk to him: Avienus, Trygetius, and the bishop. Leo is packing his own box, with a clean robe in it, and some bread. There is a place in the second carriage, and nobody in the House is looking at anybody else.']],
 };

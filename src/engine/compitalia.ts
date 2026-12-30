@@ -13,7 +13,7 @@ import { isWard } from './childState';
 import { hasSlaves } from './house';
 import { age, player } from './util';
 import { ofStanding } from './station';
-import { churchAge, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
+import { churchAge, isChristian, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
 import * as fx from './effects';
 import { festGap, festOff } from './sceneRules';
 import { waits } from './primordiaState';
@@ -90,12 +90,15 @@ export function compitaliaMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 0 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
   if (imperialNames(s) && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
-  const scene = !festOff(s) && (compitaliaAtStake(s) || !waits(s, 'compitalia')) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
+  const scene = !isChristian(s) && !festOff(s) && (compitaliaAtStake(s) || !waits(s, 'compitalia')) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
   s.flags.compitaliaYear = s.year;
   // the feast is in January and does not wait for February: beside one other scene it is still a scene, in a fuller month a line
   if (scene && s.pending.length < 2) { queueRite(s, 'compitalia', 'compitalia', OPENINGS); return; }
   const lead = s.sflags.gangLead;
-  riteLog(s, 'compitalia', riteLine(s, 'compitalia', [
+  riteLog(s, 'compitalia', riteLine(s, 'compitalia', isChristian(s) ? [
+    'The Compitalia: there is wool at every crossroads, and your door is the only one in the street without a doll. The street club leaves you a cake on the step all the same.',
+    'The Compitalia: the street sits out of doors in the cold with its wine. You go by to the brethren, and wish them all a good evening, and they move their feet for you.',
+  ] : [
     clubsBanned(s) ? `The Compitalia: with the clubs banned, a few old neighbours keep the shrine on your corner, quietly, and ${hasSlaves(s) ? 'your steward hangs the household\'s wool' : 'you hang your own wool'} there.` : 'The Compitalia: the street club\'s games at the shrine on your corner, boxers and a feast on trestles, and freedmen in purple for a day.',
     !hasSlaves(s) ? 'The Compitalia: you hang a woollen doll for each of your household at the crossroads shrine, among all the others.' : 'The Compitalia: your steward hangs a woollen doll for each free person of the household and a woollen ball for each slave at the crossroads shrine.',
     'The Compitalia: wool at every crossroads, wine at every shrine, and the whole street out of doors in the January cold.',

@@ -8,7 +8,7 @@ import { pontifexMonthly, isPM, pmChance } from '../src/engine/pontifex';
 function senator() {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Iulius', background: 'patrician', seed: 81, scenario: 'social' });
   const pc = s.people[s.playerId];
-  pc.birthYear = s.year - 37; pc.senator = true; pc.dignitas = 300;
+  pc.birthYear = s.year - 37; pc.senator = true; pc.dignitas = 300; pc.traits.push('pontifex'); // the tribes choose among the pontiffs
   s.player.popularity = 80; s.player.money = 100_000;
   s.era = 'republic'; s.pending = [];
   return s;

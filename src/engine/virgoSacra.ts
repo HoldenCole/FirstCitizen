@@ -29,6 +29,7 @@
 // under your father asks you, his heir, for her share, as Melania's kinsmen were asked. This module marries and kills
 // no one. A girl wed by another module simply drops out of the arc; a girl forbidden the veil is put on the marriage
 // lists through engine/nuptiae.ts's own suitor scene, which does the asking and the wedding.
+import { papaAt } from './episcopi';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -138,10 +139,8 @@ export const contestOdds = (s: GameState, d: Person | undefined) =>
 export const portionOf = (s: GameState) => round100(Math.max(0, s.player.money) * PORTION);
 export const halfOf = (s: GameState) => round100(portionOf(s) / 2);
 
-/** The bishop of Rome in a given year, Julius to Celestine. */
-export function popeOf(y: number): string {
-  return y < 352 ? 'Julius' : y < 366 ? 'Liberius' : y < 384 ? 'Damasus' : y < 399 ? 'Siricius' : y < 401 ? 'Anastasius' : y < 417 ? 'Innocent' : y < 418 ? 'Zosimus' : y < 422 ? 'Boniface' : 'Celestine';
-}
+/** The bishop of Rome in a given year, and in a month of it where that is known (data/pontifices.ts). */
+export const popeOf = (y: number, m = 6): string => papaAt(y, m)?.name ?? papaAt(y, 11)?.name ?? 'the bishop';
 /** The churchman of the day whose letters to noble virgins were read everywhere. */
 export function churchmanOf(y: number): string {
   return y < 366 ? 'Athanasius of Alexandria' : y < 377 ? 'Damasus, bishop of Rome' : y < 382 ? 'Ambrose, bishop of Milan' : y < 420 ? 'the priest Jerome' : 'Augustine, bishop of Hippo';
@@ -254,7 +253,7 @@ const EV: Record<string, EventDef> = {
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(d)} took the veil of a virgin vowed to Christ, with her ${headWord(s, d)}'s blessing.`);
           log(s, `${fullName(d)} takes the veil of a virgin vowed to Christ.`, 'family');
           const r = bishop(s);
-          const giver = r >= 5 ? 'in Saint Peter\'s, you lay the dark veil on her head yourself' : r === 4 ? 'in your own church, you lay the dark veil on her head yourself' : `in Saint Peter's, ${popeOf(s.year)}, bishop of Rome, lays the dark veil on her head`;
+          const giver = r >= 5 ? 'in Saint Peter\'s, you lay the dark veil on her head yourself' : r === 4 ? 'in your own church, you lay the dark veil on her head yourself' : `in Saint Peter's, ${popeOf(s.year, s.month)}, bishop of Rome, lays the dark veil on her head`;
           const after = christianHouse(s) ? 'and that same day she gives her pearls to the poor' : 'and you stand at the back among the Christians, a pagan in a church, not knowing where to look';
           const parts = [`At Easter, ${giver} before the whole congregation, ${after}. She will never marry`,
             `${shortName(d)}'s opinion ${sgn(BLESS.her)}`, pietas(s, BLESS.pietas), favour(s, BLESS.favour), fx.standing(s, 'optimates', BLESS.trad)];

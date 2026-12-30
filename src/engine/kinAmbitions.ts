@@ -10,6 +10,7 @@ import { electionNews } from './historyLock';
 import { isCaptive } from './captiveState';
 import { isWard } from './childState';
 import { imperialNames } from './factionNames';
+import { isChristian } from './religionState';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, shortName, stat, yearLabel } from './util';
 import * as fx from './effects';
@@ -183,8 +184,8 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const p = who(s, c); const f = s.sflags.nemesis ? s.families[s.sflags.nemesis] : undefined; return `Your steward hears it in the baths: your brother ${shortName(p)} has been dining with ${f ? `the ${gentes(f.nomen)}` : 'your enemies'}, and talking. About your accounts, your father's will, and what you paid for the votes in your last campaign. He knows a great deal. He is your brother.`; },
     options: [
       { label: 'Buy his silence.', hint: (s) => `−${fmtMoney(shareCost(s))} denarii; his opinion +20`, effect: (s, c) => { const p = who(s, c); s.flags[`brTurned_${p.id}`] = 1; addOpinion(p, 20, 'You paid what he asked at last'); return fx.join('He stops talking. For now', fx.money(s, -shareCost(s))); } },
-      { label: 'Go to him yourself, and make peace before the household gods.', hint: (s) => `Dignitas −4; ${pct(clamp(0.4 + stat(player(s), 'oratory') * 0.02, 0.4, 0.85))} he is won back (opinion +35); if not, bribery exposure +6`,
-        effect: (s, c) => { const p = who(s, c); s.flags[`brTurned_${p.id}`] = 1; const odds = clamp(0.4 + stat(player(s), 'oratory') * 0.02, 0.4, 0.85); if (chance(s, odds)) { addOpinion(p, 35, 'You made peace with him before the household gods'); return fx.join('You weep, both of you, and it is over', fx.dignitas(s, -4)); } s.player.bribeRisk += 6; return fx.join('He hears you out, and goes back to them', fx.dignitas(s, -4), 'Bribery exposure +6'); } },
+      { label: 'Go to him yourself, and make peace before the household gods.', labelFn: (s) => (isChristian(s) ? 'Go to him yourself, and make peace.' : 'Go to him yourself, and make peace before the household gods.'), hint: (s) => `Dignitas −4; ${pct(clamp(0.4 + stat(player(s), 'oratory') * 0.02, 0.4, 0.85))} he is won back (opinion +35); if not, bribery exposure +6`,
+        effect: (s, c) => { const p = who(s, c); s.flags[`brTurned_${p.id}`] = 1; const odds = clamp(0.4 + stat(player(s), 'oratory') * 0.02, 0.4, 0.85); if (chance(s, odds)) { addOpinion(p, 35, isChristian(s) ? 'You came to him and made peace' : 'You made peace with him before the household gods'); return fx.join('You weep, both of you, and it is over', fx.dignitas(s, -4)); } s.player.bribeRisk += 6; return fx.join('He hears you out, and goes back to them', fx.dignitas(s, -4), 'Bribery exposure +6'); } },
       { label: 'Cut him off. He is no brother of yours.', hint: () => 'Bribery exposure +6; his opinion −30; men respect a hard head of house (dignitas +2)', effect: (s, c) => { const p = who(s, c); s.flags[`brTurned_${p.id}`] = 1; addOpinion(p, -30, 'You disowned him'); s.player.bribeRisk += 6; s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} cast off his brother ${shortName(p)}.`); return fx.join('What he knows goes to your enemies', 'Bribery exposure +6', fx.dignitas(s, 2)); } },
     ],
   },

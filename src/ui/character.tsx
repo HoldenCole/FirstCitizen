@@ -1,6 +1,7 @@
 // The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
 // people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
 // is between you, each memory once.
+import { creedLine } from '../engine/conversio';
 import { dirtW, holdName } from '../engine/indicia';
 import { BENT_TIP, bentWord, calledWords } from '../engine/moresState';
 import { vowLine } from '../engine/propositumState';
@@ -59,6 +60,8 @@ function context(s: GameState, p: Person): string[] {
     }
   }
   if (p.gender === 'm' && pc.gender === 'm' && p.familyId !== s.playerFamilyId) out.push(p.faction === pc.faction ? `Of your faction (${factionName(s, p.faction)})` : `Of the ${factionName(s, p.faction)}`);
+  const creed = creedLine(s, p);
+  if (creed) out.push(creed);
   if (friendsOf(s).some((f) => f.id === p.id)) out.push('Your boyhood friend');
   if (guardianOf(s)?.id === p.id) out.push('Your guardian');
   if (s.player.favours.some((f) => f.personId === p.id && f.dir === 'due')) out.push('He owes you a favour');

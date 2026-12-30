@@ -101,6 +101,10 @@ import { puerMonthly } from './puerAugustus';
 import { voxMonthly } from './voxPrincipis';
 import { christianMonthly } from './christianEmpire';
 import { faithMonthly } from './faith';
+import { episcopiMonthly } from './episcopi';
+import { lawPeace, legesMonthly } from './legesSacrae';
+import { conversioMonthly } from './conversio';
+import { vatesMonthly } from './vates';
 import { decisionsMonthly } from './decisions';
 import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
@@ -729,6 +733,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   queue.sweep();
   christianMonthly(s);
   faithMonthly(s);
+  episcopiMonthly(s); // the bishops of Rome, one after another (R860)
+  legesMonthly(s); // the emperors' laws on religion (R862)
+  conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
+  vatesMonthly(s); // what a seer told him, come true or not (R861)
   queue.sweep();
   decisionsMonthly(s);
   moreDecisionsMonthly(s);
@@ -1042,7 +1050,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
   ];
   if (s.era === 'principate') parts.push({ label: 'Order of the Principate', value: 25 });
   if (s.religion) parts.push({ label: 'Peace with the gods', value: (s.religion.pax - 50) * 0.12 });
-  parts.push({ label: 'Religious policy toward the Christians', value: policyStability(s) });
+  parts.push({ label: 'Religious policy toward the Christians', value: policyStability(s) + lawPeace(s) });
   return parts.filter((p) => Math.abs(p.value) >= 0.5).map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
 }
 

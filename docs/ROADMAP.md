@@ -263,6 +263,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **The soldier's dilemma:** the army's sacrifice before the standards; as a commander, the Christians in your ranks
 - [x] **A Catholic flavour:** the Mass, confession, Easter, relics and basilicas over the martyrs' tombs, pilgrimage to the tomb of Peter, and the Church career up to Bishop of Rome
 - [x] **Patrons:** a patron god (Jupiter, Mars, Mercury, Minerva, Apollo, Ceres, Sol) or a patron saint (Peter, Paul, the Blessed Virgin, Laurence, Sebastian, Agnes), each with a lasting benefit
+- [x] **The Church and the prophets (R860–R864):** the bishops of Rome by name and what one can ask of them (`engine/episcopi.ts`, `data/pontifices.ts`); 18 laws on religion that a Princeps makes and unmakes and a senator or bishop asks for (`engine/legesSacrae.ts`, `data/leges.ts`); speaking of the faith to one's own, a house church, missions, and kin taken in a persecution (`engine/conversio.ts`); 44 seers and teachers to go and hear, and prophecies that are kept (`engine/vates.ts`, `data/vates.ts`); five great days: Nero's gardens, Laurence's three days, the Lateran, Damasus and Ursinus, Leo and Attila (`engine/hingeFides.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

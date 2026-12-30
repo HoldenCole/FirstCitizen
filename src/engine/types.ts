@@ -61,6 +61,8 @@ export interface Person {
   offices: OfficeRecord[];
   currentOffice?: string;
   senator: boolean;
+  /** the faith of one of yours, once it is not the house's old one: baptised, or being taught for it (engine/conversio.ts) */
+  creed?: 'christ' | 'hearer';
   exiled?: boolean;
   exiledUntil?: number; // year a condemned man may first hope to be recalled
   /** NPC ambition: how likely they are to run for office */
@@ -443,8 +445,8 @@ export interface Religion {
   christians: number;
   prodigyAt: number;
   auspices?: { at: number; good: boolean };
-  vow?: { god: string; cost: number; at: number; won?: boolean; dueBy?: number };
-  omen?: { year: number; good: boolean };
+  vow?: { god: string; cost: number; at: number; won?: boolean; dueBy?: number; /** the war it was made for */ war?: string; /** made by the head of the house before him, and owed by the heir (Ulpian, Digest 50.12.2) */ his?: 1 };
+  omen?: { year: number; good: boolean; /** a dark one, sacrificed away */ averted?: 1 };
   lastPrinceps?: string;
   /** the Christians' standing in law (0 persecuted … 4 the state Church); absent in old saves */
   status?: number;
@@ -455,6 +457,10 @@ export interface Religion {
   patronAt?: number;
   /** how the Christians regard you, −100…100 */
   favour?: number;
+  /** the emperors' laws on religion that stand, by id (data/leges.ts), with who made each (engine/legesSacrae.ts); absent until the first month that asks */
+  laws?: Record<string, { y: number; by: string }>;
+  /** the bishops and priests that he sent out, by province (engine/conversio.ts) */
+  missions?: Record<string, number>;
 }
 
 export interface World {
