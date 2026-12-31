@@ -22,7 +22,7 @@ import { patronOf } from './libertusState';
 import { makePerson } from './newgame';
 import { marry } from './family';
 import { femaleName, PRAENOMINA_M } from '../data/names';
-import { FASTI } from '../data/fasti';
+import { fastiIn } from '../data/fasti';
 import { beganInOffice } from './honosState';
 import { keepLis, lisOf, lisRuns, type LisState } from './lisState';
 import { clamp } from './rng';
@@ -55,7 +55,7 @@ const lot = (s: GameState, word: string): number => steady(s.seed, s.playerId, `
 const theFarm = (s: GameState) => s.player.properties.find((p) => p.type === 'farm');
 
 /** History gives this very man the consulship within these years: he does not buy up debts in a cookshop (R837, D. Junius Silanus in 63 BC). */
-const consulToBe = (s: GameState, p: { praenomen: string; nomen: string; cognomen?: string }): boolean => { for (let y = s.year - 3; y <= s.year + 12; y++) if (FASTI[y]?.some((n) => n.replace(/^[^A-Za-z]+/, '') === [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join('|'))) return true; return false; };
+const consulToBe = (s: GameState, p: { praenomen: string; nomen: string; cognomen?: string }): boolean => { for (let y = s.year - 3; y <= s.year + 12; y++) if (fastiIn(s, y)?.some((n) => n.replace(/^[^A-Za-z]+/, '') === [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join('|'))) return true; return false; };
 // ——— who he is ———
 const mayBe = (s: GameState, p: Person): boolean => p.alive && !p.exiled && !p.hist && !consulToBe(s, p) && !p.currentOffice && !p.offices.some((o) => o.office === 'consul') && p.id !== s.princepsId && p.id !== s.sflags.pretender && p.health > 45 && age(s, p) >= 32 && age(s, p) <= 60;
 function aManOf(s: GameState, f: Family, woman: boolean): Person {

@@ -1,6 +1,6 @@
 // The year Rome first dealt with each power beyond the frontier (R418): by embassy, treaty or battle, as the sources
 // tell it. A people Rome has not yet met is offered neither an embassy of friendship nor a war (engine/bellum.ts), and
-// a meeting that falls inside the game (from 218 BC, the first start) is told by a world line in its year
+// a meeting that falls inside the game (from 227 BC, the first start) is told by a world line in its year
 // (engine/firstContact.ts), unless a dated line of data/foreignNews.ts tells it already (`told`). Peoples Rome met
 // before the first start keep their old year without a line. A meeting may come before the power's own years
 // (data/powers*.ts `from`): Rome knew the Jews, the Numidians and Palmyra before they stood as the powers the map
@@ -40,8 +40,8 @@ export interface FirstContact {
   heirs?: true;
 }
 
-/** The first year a game can start in (data/scenarios.ts, Hannibal at the Gates): older meetings carry no line. */
-export const FIRST_START = -218;
+/** The first year a game can start in (data/scenarios.ts, Hannibal at the Gates, a boy's start): older meetings carry no line. */
+export const FIRST_START = -227;
 
 export const FIRST_CONTACT: Record<string, FirstContact> = {
   // ————— the West (data/powersWest.ts) —————
@@ -66,6 +66,7 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   iberians: {
     year: -226, how: 'The Ebro treaty, and the friendship of Saguntum that Rome had taken up some years before Hannibal.',
     source: 'Polybius 2.13.7, 3.30.1',
+    quiet: 'the treaty is told in its month (data/historyLock.ts DATED_NEWS ebro)',
   },
   mauri: {
     rumour: 'the Moors beyond Numidia',
@@ -113,6 +114,7 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   celts: {
     year: -225, how: 'The Gaesatae, spearmen from the Alps and the Rhône, beaten at Telamon.',
     source: 'Polybius 2.22.1–2, 2.28–31',
+    quiet: 'the battle is told in its month (data/historyLock.ts DATED_NEWS telamon)',
   },
   sarmatians: {
     rumour: 'the horsemen of the steppe',

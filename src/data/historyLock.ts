@@ -38,6 +38,8 @@ export const SUFFECTS: Record<number, Suffect[]> = {
 
 /** Censors by the year they took office. No others were chosen in the Republic's years the game covers. */
 export const CENSORS: Record<number, [string, string]> = {
+  [-225]: ['Gaius|Claudius|Centho@-240', 'Marcus|Junius|Pera@-230'], // Fasti Capitolini
+  [-220]: ['Lucius|Aemilius|Papus@-225', 'Gaius|Flaminius|@-223'], // Livy 23.22.3, 24.11.7
   [-214]: ['Marcus|Atilius|Regulus@-227', 'Publius|Furius|Philus@-223'], // Livy 24.11.6
   [-210]: ['!Lucius|Veturius|Philo@-220', 'Publius|Licinius|Crassus Dives'], // Livy 27.6.17
   [-209]: ['Marcus|Cornelius|Cethegus', 'Publius|Sempronius|Tuditanus'], // Livy 27.11.7
@@ -90,6 +92,7 @@ export const FIRST_MEN: Record<number, string> = {
 
 /** The chief priests, by the year each came in; each held it till he died. (From 12 BC it goes with the throne.) */
 export const CHIEF_PRIESTS: [from: number, name: string][] = [
+  [-243, 'Lucius|Caecilius|Metellus@-251'], // blind, the story went, from carrying the Palladium out of the fire: Pliny, Natural History 7.139-141
   [-221, 'Lucius|Cornelius|Lentulus Caudinus@-237'], // Livy 22.10.1
   [-212, 'Publius|Licinius|Crassus Dives'], // Livy 25.5.2-4
   [-183, 'Gaius|Servilius|Geminus'], // Livy 39.46.1
@@ -145,6 +148,9 @@ export interface DatedDeath {
 }
 /** Real consuls of the fasti who have no entry of their own in data/contemporaries.ts, and the year they died. */
 export const DEATHS: DatedDeath[] = [
+  // ——— before Hannibal ———
+  { name: 'Gaius|Atilius|Regulus', of: -225, dies: -225, month: 7, how: ', killed among the horsemen at Telamon', quiet: true }, // Polybius 2.28.10
+  { name: 'Lucius|Caecilius|Metellus', of: -251, dies: -221, month: 3, how: ', blind, past ninety, chief priest of Rome for twenty-two years' }, // Pliny, Natural History 7.139-141, 7.157
   // ——— the war with Hannibal and after ———
   { name: 'Lucius|Cornelius|Lentulus Caudinus', of: -237, dies: -213, month: 9, how: ', chief priest of Rome' }, // Livy 25.2.2
   { name: 'Gnaeus|Servilius|Geminus', of: -217, dies: -216, month: 7, how: ', killed at Cannae in the middle of the line', battle: 'hannibal_cannae' }, // Livy 22.49.16
@@ -348,7 +354,30 @@ export const PROVINCE_WARS: { province: string; foe: string; from: number; to: n
 ];
 
 /** Dated news the chronicle has nowhere else, told once in its month while history runs on its rails. */
-export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war' | 'politics'; text: string } & AsWent)[] = [
+export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war' | 'politics'; text: string; /** 1: older than the start of its year; only a life begun before it reads it (R879) */ early?: 1 } & AsWent)[] = [
+  // ——— the nine years before Hannibal, for a life begun in 227 BC (R879) ———
+  // Solinus 5.1; Livy, Summary 20; Digest 1.2.2.32
+  { id: 'four_praetors', year: -227, month: 3, kind: 'politics', text: 'There used to be two praetors, and they stayed at home. This year there are four. C. Flaminius has sailed to govern Sicily and M. Valerius to govern Sardinia, and nobody has done either before.' },
+  // Polybius 2.13, 3.27.9-10
+  { id: 'ebro', year: -226, month: 5, kind: 'politics', text: 'The envoys are home from Spain. Hasdrubal, who commands for Carthage there, has given his word that he will not cross the river Ebro in arms. Not a syllable was said about the rest of Spain, and the Senate hopes that nobody will notice: it has the Gauls to think about.' },
+  // Polybius 2.24
+  { id: 'registers', year: -225, month: 4, kind: 'war', text: 'Every people in Italy has sent in its list of men who can bear arms. Added together, Romans and allies, they come to more than seven hundred thousand foot and seventy thousand horse. The Gauls have crossed the Apennines all the same.' },
+  // Polybius 2.25-31
+  { id: 'telamon', year: -225, month: 7, kind: 'war', text: 'At Telamon, on the coast of Etruria, the Gauls found one consul in front of them and the other behind, and fought back to back. Their front rank stood naked. Forty thousand of them are dead and ten thousand taken, with a king. The consul C. Atilius Regulus is dead too, and they had carried his head to their chiefs.' },
+  // Polybius 2.31.5-6; the triumphal fasti for 225/4 BC
+  { id: 'papus', year: -224, month: 2, kind: 'war', text: 'L. Aemilius Papus has triumphed over the Gauls. The Capitol is hung with their standards, and with the gold collars that they wore round their necks.' },
+  // Polybius 2.31.8-10
+  { id: 'boii', year: -224, month: 8, kind: 'war', text: 'The consuls Torquatus and Fulvius have frightened the Boii into submission. Then it rained for the rest of the summer, and there was sickness in the camp, and that was the war for this year.' },
+  // Polybius 2.32-33; Plutarch, Marcellus 4; Livy 21.63
+  { id: 'flaminius_won', year: -223, month: 7, kind: 'war', needs: ['flaminius'], text: 'The consul C. Flaminius has crossed the Po and beaten the Insubres. A letter from the Senate ordering him home, because of the omens, reached him before the battle. He says that he opened it after.' },
+  // Polybius 2.34; Plutarch, Marcellus 6-7
+  { id: 'clastidium', year: -222, month: 7, kind: 'war', needs: ['marcellus'], text: 'At Clastidium the consul M. Claudius Marcellus rode out in front of his cavalry and killed Viridomarus, king of the Gaesatae, with his own hand. His colleague Cn. Scipio has taken Mediolanum, and the Insubres have given themselves up. The Gallic war is over.' },
+  // Livy, Summary 20; Festus p. 79; Cassiodorus under 220 BC
+  { id: 'flaminian_way', year: -220, month: 2, kind: 'politics', needs: ['flaminius'], text: 'The censor C. Flaminius has let out the contracts for a road across the mountains to Ariminum, and for a second Circus on the flat ground by the river. Both are to have his name.' },
+  // Polybius 3.16, 3.18-19; Appian, Illyrica 8; the triumphal fasti do not survive for the year
+  { id: 'pharos', year: -219, month: 7, kind: 'war', needs: ['paullus'], text: 'The consul L. Aemilius Paullus has taken the island of Pharos in a morning. Demetrius, whom Rome made lord of that coast and who took to piracy on it, had a boat ready in a cove for himself, and has got away to the king of Macedon.' },
+  // Polybius 3.17; Livy 21.14-16
+  { id: 'saguntum', early: 1, year: -218, month: 1, kind: 'war', text: 'Saguntum has fallen. It held out for eight months. When the walls went the chief men lit a fire in the market and threw their gold into it, and then went in after it. The envoys whom Rome sent to forbid the siege are home again. They had been told to go and complain to Carthage.' },
   // the autumn of 218 BC, of which the day-book said nothing between the declaration and the Trebia (R852): Livy 21.26-29 and
   // Polybius 3.41-45 (the Rhone), Polybius 3.56.4 (what came down from the Alps), Livy 21.45-46 (the Ticinus)
   { id: 'rhone', year: -218, month: 8, kind: 'war', text: 'P. Scipio landed at the mouth of the Rhone on his way to Spain, and found Hannibal there before him. Their horsemen met, and ours had the better of it. When the legions had marched up the bank the camp was empty, and Hannibal was three days gone toward the Alps.' },

@@ -33,7 +33,7 @@ const w = (say: string, then: string, g?: Pick['g'], x?: Pious, more: Partial<Wa
 
 export const VATES: Vates[] = [
   // ————— the old gods and their voices —————
-  V({ id: 'praeneste', name: 'The Lots of Fortune at Praeneste', kind: 'god', years: [[-218, 390]], at: 'rome', who: 'Oak tablets with old letters on them, drawn out of a chest by a small boy',
+  V({ id: 'praeneste', name: 'The Lots of Fortune at Praeneste', kind: 'god', years: [[-227, 390]], at: 'rome', who: 'Oak tablets with old letters on them, drawn out of a chest by a small boy',
     source: 'Cicero, On Divination 2.85-87; Suetonius, Tiberius 63 and Domitian 15',
     text: 'It is a day up the hill to Praeneste, and then there are a great many steps. The lots are pieces of oak in a chest of olive wood. Nobody may put a hand in but a boy, who is about six and has a cold. He gives you yours, and a priest with a tired voice reads out the old letters and waits for you to say what you asked.',
     again: 'The boy is a new boy. The tired priest is the same one, and he does not remember you.',
@@ -42,7 +42,7 @@ export const VATES: Vates[] = [
       w('Give the goddess a lamp, and ask nothing.', 'The priest looks up. People do not do that, he says. He lets you put the lamp where you like', { money: -150, stress: -4 }, { pietas: 3 }, { for: 'gods' }),
       w('Give the boy your handkerchief.', 'He looks at it, and then at the priest, and blows his nose. It is the best thing that anybody does at Praeneste that day', { stress: -2 }),
     ] }),
-  V({ id: 'cumae', name: 'The Priestess in the Cave at Cumae', kind: 'god', years: [[-218, 391]], at: 'rome', who: 'She sits where the Sibyl sat, and strangers come from the whole bay to ask her things',
+  V({ id: 'cumae', name: 'The Priestess in the Cave at Cumae', kind: 'god', years: [[-227, 391]], at: 'rome', who: 'She sits where the Sibyl sat, and strangers come from the whole bay to ask her things',
     source: 'Virgil, Aeneid 6.9-155; Ovid, Metamorphoses 14.130-153; Petronius, Satyrica 48; Pseudo-Justin, Exhortation to the Greeks 37',
     text: 'The gallery runs into the rock with the light falling through it in bars, and at the end there is a door. They tell you that the first Sibyl got as many years from Apollo as she had grains of sand in her hand, and forgot to ask to stay young, so that she shrank until they kept her in a jar. The priestess is about fifty and has a good strong voice. "Well?" she says.',
     again: 'The door is open this time, and she is eating an apple. She puts it down.',

@@ -58,7 +58,7 @@ describe('R471: the five Greek powers as data', () => {
     for (const id of GREEKS) {
       expect(POWER_DEFS[id], id).toBe(GREEK_POWERS[id]);
       expect(POWER_DEFS[id].id).toBe(id);
-      expect(POWER_DEFS[id].from).toBe(-218);
+      expect(POWER_DEFS[id].from).toBe(-227);
     }
     const d = POWER_DEFS;
     expect([powerExists(d.syracuse, -212), powerExists(d.syracuse, -211)]).toEqual([true, false]);

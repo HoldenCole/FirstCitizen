@@ -228,7 +228,7 @@ export function foreignBondsMonthly(s: GameState): void {
   if (january) s.flags.fbYear = s.year;
   for (const b of BONDS) {
     const comes = b.after ? open(s, b) && beatCame(s, b) && newsNow(s, b) : bondInForce(s, b) && b.from === s.year;
-    if (comes && s.flags[`fbOn_${b.id}`] === undefined) {
+    if (comes && s.month >= (b.month ?? 0) && s.flags[`fbOn_${b.id}`] === undefined) {
       s.flags[`fbOn_${b.id}`] = s.year;
       // told as it is once Rome knows both courts; as Rome heard it, or not at all, before that (R461)
       const told = knownToRome(s, b.a) && knownToRome(s, b.b) ? b.plan ?? b.how : b.rumour;

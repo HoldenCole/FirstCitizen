@@ -39,7 +39,7 @@ import { awayFromWar } from './historyNames';
 import { asSeated, lostChair } from './fastiPassed';
 import type { Person, GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
-import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
+import { HANNIBAL_BEGINS, HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
@@ -176,7 +176,7 @@ function startHistWars(s: GameState, january: boolean): void {
     war.chapter = 0;
     war.startedYear = s.year;
     s.sflags[key] = String(s.year);
-    log(s, `WAR: ${def.title} begins${/ in /.test(def.title) ? '' : ` in ${provinceNameIn(def.province, s.year)}`}.`, 'war');
+    log(s, def.id === 'hannibal' ? HANNIBAL_BEGINS : `WAR: ${def.title} begins${/ in /.test(def.title) ? '' : ` in ${provinceNameIn(def.province, s.year)}`}.`, 'war');
     s.pending.push({ eventId: 'hw_begins', ctx: { hw: def.id } });
   }
 }
@@ -663,7 +663,7 @@ const begins: EventDef = {
     const where = PROVINCES[def.province].name;
     const sol = s.player.soldier;
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
-    return `${intro}\n\nThe war will be fought in ${where}. ${mine ? 'Your generals will fight it in your name, and Rome will hold you to account for how it goes.' : opensWith(s, String(c.hw))}${you}`;
+    return `${intro}\n\n${def.where ?? `The war will be fought in ${where}.`} ${mine ? 'Your generals will fight it in your name, and Rome will hold you to account for how it goes.' : opensWith(s, String(c.hw))}${you}`;
   },
   options: [
     // (a man with no part in it may always just read the news)

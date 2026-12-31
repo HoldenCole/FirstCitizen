@@ -7,7 +7,7 @@ import { PROVINCES, isRomanIn } from '../src/data/world';
 const WEST = ['carthage', 'gauls', 'germans', 'iberians', 'mauri', 'macedon', 'illyrians', 'thracians', 'dacians', 'britons',
   'caledonians', 'celts', 'sarmatians', 'goths'];
 /** the game's earliest start (the Hannibal scenario) and a year past its latest end */
-const FIRST_YEAR = -218, LAST_YEAR = 400;
+const FIRST_YEAR = -227, LAST_YEAR = 400;
 const STANCES: Stance[] = ['ally', 'client', 'friend', 'neutral', 'wary', 'hostile', 'war'];
 const ENEMIES = new Set(Object.values(PROVINCES).flatMap((p) => p.enemies));
 const defs = () => WEST.map((id) => WEST_POWERS[id]);

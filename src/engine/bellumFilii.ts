@@ -20,6 +20,7 @@ import { HIST_BY_ID } from '../data/histwars';
 import { provinceNameIn } from '../data/world';
 import { birthOf } from './station';
 import { noEnlisting } from './soldierState';
+import { didAsBoy } from './childState';
 
 /** The odds and effects (the hints read these). */
 export const FILIUS = { from: 17, to: 30, death: 0.12, months: 14, like: 10, keepLike: -12, stress: 6, martial: 2, dig: 2, fallenDig: 2, fallenStress: 20 } as const;
@@ -74,6 +75,15 @@ const extra: Choice[] = [
     say: 'You measure the fords, and pace the pass, and draw it on a hide. When the general calls for a guide, there is a drawing on the table before he has finished asking', gain: { dig: 3, up: 'martial' } },
 ];
 const FILIUS_KEY = 'filiusAt';
+/** What a boy of the years before Hannibal has to go back to on the day the war comes (data/anteBellum.ts, R879). */
+const boyOf = (s: GameState, c: Ctx, id: string, k: string): boolean => String(c.hw) === 'hannibal' && !c.again && !!s.flags.boyhood && s.player.generation === 1 && s.player.inRome && didAsBoy(s, id) === k;
+const SEVEN_YEARS = 'You were not in the queue that year.', NOT_ASKED = 'You never asked him.';
+const REMEMBERED: { label: string; id: string; k: string; not: string; hint: string; effect: (s: GameState) => string }[] = [
+  { label: 'Go back to the clerk who told you to wait.', id: 'ab_gauls', k: 'name', not: SEVEN_YEARS, hint: 'Popularity +5, dignitas +2, stress −4',
+    effect: (s) => fx.join('It is the same table, and the same man, with less hair. You tell him that you are seventeen, and this time it is nearly true. He looks up, and then he goes away for a long time and comes back with a tablet that has been under other tablets for seven years. He rubs out "Wait" with his thumb. The whole queue wants to know what it said', fx.popularity(s, 5), fx.dignitas(s, 2), fx.stress(s, -4)) },
+  { label: 'Find the old man from Saguntum, and ask him again.', id: 'ab_saguntum', k: 'asked', not: NOT_ASKED, hint: 'Martial +1, learning +1',
+    effect: (s) => fx.join('He is still in Rome, because there is nowhere else. He gets down on his knees on the floor and does it all again with bits of gravel: the river, the men in front who fall back, and the horsemen, who come round behind. "They will tell you that he is lucky," he says. "Watch behind you"', fx.improve(s, 'martial'), fx.improve(s, 'learning')) },
+];
 EVENTS.hw_begins?.options.push(
   // the father
   { label: 'Let your son go, as he asks.', labelFn: (s) => { const p = son(s); return p ? `Let ${p.praenomen} go, as he asks.` : 'Let your son go, as he asks.'; },
@@ -99,6 +109,7 @@ EVENTS.hw_begins?.options.push(
       return fx.join('The answer is two lines long. It says when the ship goes, and to bring a warm cloak', joinStaff(s, g, warProvince(c), 'tribune'));
     } },
   ...extra.map(optionOf),
+  ...REMEMBERED.map((x) => ({ label: x.label, hidden: (s: GameState, c: Ctx) => !boyOf(s, c, x.id, x.k), blocked: (s: GameState, c: Ctx) => (boyOf(s, c, x.id, x.k) ? null : x.not), hint: () => x.hint, effect: x.effect })),
 );
 
 // ————— the son's return —————

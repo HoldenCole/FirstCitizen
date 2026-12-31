@@ -273,6 +273,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **In a general's tent (R876):** a real general in his province from seventeen, or from twelve for an orphan; work, teachers, a name in the army, and a tribune's or a centurion's post before the vote (`data/tabernaculum.ts`, `engine/tabernaculum.ts`, `engine/tabernaculumState.ts`)
 - [x] **What is done at each age (R877):** other things to do at seven, at twelve and from fifty-five; a young man's list that opens by what he does (`data/gradus.ts`, `engine/gradus.ts`, `engine/gradusState.ts`)
 - [x] **The young ages and the orphan start, played through (R878):** a landless boy's purse, an orphan's words, school scenes only at school, four new scenes from thirteen, reasons for what is shut
+- [x] **Nine years before Hannibal (R879):** a boy of the Hannibal start may begin at seven in 227 BC and is sixteen when the war comes; the news of those years, eight dated days, two of them remembered (`data/anteBellum.ts`, `tests/early879.test.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

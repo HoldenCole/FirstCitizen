@@ -32,7 +32,7 @@ import * as fx from './effects';
 
 // ————— what is put before the House —————
 const ERAS: { id: string; from: number; to: number; list: Matter[] }[] = [
-  { id: 'a', from: -218, to: -134, list: MIDDLE_REPUBLIC },
+  { id: 'a', from: -227, to: -134, list: MIDDLE_REPUBLIC },
   { id: 'b', from: -133, to: -31, list: LATE_REPUBLIC },
   { id: 'c', from: -27, to: 192, list: EARLY_EMPIRE },
   { id: 'd', from: 193, to: 311, list: LATE_EMPIRE },
@@ -70,7 +70,7 @@ const inMonth = (s: GameState, m: Matter) => !m.months || (m.months === 'newyear
 
 /** The year whose business the House does: an emperor's House never goes back to the Republic's, nor the other way. Caesar's
  *  own House, while history runs, still does the Republic's: it drew no lots for Asia and Africa yet. */
-const yearOfBusiness = (s: GameState) => (imperialNames(s) && !(s.year < -27 && fastiOnRails(s)) ? Math.max(-27, s.year) : Math.min(-31, Math.max(-218, s.year)));
+const yearOfBusiness = (s: GameState) => (imperialNames(s) && !(s.year < -27 && fastiOnRails(s)) ? Math.max(-27, s.year) : Math.min(-31, Math.max(-227, s.year)));
 
 /** A matter that is put as if Caesar were somebody else: not put to a House whose Caesar is the player. */
 const ofCaesar = (m: Matter): boolean => /Caesar|\b[Ee]mperor/.test(`${m.title} ${m.desc}`);
@@ -335,8 +335,8 @@ const AGREE: Line[] = [
 /** Known men, and how they spoke, where somebody has told us (Cicero's Brutus and On the Orator, Suetonius, Tacitus,
  *  Pliny, Dio) or their life suggests it. */
 const MANNER: Record<string, [from: number, to: number, how: string]> = {
-  fabius: [-218, -203, 'He waits until the House is quiet, and then a little longer.'],
-  marcellus: [-218, -208, 'He says it standing on both feet, as if somebody were about to charge.'],
+  fabius: [-227, -203, 'He waits until the House is quiet, and then a little longer.'],
+  marcellus: [-227, -208, 'He says it standing on both feet, as if somebody were about to charge.'],
   africanus: [-210, -183, 'He does not look at a note, and he does not look at the quaestors.'],
   cato_e: [-204, -149, 'He speaks as if he were paying for each word himself.'],
   flamininus: [-198, -174, 'He says it well, and would have said it better in Greek.'],
@@ -400,7 +400,7 @@ export function sayOpinion(s: GameState, m: Motion, p: Person, stance: 'for' | '
 // ————— what the House decides, and what it does not —————
 export interface Remit { still: string; gone?: string }
 const REMIT: [from: number, to: number, still: string, gone?: string][] = [
-  [-218, -134, 'The treasury, the provinces and who shall have them, the armies\' numbers and pay, embassies out and embassies in, crimes against the state in Italy, prodigies, and the vote of a triumph. In law it only advises the magistrates. In practice they ask it first.', 'Laws, elections, and peace and war are the people\'s, on a magistrate\'s motion.'],
+  [-227, -134, 'The treasury, the provinces and who shall have them, the armies\' numbers and pay, embassies out and embassies in, crimes against the state in Italy, prodigies, and the vote of a triumph. In law it only advises the magistrates. In practice they ask it first.', 'Laws, elections, and peace and war are the people\'s, on a magistrate\'s motion.'],
   [-133, -31, 'Provinces, the governors\' money and staff, embassies, thanksgivings, prodigies, and the treasury from day to day.', 'Since the Gracchi a tribune may take to the people what the House would not have: land, corn, the command in a war. One tribune\'s veto stops a decree.'],
   [-27, 13, 'Asia, Africa and the other provinces without legions; the old treasury; the bronze coin; Italy\'s quarrels; the trial of its own members; honours.', 'The armies, the provinces that hold them, the corn, the gold and silver, and peace and war are Caesar\'s. The people still pass his laws.'],
   [14, 192, 'The proconsuls of Asia, Africa and the peaceful provinces; its own members on trial for extortion; private law, in decrees that carry a consul\'s name; games, guilds and markets; the choosing of magistrates, when Caesar has named those he wants.', 'The armies, the frontiers, the corn, the coinage in gold and silver, taxes, and peace and war are Caesar\'s, and so is his own council, where the matter has generally been settled first.'],

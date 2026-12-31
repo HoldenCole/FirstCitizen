@@ -203,7 +203,7 @@ function toldThisMonth(s: GameState, now: string): LogEntry | undefined {
   for (let i = s.log.length - 1; i >= 0; i--) {
     const e = s.log[i];
     if (e.year !== s.year || e.month !== s.month) return undefined;
-    if (e.text.includes(now) && /holds his throne|reigns no longer/.test(e.text)) return e;
+    if (e.text.includes(now) && /holds his throne|reigns no longer|It has chosen/.test(e.text)) return e;
   }
   return undefined;
 }

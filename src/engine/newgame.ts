@@ -4,19 +4,19 @@ import type { Background, Faction, Family, GameRules, GameState, Person, Stats, 
 import { GENTES, gensOf, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
-import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
+import { begunIn, boyhoodOf, scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { addOpinion, fullName, log, newId, orderDaughters, spaceBirths, STAT_KEYS, WED_AGE } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { peopleTheMess } from './castellumState';
 import { initReligion } from './religionState';
-import { HIST_WARS } from '../data/histwars';
+import { HANNIBAL_BEGINS, HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
 import { OFFICE_ENDS } from '../data/imperium';
-import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, OWN_LIST, sameMan, START_BIOS, type Figure } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, fateOf, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, OWN_LIST, sameMan, START_BIOS, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
-import { FASTI } from '../data/fasti';
+import { fastiIn } from '../data/fasti';
 import { seatChiefPriest } from './historyLock';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
@@ -57,6 +57,8 @@ export interface NewGameOptions {
   rules?: Partial<GameRules>;
   /** the war that his house won before him, brought from Conquest (engine/conquest/domum.ts); for a house of consuls only */
   avitum?: import('./avitumState').Legacy;
+  /** a boy who begins in the start's earlier year, where it has one (data/scenarios.ts boyhood) */
+  boyhood?: boolean;
   /** what the player has been told in earlier games (engine/told.ts), kept by the page; none: nothing is held back */
   heard?: Record<string, number>;
 }
@@ -364,7 +366,9 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
 
 export function createNewGame(opts: NewGameOptions): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
-  const sc = scenarioOf(opts.scenario);
+  // a boy may begin before the start's own year (R879)
+  const early = !!opts.boyhood && !!scenarioOf(opts.scenario).boyhood && CHILD_START_OK(opts.background) && (opts.startAge ?? 16) < 12;
+  const sc = early ? boyhoodOf(scenarioOf(opts.scenario)) : scenarioOf(opts.scenario);
   const s: GameState = {
     version: SAVE_VERSION,
     seed,
@@ -392,7 +396,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     provinces: {},
     pending: [],
     log: [],
-    flags: { ...(marchYear(sc.year) ? { seatedYear: sc.year } : {}), stagesOn: 1 }, // a young man's list opens to him by stages (gradusState.ts, R877)
+    flags: { ...(marchYear(sc.year) ? { seatedYear: sc.year } : {}), stagesOn: 1, ...(early ? { boyhood: 1 } : {}) }, // a young man's list opens to him by stages (gradusState.ts, R877)
     sflags: {},
     ...(opts.heard ? { heard: { ...opts.heard } } : {}),
     nextId: 1,
@@ -543,7 +547,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     s.world.wars.push({ id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity, hist: def.id, chapter: 0 });
     s.sflags[`hw_${def.id}`] = String(s.year);
     // the war with Hannibal opens with the game: in January 218 BC he is still in Spain (he crosses the Alps in the autumn)
-    log(s, def.id === 'hannibal' && s.year === -218 ? 'WAR: Hannibal has taken Saguntum in Spain, and Rome is at war with Carthage.' : `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
+    log(s, def.id === 'hannibal' && s.year === -218 ? HANNIBAL_BEGINS : `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
   }
   s.flags.hwYear = s.year;
   // the Christians' standing in law when the game opens
@@ -634,7 +638,7 @@ function clearFalseConsuls(s: GameState): void {
   if (s.year >= -27) return;
   for (const p of Object.values(s.people)) {
     if (p.hist || isFastiMan(s, p.id) || s.families[p.familyId]?.isPlayer) continue;
-    p.offices = p.offices.filter((o) => !(o.year < s.year && (o.office === 'censor' || (o.office === 'consul' && FASTI[o.year]))));
+    p.offices = p.offices.filter((o) => !(o.year < s.year && (o.office === 'censor' || (o.office === 'consul' && fastiIn(s, o.year)))));
   }
 }
 
@@ -715,7 +719,7 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
  * in the game) are seated, with the careers history gave them up to now. Called each January.
  */
 export function seatLaterFigures(s: GameState): void {
-  const start = SCENARIO_BY_ID[s.sflags.scenario ?? '']?.year;
+  const start = begunIn(s);
   if (start === undefined) return;
   for (const sc of LATER_LISTS(SCENARIOS)) {
     if (sc.id === OWN_LIST || sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
@@ -777,13 +781,13 @@ export function seatFigure(s: GameState, f: Figure, later = true): Person {
     const [oratory, martial, intrigue, stewardship, learning] = f.stats;
     const p = makePerson(s, {
       familyId: fam.id, gender: 'm', birthYear: f.born, nomen: f.nomen, cognomen: f.cognomen, praenomen: f.praenomen, faction: f.faction, hist: f.key,
-      stats: { oratory, martial, intrigue, stewardship, learning }, traits: f.traits.filter((t) => TRAITS[t]), health: 85, ambition: f.fate?.length ? 0.95 : 0.6,
+      stats: { oratory, martial, intrigue, stewardship, learning }, traits: f.traits.filter((t) => TRAITS[t]), health: 85, ambition: fateOf(s, f).length ? 0.95 : 0.6,
     });
     p.hist = f.key;
     p.opinion = fam.relation + randInt(s, -10, 10);
     if (!fam.headId || !s.people[fam.headId]?.alive || (s.people[fam.headId].birthYear > p.birthYear && a > 30)) fam.headId = p.id;
     // seated late, a man has also had the career history promised him up to now
-    const career = later ? [...(f.held ?? []), ...(f.fate ?? [])].filter(([, y]) => y < s.year) : f.held ?? [];
+    const career = later ? [...(f.held ?? []), ...(f.fate ?? [])].filter(([, y]) => y < s.year) : (f.held ?? []).filter(([, y]) => y <= s.year);
     for (const [office, year] of career) {
       p.offices.push({ office, year });
       p.dignitas += OFFICES[office]?.dignitas ?? 0;

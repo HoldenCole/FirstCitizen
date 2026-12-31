@@ -67,7 +67,7 @@ export const EMPORIA: Emporium[] = [
   // a year to 150,000 once Delos was free (Polybius 30.31.12). The Colossus lay where the earthquake of 226 BC threw it,
   // for an oracle forbade raising it (Strabo 14.2.5). The Rhodian sea law of jettison (Digest 14.2.1). Rhodes still had
   // three thousand statues in Pliny's day (Natural History 34.36).
-  { id: 'rhodes', name: 'Rhodes', region: 'the island of the Sun', lies: [[-218, 'rhodes']], prov: 'asia', lon: 28.22, lat: 36.44, open: [[-218, 400]],
+  { id: 'rhodes', name: 'Rhodes', region: 'the island of the Sun', lies: [[-227, 'rhodes']], prov: 'asia', lon: 28.22, lat: 36.44, open: [[-227, 400]],
     goods: ['wine', 'grain from Egypt', 'dried figs', 'bronze statues'], stake: 25_000, yield: 0.16, yieldFrom: [-166, 0.12],
     touch: ['asia', 'rhodes'], pirates: ['Cilician pirates'],
     near: ['rhodes', 'ptolemies', 'seleucids', 'pergamon', 'pontus', 'cretans'], tongue: 'greek',
@@ -94,7 +94,7 @@ export const EMPORIA: Emporium[] = [
   // The Pharos (Strabo 17.1.6); the Museum's scholars fed at the king's cost, "birds in a cage" (Timon of Phlius in
   // Athenaeus 1.22d); the Roman killed by the crowd for killing a cat, which Diodorus saw himself (Diodorus 1.83.8,
   // about 60–56 BC); the Red Sea trade under the prefects (Strabo 2.5.12, 17.1.13).
-  { id: 'alexandria', name: 'Alexandria', region: 'Egypt', lies: [[-218, 'ptolemies'], [-30, 'aegyptus']], prov: 'aegyptus', lon: 29.92, lat: 31.2, open: [[-200, 400]],
+  { id: 'alexandria', name: 'Alexandria', region: 'Egypt', lies: [[-227, 'ptolemies'], [-30, 'aegyptus']], prov: 'aegyptus', lon: 29.92, lat: 31.2, open: [[-200, 400]],
     goods: ['papyrus', 'linen', 'glass', 'grain', 'the spices of the south'], stake: 40_000, yield: 0.16,
     touch: ['aegyptus', 'ptolemies'], ventures: ['grain_egypt', 'east_luxuries'],
     near: ['ptolemies', 'seleucids', 'kush', 'nabataeans', 'arabia_felix', 'judaea', 'india'], tongue: 'greek',
@@ -143,7 +143,7 @@ export const EMPORIA: Emporium[] = [
   // Rome's oldest friend in the West (Justin 43.5); its women drank no wine (Aelian, Historical Miscellany 2.38;
   // Athenaeus 10.429a); Gauls and Romans came to its schools (Strabo 4.1.5). Taken by Caesar after the siege of 49 BC,
   // it kept its laws but lost its ships and its lands (Caesar, Civil War 2.22; Strabo 4.1.5).
-  { id: 'massilia', name: 'Massilia', region: 'the Gallic coast', lies: [[-218, 'massilia'], [-49, 'gallia_transalpina']], prov: 'gallia_transalpina', lon: 5.37, lat: 43.3, open: [[-218, 400]],
+  { id: 'massilia', name: 'Massilia', region: 'the Gallic coast', lies: [[-227, 'massilia'], [-49, 'gallia_transalpina']], prov: 'gallia_transalpina', lon: 5.37, lat: 43.3, open: [[-227, 400]],
     goods: ['wine for the Gauls', 'coral', 'slaves from the north', 'tin overland'], stake: 20_000, yield: 0.14,
     touch: ['gallia_transalpina', 'gauls', 'massilia'], ventures: ['wine_gaul'],
     near: ['massilia', 'gauls', 'iberians'], tongue: 'greek',
@@ -236,7 +236,7 @@ export const EMPORIA: Emporium[] = [
   // Petra, where Athenodorus found many Romans and other foreigners living, always at law with each other while the
   // Nabataeans never were (Strabo 16.4.21, 16.4.26); Rome dealt with the Nabataeans from 65 BC, and Trajan annexed the
   // kingdom in 106 (Dio 68.14.5).
-  { id: 'petra', name: 'Petra', region: 'the Nabataean kingdom', lies: [[-218, 'nabataeans'], [106, 'syria']], prov: 'syria', lon: 35.44, lat: 30.33, open: [[-62, 105]],
+  { id: 'petra', name: 'Petra', region: 'the Nabataean kingdom', lies: [[-227, 'nabataeans'], [106, 'syria']], prov: 'syria', lon: 35.44, lat: 30.33, open: [[-62, 105]],
     goods: ['frankincense and myrrh', 'bitumen from the Dead Sea', 'spices', 'camels'], stake: 35_000, yield: 0.2,
     touch: ['nabataeans', 'judaea', 'syria'],
     near: ['nabataeans', 'judaea', 'arabia_felix', 'ptolemies'], tongue: 'aramaic',

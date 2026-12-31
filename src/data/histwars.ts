@@ -137,6 +137,8 @@ export interface HistWarDef {
    *  from and to. */
   from: number;
   to: number;
+  /** where everybody says that it will be fought, if that is not simply its province */
+  where?: string;
   /** the month a dated war breaks out in, where that is not its first chapter's (Round 509: the Goths crossed the
    *  frozen Danube in the winter of 250, and Beroe was fought in the summer) */
   breaks?: number;
@@ -680,7 +682,7 @@ export const HIST_WARS: HistWarDef[] = [
 
 HIST_WARS.push(
   {
-    id: 'hannibal', name: 'Hannibal of Carthage', title: 'The War with Hannibal', province: 'italia', from: -218, to: -218, chance: 1, strength: 85, severity: 3,
+    id: 'hannibal', name: 'Hannibal of Carthage', title: 'The War with Hannibal', province: 'italia', from: -218, to: -218, breaks: 3, chance: 1, strength: 85, severity: 3,
     // the Boii and Insubres rise as Hannibal comes and fight Rome until Mago is recalled, 203 BC (Polybius 3.40, 3.67;
     // Livy 21.25, 23.24, 30.18–19); Philip V swears alliance with Hannibal in 215 BC and fights Rome until the peace of
     // Phoenice, 205 BC (Polybius 7.9; Livy 23.33–39, 29.12); Syracuse goes over to Carthage under Hieronymus and holds out
@@ -691,7 +693,10 @@ HIST_WARS.push(
       { power: 'macedon', from: -215, to: -205, source: 'Polybius 7.9; Livy 23.33–39, 29.12' },
       { power: 'syracuse', from: -214, to: -212, source: 'Polybius 7.2–5, 8.3–7; Livy 24.6–7, 24.21–39, 25.23–31' },
     ],
-    intro: 'Hannibal, son of Hamilcar, has crossed the Alps with an army of Africans, Spaniards and Gauls, and elephants. He is in Italy. The consuls march north to meet him. Nobody in Rome yet understands what kind of general he is.',
+    // read by those whose life began before it (R879): Livy 21.17-18 and Polybius 3.33, 3.40 (the toga of Fabius at
+    // Carthage; one consul for Spain and one for Africa)
+    intro: 'Saguntum is a heap of stones. An envoy stood up in the Senate at Carthage, took hold of his toga, and said that he had peace in it and war, and which would they like? "Whichever you please," they said. So he let go of it, and it was war.\n\nThe other side has one general, called Hannibal. He is twenty-nine years old, and a very long way off.',
+    where: 'One consul has been given Spain, and the other Africa, and that is where the war will be fought. Everybody is quite sure of it.',
     // History's day (Round 481): the Trebia, Trasimene and Cannae, lost (Polybius 3.72–74, 3.82–84, 3.113–117; Livy
     // 21.54–56, 22.4–7, 22.44–50); the Delayer, the Metaurus and Zama, won (Polybius 3.89–90, 11.1–3, 15.9–16; Livy
     // 22.12–18, 27.43–51, 30.29–35).
@@ -1328,3 +1333,6 @@ export const HIST_GENERALS: Record<string, string[]> = {
   'goths.beroe': ['decius'], 'goths.abritus': ['decius'],
   'jewish.towns': ['vespasian'], 'jewish.jerusalem': ['titus'],
 };
+
+/** The line in the log on the day it begins, at the start of 218 BC and in a life begun before it (R879). */
+export const HANNIBAL_BEGINS = 'WAR: Hannibal has taken Saguntum in Spain, and Rome is at war with Carthage.';

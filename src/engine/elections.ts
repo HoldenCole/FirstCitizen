@@ -21,7 +21,7 @@ import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM,
 import { triumviriRule } from './triumviri';
 import { caesarLost, stillLife } from './timeline';
 import { OFFICE_ENDS } from '../data/imperium';
-import { clericHouse, oneManHouse, loneSurname, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { clericHouse, oneManHouse, loneSurname, scholarHouse, fated, figureOf, houseNameOk, namesakeClash, fateOf } from '../data/contemporaries';
 import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
@@ -417,7 +417,7 @@ export function npcCandidates(s: GameState, office: string, year: number, opts: 
     if (p.hist) continue; // famous men stand only for the offices history gave them (their fate, above)
     if (office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) continue; // a junior post
     if (opts.fill && (p.currentOffice || p.hist || p.id === s.sflags.pretender)) continue; // the opening year: famous men are where history put them
-    if (figureOf(p)?.fate?.some(([o, y]) => o === office && y > year)) continue;
+    if (fateOf(s, figureOf(p)).some(([o, y]) => o === office && y > year)) continue;
     if (out.length >= wanted) break;
     out.push(p);
   }

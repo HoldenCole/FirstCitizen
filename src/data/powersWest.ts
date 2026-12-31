@@ -1,17 +1,20 @@
 // The powers of the West and the North (data/powers.ts has the shape and the rules): Carthage, the Gauls, the Germans,
 // Iberia, Mauretania, Macedon, the Illyrians, Thracians and Dacians, the Britons and Caledonians, the Alpine Celts,
 // the Sarmatians and the Goths.
-// A power that stood before the game's first year (218 BC, the Hannibal start) has from: -218, and its first ruler may
+// A power that stood before the game's first year (227 BC, a boy's start before Hannibal's war) has from: -227, and its first ruler may
 // have begun his reign earlier. Peoples without one king list only the chiefs who truly led them, for those years.
 // Loeb numbering for Cassius Dio throughout.
 import type { PowerDef } from './powers';
 
 export const WEST_POWERS: Record<string, PowerDef> = {
   carthage: {
-    id: 'carthage', name: 'Carthage', people: 'the Carthaginians', kind: 'city', title: 'general', from: -218, to: -146,
+    id: 'carthage', name: 'Carthage', people: 'the Carthaginians', kind: 'city', title: 'general', from: -227, to: -146,
     // the Byrsa, the citadel hill
     capital: { name: 'Carthage', lon: 10.32, lat: 36.85 },
     rulers: [
+      // Hamilcar's son-in-law, general in Spain from 229/228 BC; New Carthage, the treaty of the Ebro, his murder by a Celt
+      // in his own quarters in 221 BC (Polybius 2.1, 2.13, 2.36; Livy 21.2)
+      { name: 'Hasdrubal the Fair', from: -229, to: -222, died: -221, note: 'Hamilcar\'s son-in-law, who won more of Spain by talk and marriages than others did by battle, and founded New Carthage (Polybius 2.13, 2.36; Livy 21.2)' },
       // chosen by the army in Spain when Hasdrubal was murdered in 221 BC (Polybius 2.36; Livy 21.3); suffete in 196 BC,
       // fled to Antiochus in 195 BC when Roman envoys came (Livy 33.46–49)
       { name: 'Hannibal', from: -221, to: -195, died: -183, note: 'Hamilcar\'s son, chosen by the army in Spain in 221 BC; beaten at Zama, made suffete in 196 BC, he fled to King Antiochus when Roman envoys came for him (Polybius 2.36; Livy 33.46–49)',
@@ -22,10 +25,10 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // war declared 218 BC (Polybius 3.33; Livy 21.18); peace of 201 BC: ten triremes, 10,000 talents over fifty years, no war
     // without Rome's leave (Polybius 15.18); Cato comes back from Carthage calling for its end, c. 152 BC (Plutarch, Cato
     // Maior 26–27); war declared 149 BC (Polybius 36.3–4; Appian, Punica 75); the city razed in 146 BC
-    footing: [[-218, 'war'], [-201, 'wary'], [-152, 'hostile'], [-149, 'war']],
+    footing: [[-227, 'wary'], [-219, 'hostile'], [-218, 'war'], [-201, 'wary'], [-152, 'hostile'], [-149, 'war']],
     // Cannae 216 BC (Polybius 3.107–117); the Metaurus 207 BC (Livy 27.43–51); Zama 202 BC (Polybius 15.9–16); prosperous
     // again, it offered to pay its whole indemnity at once in 191 BC (Livy 36.4)
-    strength: [[-218, 80], [-216, 85], [-207, 65], [-203, 45], [-202, 25], [-195, 20], [-152, 25], [-146, 10]],
+    strength: [[-227, 65], [-218, 80], [-216, 85], [-207, 65], [-203, 45], [-202, 25], [-195, 20], [-152, 25], [-146, 10]],
     borders: ['sicilia', 'sardinia'],
     gods: 'Baal Hammon, Tanit the Face of Baal, and Melqart of Tyre, whom Romans call Hercules',
     // pomegranate is malum Punicum, the Punic apple (Pliny, Natural History 13.112)
@@ -37,7 +40,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   gauls: {
-    id: 'gauls', name: 'Gaul', people: 'the Gauls', kind: 'tribes', title: 'chief', from: -218, to: -51,
+    id: 'gauls', name: 'Gaul', people: 'the Gauls', kind: 'tribes', title: 'chief', from: -227, to: -51,
     // the Arverni's stronghold, where Vercingetorix beat Caesar (Caesar, Gallic War 7.36–53)
     capital: { name: 'Gergovia', lon: 3.12, lat: 45.71 },
     // the Gauls Rome fought in Hannibal's war were the Insubres of Mediolanum (Polybius 2.34; Livy 21.25), Roman
@@ -45,7 +48,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Bituitus' day (Strabo 4.2.3); the
     // Aedui in Diviciacus' and Caesar's first years, at Bibracte, "by far the largest and richest town of the Aedui"
     // (Caesar, Gallic War 1.23, 6.12); and Gergovia, the Arverni's town, in Vercingetorix' year (7.4, 7.36).
-    seats: [[-218, 'Mediolanum', 9.19, 45.46], [-200, 'Nemossus', 3.08, 45.78], [-61, 'Bibracte', 4.04, 46.92], [-52, 'Gergovia', 3.12, 45.71]],
+    seats: [[-227, 'Mediolanum', 9.19, 45.46], [-200, 'Nemossus', 3.08, 45.78], [-61, 'Bibracte', 4.04, 46.92], [-52, 'Gergovia', 3.12, 45.71]],
     rulers: [
       // king of the Arverni, beaten by Fabius Maximus in 121 BC and kept at Alba (Livy, Periochae 61)
       { name: 'Bituitus', from: -122, to: -121, livedOn: true, note: 'king of the Arverni; 120,000 of his host fell by the Rhône in 121 BC, and the Senate kept him at Alba so that he could never go home (Livy, Periochae 61)' },
@@ -63,9 +66,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // (Livy 36.38–40); Fulvius Flaccus fights the Salluvian Gauls for Massilia in 125 BC (Livy, Periochae 60), then the
     // Allobroges and Arverni to 121 BC (Periochae 61); the Tigurini kill the consul Cassius in 107 BC (Caesar, Gallic War
     // 1.12) and Tolosa goes over to the Cimbri (Dio, fragment 90); Caesar's war 58–51 BC (Gallic War 1–7; Hirtius, Gallic War 8)
-    footing: [[-218, 'war'], [-191, 'wary'], [-125, 'war'], [-120, 'wary'], [-107, 'hostile'], [-101, 'wary'], [-58, 'war']],
+    footing: [[-227, 'wary'], [-225, 'war'], [-222, 'wary'], [-218, 'war'], [-191, 'wary'], [-125, 'war'], [-120, 'wary'], [-107, 'hostile'], [-101, 'wary'], [-58, 'war']],
     // the Arverni held sway to the Pyrenees, the Ocean and the Rhine under Luernius and Bituitus (Strabo 4.2.3)
-    strength: [[-218, 55], [-191, 40], [-125, 55], [-121, 40], [-61, 45], [-52, 55], [-51, 15]],
+    strength: [[-227, 55], [-218, 55], [-191, 40], [-125, 55], [-121, 40], [-61, 45], [-52, 55], [-51, 15]],
     borders: ['gallia_cisalpina', 'gallia_transalpina', 'hispania_citerior'], warName: 'the Arverni',
     // Caesar, Gallic War 6.14, 6.17
     gods: 'gods the Romans call Mercury, Apollo, Mars, Jupiter and Minerva, served by druids who teach that the soul does not die but passes into another body',
@@ -78,7 +81,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   germans: {
-    id: 'germans', name: 'Germania', people: 'the Germans', kind: 'tribes', title: 'chief', from: -218,
+    id: 'germans', name: 'Germania', people: 'the Germans', kind: 'tribes', title: 'chief', from: -227,
     // the forest nine days' march across that runs from the Rhine to the Dacians (Caesar, Gallic War 6.24–25)
     capital: { name: 'the Hercynian forest', lon: 11.5, lat: 49.6 },
     rulers: [
@@ -124,7 +127,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // (Panegyrici Latini 10(2).5–7); Constantine and the Franks AD 306–310 (Eutropius 10.3); Chnodomar and Julian AD
     // 352–360 (Ammianus 16.12); the Alamanni cross in AD 365 (Ammianus 26.5, 27.1–2) until Valentinian's peace with
     // Macrianus in AD 374 (Ammianus 30.3); the Lentienses beaten at Argentaria, AD 378 (Ammianus 31.10)
-    footing: [[-218, 'neutral'], [-113, 'war'], [-101, 'neutral'], [-71, 'wary'], [-59, 'friend'], [-58, 'war'], [-51, 'hostile'],
+    footing: [[-227, 'neutral'], [-113, 'war'], [-101, 'neutral'], [-71, 'wary'], [-59, 'friend'], [-58, 'war'], [-51, 'hostile'],
       [-16, 'war'], [-7, 'wary'], [4, 'war'], [6, 'wary'], [9, 'war'], [17, 'hostile'], [69, 'war'], [71, 'hostile'], [83, 'war'],
       [85, 'hostile'], [89, 'war'], [93, 'wary'], [166, 'war'], [180, 'wary'], [213, 'war'], [214, 'wary'], [233, 'war'],
       [237, 'hostile'], [256, 'war'], [279, 'hostile'], [286, 'war'], [288, 'hostile'], [306, 'war'], [310, 'hostile'],
@@ -132,7 +135,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // 120,000 with Ariovistus in Gaul (Gallic War 1.31); the Marcomanni and Quadi at Aquileia (Ammianus 29.6.1); the
     // Alamanni in Italy and the Franks in Spain under Gallienus (Aurelius Victor 33.3); 35,000 at Argentoratum (Ammianus
     // 16.12.26): the Germans grow stronger as the centuries pass
-    strength: [[-218, 30], [-113, 45], [-101, 30], [-58, 45], [-50, 35], [9, 50], [21, 40], [100, 40], [166, 60], [180, 45],
+    strength: [[-227, 30], [-218, 30], [-113, 45], [-101, 30], [-58, 45], [-50, 35], [9, 50], [21, 40], [100, 40], [166, 60], [180, 45],
       [235, 55], [260, 70], [285, 55], [357, 60], [380, 65]],
     borders: ['gallia_transalpina', 'gallia_cisalpina', 'pannonia'], warName: 'the Germans across the Rhine',
     // free Gaul lay between the Province and the Rhine until Caesar drove Ariovistus back over it, 58 BC (Gallic War 1.53),
@@ -150,14 +153,14 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   iberians: {
-    id: 'iberians', name: 'Iberia', people: 'the Iberians', kind: 'tribes', title: 'chief', from: -218, to: -19,
+    id: 'iberians', name: 'Iberia', people: 'the Iberians', kind: 'tribes', title: 'chief', from: -227, to: -19,
     // the Celtiberian hill town that held out until 133 BC (Appian, Iberica 97–98)
     capital: { name: 'Numantia', lon: -2.44, lat: 41.81 },
     // the seat follows the people that leads the fight: Indibilis' Ilergetes at Ilerda (Livy 22.21; Pliny 3.24), the
     // Celtiberians of Numantia (Appian, Iberica 45–98), Viriathus' Lusitanians in their hills (Iberica 61–75), Numantia
     // again until Scipio razed it in 133 BC (Iberica 98), and then the free peoples of the northern mountains, the last
     // of them the Cantabri and Astures whom Agrippa broke in 19 BC (Florus 2.33; Dio 54.11).
-    seats: [[-218, 'Ilerda', 0.62, 41.62], [-204, 'Numantia', -2.44, 41.81], [-147, 'the hills of Lusitania', -7.6, 39.9], [-138, 'Numantia', -2.44, 41.81], [-132, 'the northern mountains', -5.0, 43.0]],
+    seats: [[-227, 'Ilerda', 0.62, 41.62], [-204, 'Numantia', -2.44, 41.81], [-147, 'the hills of Lusitania', -7.6, 39.9], [-138, 'Numantia', -2.44, 41.81], [-132, 'the northern mountains', -5.0, 43.0]],
     rulers: [
       // 'Andobales', taken in 218 BC (Polybius 3.76); came over to Scipio in 209 BC (Polybius 10.35–40); rose and died
       // fighting in 205 BC (Livy 29.2)
@@ -178,9 +181,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // fall of Numantia in 133 BC (Iberica 97–98); Didius and the Celtiberians 98–93 BC (Iberica 99–100); Sertorius 80–72 BC
     // (Plutarch, Sertorius 12–27); Caesar in Lusitania 61 BC (Plutarch, Caesar 12); the Cantabrian wars 29–19 BC (Dio
     // 53.25–29, 54.11; Florus 2.33)
-    footing: [[-218, 'hostile'], [-209, 'friend'], [-206, 'war'], [-204, 'wary'], [-197, 'war'], [-179, 'wary'], [-155, 'war'],
+    footing: [[-227, 'neutral'], [-218, 'hostile'], [-209, 'friend'], [-206, 'war'], [-204, 'wary'], [-197, 'war'], [-179, 'wary'], [-155, 'war'],
       [-133, 'wary'], [-98, 'war'], [-93, 'wary'], [-80, 'war'], [-72, 'wary'], [-61, 'war'], [-60, 'wary'], [-29, 'war']],
-    strength: [[-218, 40], [-206, 45], [-195, 50], [-179, 40], [-150, 50], [-140, 55], [-133, 30], [-80, 40], [-72, 25],
+    strength: [[-227, 40], [-218, 40], [-206, 45], [-195, 50], [-179, 40], [-150, 50], [-140, 55], [-133, 30], [-80, 40], [-72, 25],
       [-29, 25], [-19, 5]],
     borders: ['hispania_citerior', 'hispania_ulterior'], warName: 'the Lusitanians',
     // Strabo 3.4.16, 3.3.7
@@ -193,12 +196,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   mauri: {
-    id: 'mauri', name: 'Mauretania', people: 'the Moors', kind: 'kingdom', title: 'king', from: -218, to: 40,
+    id: 'mauri', name: 'Mauretania', people: 'the Moors', kind: 'kingdom', title: 'king', from: -227, to: 40,
     // Juba renamed Iol Caesarea (Strabo 17.3.12)
     capital: { name: 'Iol', lon: 2.19, lat: 36.61 },
     // Tingis, where Sertorius found a Moorish king in 81 BC (Plutarch, Sertorius 9), until Juba II made Iol his capital
     // and called it Caesarea (Strabo 17.3.12)
-    seats: [[-218, 'Tingis', -5.81, 35.78], [-25, 'Iol', 2.19, 36.61]],
+    seats: [[-227, 'Tingis', -5.81, 35.78], [-25, 'Iol', 2.19, 36.61]],
     rulers: [
       // lent Masinissa an escort of 4,000 Moors in 206 BC (Livy 29.30)
       { name: 'Baga', from: -206, to: -206, note: 'king of the Moors, who gave the young Masinissa four thousand horsemen to win back his kingdom (Livy 29.30)' },
@@ -226,8 +229,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // barely known to Rome before Jugurtha (Sallust, Jugurtha 19); Bocchus fights Marius beside Jugurtha in 106 BC
     // (Jugurtha 97–101) and turns to Rome in 105 BC (113); Caesar's kings from 49 BC (Dio 41.42); Juba and Ptolemy kings,
     // allies and friends of the Roman people (Tacitus, Annals 4.26)
-    footing: [[-218, 'neutral'], [-106, 'war'], [-105, 'friend'], [-49, 'client']],
-    strength: [[-218, 20], [-105, 35], [-49, 35], [-38, 40], [-25, 40], [23, 35], [40, 30]],
+    footing: [[-227, 'neutral'], [-106, 'war'], [-105, 'friend'], [-49, 'client']],
+    strength: [[-227, 20], [-218, 20], [-105, 35], [-49, 35], [-38, 40], [-25, 40], [23, 35], [40, 30]],
     borders: ['hispania_ulterior', 'africa'], warName: 'the Moorish tribes',
     // Numidia lay between them and Roman Africa until Caesar made it a province after Thapsus, 46 BC (Bellum Africum 97)
     // King Bogud crossed to Spain to fight Octavian's men in 38 BC, the first Moorish army in a Roman province there
@@ -243,9 +246,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   macedon: {
-    id: 'macedon', name: 'Macedon', people: 'the Macedonians', kind: 'kingdom', title: 'king', from: -218, to: -148,
+    id: 'macedon', name: 'Macedon', people: 'the Macedonians', kind: 'kingdom', title: 'king', from: -227, to: -148,
     capital: { name: 'Pella', lon: 22.52, lat: 40.76 },
     rulers: [
+      // guardian of the boy Philip, then king; Sellasia 222 BC; dead of a burst lung after beating the Illyrians, 221 BC
+      // (Polybius 2.45, 2.65–70; Plutarch, Cleomenes 30)
+      { name: 'Antigonus III', from: -229, to: -222, died: -221, note: 'whom they called Doson, "he will give": guardian of the boy Philip, who made himself king and gave the throne back at his death (Polybius 2.45, 2.70)' },
       // king from 221 BC (Polybius 4.2); treaty with Hannibal 215 BC (Polybius 7.9); Cynoscephalae 197 BC (Polybius
       // 18.18–27); died 179 BC (Livy 40.54–56)
       { name: 'Philip V', from: -221, to: -179, note: 'who made a pact with Hannibal in 215 BC and was beaten by Flamininus at Cynoscephalae in 197 BC (Polybius 7.9, 18.18–27)' },
@@ -258,10 +264,10 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // 200–197 BC (Livy 31.6–8; Polybius 18.18–27), peace 196 BC (Polybius 18.44); Philip helps Rome against Antiochus
     // (Livy 36.8); quarrels from 185 BC (Livy 39.24–29); Eumenes' charges against Perseus, 172 BC (Livy 42.11–13); the third
     // war 171–168 BC (Livy 42.30–44.42); four republics under Rome, 167 BC (Livy 45.29); Andriscus 149–148 BC
-    footing: [[-218, 'wary'], [-215, 'war'], [-205, 'wary'], [-200, 'war'], [-196, 'friend'], [-185, 'wary'], [-172, 'hostile'],
+    footing: [[-227, 'wary'], [-215, 'war'], [-205, 'wary'], [-200, 'war'], [-196, 'friend'], [-185, 'wary'], [-172, 'hostile'],
       [-171, 'war'], [-167, 'client'], [-149, 'war']],
     // after 197 BC no more than 5,000 soldiers and no fleet (Polybius 18.44); Perseus' stores for ten years of war (Livy 42.12)
-    strength: [[-218, 60], [-205, 55], [-197, 35], [-179, 45], [-171, 55], [-168, 10], [-150, 10], [-149, 30], [-148, 5]],
+    strength: [[-227, 60], [-218, 60], [-205, 55], [-197, 35], [-179, 45], [-171, 55], [-168, 10], [-150, 10], [-149, 30], [-148, 5]],
     // no Roman province touched it while it stood (Macedonia is Roman from 146 BC)
     borders: [],
     gods: 'Zeus, whose festival the kings keep at Dion under Olympus, and Heracles, from whom the royal house of Macedon claimed descent',
@@ -273,15 +279,18 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   illyrians: {
-    id: 'illyrians', name: 'Illyria', people: 'the Illyrians', kind: 'tribes', title: 'chief', from: -218, to: 9,
+    id: 'illyrians', name: 'Illyria', people: 'the Illyrians', kind: 'tribes', title: 'chief', from: -227, to: 9,
     // Genthius' capital (Livy 44.31)
     capital: { name: 'Scodra', lon: 19.51, lat: 42.07 },
     // after Genthius fell in 168 BC the Illyrians who stood on their own were the Delmatae of the hills behind the coast,
     // whom Rome fought in 156–155 and 119 BC (Polybius 32.9–13; Appian, Illyrica 11); the Pannonians enter Rome's wars
     // with Octavian's march on Segesta in 35 BC (Appian, Illyrica 22–24; Dio 49.36–37), and rise with the Dalmatians in AD 6
     // (Dio 55.29) (R524, consultant review 38 L13: Pannonia named a century early)
-    seats: [[-218, 'Scodra', 19.51, 42.07], [-167, 'the hills of the Delmatae', 17.2, 43.7], [-35, 'the hills of Dalmatia and Pannonia', 17.6, 44.6]],
+    seats: [[-227, 'Scodra', 19.51, 42.07], [-167, 'the hills of the Delmatae', 17.2, 43.7], [-35, 'the hills of Dalmatia and Pannonia', 17.6, 44.6]],
     rulers: [
+      // left master of the coast by Rome when Queen Teuta gave in, 228 BC; took to piracy south of Lissus and was driven out by
+      // the consul Paullus in 219 (Polybius 2.10–12, 3.16, 3.18–19; Appian, Illyrica 7–8)
+      { name: 'Demetrius of Pharos', from: -228, to: -219, livedOn: true, note: 'whom Rome made lord of the coast when Queen Teuta gave in, and who thought that Rome would be too busy to look at him again (Polybius 2.11, 3.16)' },
       // already a power in 220 BC (Polybius 4.29); his call to Rome brought a squadron that put Philip's fleet to flight,
       // 216 BC (Polybius 5.110); his son reigned by 205 BC (Livy 29.12)
       { name: 'Scerdilaidas', from: -218, to: -206, note: 'whose call for help in 216 BC brought a Roman squadron that sent Philip\'s fleet fleeing (Polybius 5.110)' },
@@ -300,11 +309,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the Dalmatians beat Gabinius, 48 BC (Illyrica 12; Bellum Alexandrinum 43); Octavian's war 35–33 BC (Illyrica 16–28;
     // Dio 49.34–38); the Pannonian war 14–9 BC (Dio 54.24, 54.31, 54.34; Velleius 2.96); the great revolt AD 6–9 (Velleius
     // 2.110–116; Dio 55.29–56.17)
-    footing: [[-218, 'neutral'], [-216, 'friend'], [-169, 'hostile'], [-168, 'war'], [-167, 'wary'], [-156, 'war'], [-155, 'wary'], [-119, 'war'],
+    footing: [[-227, 'friend'], [-220, 'wary'], [-219, 'war'], [-218, 'neutral'], [-216, 'friend'], [-169, 'hostile'], [-168, 'war'], [-167, 'wary'], [-156, 'war'], [-155, 'wary'], [-119, 'war'],
       [-117, 'wary'], [-78, 'war'], [-76, 'wary'], [-48, 'war'], [-44, 'hostile'], [-35, 'war'], [-33, 'wary'], [-14, 'war'],
       [-8, 'wary'], [6, 'war']],
     // 800,000 souls, 200,000 foot and 9,000 horse in the great revolt (Velleius 2.110)
-    strength: [[-218, 30], [-181, 35], [-168, 10], [-150, 25], [-48, 35], [-33, 25], [-13, 35], [6, 55], [9, 10]],
+    strength: [[-227, 30], [-218, 30], [-181, 35], [-168, 10], [-150, 25], [-48, 35], [-33, 25], [-13, 35], [6, 55], [9, 10]],
     // an Illyrian people on the Macedonian border (Strabo 7.5.6–7)
     borders: ['gallia_cisalpina', 'macedonia'], warName: 'the Dardani',
     // Medaurus of Rhizon and Bindus of the Iapodes are known from their inscriptions
@@ -318,7 +327,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   thracians: {
-    id: 'thracians', name: 'Thrace', people: 'the Thracians', kind: 'kingdom', title: 'king', from: -218, to: 46,
+    id: 'thracians', name: 'Thrace', people: 'the Thracians', kind: 'kingdom', title: 'king', from: -227, to: 46,
     // 'Bizye, the citadel of the kings of Thrace' (Pliny, Natural History 4.47)
     capital: { name: 'Bizye', lon: 27.73, lat: 41.57 },
     rulers: [
@@ -346,8 +355,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Minucius to Lucullus (Florus 1.39); Curio and Lucullus beat the Bessi, 75–72 BC (Eutropius 6.2, 6.10);
     // kings serving Rome's generals by 48 BC (Caesar, Civil War 3.4); the Bessi rise and Piso's three-year war, 11–9 BC
     // (Dio 54.34; Velleius 2.98)
-    footing: [[-218, 'neutral'], [-171, 'war'], [-167, 'wary'], [-110, 'hostile'], [-75, 'war'], [-71, 'wary'], [-48, 'client'], [-11, 'war'], [-8, 'client']],
-    strength: [[-218, 35], [-171, 35], [-167, 25], [-88, 35], [-71, 25], [-48, 30], [-11, 30], [12, 30], [46, 20]],
+    footing: [[-227, 'neutral'], [-171, 'war'], [-167, 'wary'], [-110, 'hostile'], [-75, 'war'], [-71, 'wary'], [-48, 'client'], [-11, 'war'], [-8, 'client']],
+    strength: [[-227, 35], [-218, 35], [-171, 35], [-167, 25], [-88, 35], [-71, 25], [-48, 30], [-11, 30], [12, 30], [46, 20]],
     // between Macedonia and the Haemus, and from AD 6 the Moesian command beyond the mountains, whose legate put down the
     // Thracian rising of AD 26 (Tacitus, Annals 4.46–51); a province itself from AD 46, when the kingdom ends
     borders: ['macedonia', 'moesia'], warName: 'the Thracians',
@@ -362,12 +371,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   dacians: {
-    id: 'dacians', name: 'Dacia', people: 'the Dacians', kind: 'kingdom', title: 'king', from: -218, to: 106,
+    id: 'dacians', name: 'Dacia', people: 'the Dacians', kind: 'kingdom', title: 'king', from: -227, to: 106,
     // the royal seat in the mountains, taken by Trajan in AD 106 (Dio 68.14)
     capital: { name: 'Sarmizegetusa', lon: 23.31, lat: 45.62 },
     // the Getae of the plain by the Danube until Burebista made one kingdom of Getae and Dacians (Strabo 7.3.11), whose
     // royal seat in the mountains was Sarmizegetusa (Ptolemy, Geography 3.8.4)
-    seats: [[-218, 'the land of the Getae', 25.6, 44.4], [-82, 'Sarmizegetusa', 23.31, 45.62]],
+    seats: [[-227, 'the land of the Getae', 25.6, 44.4], [-82, 'Sarmizegetusa', 23.31, 45.62]],
     rulers: [
       // in Sulla's time (Jordanes, Getica 67); united the Getae with the priest Decaeneus, raided to Macedonia and Illyria,
       // overthrown before Caesar's war could come (Strabo 7.3.5, 7.3.11)
@@ -387,10 +396,10 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // fights the Getae, 29–28 BC (Dio 51.23–27); the Dacians cross the frozen Danube, 10 BC (Dio 54.36); and attack Moesia,
     // AD 69 (Tacitus, Histories 3.46); they kill the governor Oppius Sabinus, AD 85 (Suetonius, Domitian 6); Domitian's
     // paid peace, AD 89 (Dio 67.7); Trajan's wars AD 101–102 and 105–106, with the peace of 102 between (Dio 68.6–14)
-    footing: [[-218, 'neutral'], [-60, 'hostile'], [-44, 'wary'], [-29, 'war'], [-27, 'hostile'], [-10, 'war'], [-9, 'hostile'],
+    footing: [[-227, 'neutral'], [-60, 'hostile'], [-44, 'wary'], [-29, 'war'], [-27, 'hostile'], [-10, 'war'], [-9, 'hostile'],
       [69, 'war'], [70, 'hostile'], [85, 'war'], [89, 'client'], [101, 'war'], [102, 'client'], [105, 'war']],
     // once able to field 200,000 men, in Strabo's day 40,000 (Strabo 7.3.13): at their height under Burebista and Decebalus
-    strength: [[-218, 20], [-82, 30], [-50, 70], [-44, 30], [-10, 30], [85, 55], [100, 70], [102, 45], [105, 50], [106, 5]],
+    strength: [[-227, 20], [-218, 20], [-82, 30], [-50, 70], [-44, 30], [-10, 30], [85, 55], [100, 70], [102, 45], [105, 50], [106, 5]],
     // their wars with Rome are fought in Moesia (Tacitus, Histories 3.46; Suetonius, Domitian 6), under the name of
     // Moesia's enemies; after AD 106 the Dacians beyond the new province are 'the free Dacians' of data/world.ts
     borders: ['macedonia', 'pannonia', 'moesia'], warName: 'the Dacians',
@@ -408,7 +417,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   britons: {
-    id: 'britons', name: 'Britain', people: 'the Britons', kind: 'tribes', title: 'king', from: -218, to: 61,
+    id: 'britons', name: 'Britain', people: 'the Britons', kind: 'tribes', title: 'king', from: -227, to: 61,
     // Cunobelinus' town, taken by Claudius in AD 43 (Dio 60.21)
     capital: { name: 'Camulodunum', lon: 0.9, lat: 51.89 },
     // No town of the Britons was known before Cassivellaunus' stronghold "protected by woods and marshes" beyond the
@@ -416,7 +425,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // BC, Cunobelinus' seat (Suetonius, Caligula 44), until Claudius took it in AD 43 and made it a colony of veterans
     // (Dio 60.21; Tacitus, Annals 12.32); then the free Britons are Caratacus' in the western hills (Annals 12.33) and,
     // in AD 60, Boudica's Iceni (Annals 14.31).
-    seats: [[-218, 'the woods beyond the Tamesis', -0.3, 51.8], [-20, 'Camulodunum', 0.9, 51.89], [43, 'the western hills', -3.4, 52.3], [60, 'the land of the Iceni', 1.0, 52.6]],
+    seats: [[-227, 'the woods beyond the Tamesis', -0.3, 51.8], [-20, 'Camulodunum', 0.9, 51.89], [43, 'the western hills', -3.4, 52.3], [60, 'the land of the Iceni', 1.0, 52.6]],
     rulers: [
       // chosen to lead the war against Caesar, 54 BC; gave hostages and tribute (Caesar, Gallic War 5.11–22)
       { name: 'Cassivellaunus', from: -54, to: -54, note: 'chosen by the tribes to lead the war against Caesar in 54 BC; beaten at his stronghold, he gave hostages and promised tribute (Caesar, Gallic War 5.11–22)' },
@@ -433,8 +442,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Caesar's crossings 55–54 BC (Gallic War 4.20–36, 5.8–23); chiefs who court Augustus and send back Germanicus' shipwrecked
     // men, AD 16 (Strabo 4.5.3; Tacitus, Annals 2.24); Caligula's threatened crossing, AD 40 (Suetonius, Caligula 44, 46);
     // Claudius' invasion AD 43 (Dio 60.19–23); the war in the west after Caratacus (Tacitus, Annals 12.38–40); Boudica AD 60–61
-    footing: [[-218, 'neutral'], [-55, 'war'], [-53, 'wary'], [16, 'friend'], [40, 'hostile'], [43, 'war'], [52, 'hostile'], [60, 'war']],
-    strength: [[-218, 30], [-54, 40], [10, 40], [40, 45], [43, 40], [51, 25], [60, 45], [61, 10]],
+    footing: [[-227, 'neutral'], [-55, 'war'], [-53, 'wary'], [16, 'friend'], [40, 'hostile'], [43, 'war'], [52, 'hostile'], [60, 'war']],
+    strength: [[-227, 30], [-218, 30], [-54, 40], [10, 40], [40, 45], [43, 40], [51, 25], [60, 45], [61, 10]],
     borders: ['britannia', 'gallia_transalpina'], warName: 'the Iceni',
     // the Province faced Britain across the Channel only once Caesar had the Belgae and the Veneti, 57–56 BC (Gallic War 2–3)
     borderFrom: { gallia_transalpina: -56 },
@@ -479,7 +488,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
   },
 
   celts: {
-    id: 'celts', name: 'the Alps', people: 'the Alpine peoples', kind: 'tribes', title: 'chief', from: -218, to: -15,
+    id: 'celts', name: 'the Alps', people: 'the Alpine peoples', kind: 'tribes', title: 'chief', from: -227, to: -15,
     capital: { name: 'the Alps', lon: 10.0, lat: 46.5 },
     // no chief of theirs is known by name and year
     rulers: [],
@@ -488,9 +497,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // (Appian, Illyrica 17); Varro Murena sells 36,000 Salassi, 25 BC (Dio 53.25; Strabo 4.6.7); the Camunni and
     // Vennii, 16 BC (Dio 54.20); Drusus and Tiberius conquer the Raeti and Vindelici, 15 BC (Dio 54.22; Velleius 2.95); the
     // trophy at La Turbie names the conquered Alpine peoples (Pliny, Natural History 3.136–137)
-    footing: [[-218, 'wary'], [-143, 'war'], [-142, 'wary'], [-118, 'war'], [-117, 'wary'], [-35, 'war'], [-33, 'hostile'],
+    footing: [[-227, 'neutral'], [-225, 'wary'], [-143, 'war'], [-142, 'wary'], [-118, 'war'], [-117, 'wary'], [-35, 'war'], [-33, 'hostile'],
       [-25, 'war'], [-24, 'hostile'], [-16, 'war']],
-    strength: [[-218, 30], [-100, 30], [-25, 20], [-16, 20], [-15, 5]],
+    strength: [[-227, 30], [-218, 30], [-100, 30], [-25, 20], [-16, 20], [-15, 5]],
     borders: ['gallia_cisalpina', 'gallia_transalpina'], warName: 'Alpine tribes',
     // Poeninus on the summit of the pass (Livy 21.38)
     gods: 'Poeninus, whom the mountaineers worship on the summit of the pass, and the spirits of peaks, springs and passes',

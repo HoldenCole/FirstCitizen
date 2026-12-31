@@ -3434,3 +3434,6 @@ Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/
 
 ### After R878 (the young ages and the orphan start, played through)
 Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 75/46/8, all the same as after R877 (24 games each): the changes are to lives that begin as a child, and 12 careerists begun at seven still all reach the consulship.
+
+### After R879 (nine years before Hannibal)
+Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 75/46/8, all the same as after R878 (24 games each). Those games begin in other ages, so twelve careers of seventy years from 218 BC were run on the old version and the new: the same offices, battles and money in every one. The new start was read month by month in six lives from 227 BC (three households, three orphans), to between 218 and 210 BC, without a crash; each of the eight dated days came once.

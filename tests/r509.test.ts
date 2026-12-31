@@ -37,7 +37,7 @@ describe('R509: Zama, Beroe and Abritus in their seasons', () => {
     expect(chapter('goths', 'beroe').month).toBe(6);
     expect(chapter('goths', 'abritus').month).toBe(5);
     expect(outbreak(HIST_BY_ID.goths)).toEqual({ year: 250, month: 0 });
-    expect(outbreak(HIST_BY_ID.hannibal)).toEqual({ year: -218, month: 11 }); // the Trebia's December, as before
+    expect(outbreak(HIST_BY_ID.hannibal)).toEqual({ year: -218, month: 3 }); // April, for a life begun before it (R879); at the 218 BC start it burns already
   });
 
   it('Zama is fought in October 202 BC, not in the spring, every seed', () => {

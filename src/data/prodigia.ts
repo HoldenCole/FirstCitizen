@@ -92,5 +92,5 @@ export const PRODIGIA_COMMON: Line[] = [
   'A gate at Fregenae has been struck by lightning, and a herdsman beside it, who is alive and cannot hear.',
   'At Lanuvium the snake in Juno\'s cave has left the cakes untouched.',
   'A spring near Falerii has turned red. The townspeople have fenced it, and written to Rome.',
-  [-218, 312, 'The sacred shields of Mars were heard to clash in the night, though nobody had touched them.'],
+  [-227, 312, 'The sacred shields of Mars were heard to clash in the night, though nobody had touched them.'],
 ];

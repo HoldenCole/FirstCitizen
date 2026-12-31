@@ -30,7 +30,7 @@ const officeWord = (o: string): string => (o === 'princeps' ? 'emperor' : OFFICE
 /** A bio is written for its scenario's year: within three years it still holds. */
 function bioFresh(s: GameState, sc: string): boolean {
   const y = SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc);
-  return y !== undefined && Math.abs(s.year - y) <= 3;
+  return y !== undefined && Math.abs(s.year - y) <= 3 && !(s.flags.boyhood && s.year < y); // (his bio tells of what he has not done yet)
 }
 /** The bio's first sentence, or undefined once it is old news: "Consul this year" holds for that year alone, and so does what he or another man was planning then (R542). */
 export function bioLine(s: GameState, key: string, bio: string): string | undefined {

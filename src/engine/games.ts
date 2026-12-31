@@ -36,13 +36,13 @@ export function beastFriend(s: GameState): Person | undefined {
  *  Rome, in 11 BC (Pliny 8.65), the aurochs of the German forests (Pliny 8.38), a Caledonian bear (Martial, Spectacles
  *  9). The first of these lands where your house has a guest-friend, at peace with Rome, can send them. */
 export const BEAST_LANDS: { power: string; beasts: string; from: number }[] = [
-  { power: 'mauri', beasts: 'lions and leopards', from: -218 },
-  { power: 'numidia', beasts: 'lions and leopards', from: -218 },
+  { power: 'mauri', beasts: 'lions and leopards', from: -227 },
+  { power: 'numidia', beasts: 'lions and leopards', from: -227 },
   { power: 'ptolemies', beasts: 'crocodiles and a hippopotamus', from: -58 },
   { power: 'india', beasts: 'a tiger', from: -11 },
-  { power: 'cappadocia', beasts: 'panthers from the Taurus', from: -218 },
-  { power: 'commagene', beasts: 'panthers from the Taurus', from: -218 },
-  { power: 'germans', beasts: 'aurochs and bears', from: -218 },
+  { power: 'cappadocia', beasts: 'panthers from the Taurus', from: -227 },
+  { power: 'commagene', beasts: 'panthers from the Taurus', from: -227 },
+  { power: 'germans', beasts: 'aurochs and bears', from: -227 },
   { power: 'caledonians', beasts: 'a Caledonian bear', from: 79 },
 ];
 /** Your guest-friend in a land of beasts, if there is one this year. Rolls no dice. */

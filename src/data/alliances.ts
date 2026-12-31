@@ -34,6 +34,8 @@ export interface BondDef {
   bindsFrom?: number;
   /** a bond only one side of which came to the other's war: the power that came (the Roxolani to Decebalus) */
   comes?: string;
+  /** the month of its first year it is told in, or the first after it (0 = January, and unset) */
+  month?: number;
   /** the world news in its first year */
   how: string;
   /** told in place of `how` where the wedding itself comes later that year, and a house may be asked to it
@@ -61,7 +63,7 @@ export const BONDS: BondDef[] = [
   // Hannibal's envoys win the Gauls of the Po (Polybius 3.34); the Boii and Insubres rise as he comes (Polybius 3.40;
   // Livy 21.25); Mago, the last Carthaginian army among them, is beaten in the Insubres' land and recalled in 203 BC
   // (Livy 30.18–19)
-  { id: 'gauls_hannibal', a: 'carthage', b: 'gauls', from: -218, to: -203, kind: 'ally', binds: 'fight',
+  { id: 'gauls_hannibal', a: 'carthage', b: 'gauls', from: -218, to: -203, month: 4, kind: 'ally', binds: 'fight',
     how: 'The Boii and the Insubres have risen and sent word to Hannibal: the Gauls of the Po will fight beside Carthage.',
     card: 'the Boii and the Insubres of the Po rose to fight beside Hannibal',
     source: 'Polybius 3.34, 3.40; Livy 21.25, 30.18–19' },

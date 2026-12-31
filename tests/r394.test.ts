@@ -33,6 +33,8 @@ describe('Round 394: the consultant\'s world defects', () => {
       for (let i = 1; i < def.rulers.length; i++) {
         const r = def.rulers[i];
         const n = FOREIGN_NEWS.find((x) => x.power === def.id && x.year === r.from && newsMonth(x) >= 2 && !x.needs && !x.notPrinceps);
+        // news that names the new man itself (Hannibal, 221 BC) is not followed by a second line (R879)
+        if (n && n.text.includes(r.name) && /It has chosen/.test(n.text)) continue;
         if (n && def.rulers[i - 1].name !== r.name && def.from < r.from) cases.push({ id: def.id, prev: def.rulers[i - 1].name, next: r.name, year: r.from, news: n.text });
       }
     }

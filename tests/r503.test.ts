@@ -163,8 +163,8 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
       expect(def.from <= def.to, def.id).toBe(true);
     }
     expect(HIST_WARS.filter((d) => !outbreak(d)).map((d) => d.id).sort()).toEqual(['sertorius', 'servile']);
-    // a first chapter's month is the outbreak's where it falls in the same year: only the Trebia's
-    expect(outbreak(HIST_BY_ID.hannibal)).toEqual({ year: -218, month: 11 });
+    // (the war with Hannibal breaks out in April, eight months before its first battle: R879)
+    expect(outbreak(HIST_BY_ID.hannibal)).toEqual({ year: -218, month: 3 });
     expect(outbreak(HIST_BY_ID.gaul)).toEqual({ year: -58, month: 0 });
     expect(outbreak(HIST_BY_ID.batavi)).toEqual({ year: 69, month: 7 });
   });

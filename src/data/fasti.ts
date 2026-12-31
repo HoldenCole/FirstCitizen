@@ -17,6 +17,16 @@
 // forty years after any start: the game fills them. The summers when no one could yet name them: data/historyLock.ts NO_NAMES.
 
 export const FASTI: Record<number, string[]> = {
+  // ——— The years before Hannibal (a boy may begin in 227 BC) ———
+  [-227]: ['Publius|Valerius|Flaccus', 'Marcus|Atilius|Regulus'],
+  [-226]: ['Marcus|Valerius|Messalla', 'Lucius|Apustius|Fullo'],
+  [-225]: ['Lucius|Aemilius|Papus', 'Gaius|Atilius|Regulus'],
+  [-224]: ['Titus|Manlius|Torquatus', 'Quintus|Fulvius|Flaccus'],
+  [-223]: ['Gaius|Flaminius|', 'Publius|Furius|Philus'],
+  [-222]: ['Marcus|Claudius|Marcellus', 'Gnaeus|Cornelius|Scipio Calvus'],
+  [-221]: ['Publius|Cornelius|Scipio Asina', 'Marcus|Minucius|Rufus'],
+  [-220]: ['Lucius|Veturius|Philo', 'Gaius|Lutatius|Catulus'],
+  [-219]: ['Lucius|Aemilius|Paullus', 'Marcus|Livius|Salinator'],
   // ——— The Hannibalic War (start 218 BC) ———
   [-218]: ['Publius|Cornelius|Scipio', 'Tiberius|Sempronius|Longus'],
   [-217]: ['Gnaeus|Servilius|Geminus', 'Gaius|Flaminius|'],
@@ -525,11 +535,12 @@ export const AFTER_CONSULS: Record<number, string> = {
 };
 
 /** The years only the start of AD 19 reads (its forty after, and on to the lists of 68). A game begun earlier filled them
- *  itself before that start was made, and still does. */
+ *  itself before that start was made, and still does. So does a game begun in 218 BC with the nine years before it, which
+ *  only a boy of 227 BC lives through (data/scenarios.ts boyhood). */
 const OWN_YEARS: [from: number, to: number] = [19, 67];
-export const hasYear = (s: { sflags: Record<string, string> }, year: number): boolean => year < OWN_YEARS[0] || year > OWN_YEARS[1] || s.sflags.scenario === 'tiberius';
+export const hasYear = (s: { flags: Record<string, number>; sflags: Record<string, string> }, year: number): boolean => (year < -218 ? !!s.flags.boyhood : true) && (year < OWN_YEARS[0] || year > OWN_YEARS[1] || s.sflags.scenario === 'tiberius');
 /** The consuls history gave a year, as this game reads the lists. */
-export const fastiIn = (s: { sflags: Record<string, string> }, year: number): string[] | undefined => (hasYear(s, year) ? FASTI[year] : undefined);
+export const fastiIn = (s: { flags: Record<string, number>; sflags: Record<string, string> }, year: number): string[] | undefined => (hasYear(s, year) ? FASTI[year] : undefined);
 
 export interface FastiName { praenomen: string; nomen: string; cognomen?: string; other: boolean }
 export interface FastiPrince { key?: string; name?: Omit<FastiName, 'other'>; label: string }

@@ -9,7 +9,7 @@ import type { PowerDef } from './powers';
 
 export const GREEK_POWERS: Record<string, PowerDef> = {
   massilia: {
-    id: 'massilia', name: 'Massilia', people: 'the Massiliots', kind: 'city', title: 'magistrate', from: -218, to: -49,
+    id: 'massilia', name: 'Massilia', people: 'the Massiliots', kind: 'city', title: 'magistrate', from: -227, to: -49,
     // Rome's friend since Tarquinius Priscus, by a treaty "on equal terms" (Justin 43.3.4, 43.5.3); Caesar took the
     // city after a siege of six months in 49 BC and left it its name of freedom and little else: its arms, ships and
     // treasure surrendered, its lands cut down (Caesar, Civil War 2.22; Dio 41.25; Strabo 4.1.5).
@@ -19,8 +19,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     rulers: [],
     // the friend of every Roman war against Carthage and the Gauls (Polybius 3.95; Livy 21.20, 21.26); it shut its gates
     // to Caesar in April 49 BC and took Domitius in (Caesar, Civil War 1.34–36)
-    footing: [[-218, 'ally'], [-49, 'hostile']],
-    strength: [[-218, 30], [-125, 25], [-60, 25], [-49, 20]],
+    footing: [[-227, 'ally'], [-49, 'hostile']],
+    strength: [[-227, 30], [-218, 30], [-125, 25], [-60, 25], [-49, 20]],
     // its land runs into the Roman province of Transalpine Gaul, Roman from 121 BC (data/world.ts)
     borders: ['gallia_transalpina'],
     // the Ephesium and the Delphinium on the headland (Strabo 4.1.4)
@@ -42,7 +42,7 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
   },
 
   syracuse: {
-    id: 'syracuse', name: 'Syracuse', people: 'the Syracusans', kind: 'city', title: 'king', from: -218, to: -212,
+    id: 'syracuse', name: 'Syracuse', people: 'the Syracusans', kind: 'city', title: 'king', from: -227, to: -212,
     // Marcellus took the city by storm in the autumn of 212 BC (Livy 25.23–31; Polybius 8.37; Plutarch, Marcellus 18–19)
     capital: { name: 'Syracuse', lon: 15.29, lat: 37.08 },
     rulers: [
@@ -58,8 +58,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     ],
     // Hieronymus treats with Carthage and mocks Rome's envoys (Polybius 7.2–5; Livy 24.6–7); the brothers close the
     // city (Livy 24.29–32); Marcellus' siege by land and sea from 213 BC (Polybius 8.3–7; Livy 24.33–34)
-    footing: [[-218, 'ally'], [-215, 'wary'], [-214, 'hostile'], [-213, 'war']],
-    strength: [[-218, 35], [-213, 40], [-212, 15]],
+    footing: [[-227, 'ally'], [-215, 'wary'], [-214, 'hostile'], [-213, 'war']],
+    strength: [[-227, 35], [-218, 35], [-213, 40], [-212, 15]],
     borders: ['sicilia'],
     // the Olympieum (Livy 24.33.3) and the three days' feast of Artemis (Livy 25.23.14)
     gods: 'Olympian Zeus, whose temple stands outside the walls, Athena, and Artemis, whose festival the city keeps for three days with wine and feasting',
@@ -75,7 +75,7 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
   },
 
   aetolians: {
-    id: 'aetolians', name: 'the Aetolian League', people: 'the Aetolians', kind: 'league', title: 'general', from: -218, to: -167,
+    id: 'aetolians', name: 'the Aetolian League', people: 'the Aetolians', kind: 'league', title: 'general', from: -227, to: -167,
     // after Pydna the Aetolians who had favoured Perseus were butchered, five hundred and fifty of their leading men,
     // with a Roman garrison standing by (Livy 45.28.6–7, 45.31.1–2): what was left was Rome's (Polybius 30.11)
     capital: { name: 'Thermum', lon: 21.66, lat: 38.57 },
@@ -103,8 +103,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     // their separate peace with Philip, 206 BC (Livy 29.12.1; Appian, Macedonian Wars 3); back in Rome's war, 199 BC
     // (Livy 31.40–41); aggrieved at the settlement of 196 BC (Polybius 18.45.6); Thoas' embassy to Antiochus, 193 BC
     // (Livy 35.12); Glabrio's war, 191 BC (Livy 36.15–35); the peace of 189 BC (Polybius 21.32; Livy 38.11)
-    footing: [[-218, 'neutral'], [-211, 'ally'], [-206, 'wary'], [-199, 'ally'], [-196, 'wary'], [-193, 'hostile'], [-191, 'war'], [-189, 'client']],
-    strength: [[-218, 40], [-206, 40], [-192, 45], [-189, 20], [-167, 10]],
+    footing: [[-227, 'neutral'], [-211, 'ally'], [-206, 'wary'], [-199, 'ally'], [-196, 'wary'], [-193, 'hostile'], [-191, 'war'], [-189, 'client']],
+    strength: [[-227, 40], [-218, 40], [-206, 40], [-192, 45], [-189, 20], [-167, 10]],
     // no Roman province touched them while they stood: Macedonia was made one only in 146 BC (data/world.ts)
     borders: [],
     // the Thermika, fair and elections at the autumn equinox (Polybius 5.8.5)
@@ -121,11 +121,13 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
   },
 
   achaeans: {
-    id: 'achaeans', name: 'the Achaean League', people: 'the Achaeans', kind: 'league', title: 'general', from: -218, to: -146,
+    id: 'achaeans', name: 'the Achaean League', people: 'the Achaeans', kind: 'league', title: 'general', from: -227, to: -146,
     // Mummius beat Diaeus at Leucopetra and razed Corinth in 146 BC, and the leagues of Greece were broken up
     // (Polybius 39.2–5; Pausanias 7.16.7–10)
     capital: { name: 'Aegium', lon: 22.08, lat: 38.25 },
     rulers: [
+      { name: 'Aratus', from: -227, to: -227, note: 'Aratus of Sicyon, who took the League from a handful of small towns to the first power in the Peloponnese (Polybius 2.43; Plutarch, Aratus 24)' },
+      { name: 'Aratus', from: -224, to: -224, note: 'Aratus of Sicyon, who called in the king of Macedon against Sparta (Polybius 2.52; Plutarch, Aratus 38, 41)' },
       { name: 'Eperatus', from: -218, to: -218, note: 'a weak general whom the troops despised (Polybius 4.82.8, 5.30.1)' },
       { name: 'Aratus', from: -217, to: -217, note: 'Aratus of Sicyon, who made the League what it is and served as its general every other year (Polybius 5.30.7, 5.91; Plutarch, Aratus 24)' },
       // his first generalship and the battle of Mantinea, 207 BC (Polybius 11.9–18; Plutarch, Philopoemen 10)
@@ -162,8 +164,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     // envoys from Postumius after the Illyrian war, 228 BC (Polybius 2.12.4); with Rome from the vote at Sicyon, 198 BC;
     // the thousand taken to Italy, 167 BC (Pausanias 7.10.7–11); the quarrel with Sparta at Rome from 150 BC (Pausanias
     // 7.12); Rome's envoys mobbed at Corinth, 147 BC (Polybius 38.9; Pausanias 7.14); the war of 146 BC
-    footing: [[-218, 'neutral'], [-198, 'ally'], [-167, 'client'], [-150, 'wary'], [-147, 'hostile'], [-146, 'war']],
-    strength: [[-218, 35], [-198, 45], [-183, 50], [-167, 40], [-146, 25]],
+    footing: [[-227, 'neutral'], [-198, 'ally'], [-167, 'client'], [-150, 'wary'], [-147, 'hostile'], [-146, 'war']],
+    strength: [[-227, 35], [-218, 35], [-198, 45], [-183, 50], [-167, 40], [-146, 25]],
     // Macedonia, a Roman province from 146 BC (data/world.ts), from where Metellus marched south against them
     borders: ['macedonia'],
     // the Homarion by Aegium (Strabo 8.7.3; Polybius 2.39.6)
@@ -184,7 +186,7 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
   },
 
   rhodes: {
-    id: 'rhodes', name: 'Rhodes', people: 'the Rhodians', kind: 'city', title: 'magistrate', from: -218, to: 73,
+    id: 'rhodes', name: 'Rhodes', people: 'the Rhodians', kind: 'city', title: 'magistrate', from: -227, to: 73,
     // Claudius took their freedom in AD 44 for crucifying Roman citizens (Dio 60.24.4); the young Nero won it back for
     // them in AD 53 (Tacitus, Annals 12.58; Suetonius, Nero 7.2); Vespasian took it for good, with Lycia's and Achaea's
     // (Suetonius, Vespasian 8.4; Eutropius 7.19.4)
@@ -197,10 +199,10 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     // Antiochus, 201–189 BC (Polybius 16.24–35, 21.7–24; Livy 31.2, 37.11–30); their offer to mediate with Perseus, 168 BC
     // (Polybius 29.10–11, 29.19; Livy 44.14–15); the treaty at last, 164 BC (Polybius 30.31.19–20; Livy, Periochae 46);
     // their freedom given back by grace, AD 53
-    footing: [[-218, 'friend'], [-201, 'ally'], [-188, 'friend'], [-168, 'wary'], [-164, 'ally'], [53, 'client']],
+    footing: [[-227, 'friend'], [-201, 'ally'], [-188, 'friend'], [-168, 'wary'], [-164, 'ally'], [53, 'client']],
     // their peak after Apamea, 188 BC; Delos' free port cut their harbour dues from a million drachmas to 150,000
     // (Polybius 30.31.12); Cassius stormed the city in 42 BC (Appian, Civil Wars 4.65–74)
-    strength: [[-218, 45], [-188, 55], [-167, 35], [-88, 35], [-42, 15], [73, 10]],
+    strength: [[-227, 45], [-218, 45], [-188, 55], [-167, 35], [-88, 35], [-42, 15], [73, 10]],
     // across the strait from Caria, in the province of Asia from 129 BC (data/world.ts)
     borders: ['asia'],
     // the Colossus, thrown down by the earthquake of about 227 BC (Strabo 14.2.5; Pliny, Natural History 34.41)

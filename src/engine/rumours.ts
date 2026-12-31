@@ -5,7 +5,7 @@ import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { OFFICES } from '../data/offices';
 import { festivalOf } from './religionState';
-import { bioIn } from '../data/contemporaries';
+import { bioIn, fateOf } from '../data/contemporaries';
 import { contemporaries, figureOf } from './contemporaries';
 import { age, shortName } from './util';
 
@@ -60,7 +60,7 @@ export function rumours(s: GameState, n = 3): string[] {
   const famous = contemporaries(s).filter((p) => p.alive);
   for (const p of famous) {
     const f = figureOf(p)!;
-    const next = f.fate?.find(([, y]) => y > s.year);
+    const next = fateOf(s, f).find(([, y]) => y > s.year);
     const a = age(s, p);
     if (p.currentOffice && p.currentOffice !== 'princeps' && OFFICES[p.currentOffice]) out.push(`${shortName(p)}, ${OFFICES[p.currentOffice].name.toLowerCase()} this year, was seen ${['dining with the tax-farmers', 'in a temper on the Rostra', 'at the baths with his clients', 'in close talk with the augurs', 'buying a house on the Palatine'][hash(a + s.month) % 5]}.`);
     else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);

@@ -7,8 +7,10 @@ import { orphanBoy, tookOf } from './solusState';
 import type { GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { FOES, GREEKS, MEN, PALS_HALL, PALS_STAIR, PUERITIA, type Boy, type Cho, type Day, type G, type Scene } from '../data/pueritia';
+import { ANTE_BELLUM } from '../data/anteBellum';
 import { REDIIT } from '../data/pueritiaRediit';
-import { friendsOf, guardianOf, isWard } from './childState';
+import { didAsBoy, dids, friendsOf, guardianOf, isWard } from './childState';
+export { didAsBoy } from './childState';
 import { studied } from './education';
 import { hasAtrium } from './house';
 import { isChristian } from './religionState';
@@ -29,9 +31,6 @@ function lot(s: GameState, word: string): number {
 const one = (s: GameState, list: readonly string[], word: string): string => list[Math.floor(lot(s, word) * list.length)];
 
 // ——— what he has chosen ———
-interface Did { id: string; k: string; at: number }
-const dids = (s: GameState): Did[] => (s.sflags.pue_did ?? '').split('|').filter(Boolean).map((x) => { const [id, k, at] = x.split(':'); return { id, k, at: Number(at) }; });
-export const didAsBoy = (s: GameState, id: string): string | undefined => dids(s).find((x) => x.id === id)?.k;
 const toldBefore = (s: GameState): string[] => (s.sflags.pueritiaTold ?? '').split(' ').filter(Boolean);
 
 function keepAsBoy(s: GameState, id: string, k: string): void {
@@ -124,7 +123,7 @@ function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat:
 }
 
 // ——— the days ———
-const byId = new Map(PUERITIA.map((d) => [d.id, d]));
+const byId = new Map<string, Day>([...PUERITIA, ...ANTE_BELLUM].map((d) => [d.id, d]));
 /** Whether the people of a scene are there. */
 /** Days with a cousin, an aunt, a tomb with letters on it or a father's cloak in them: not for the boy who has nobody. */
 const NEEDS_KIN = ['tomb', 'song', 'cloak', 'post', 'measure', 'bride'];
@@ -190,6 +189,9 @@ export function pueritiaMonthly(s: GameState): void {
   const a = age(s, pc);
   if (s.flags.pue_age !== a) { s.flags.pue_age = a; s.flags.pue_from = now(s); s.flags.pue_n = 0; }
   if (s.pending.length) { s.flags.pue_n = (s.flags.pue_n ?? 0) + 1; return; }
+  // a day that history dates does not wait for its turn (R879)
+  const dated = ANTE_BELLUM.find((d) => d.on.year === s.year && s.month >= d.on.from && s.month <= d.on.to && a >= d.ages[0] && a <= d.ages[1] && !didAsBoy(s, d.id));
+  if (dated) { s.flags.pue_n = (s.flags.pue_n ?? 0) + 1; keepAsBoy(s, dated.id, 'let'); s.pending.push({ eventId: `pue_${dated.id}`, ctx: {} }); return; }
   if (a < 6) return;
   const due = A_YEAR * Math.min(1, ruleScale(s, 'pace')) * (now(s) - (s.flags.pue_from ?? now(s)) + 1) / 12, behind = due - (s.flags.pue_n ?? 0);
   // a quiet month after a scene, unless the year has been a thin one
@@ -202,7 +204,7 @@ export function pueritiaMonthly(s: GameState): void {
   keepAsBoy(s, d.id, 'let'); // it has come to him, whatever he makes of it
   s.pending.push({ eventId: `pue_${d.id}`, ctx: {} });
 }
-for (const d of PUERITIA) {
+for (const d of [...PUERITIA, ...ANTE_BELLUM]) {
   const id = `pue_${d.id}`;
   EVENTS[id] = scene(id, { image: d.image, title: (s) => (typeof d.title === 'string' ? d.title : d.title(boyOf(s))), valid: (s) => isWard(s) && holds(s, d) }, (s) => d.beat(boyOf(s)), (s, k) => keepAsBoy(s, d.id, k));
 }

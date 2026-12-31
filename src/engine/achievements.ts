@@ -9,7 +9,7 @@
 import type { GameState, Person } from './types';
 import { COURSES } from '../data/schools';
 import { CALLING_XP } from '../data/trades';
-import { SCENARIO_BY_ID } from '../data/scenarios';
+import { begunIn } from '../data/scenarios';
 import { age, hasHeld, log, netWorth, player, playerHouseAll, yearsBetween } from './util';
 import { thisMove } from './memo';
 import { followers } from './followingState';
@@ -53,7 +53,7 @@ export const steamApiName = (id: string): string => `FC_${id.toUpperCase()}`;
 // ————————————————— cheap readers (none of them changes the state) —————————————————
 
 /** The year the game began. An office the house held before it (an heir's father's consulship) wins nothing. */
-const startYear = (s: GameState) => SCENARIO_BY_ID[s.sflags.scenario ?? '']?.year ?? -Infinity;
+const startYear = (s: GameState) => begunIn(s) ?? -Infinity;
 /** A man of the house has held this office since the game began. */
 const anyHeld = (s: GameState, office: string) => { const y0 = startYear(s); return playerHouseAll(s).some((p) => p.offices.some((o) => o.office === office && o.year > y0)); };
 /** A decision the house has taken at any time (decisions.ts keeps the month each was last taken, by id). */

@@ -1,7 +1,7 @@
 // The powers of the East and the South (data/powers.ts has the shape and the rules): the Hellenistic kingdoms, Pontus
 // and Bithynia, Galatia, Cappadocia and Commagene, Armenia, Iberia and Albania, the Bosporus, Judaea, the Nabataeans,
 // Arabia Felix, Kush, Crete, Palmyra, Sasanian Persia and the kings of India.
-// Powers that stood before the game's first year (218 BC) start at -218, so a reign begun earlier may start before it.
+// Powers that stood before the first year of the game (227 BC, for a boy: R879) start at -227, so a reign begun earlier may start before it.
 // Borders count only while the province is Roman (data/world.ts); a warName is an enemy already in data/world.ts.
 // The sketch, gods, goods and army lines are shown in any year, so they avoid names a Roman of the early years could
 // not know (no emperors before Augustus, no Christians); dated facts go in the ruler notes, shown only in their reign.
@@ -9,7 +9,7 @@ import type { PowerDef } from './powers';
 
 export const EAST_POWERS: Record<string, PowerDef> = {
   pergamon: {
-    id: 'pergamon', name: 'Pergamon', people: 'the Pergamenes', kind: 'kingdom', title: 'king', from: -218, to: -133,
+    id: 'pergamon', name: 'Pergamon', people: 'the Pergamenes', kind: 'kingdom', title: 'king', from: -227, to: -133,
     // The Attalids took the royal title under Attalus I (Polybius 18.41); Attalus III left the kingdom to the Roman
     // people by will in 133 BC (Livy, Periochae 58; Plutarch, Tiberius Gracchus 14; Strabo 13.4.2).
     capital: { name: 'Pergamon', lon: 27.18, lat: 39.13 },
@@ -22,9 +22,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     ],
     // No dealings with Rome until the alliance against Philip in 211 BC (Livy 26.24); the Senate turned against Eumenes
     // after Pydna and barred kings from Rome to keep him out (Polybius 30.19); Attalus II stood with Rome again.
-    footing: [[-218, 'neutral'], [-211, 'ally'], [-167, 'wary'], [-159, 'ally']],
+    footing: [[-227, 'neutral'], [-211, 'ally'], [-167, 'wary'], [-159, 'ally']],
     // A small kingdom until the peace of Apamea gave Eumenes most of Seleucid Asia Minor (Polybius 21.46; Livy 38.39).
-    strength: [[-218, 30], [-189, 35], [-188, 55], [-160, 50], [-133, 40]],
+    strength: [[-227, 30], [-218, 30], [-189, 35], [-188, 55], [-160, 50], [-133, 40]],
     // No Roman province touched it while it stood: the province of Asia was made from it after 133 BC.
     borders: [],
     gods: 'Zeus, whose great altar crowns the citadel, Athena the Bringer of Victory, and Asclepius, whose sanctuary below the city draws the sick from everywhere',
@@ -34,13 +34,15 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   seleucids: {
-    id: 'seleucids', name: 'the Seleucid Kingdom', people: 'the Syrians', kind: 'kingdom', title: 'king', from: -218, to: -64,
+    id: 'seleucids', name: 'the Seleucid Kingdom', people: 'the Syrians', kind: 'kingdom', title: 'king', from: -227, to: -64,
     // Founded by Seleucus in 312 BC; Pompey would not restore Antiochus XIII and made Syria a province (Appian, Syrian
     // Wars 49–50, 70; Justin 40.2).
     capital: { name: 'Antioch', lon: 36.16, lat: 36.2 },
     // Reigns: Polybius; Appian, Syrian Wars 45–70; Justin 34–40. After 96 BC rival kings shared the land, so none is
     // listed until Tigranes (Appian, Syrian Wars 48: he ruled Syria fourteen years).
     rulers: [
+      { name: 'Seleucus II', from: -246, to: -226, note: 'who lost half his kingdom to his brother and died of a fall from his horse (Justin 27.2–3)' },
+      { name: 'Seleucus III', from: -225, to: -223, note: 'murdered by his own officers on the march against Attalus (Polybius 4.48; Appian, Syrian Wars 66)' },
       { name: 'Antiochus III', from: -222, to: -187, note: 'the Great, who marched to India and back, took Coele Syria from Egypt, sheltered Hannibal, and was beaten by the Scipios at Magnesia (Livy 37.38–44)' },
       { name: 'Seleucus IV', from: -187, to: -175, note: 'who paid Rome the yearly instalments of his father\'s war indemnity (Polybius 21.42)' },
       { name: 'Antiochus IV', from: -175, to: -164, note: 'Epiphanes, once a hostage in Rome, who left Egypt in 168 BC when Popillius Laenas drew a circle round him in the sand (Polybius 29.27)' },
@@ -66,10 +68,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Rome's envoys warned Antiochus off Europe at Lysimacheia in 196 BC (Polybius 18.49–52); he crossed to Greece in
     // 192 BC (Livy 35.43); peace of Apamea, 188 BC (Polybius 21.42); the Senate backed Balas (Polybius 33.18); Lucullus
     // restored Antiochus XIII in 69 BC (Appian, Syrian Wars 49).
-    footing: [[-218, 'neutral'], [-196, 'wary'], [-192, 'war'], [-188, 'wary'], [-150, 'friend'], [-125, 'neutral'], [-69, 'client']],
+    footing: [[-227, 'neutral'], [-196, 'wary'], [-192, 'war'], [-188, 'wary'], [-150, 'friend'], [-125, 'neutral'], [-69, 'client']],
     // Antiochus' march to the East ended in 205 BC (Polybius 11.34); Apamea took Asia Minor (Polybius 21.42); the
     // Parthians took Media and Babylonia about 141 BC (Justin 41.6); after 96 BC the kingdom split among rival kings.
-    strength: [[-218, 65], [-205, 80], [-192, 80], [-188, 55], [-168, 55], [-141, 35], [-129, 30], [-96, 15], [-69, 10], [-64, 5]],
+    strength: [[-227, 65], [-218, 65], [-205, 80], [-192, 80], [-188, 55], [-168, 55], [-141, 35], [-129, 30], [-96, 15], [-69, 10], [-64, 5]],
     // Roman Cilicia (from 102 BC) faced what was left of the kingdom across the Amanus.
     borders: ['cilicia'],
     gods: 'Apollo, whom the kings call the father of their line, worshipped in the grove of Daphne outside Antioch, and Olympian Zeus', // Justin 15.4
@@ -83,11 +85,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   ptolemies: {
-    id: 'ptolemies', name: 'Egypt', people: 'the Egyptians', kind: 'kingdom', title: 'king', from: -218, to: -30,
+    id: 'ptolemies', name: 'Egypt', people: 'the Egyptians', kind: 'kingdom', title: 'king', from: -227, to: -30,
     // Octavian took Alexandria in 30 BC and Cleopatra died by her own hand (Plutarch, Antony 74–86; Dio 51.9–15).
     capital: { name: 'Alexandria', lon: 29.92, lat: 31.2 },
     // Reigns: Polybius, Justin 30–39, Strabo 17.1.11, Dio 39 and 42, Caesar's Civil War 3.103–112.
     rulers: [
+      { name: 'Ptolemy III', from: -246, to: -222, note: 'Euergetes, the Benefactor, who marched as far as the Euphrates and brought home the gods of Egypt that the Persians had carried off (Polybius 5.58; Jerome, on Daniel 11.8)' },
       { name: 'Ptolemy IV', from: -221, to: -204, note: 'Philopator, who beat Antiochus at Raphia in 217 BC with a phalanx of native Egyptians (Polybius 5.79–86)' },
       { name: 'Ptolemy V', from: -204, to: -180, note: 'crowned a boy, while Philip and Antiochus agreed to share out his lands (Polybius 15.20)' },
       { name: 'Ptolemy VI', from: -180, to: -145, note: 'Philometor, whose kingdom Rome saved from Antiochus with a circle in the sand (Polybius 29.27)' },
@@ -106,10 +109,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // murdered in Italy (Dio 39.12–14); Gabinius restored him in 55 BC (Dio 39.55–58); the Alexandrian War, 48–47 BC
     // (Caesar, Civil War 3.106–112); Cleopatra Caesar's and Antony's ally; war declared on her in 32 BC (Plutarch,
     // Antony 60; Dio 50.4).
-    footing: [[-218, 'friend'], [-168, 'client'], [-58, 'wary'], [-55, 'client'], [-48, 'war'], [-47, 'ally'], [-32, 'war']],
+    footing: [[-227, 'friend'], [-168, 'client'], [-58, 'wary'], [-55, 'client'], [-48, 'war'], [-47, 'ally'], [-32, 'war']],
     // Raphia, 217 BC (Polybius 5.79–86); Panium lost Coele Syria in 200 BC (Polybius 16.18–19); Antony's gifts of land to
     // Cleopatra, 34 BC (Plutarch, Antony 54; Dio 49.41).
-    strength: [[-218, 60], [-217, 70], [-200, 45], [-168, 35], [-145, 40], [-116, 35], [-80, 30], [-51, 35], [-34, 45], [-30, 20]],
+    strength: [[-227, 60], [-218, 60], [-217, 70], [-200, 45], [-168, 35], [-145, 40], [-116, 35], [-80, 30], [-51, 35], [-34, 45], [-30, 20]],
     // Syria's southern towns ran to Egypt's frontier (Josephus, Antiquities 14.76); Cyprus, ruled from Cilicia 58–48 BC,
     // and parts of Cilicia went back and forth with Cleopatra (Plutarch, Antony 36, 54).
     // the coast road from Gaza to Pelusium joins Egypt to Roman Syria (Gabinius marched it in 55 BC: Plutarch, Antony 3);
@@ -122,13 +125,13 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   pontus: {
-    id: 'pontus', name: 'Pontus', people: 'the men of Pontus', kind: 'kingdom', title: 'king', from: -218, to: -63,
+    id: 'pontus', name: 'Pontus', people: 'the men of Pontus', kind: 'kingdom', title: 'king', from: -227, to: -63,
     // A kingdom since about 281 BC; it fell with Mithridates VI, who died at Panticapaeum in 63 BC (Appian, Mithridatic
     // Wars 111; Dio 37.13).
     capital: { name: 'Sinope', lon: 35.15, lat: 42.03 },
     // Amaseia, the royal seat where the kings' tombs are cut in the rock (Strabo 12.3.39), until Pharnaces I took
     // Sinope in 183 BC and made it the capital (Strabo 12.3.11; Polybius 23.9)
-    seats: [[-218, 'Amaseia', 35.83, 40.65], [-183, 'Sinope', 35.15, 42.03]],
+    seats: [[-227, 'Amaseia', 35.83, 40.65], [-183, 'Sinope', 35.15, 42.03]],
     // Mithridates III's dates are too uncertain to give. Pharnaces I took Sinope in 183 BC (Strabo 12.3.11).
     rulers: [
       // his war on Sinope, 220 BC, when Rhodes sent the city money, wine, armour and catapults (Polybius 4.56)
@@ -143,11 +146,11 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Sulla 5); first war 89–85 BC (Appian, Mithridatic Wars 17–58); peace of Dardanus (Plutarch, Sulla 24); Murena's
     // war 83–81 BC (Appian, Mithridatic Wars 64–66); the last war from 74 BC (Appian, Mithridatic Wars 69–72; Plutarch,
     // Lucullus 7).
-    footing: [[-218, 'neutral'], [-154, 'friend'], [-95, 'wary'], [-89, 'war'], [-85, 'hostile'], [-83, 'war'], [-81, 'hostile'], [-74, 'war']],
+    footing: [[-227, 'neutral'], [-154, 'friend'], [-95, 'wary'], [-89, 'war'], [-85, 'hostile'], [-83, 'war'], [-81, 'hostile'], [-74, 'war']],
     // Mithridates took Colchis, the Bosporus and Lesser Armenia about 110 BC (Strabo 7.4.3; Justin 37.3), overran Asia
     // and Greece in 88 BC (Appian, Mithridatic Wars 21–29); Lucullus drove him out of Pontus by 71 BC (Plutarch,
     // Lucullus 15–19); Pompey beat him in 66 BC (Plutarch, Pompey 32).
-    strength: [[-218, 25], [-183, 30], [-150, 30], [-120, 35], [-107, 55], [-89, 85], [-85, 55], [-74, 70], [-71, 35], [-66, 20], [-63, 10]],
+    strength: [[-227, 25], [-218, 25], [-183, 30], [-150, 30], [-120, 35], [-107, 55], [-89, 85], [-85, 55], [-74, 70], [-71, 35], [-66, 20], [-63, 10]],
     borders: ['asia'], warName: 'Pontic armies',
     gods: 'Zeus Stratios, to whom the king burns great fires on the mountain tops, Men of Pharnaces, the moon god of Cabeira, and Ma, the war goddess of Comana', // Appian, Mithridatic Wars 66; Strabo 12.3.31; Strabo 12.3.32
     goods: ['tunny salted at Sinope', 'Pontic nuts', 'iron from the Chalybes', 'ship timber'], // Strabo 12.3.11; Pliny, Natural History 15.88; Strabo 12.3.19
@@ -159,7 +162,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   bithynia: {
-    id: 'bithynia', name: 'Bithynia', people: 'the Bithynians', kind: 'kingdom', title: 'king', from: -218, to: -74,
+    id: 'bithynia', name: 'Bithynia', people: 'the Bithynians', kind: 'kingdom', title: 'king', from: -227, to: -74,
     // Nicomedes IV left his kingdom to the Roman people in 74 BC (Livy, Periochae 93; Appian, Mithridatic Wars 71).
     capital: { name: 'Nicomedia', lon: 29.92, lat: 40.77 },
     // Reigns: Polybius, Livy, Appian, Mithridatic Wars 4–11; Hannibal died at Prusias' court in 183 BC (Livy 39.51).
@@ -174,8 +177,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // fought Eumenes with Hannibal commanding his fleet about 184 BC (Nepos, Hannibal 10–11) and gave him up in 183 BC
     // (Livy 39.51); his son called himself Rome's freedman in 167 BC (Polybius 30.18); Nicomedes IV was put back on his
     // throne by Rome (Appian, Mithridatic Wars 11, 60).
-    footing: [[-218, 'neutral'], [-190, 'friend'], [-184, 'wary'], [-183, 'friend'], [-167, 'client'], [-149, 'friend'], [-94, 'client']],
-    strength: [[-218, 35], [-183, 40], [-149, 35], [-110, 35], [-90, 20], [-74, 20]],
+    footing: [[-227, 'neutral'], [-190, 'friend'], [-184, 'wary'], [-183, 'friend'], [-167, 'client'], [-149, 'friend'], [-94, 'client']],
+    strength: [[-227, 35], [-218, 35], [-183, 40], [-149, 35], [-110, 35], [-90, 20], [-74, 20]],
     borders: ['asia'],
     gods: 'the Greek gods of its cities, with the old gods of the Thracians, from whom the Bithynians came over the Bosporus', // Herodotus 7.75
     goods: ['timber and pitch for shipbuilding', 'tall slaves sold as litter-bearers', 'horses'],
@@ -188,7 +191,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   galatians: {
-    id: 'galatians', name: 'Galatia', people: 'the Galatians', kind: 'tribes', title: 'king', from: -218, to: -25,
+    id: 'galatians', name: 'Galatia', people: 'the Galatians', kind: 'tribes', title: 'king', from: -227, to: -25,
     // Gauls who crossed into Asia in 278 BC (Livy 38.16); Galatia became a province when Amyntas died in 25 BC (Dio 53.26.3).
     capital: { name: 'Ancyra', lon: 32.86, lat: 39.94 },
     // Until Deiotarus each tribe had its own chiefs and no one ruled them all; then three rulers, then two, then one
@@ -202,9 +205,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // They fought for Antiochus at Magnesia (Livy 37.40); Manlius Vulso's war, 189 BC (Livy 38.12–27); Mithridates
     // murdered their chiefs at a feast in 86 BC (Appian, Mithridatic Wars 46) and Deiotarus fought for Rome (Cicero,
     // Philippics 11.33–34); Pompey's settlement, 63 BC.
-    footing: [[-218, 'neutral'], [-190, 'hostile'], [-189, 'war'], [-188, 'wary'], [-86, 'ally'], [-63, 'client']],
+    footing: [[-227, 'neutral'], [-190, 'hostile'], [-189, 'war'], [-188, 'wary'], [-86, 'ally'], [-63, 'client']],
     // Amyntas ruled Lycaonia, Pisidia and Pamphylia as well (Strabo 12.6.1; Dio 49.32.3).
-    strength: [[-218, 40], [-189, 30], [-150, 35], [-86, 25], [-63, 40], [-40, 35], [-36, 50], [-25, 45]],
+    strength: [[-227, 40], [-218, 40], [-189, 30], [-150, 35], [-86, 25], [-63, 40], [-40, 35], [-36, 50], [-25, 45]],
     borders: ['asia', 'cilicia'],
     gods: 'the gods they brought from Gaul, honoured by the council of the three tribes at the oak sanctuary they call Drynemetum, and the Great Mother of Pessinus, whose sacred stone Rome fetched from their land', // Strabo 12.5.1; Livy 29.11
     goods: ['scarlet dye from the kermes of the Galatian oaks', 'wool from the great flocks of the plateau', 'salt from Lake Tatta'], // Pliny, Natural History 16.32; Strabo 12.6.1; Strabo 12.5.4
@@ -216,11 +219,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   cappadocia: {
-    id: 'cappadocia', name: 'Cappadocia', people: 'the Cappadocians', kind: 'kingdom', title: 'king', from: -218, to: 17,
+    id: 'cappadocia', name: 'Cappadocia', people: 'the Cappadocians', kind: 'kingdom', title: 'king', from: -227, to: 17,
     // Archelaus died in Rome and the kingdom became a province in AD 17 (Tacitus, Annals 2.42; Strabo 12.1.4; Dio 57.17).
     capital: { name: 'Mazaca', lon: 35.48, lat: 38.72 },
     // Reigns: Diodorus 31.19; Justin 37–38; Strabo 12.2.11; Appian, Mithridatic Wars 10–15, 105, 114; Dio 47.33, 49.32.
     rulers: [
+      { name: 'Ariarathes III', from: -255, to: -221, note: 'the first of his house to call himself king (Diodorus 31.19; Strabo 12.1.2)' },
       { name: 'Ariarathes IV', from: -220, to: -163, note: 'who sent his men to fight for Antiochus at Magnesia, then bought peace with Rome (Livy 37.40; 38.37–39)' },
       { name: 'Ariarathes V', from: -163, to: -130, note: 'a philosopher-king schooled in Athens, who died fighting for Rome against Aristonicus (Strabo 14.1.38; Justin 37.1)' },
       { name: 'Ariarathes VI', from: -130, to: -116 },
@@ -234,8 +238,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     ],
     // Fought for Antiochus at Magnesia (Livy 37.40) and made peace (Livy 38.37–39); Ariarathes V died for Rome in 130 BC
     // (Justin 37.1); Mithridates' puppets 101–96 BC (Justin 38.1–2); Ariobarzanes, Rome's man, from 95 BC (Strabo 12.2.11).
-    footing: [[-218, 'neutral'], [-190, 'hostile'], [-188, 'friend'], [-163, 'ally'], [-101, 'wary'], [-95, 'client']],
-    strength: [[-218, 35], [-163, 40], [-130, 35], [-101, 20], [-95, 20], [-63, 30], [-36, 35], [17, 30]],
+    footing: [[-227, 'neutral'], [-190, 'hostile'], [-188, 'friend'], [-163, 'ally'], [-101, 'wary'], [-95, 'client']],
+    strength: [[-227, 35], [-218, 35], [-163, 40], [-130, 35], [-101, 20], [-95, 20], [-63, 30], [-36, 35], [17, 30]],
     borders: ['cilicia'],
     gods: 'Ma, the war goddess of Comana, whose temple keeps six thousand sacred servants under a priest second only to the king, and the Persian gods of the magi, who keep fires burning in their shrines', // Strabo 12.2.3; Strabo 15.3.15
     goods: ['horses', 'red earth for painters, mined here though called Sinopic after the port it ships from', 'clear window-stone'], // Strabo 11.13.8; Strabo 12.2.10; Pliny, Natural History 36.160
@@ -391,7 +395,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   caucasus: {
-    id: 'caucasus', name: 'Iberia', people: 'the Iberians of the Caucasus', kind: 'kingdom', title: 'king', from: -218,
+    id: 'caucasus', name: 'Iberia', people: 'the Iberians of the Caucasus', kind: 'kingdom', title: 'king', from: -227,
     // The Iberians of the upper Cyrus under the Caucasus (Strabo 11.3), in touch with Rome from Pompey's war of 65 BC.
     // Their people is "the Iberians of the Caucasus", never bare "the Iberians": Spain's peoples are "the Iberians" in
     // the same years (iberians, data/powersWest.ts, 218–19 BC), and a line must say whose envoys came (R515).
@@ -420,8 +424,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Mithridates, "friend of Caesar and of the Romans", in AD 75 (ILS 8795); the peace of Nisibis gave Rome the crowning
     // of Iberia's king (Peter the Patrician, fragment 14); after Jovian's peace Shapur drove out Rome's king Sauromaces
     // (Ammianus 27.12.4).
-    footing: [[-218, 'neutral'], [-65, 'war'], [-64, 'client'], [-36, 'war'], [-35, 'client'], [35, 'ally'], [75, 'friend'], [298, 'client'], [363, 'wary']],
-    strength: [[-218, 20], [-66, 30], [-64, 20], [35, 35], [135, 35], [298, 25], [363, 20]],
+    footing: [[-227, 'neutral'], [-65, 'war'], [-64, 'client'], [-36, 'war'], [-35, 'client'], [35, 'ally'], [75, 'friend'], [298, 'client'], [363, 'wary']],
+    strength: [[-227, 20], [-218, 20], [-66, 30], [-64, 20], [35, 35], [135, 35], [298, 25], [363, 20]],
     // No province of the game reaches the Caucasus.
     borders: [],
     // Armazi, the chief god of the Iberians in their own chronicles (the Conversion of Kartli), whose name the royal
@@ -445,7 +449,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   albania: {
-    id: 'albania', name: 'Albania', people: 'the Albanians', kind: 'kingdom', title: 'king', from: -218,
+    id: 'albania', name: 'Albania', people: 'the Albanians', kind: 'kingdom', title: 'king', from: -227,
     // Herdsmen of the lower Cyrus between Iberia and the Caspian Sea, with the Caucasus above them (Strabo 11.4.1–2): a
     // kingdom of its own beside Iberia (Round 508; until then the two shared the power caucasus, above). It outlasts the
     // game's years, under the Persian kings from the third century.
@@ -469,12 +473,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // his inscription at Naqsh-i Rustam (Res Gestae Divi Saporis): the game dates it with Armenia's fall to him, about
     // 252 (Zonaras 12.21; armenia, above); their king and his men with Shapur II at Amida, AD 359 (Ammianus 18.6.22,
     // 19.2.3), until Jovian's peace of 363 (Ammianus 25.7).
-    footing: [[-218, 'neutral'], [-66, 'war'], [-64, 'friend'], [-36, 'war'], [-35, 'friend'], [35, 'ally'], [37, 'friend'], [114, 'client'], [117, 'friend'], [252, 'wary'], [359, 'war'], [364, 'wary']],
+    footing: [[-227, 'neutral'], [-66, 'war'], [-64, 'friend'], [-36, 'war'], [-35, 'friend'], [35, 'ally'], [37, 'friend'], [114, 'client'], [117, 'friend'], [252, 'wary'], [359, 'war'], [364, 'wary']],
     // A larger levy than the Iberians': sixty thousand foot and twenty-two thousand horse, the force they risked against
     // Pompey (Strabo 11.4.5); broken by the Abas (Plutarch, Pompey 35) and by Canidius (Dio 49.24.1); the Alans laid
     // Albania waste in AD 135 (Dio 69.15.1); a vassal of the Persians, whose king rode with Shapur II to Amida (Ammianus
     // 18.6.22, 19.2.3).
-    strength: [[-218, 20], [-66, 35], [-64, 20], [-36, 20], [-35, 15], [35, 25], [134, 25], [135, 15], [160, 20], [252, 25], [359, 30]],
+    strength: [[-227, 20], [-218, 20], [-66, 35], [-64, 20], [-36, 20], [-35, 15], [35, 25], [134, 25], [135, 15], [160, 20], [252, 25], [359, 30]],
     // No province of the game reaches the Caspian.
     borders: [],
     // Strabo 11.4.7: they worship the Sun, Zeus and the Moon, the Moon above all, whose temple is near Iberia; her priest
@@ -598,7 +602,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   nabataeans: {
-    id: 'nabataeans', name: 'the Nabataeans', people: 'the Nabataeans', kind: 'kingdom', title: 'king', from: -218, to: 106,
+    id: 'nabataeans', name: 'the Nabataeans', people: 'the Nabataeans', kind: 'kingdom', title: 'king', from: -227, to: 106,
     // Traders of the desert since before Alexander (Diodorus 19.94–100); when Rabbel II died, Cornelius Palma made the
     // kingdom the province of Arabia in AD 106 (Dio 68.14.5).
     capital: { name: 'Petra', lon: 35.44, lat: 30.33 },
@@ -621,10 +625,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Petra, 62 BC (Antiquities 14.80–81); Gabinius beats them, 55 BC (Antiquities 14.103); Aretas IV crowned without
     // leave, then accepted (Antiquities 16.294–299, 16.353–355); war ordered in AD 36, dropped at Tiberius' death in 37
     // (Antiquities 18.115–125); Malichus II's troops with Vespasian, AD 67 (Jewish War 3.68).
-    footing: [[-218, 'neutral'], [-65, 'hostile'], [-62, 'war'], [-61, 'client'], [-55, 'war'], [-54, 'client'], [-9, 'wary'], [-7, 'client'], [36, 'hostile'], [37, 'client'],
+    footing: [[-227, 'neutral'], [-65, 'hostile'], [-62, 'war'], [-61, 'client'], [-55, 'war'], [-54, 'client'], [-9, 'wary'], [-7, 'client'], [36, 'hostile'], [37, 'client'],
       [67, 'ally']],
     // Aretas III held Damascus from about 85 BC (Josephus, Antiquities 13.392).
-    strength: [[-218, 20], [-100, 30], [-85, 45], [-62, 40], [-30, 40], [0, 45], [40, 45], [106, 35]],
+    strength: [[-227, 20], [-218, 20], [-100, 30], [-85, 45], [-62, 40], [-30, 40], [0, 45], [40, 45], [106, 35]],
     borders: ['syria', 'aegyptus'], warName: 'Arab sheikhs',
     gods: 'Dusares, lord of the mountain, worshipped as an uncut stone, and the Sun, to whom they build altars on the roofs of their houses', // Strabo 16.4.26
     goods: ['frankincense and myrrh carried up from Arabia Felix by their camel trains', 'Indian goods landed at their port of Leuce Come and carried by camel to Petra'], // Strabo 16.4.24; Strabo 16.4.23–24
@@ -633,13 +637,13 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   arabia_felix: {
-    id: 'arabia_felix', name: 'Arabia Felix', people: 'the Sabaeans', kind: 'kingdom', title: 'king', from: -218,
+    id: 'arabia_felix', name: 'Arabia Felix', people: 'the Sabaeans', kind: 'kingdom', title: 'king', from: -227,
     // The incense kingdoms of the south (Strabo 16.4.2–4, 16.4.19). Two kings are dated: Ilasarus, whose land Aelius
     // Gallus reached in 25 BC (Strabo 16.4.24), and Charibael, king at Saphar when the Periplus was written (23).
     capital: { name: 'Mariba', lon: 45.33, lat: 15.43 },
     // Mariba of the Sabaeans, until the kings of the Homerites and Sabaeans sat at Saphar (Periplus of the Erythraean
     // Sea 23, written about AD 50)
-    seats: [[-218, 'Mariba', 45.33, 15.43], [50, 'Saphar', 44.4, 14.2]],
+    seats: [[-227, 'Mariba', 45.33, 15.43], [50, 'Saphar', 44.4, 14.2]],
     rulers: [
       { name: 'Ilasarus', from: -26, to: -25, note: 'the king whose land Aelius Gallus\' army reached; Gallus besieged his city Marsiaba for six days and turned back for want of water (Strabo 16.4.24)' },
       // "Charibael, lawful king of two peoples, the Homerites and the Sabaeans", at Saphar, a friend of the emperors
@@ -649,8 +653,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     ],
     // Aelius Gallus' expedition, 26–25 BC (Strabo 16.4.22–24; Res Gestae 26: "to the town of Mariba"); the Periplus
     // (23) calls the king of the Homerites and Sabaeans a friend of the emperors through constant embassies (about AD 50).
-    footing: [[-218, 'neutral'], [-26, 'war'], [-24, 'neutral'], [50, 'friend']],
-    strength: [[-218, 40], [-25, 40], [100, 40], [300, 35]],
+    footing: [[-227, 'neutral'], [-26, 'war'], [-24, 'neutral'], [50, 'friend']],
+    strength: [[-227, 40], [-218, 40], [-25, 40], [100, 40], [300, 35]],
     // Across the Red Sea, far from Egypt: no border.
     borders: [],
     gods: 'the moon god Almaqah, lord of the great temple outside Mariba, and the gods of the incense roads',
@@ -663,7 +667,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   kush: {
-    id: 'kush', name: 'Meroë', people: 'the Aethiopians', kind: 'kingdom', title: 'king', from: -218,
+    id: 'kush', name: 'Meroë', people: 'the Aethiopians', kind: 'kingdom', title: 'king', from: -227,
     // The kingdom of Kush beyond the cataracts, ruled from Meroë (Strabo 17.1.2–3; Diodorus 3.2–7).
     capital: { name: 'Meroë', lon: 33.75, lat: 16.94 },
     // Only the queen of the war with Petronius is dated safely; Strabo calls her Candace, the title of Meroë's queens,
@@ -674,8 +678,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // They attacked Syene and Elephantine in 25 BC; Petronius drove them back to Napata; their envoys made peace at
     // Samos in 21/20 BC and the tribute was remitted (Strabo 17.1.54; Res Gestae 26; Dio 54.5.4–6). Nero's explorers
     // had the king's help in AD 61–63 (Seneca, Natural Questions 6.8.3–4).
-    footing: [[-218, 'neutral'], [-25, 'war'], [-20, 'friend']],
-    strength: [[-218, 40], [-25, 45], [-21, 35], [100, 40], [250, 30], [330, 20]],
+    footing: [[-227, 'neutral'], [-25, 'war'], [-20, 'friend']],
+    strength: [[-227, 40], [-218, 40], [-25, 45], [-21, 35], [100, 40], [250, 30], [330, 20]],
     borders: ['aegyptus'],
     gods: 'Amun, whose priests once sent the kings word to die, until King Ergamenes went into their sanctuary with soldiers and killed them, and the lion-headed war god Apedemak', // Diodorus 3.6
     goods: ['ivory and ebony', 'gold', 'wild beasts for the games'], // Pliny, Natural History 12.17–20
@@ -687,7 +691,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   cretans: {
-    id: 'cretans', name: 'Crete', people: 'the Cretans', kind: 'league', title: 'general', from: -218, to: -67,
+    id: 'cretans', name: 'Crete', people: 'the Cretans', kind: 'league', title: 'general', from: -227, to: -67,
     // Free cities, often at war with one another; Metellus conquered the island 69–67 BC (Livy, Periochae 98–100;
     // Velleius 2.34; Dio 36.17a–19).
     capital: { name: 'Cnossus', lon: 25.16, lat: 35.3 },
@@ -698,8 +702,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Q. Fabius Labeo made them free their Roman and Italian captives in 189 BC (Livy 37.60); they sided with Mithridates
     // and the pirates, and M. Antonius was beaten off Crete about 72 BC; the Senate demanded hostages, ships and their
     // leaders (Diodorus 40.1; Livy, Periochae 97); Metellus' war, 69–67 BC.
-    footing: [[-218, 'neutral'], [-189, 'wary'], [-74, 'hostile'], [-72, 'war'], [-70, 'hostile'], [-69, 'war']],
-    strength: [[-218, 30], [-100, 30], [-74, 35], [-69, 30], [-67, 10]],
+    footing: [[-227, 'neutral'], [-189, 'wary'], [-74, 'hostile'], [-72, 'war'], [-70, 'hostile'], [-69, 'war']],
+    strength: [[-227, 30], [-218, 30], [-100, 30], [-74, 35], [-69, 30], [-67, 10]],
     // Across the sea from Achaea (governed from Macedonia after 146 BC) and the coasts of Asia, which its ships raid.
     borders: ['macedonia', 'asia'],
     gods: 'Zeus, whom they say was born in a Cretan cave, and whose tomb they show, so that other Greeks call all Cretans liars (Callimachus, Hymn to Zeus 8–9)',
@@ -779,7 +783,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   india: {
-    id: 'india', name: 'India', people: 'the Indians', kind: 'kingdom', title: 'king', from: -218,
+    id: 'india', name: 'India', people: 'the Indians', kind: 'kingdom', title: 'king', from: -227,
     // Embassies from Indian kings came to Augustus at Tarraco in 25 BC (Orosius 6.21.19) and at Samos in 20 BC (Dio
     // 54.9.8; Strabo 15.1.4, 15.1.73); "embassies of kings from India were often sent to me" (Res Gestae 31). The trade
     // by sea from Egypt: the Periplus of the Erythraean Sea 49–57; Pliny, Natural History 6.101–106.
@@ -789,8 +793,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     rulers: [
       { name: 'Pandion', from: -20, to: -20, note: 'the king (some said Porus) whose envoys reached Samos in 20 BC with a letter in Greek, tigers, and an armless boy who did everything with his feet (Strabo 15.1.4, 15.1.73; Dio 54.9.8)' },
     ],
-    footing: [[-218, 'neutral'], [-25, 'friend']],
-    strength: [[-218, 50]],
+    footing: [[-227, 'neutral'], [-25, 'friend']],
+    strength: [[-227, 50], [-218, 50]],
     // Reached only by sea: no border.
     borders: [],
     gods: 'many gods, and naked holy men who despise pain and death; one who came with the envoys burned himself alive at Athens', // Strabo 15.1.73

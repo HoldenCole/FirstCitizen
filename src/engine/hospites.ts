@@ -67,7 +67,7 @@ const HOSPITES: Record<string, Host[]> = {
   // the wall at Housesteads (RIB 1576); and from the Franks' and Alamanni's day Hariulfus, of the Burgundians' royal
   // house, buried at Trier as a guardsman of Caesar's, and his father Hanhavaldus (CIL XIII 3682)
   germans: [['Segestes', 7, 17], ['Segimer', 5, 16], ['Inguiomerus', 9, 17], ['Semno', 276, 280], ['Igillus', 276, 280], ['Rando', 360, 370], ['Bitheridus', 365, 372], ['Marcomer', 385, 395], ['Sunno', 385, 395],
-    ['Catumerus', -218, 260, 'plain'], ['Mallovendus', -218, 260, 'plain'], ['Deudorix', -218, 260, 'plain'], ['Cruptorix', -218, 260, 'plain'],
+    ['Catumerus', -227, 260, 'plain'], ['Mallovendus', -227, 260, 'plain'], ['Deudorix', -227, 260, 'plain'], ['Cruptorix', -227, 260, 'plain'],
     ['Hnaudifridus', 200, 400, 'plain'], ['Hariulfus', 261, 400, 'plain'], ['Hanhavaldus', 261, 400, 'plain']],
   // Allucius, the Celtiberian prince whose bride Scipio gave back untouched, and who brought him horsemen (Livy 26.50),
   // and Corbis and Orsua, the cousins who fought for the chieftainship of Ibes at Scipio's games for his father and
@@ -110,7 +110,7 @@ const HOSPITES: Record<string, Host[]> = {
   // after it the Picts' own names, Emchath, his son Virolec and Tarain, whom Adomnán names (Life of Columba 2.23, 3.14),
   // and Drest, Talorc and Nechtan, the names of the Pictish king lists. The Caledonians' own names are known only from
   // the few men above. Not Calgacus, who led them at Mons Graupius (Tacitus, Agricola 29)
-  caledonians: [['Argentocoxus', 200, 215], ['Vepogenus', 155, 195], ['Lossio', 222, 235], ['Nectovelius', -218, 296, 'plain'],
+  caledonians: [['Argentocoxus', 200, 215], ['Vepogenus', 155, 195], ['Lossio', 222, 235], ['Nectovelius', -227, 296, 'plain'],
     ['Emchath', 297, 800, 'plain'], ['Virolec', 297, 800, 'plain'], ['Tarain', 297, 800, 'plain'], ['Drest', 297, 800, 'plain'], ['Talorc', 297, 800, 'plain'], ['Nechtan', 297, 800, 'plain']],
   // Cincibilus, the Gallic king beyond the Alps whose brother brought the Senate his complaint against the consul Cassius
   // in 170 BC and took home its gifts, two gold torques and horses with their trappings (Livy 43.5), in his own years;
@@ -145,7 +145,7 @@ const HOSPITES: Record<string, Host[]> = {
   // and Ammonius, the envoy of Ptolemy XII in Rome (Cicero, Letters to Friends 1.1), all in their own years (R458: two
   // names served six centuries). For any year: Dioscurides, Apollonius, Lysimachus and Theon, names of the Alexandrian
   // papyri
-  ptolemies: [['Sosibius', -218, -204], ['Agathocles', -218, -203], ['Andromachus', -218, -216], ['Echecrates', -218, -217], ['Polycrates', -218, -196], ['Tlepolemus', -204, -201], ['Aristomenes', -203, -192], ['Ammonius', -57, -55], 'Dioscurides', 'Apollonius', 'Lysimachus', 'Theon'],
+  ptolemies: [['Sosibius', -227, -204], ['Agathocles', -227, -203], ['Andromachus', -227, -216], ['Echecrates', -218, -217], ['Polycrates', -227, -196], ['Tlepolemus', -204, -201], ['Aristomenes', -203, -192], ['Ammonius', -57, -55], 'Dioscurides', 'Apollonius', 'Lysimachus', 'Theon'],
   // Diophantus, Mithridates' general in the Crimea (the Chersonesus decree, IOSPE I² 352; Strabo 7.4.3), and
   // Neoptolemus, who beat the barbarians on the ice of the strait in winter and at sea in summer (Strabo 7.3.18);
   // Pelopidas, the king's envoy to the Roman legates in 89 BC (Appian, Mithridatic Wars 12–16, 27); and the generals of
@@ -260,7 +260,7 @@ const HOSPITES: Record<string, Host[]> = {
   // a magistrate of that year (Livy 24.23–25), Aristo, the actor of good family who gave away a plot (Livy 24.24.2–3),
   // and Leptines, the name of Hiero's father-in-law (Polybius 1.9.2). Not Gelo, Hiero's son, who reigned beside him,
   // nor Hippocrates, who held the city with his brother Epicydes
-  syracuse: [['Thraso', -218, -215], ['Zoippus', -218, -214], ['Theodotus', -215, -214], ['Dinomenes', -214, -214], ['Sosis', -214, -212], ['Apollonides', -214, -213], 'Polyaenus', 'Sopater', 'Aristo', 'Leptines'],
+  syracuse: [['Thraso', -227, -215], ['Zoippus', -227, -214], ['Theodotus', -215, -214], ['Dinomenes', -214, -214], ['Sosis', -214, -212], ['Apollonides', -214, -213], 'Polyaenus', 'Sopater', 'Aristo', 'Leptines'],
   // Euripidas, whom the League sent to lead the Eleans' war, and Phylidas, who held Triphylia for them until its towns
   // went over to Philip (Polybius 4.59, 4.68–72, 4.77–80); Chlaeneas, the League's envoy at Sparta, who reminded the
   // Spartans what the kings of Macedon had done to Greece (Polybius 9.28–31); Alexander Isius, who accused Philip at

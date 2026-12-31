@@ -12,7 +12,7 @@ import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
 import type { GameRules, Look, Person } from '../engine/types';
 import { fmtMoney, yearLabel } from '../engine/util';
 import { COGNOMINA_NEW, PLAYER_NOMINA, PRAENOMINA_M } from '../data/names';
-import { DEFAULT_SCENARIO, SCENARIOS, scenarioOf } from '../data/scenarios';
+import { boyhoodOf, DEFAULT_SCENARIO, SCENARIOS, scenarioOf } from '../data/scenarios';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { castReady } from './castArt';
 import { moveFocus, typing } from './keys';
@@ -147,6 +147,10 @@ const birthWords = (t: string, bg: Background, patria: string): string => (bg ==
 export const naturePlate = (id: string, year: number): string => (natureVignette(id, year) ?? '').replace('viewBox="0 0 320 110"', 'viewBox="56 4 208 102"');
 const SOLDIER_BIRTHS = new Set<Background>(['miles', 'socius', 'provincial']);
 const PAGES = ['The age', 'The birthplace', 'The family', 'The person', 'The nature', 'The life'] as const, LAST = PAGES.length - 1;
+/** a boy who begins in the years before the start's own (data/scenarios.ts `boyhood`), and one who begins in it */
+const BEFORE = 107;
+const BEFORE_THE_WAR: [string, string][] = [['Seven, nine years before Hannibal', 'It is 227 BC. You grow up, and go to school, and are sixteen when the war comes.'], ['Seven, and nobody\'s, nine years before Hannibal', 'It is 227 BC. Somebody has to take you in. You are sixteen when the war comes.']];
+const AS_IT_BEGINS: [string, string][] = [['Seven, as the war begins', 'It is 218 BC. You are nine when they bring the news from Cannae.'], ['Seven, and nobody\'s, as the war begins', 'It is 218 BC. There is a war on, and somebody has to take you in.']];
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 7: 'A boy of seven', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
 /** Each start with what it is like to play (R716). In office the true age is the table's (engine/inOffice.ts). */
 const OFFICE_IS: Record<OfficeStart['office'], [string, string]> = {
@@ -172,12 +176,12 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const [cognomen, setCognomen] = useState(door?.cognomen ?? '');
   const [bg, setBg] = useState<Background>(door?.background ?? 'nobilis');
   const [scen, setScen] = useState(door?.scenario ?? DEFAULT_SCENARIO);
-  const sc = scenarioOf(scen);
+  const base = scenarioOf(scen);
   // where he was born and of what people (R870): Rome, unless he says otherwise; a birth can move him to a town, and a town can change his birth
   const [from, setFrom] = useState<Origin>({ patria: 'roma' });
   // nobody left, and nothing (R875): of any birth but the two whose father or patron is alive
   const alone = !!from.alone && mayBeAlone(bg), leave = (yes: boolean) => setFrom((o) => ({ ...o, alone: yes ? o.alone ?? 'fever' : undefined }));
-  const settle = (year: number, b: Background, patria = from.patria!) => { const x = SCENARIOS.find((q) => q.year === year); setBg(b); setFrom((o) => ({ ...o, patria: placeFor(patria, b, year, x?.auxLevy ?? x?.levy) })); };
+  const settle = (year: number, b: Background, patria = from.patria!) => { const x = SCENARIOS.find((q) => q.year === year || q.boyhood?.year === year); setBg(b); setFrom((o) => ({ ...o, patria: placeFor(patria, b, year, x?.auxLevy ?? x?.levy) })); };
   const pickScen = (id: string) => { const x = scenarioOf(id); setScen(id); settle(x.year, x.backgrounds.includes(bg) ? bg : 'nobilis'); };
   const town = PATRIA_BY_ID[from.patria!];
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
@@ -186,17 +190,20 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const [pointed, setPointed] = useState<string>(); // the nature whose words are being read
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
   const [startAge, setStartAge] = useState<number>(door?.startAge ?? IN_OFFICE);
+  // a boy may begin before the start's own year, where it has one (R879): the pages then speak of that year
+  const early = startAge === BEFORE && !!base.boyhood && CHILD_START_OK(bg), sc = early ? boyhoodOf(base) : base;
   const [look, setLookState] = useState<Look>({});
   const [lookAge, setLookAge] = useState(0);
   const [sitterId] = useState(() => `sitter${Math.floor(Math.random() * 1e6)}`); // another stranger each time the page is opened
   const empire = sc.era === 'principate' && sc.year >= 50;
   const odds = empire ? birthChristianChance(sc.year, town.prov) : 0;
   const slave = bg === 'libertus';
-  const startOf = (a: number): OfficeStart | undefined => (a === IN_OFFICE ? officeStart(sc.year, bg) : a === IN_COMMAND ? commandStart(sc.year, bg) : a === IN_STAFF ? legateStart(sc.year, bg) : undefined), office = slave || alone ? undefined : startOf(startAge);
-  const ageNow = slave ? freedAge(sc.era === 'principate', startAge) : office ? office.age : CHILD_START_OK(bg) && startAge < 16 ? startAge : 16;
+  const startOf = (a: number): OfficeStart | undefined => (a === IN_OFFICE ? officeStart(base.year, bg) : a === IN_COMMAND ? commandStart(base.year, bg) : a === IN_STAFF ? legateStart(base.year, bg) : undefined), office = slave || alone ? undefined : startOf(startAge);
+  const ageNow = slave ? freedAge(sc.era === 'principate', startAge) : office ? office.age : CHILD_START_OK(bg) && startAge === BEFORE ? 7 : CHILD_START_OK(bg) && startAge < 16 ? startAge : 16, chosen = early ? BEFORE : ageNow;
   const begun = office ? `${spelled(office.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[office.office][0]}` : AGES[ageNow];
-  const starts = slave ? [] : alone ? [16, ...(CHILD_START_OK(bg) ? [7] : [])] : [...(officeStart(sc.year, bg) ? [IN_OFFICE] : []), ...(legateStart(sc.year, bg) ? [IN_STAFF] : []), ...(commandStart(sc.year, bg) ? [IN_COMMAND] : []), 16, ...(CHILD_START_OK(bg) ? [7] : [])];
-  const like = (a: number): [string, string] => { const o = startOf(a); return alone ? (a === 7 ? ['Seven, and nobody\'s', 'Somebody has to take you in, and somebody has to teach you. You will have to be noticed.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The army feeds you. It is more than anybody else has done.'] : ['Sixteen, and nobody\'s', 'A borrowed toga, and nowhere to sleep tonight.']) : o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
+  const boys = CHILD_START_OK(bg) ? [...(base.boyhood ? [BEFORE] : []), 7] : [];
+  const starts = slave ? [] : alone ? [16, ...boys] : [...(officeStart(base.year, bg) ? [IN_OFFICE] : []), ...(legateStart(base.year, bg) ? [IN_STAFF] : []), ...(commandStart(base.year, bg) ? [IN_COMMAND] : []), 16, ...boys];
+  const like = (a: number): [string, string] => { const o = startOf(a); return a === BEFORE ? BEFORE_THE_WAR[alone ? 1 : 0] : a === 7 && base.boyhood ? AS_IT_BEGINS[alone ? 1 : 0] : alone ? (a === 7 ? ['Seven, and nobody\'s', 'Somebody has to take you in, and somebody has to teach you. You will have to be noticed.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The army feeds you. It is more than anybody else has done.'] : ['Sixteen, and nobody\'s', 'A borrowed toga, and nowhere to sleep tonight.']) : o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
   const toggleTrait = (t: string) => {
     if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
     else if (traits.length < 2) {
@@ -211,7 +218,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const whole = [real, nm, cog].filter(Boolean).join(' ');
   // the war that he brought home from Conquest (R790) belongs to a house of consuls, in the years after it
   const won = door?.avitum && door.scenario === scen && (HEIRS as readonly string[]).includes(bg) ? door.avitum : undefined;
-  const start = () => begin({ ...(won ? { avitum: won } : {}), praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? startAge : ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look, origin: { ...from, left: wasLeft(bg) && !alone ? from.left : undefined, alone: alone ? from.alone : undefined, took: alone ? from.took : undefined } });
+  const start = () => begin({ ...(won ? { avitum: won } : {}), praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? startAge : ageNow, ...(early ? { boyhood: true } : {}), look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look, origin: { ...from, left: wasLeft(bg) && !alone ? from.left : undefined, alone: alone ? from.alone : undefined, took: alone ? from.took : undefined } });
 
   const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -269,6 +276,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
               <h2>{sc.name}</h2>
               <p class="ng-lead">{sc.tagline}</p>
               <p>{sc.intro}</p>
+              {base.boyhood && !early && <p>{`A boy of seven can also begin in ${yearLabel(base.boyhood.year)}, and grow up before it.`}</p>}
             </div>
           </div>
         )}
@@ -299,7 +307,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
               <div class="row ng-begin">
                 {slave ? FREED_AGES.map((a) => (
                   <button class={`btn small ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} onClick={() => setStartAge(a)}>{AGES[a]}</button>
-                )) : starts.map((a) => { const on = startOf(a) ? !!office && startAge === a : ageNow === a && !office; return <button class={`ng-start ${on ? 'on' : ''}`} aria-pressed={on} key={a} onClick={() => setStartAge(a)}><b>{like(a)[0]}</b><span>{like(a)[1]}</span></button>; })}
+                )) : starts.map((a) => { const on = startOf(a) ? !!office && startAge === a : chosen === a && !office; return <button class={`ng-start ${on ? 'on' : ''}`} aria-pressed={on} key={a} onClick={() => setStartAge(a)}><b>{like(a)[0]}</b><span>{like(a)[1]}</span></button>; })}
               </div>
               {slave && <p class="small muted">{(sc.era === 'principate' ? 'At thirty the praetor\'s rod makes you a citizen. At twenty-two you are freed among friends, and are a Latin until you earn the citizenship: until then everything you have goes to your patron when you die.' : 'The praetor\'s rod makes you a citizen at either age.')}</p>}
             </div>

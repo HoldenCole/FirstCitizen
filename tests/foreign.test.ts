@@ -119,7 +119,7 @@ it('a line of world news is heard once, in its year, while its power stands', ()
   expect(s.foreign!.parthia.might).toBe(Math.min(100, might + (n.might ?? 0)));
   expect(foreignNewsFor(s, 'parthia', 3).some((l) => l.text === n.text)).toBe(true);
   // every line names a year in the game's span and a month
-  for (const x of FOREIGN_NEWS) { expect(x.year).toBeGreaterThanOrEqual(-218); expect(x.year).toBeLessThanOrEqual(350); }
+  for (const x of FOREIGN_NEWS) { expect(x.year).toBeGreaterThanOrEqual(-227); expect(x.year).toBeLessThanOrEqual(350); }
   expect(new Set(FOREIGN_NEWS.map((x) => x.id)).size).toBe(FOREIGN_NEWS.length);
 });
 

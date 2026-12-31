@@ -14,6 +14,10 @@ export const TOGA_AGE = 16;
 export const isWard = (s: GameState): boolean => s.sflags.ward === s.playerId;
 export const guardianOf = (s: GameState): Person | undefined => (s.sflags.guardian ? s.people[s.sflags.guardian] : undefined);
 export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
+/** What he chose in the scenes of his boyhood (engine/pueritia.ts): "id:choice:month|…". */
+interface Did { id: string; k: string; at: number }
+export const dids = (s: GameState): Did[] => (s.sflags.pue_did ?? '').split('|').filter(Boolean).map((x) => { const [id, k, at] = x.split(':'); return { id, k, at: Number(at) }; });
+export const didAsBoy = (s: GameState, id: string): string | undefined => dids(s).find((x) => x.id === id)?.k;
 export { fathersTime } from './util';
 
 /** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */

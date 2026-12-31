@@ -51,7 +51,7 @@ export const TIES: Tie[] = [
   { id: 'asia_ten', power: 'pergamon', from: -188, to: -134, bgs: OLD, regard: 20, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, -188))} sat among the ten legates who settled Asia after Magnesia in 188 BC and gave King Eumenes the lands Antiochus lost; the Attalids have counted your house among their friends ever since, and ${f} of ${t} is your guest-friend` },
   // Rome and Ptolemy II exchanged embassies in 273 BC (Livy, Periochae 14; Dionysius of Halicarnassus 20.14)
-  { id: 'alexandria_envoys', power: 'ptolemies', from: -218, to: -31, bgs: OLD, regard: 20, friend: true,
+  { id: 'alexandria_envoys', power: 'ptolemies', from: -227, to: -31, bgs: OLD, regard: 20, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, -273))} was among the envoys Rome sent to Alexandria in 273 BC, when King Ptolemy first asked for the friendship of the Roman people, and the court has written to your house in Greek in every generation since; ${f} of ${t} keeps the other half of your house's guest-token` },
   // Masinissa's horse on Scipio's wings at Zama (Livy 30.33–35; Polybius 15.9–14). The friend bears a plain name: the
   // court's dated men include Masintha, the "young noble" Caesar defended in 62 BC (Suetonius, Julius 71), and an
@@ -128,7 +128,7 @@ export const TIES: Tie[] = [
   // wine up the Rhône and the Saône, "a slave for a jar" (Diodorus 5.26)
   { id: 'rhone_wine', power: 'gauls', from: -150, to: -51, bgs: TRADE, regard: 15, friend: true, plain: true,
     how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father\'s brother carried' : 'Your father sold'} Campanian wine up the Rhône and the Saône, where the Gauls pay a slave for a jar, and ${f}, at ${t}, still owes your house the price of forty jars and a friendship he means to repay` },
-  { id: 'alexandria_oil', power: 'ptolemies', from: -218, to: -31, bgs: TRADE, regard: 10, friend: true, plain: true,
+  { id: 'alexandria_oil', power: 'ptolemies', from: -227, to: -31, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, b, f) => `${b === 'plebs' ? 'Your father\'s brother loaded' : "Your father's ships carried"} Campanian oil and wine for Alexandria, and ${f}, who bought it for the king's table, counts your house a friend` },
   { id: 'antioch_glass', power: 'seleucids', from: -160, to: -65, bgs: TRADE, regard: 8, friend: true, plain: true,
     how: (_s, b, f, t) => `A Syrian glass-seller lodged ${b === 'plebs' ? "above your uncle's shop in the Subura" : "in your father's house"} for twelve years before he went home rich; ${f} still writes from ${t}, and your house is welcome at his door` },
@@ -164,7 +164,7 @@ export const TIES: Tie[] = [
   { id: 'illyrian_parthini', power: 'illyrians', from: -228, to: -200, bgs: [...OLD, 'miles'], regard: 15, friend: true,
     how: (s, b, f) => `${cap(forebear(s.year, -229))} served ${b === 'miles' ? 'in the ranks' : 'as a military tribune'} under the consul Gnaeus Fulvius when the fleet sailed against Queen Teuta in 229 BC, and lay sick through the winter among the Parthini after they gave themselves into the friendship of the Roman people; ${f}, in whose house he lay, still sends a jar of honey every spring` },
   // Brundisium, a Latin colony from 244 BC (Livy, Periochae 19), and the friendship Ptolemy II sought in 273
-  { id: 'brundisium_alexandria', power: 'ptolemies', from: -218, to: -167, bgs: ['socius'], regard: 10, friend: true, plain: true,
+  { id: 'brundisium_alexandria', power: 'ptolemies', from: -227, to: -167, bgs: ['socius'], regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your family's ships have sailed from Brundisium to Alexandria since King Ptolemy first sought the friendship of the Roman people, with Apulian wool and wine out and linen and papyrus home, and ${f}, an agent of the king's household at ${t}, is your family's old friend` },
   // the Batavians, who were once a people of the Chatti and crossed the Rhine to the island, and gave Rome men and
   // arms in place of tribute (Tacitus, Histories 4.12; Germania 29)

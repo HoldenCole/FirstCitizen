@@ -8,7 +8,7 @@ import type { GameState, Person, War } from './types';
 import { addYears, shortName, yearsBetween } from './util';
 import { FASTI, fastiIn, hasYear, readFasti } from '../data/fasti';
 import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type AsWent, type DatedDeath } from '../data/historyLock';
-import { figureOf } from '../data/contemporaries';
+import { figureOf, fateOf } from '../data/contemporaries';
 import { aside, colleagueFor, eponyms, passedOver, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
 import { caesarsWar, idesCame } from './timeline';
@@ -140,7 +140,7 @@ export function suffectOnRecord(s: GameState): void {
   if (!imperialNames(s) || !fastiOnRails(s)) return;
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.exiled || !p.hist || p.id === s.playerId || heldHigh(p, s.year)) continue;
-    if (!figureOf(p)?.fate?.some(([o, y]) => o === 'consul' && y === s.year)) continue;
+    if (!fateOf(s, figureOf(p)).some(([o, y]) => o === 'consul' && y === s.year)) continue;
     p.offices.push({ office: 'consul', year: s.year });
     p.dignitas += 60;
   }
@@ -273,7 +273,7 @@ const LAST_DEED: Record<string, number> = {
  *  lists of consuls and censors, the dated deaths; and for a few, the table above. */
 function lastDeed(s: GameState, p: Person): number {
   const f = figureOf(p), d = f ? undefined : deathOf(s, p);
-  return Math.max(lastSeen(s, p), ...(f?.fate ?? []).map(([, y]) => y), f?.reign ?? -9999, (f && LAST_DEED[f.key]) ?? -9999,
+  return Math.max(lastSeen(s, p), ...fateOf(s, f).map(([, y]) => y), f?.reign ?? -9999, (f && LAST_DEED[f.key]) ?? -9999,
     f?.death !== undefined && f.dies !== undefined ? f.dies : -9999, d && happens(s, d) ? d.dies : -9999);
 }
 /** While the game keeps to history, no act of the player's convicts, banishes or kills a man before his last dated deed. */

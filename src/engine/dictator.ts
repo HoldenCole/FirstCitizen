@@ -12,7 +12,7 @@ import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { collegeBarred, eligibility, runElection, winChance } from './elections';
-import { figureOf } from '../data/contemporaries';
+import { figureOf, fateOf } from '../data/contemporaries';
 import { contemporaries } from './contemporaries';
 import { inRomeNow } from './presence';
 import * as fx from './effects';
@@ -31,7 +31,7 @@ export function bestDictator(s: GameState): Person | undefined {
   const pool = Object.values(s.people).filter(
     (p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && hasHeld(p, 'consul') && !notHisYear(s, p),
   );
-  const fated = contemporaries(s).filter((p) => p.alive && !p.exiled && hasHeld(p, 'consul')).find((p) => figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+  const fated = contemporaries(s).filter((p) => p.alive && !p.exiled && hasHeld(p, 'consul')).find((p) => fateOf(s, figureOf(p)).some(([o, y]) => o === 'dictator' && y === s.year));
   if (fated) return fated;
   return pool.sort((a, b) => stat(b, 'martial') * 3 + b.dignitas / 40 - (stat(a, 'martial') * 3 + a.dignitas / 40))[0];
 }
@@ -81,7 +81,7 @@ export function nameDictatorOnTheDay(s: GameState, p: Person): void {
 
 /** A sitting consul names the dictator and is not named himself, and a man whom history made dictator in another year
  *  (Caesar, first in 49 BC) is not made one before it, nor is a man away with an army in the East. */
-const notHisYear = (s: GameState, p: Person): boolean => p.currentOffice === 'consul' || !inRomeNow(s, p) || !!figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y > s.year);
+const notHisYear = (s: GameState, p: Person): boolean => p.currentOffice === 'consul' || !inRomeNow(s, p) || !!fateOf(s, figureOf(p)).some(([o, y]) => o === 'dictator' && y > s.year);
 
 export function dictatorMonthly(s: GameState): void {
   if (!republic(s) || s.gameOver) return;
@@ -96,7 +96,7 @@ export function dictatorMonthly(s: GameState): void {
   const locked = suffectsLocked(s);
   if (!s.sflags.dictator && !(locked && !hasHeld(pc, 'consul')) && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
     const war = worstWar(s);
-    const fatedNow = contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+    const fatedNow = contemporaries(s).some((p) => p.alive && fateOf(s, figureOf(p)).some(([o, y]) => o === 'dictator' && y === s.year));
     const crisis = !!war || s.world.stability < 22;
     const p = (crisis ? 0.1 : 0) + (fatedNow && war ? 0.25 : 0);
     if (p > 0 && (dictatorOpen(s) || fatedNow) && chance(s, p)) {
@@ -149,7 +149,7 @@ function electSuffect(s: GameState, withPlayer: boolean): string {
 const EV: Record<string, EventDef> = {
   dictator_crisis: {
     id: 'dictator_crisis', image: '🪓', title: () => 'Name a Dictator?',
-    valid: (s) => republic(s) && !s.sflags.dictator && (dictatorOpen(s) || contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year))),
+    valid: (s) => republic(s) && !s.sflags.dictator && (dictatorOpen(s) || contemporaries(s).some((p) => p.alive && fateOf(s, figureOf(p)).some(([o, y]) => o === 'dictator' && y === s.year))),
     text: (s, c) => {
       const war = s.world.wars.find((w) => w.id === c.war);
       const b = bestDictator(s);

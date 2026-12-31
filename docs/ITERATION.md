@@ -224,3 +224,14 @@ Twelve lives were played month by month and every line read: orphans of seven in
 - **The same line too often.** Three to six lines more for lessons, rest, odd jobs, play and nights out.
 
 `tests/young878.test.ts`.
+
+## Nine years before Hannibal (31 December, R879)
+
+A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years to grow up in before the war finds him at sixteen. He may still begin at seven in 218 BC. It is for boys only, orphans too: grown men begin in 218 BC as they did.
+
+- **The years are the real ones.** Consuls, censors and chief priests from 227 BC; the kings of those years abroad; the men of the war as boys, or on their way up. The news comes in its month: the treaty of the Ebro, the Gauls at Telamon, Flaminius and Marcellus in the north, the murder of Hasdrubal, the road to Ariminum, the fall of Saguntum.
+- **Eight days that he sees himself** (`data/anteBellum.ts`), each once, in its own months: a rower from the last war, the hole in the cattle market, the Gauls three days from Rome, the letter that Flaminius would not open, the armour of a dead king, the road, the first Greek doctor, the men from Saguntum.
+- **Two of them are remembered** on the day the war begins: the clerk who told him to wait, and what the old man of Saguntum knew about the horsemen.
+- **The war opens in April**, with its own words, eight months before its first battle.
+
+How it is done: a start may have a `boyhood` (`data/scenarios.ts`), the year, words and world of a boy who begins before it; the game keeps `flags.boyhood`, and `begunIn(s)` says when it began. `tests/early879.test.ts`.

@@ -146,7 +146,7 @@ export function historyDaysMonthly(s: GameState): void {
   if (republic || s.year >= -27) laws(s);
   for (const n of DATED_NEWS) {
     const k = `hl_news_${n.id}`;
-    if (n.year !== s.year || s.month < n.month || s.flags[k]) continue;
+    if (n.year !== s.year || s.month < n.month || s.flags[k] || (n.early && !s.flags.boyhood)) continue;
     if (asItWent(s, n) === 'wait') continue;
     s.flags[k] = 1;
     const text = toldAs(s, n);

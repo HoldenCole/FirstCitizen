@@ -37,6 +37,9 @@ export interface Scenario {
   persecution?: boolean;
   /** the opening asks what you believe (the Christian centuries) */
   faithChoice?: boolean;
+  /** an earlier year a boy may begin in, so that he is grown when the start's own story opens (R879): seven in 227 BC,
+   *  sixteen the spring that Hannibal marches. The rest of the start is as it was; what is here stands in its place */
+  boyhood?: Pick<Scenario, 'year' | 'tagline' | 'intro' | 'world'>;
 }
 
 export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number; /** data/contemporaries.ts key, for his historical death */ hist?: string; /** the offices he really held, instead of a common career */ held?: [string, number][]; /** the month he was born in (0-11) */ bornIn?: number; /** the one name Rome uses for him */ styled?: string }
@@ -54,6 +57,14 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 2_500_000, stability: 78, plebUnrest: 22, alliesDiscontent: 25, corruption: 15, grain: 60, militaryStrength: 60, slaveUnrest: 12, popularPower: 30 },
     laws: [], seats: { optimates: 150, moderates: 110, populares: 40 },
     garrison: 'sicilia', levy: 'italia', backgrounds: REPUBLIC,
+    // Polybius 2.12-13 (Illyria, the treaty of the Ebro), 2.21-23 (the Gauls and Flaminius' land law); the praetors of
+    // Sicily and Sardinia, 227 BC: Livy, Summary 20; Digest 1.2.2.32 (Pomponius)
+    boyhood: {
+      year: -227,
+      tagline: '227 BC. Nine years of peace, more or less, and then Hannibal.',
+      intro: 'It is fourteen years since Rome beat Carthage at sea and took Sicily, and the men who rowed in that war sit in the sun and tell boys about it. This spring, for the first time, praetors have sailed to govern Sicily and Sardinia. In the north the Gauls of the Po are sending round for spearmen. In Spain a Carthaginian called Hasdrubal is building a new city, and in his camp there is a young man of twenty named Hannibal, whom nobody in Rome has heard of.',
+      world: { treasury: 2_200_000, stability: 76, plebUnrest: 20, alliesDiscontent: 22, corruption: 12, grain: 62, militaryStrength: 60, slaveUnrest: 10, popularPower: 34 },
+    },
   },
   {
     id: 'gracchi', name: 'The Gracchan Age', year: -140, era: 'republic', allies: true,
@@ -157,3 +168,10 @@ export const DEFAULT_SCENARIO = 'gracchi';
 export function scenarioOf(id?: string): Scenario {
   return SCENARIO_BY_ID[id ?? DEFAULT_SCENARIO] ?? SCENARIO_BY_ID[DEFAULT_SCENARIO];
 }
+/** The start as a boy of its earlier year finds it (R879), or the start itself where it has none. */
+export const boyhoodOf = (x: Scenario): Scenario => (x.boyhood ? { ...x, ...x.boyhood } : x);
+/** The year this game began in. */
+export const begunIn = (s: { flags: Record<string, number>; sflags: Record<string, string> }): number | undefined => {
+  const x = SCENARIO_BY_ID[s.sflags.scenario ?? ''];
+  return s.flags.boyhood && x?.boyhood ? x.boyhood.year : x?.year;
+};

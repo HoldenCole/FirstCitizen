@@ -65,6 +65,9 @@ export function reignsNow(s: GameState, n: ForeignNews): boolean {
 }
 
 export const FOREIGN_NEWS: ForeignNews[] = [
+  // Polybius 2.36, 3.13; Livy 21.2–4 (it tells the new general too: engine/foreign.ts toldThisMonth)
+  { id: 'hasdrubal_dead', year: -221, month: 5, power: 'carthage', kind: 'politics', party: 'kings', attitude: -5,
+    text: 'Hasdrubal, who commanded for Carthage in Spain, has been murdered in his own house by a Celt whose master he had put to death. The army would not wait for orders from home. It has chosen Hamilcar\'s son, a man of twenty-six called Hannibal.' },
   // Livy 23.33–34, 23.38; Polybius 7.9 (the oath of the treaty)
   { id: 'philip_hannibal', year: -215, power: 'macedon', kind: 'war', party: 'rome', attitude: -20,
     text: 'A ship carrying envoys of King Philip of Macedon has been taken off the coast of Calabria, and on board was the treaty he has sworn with Hannibal. Macedon is Rome\'s enemy now.' },

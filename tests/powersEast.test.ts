@@ -7,7 +7,7 @@ import { SCENARIOS } from '../src/data/scenarios';
 
 const EAST_IDS = ['pergamon', 'seleucids', 'ptolemies', 'pontus', 'bithynia', 'galatians', 'cappadocia', 'commagene', 'armenia', 'caucasus', 'albania',
   'bosporus', 'judaea', 'nabataeans', 'arabia_felix', 'kush', 'cretans', 'palmyra', 'persia', 'india'];
-const FIRST_YEAR = Math.min(...SCENARIOS.map((x) => x.year));
+const FIRST_YEAR = Math.min(...SCENARIOS.map((x) => x.boyhood?.year ?? x.year));
 const STANCES: Stance[] = ['ally', 'client', 'friend', 'neutral', 'wary', 'hostile', 'war'];
 const KINDS = ['kingdom', 'empire', 'tribes', 'city', 'league'];
 const defs = Object.values(EAST_POWERS);

@@ -347,7 +347,8 @@ const MERCHANT_OPEN: Opening[] = [
 ];
 const GAVE = '"We gave Rome everything. What does Rome give us?"';
 const VETERANS_OPEN: Opening[] = [
-  { ok: (s) => s.year < -100, text: () => `A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. ${GAVE}` },
+  { ok: (s) => s.year < -205, text: () => `A delegation of grizzled veterans who fought the Gauls on the Po stops you in the Forum. They came home to find their farms sold for debt. ${GAVE}` },
+  { ok: (s) => s.year >= -205 && s.year < -100, text: () => `A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. ${GAVE}` },
   { ok: (s) => s.year >= -100 && s.year < 6, text: () => `A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. ${GAVE}` },
   { ok: (s) => s.year >= 6, text: () => `A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. ${GAVE}` },
   { ok: (s) => s.year >= -80 && s.year <= -60, text: () => `Some of Sulla's old soldiers, settled on confiscated land in Etruria, have lost their farms to debt and come to Rome to look for the next man who will need an army. They stop you in the Forum. ${GAVE}` },

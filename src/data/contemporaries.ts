@@ -321,6 +321,9 @@ export const sameMan = (a: Figure | undefined, b: Figure | undefined): boolean =
 /** The key the first list gives a man who comes in several (Pompey is 'pompey' in one and 'pompey_m' in the next). */
 const FIRST: Record<string, string> = {};
 export const firstKey = (key: string): string => (FIRST[key] ??= Object.values(INDEX).find((f) => sameMan(f, INDEX[key]))?.key ?? key);
+/** What history still has for a man: his `fate`, and in a game begun before his own list's year (R879) the offices that
+ *  list counts as held already, which there are still to come. */
+export const fateOf = (s: GameState, f: Figure | undefined): Career => (!f ? [] : s.flags.boyhood ? [...(f.held ?? []), ...(f.fate ?? [])] : f.fate ?? []);
 export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
 
 /** The houses of the churchmen, as "nomen|surname": a bishop's name is his own or his city's (Hosius of Corduba, Arius of
@@ -376,7 +379,7 @@ export function fameMortality(s: GameState, p: Person): number {
   // (a scripted man is not taken by the death clock in his year either: his end is told on its date, by the beats or contemporariesMonthly)
   if (f.dies !== undefined && (s.year > f.dies || (s.year === f.dies && !f.scripted && !(f.reign !== undefined && (s.princepsId === p.id || (f.reign === f.dies && s.month <= (f.deathMonth ?? 0))))))) return 1; // (nor in bed before a reign of three months: Aemilian)
   // a ruler, or a man with offices still ahead of him in history, lives to see them
-  if (f.ruler || f.scripted || (f.reign !== undefined && f.reign >= s.year) || f.fate?.some(([, y]) => y >= s.year)) return 0;
+  if (f.ruler || f.scripted || (f.reign !== undefined && f.reign >= s.year) || fateOf(s, f).some(([, y]) => y >= s.year)) return 0;
   // a reigning Princeps of history reigns until his year comes (murder and civil war can still end it)
   if (f.reign !== undefined && f.dies !== undefined && s.princepsId === p.id) return 0;
   return f.dies === undefined ? 1 : 0.35;
