@@ -55,7 +55,8 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   else if (p.money > 5000 && !p.calling) say('take_calling', 34, 'You have no calling yet, and one would pay');
   if (!p.command && p.influence >= 40) say('endorsement', 35, 'You have favours enough to spend one');
   say('near_talk', 33, 'An hour with your own people is seldom wasted');
-  say('enrol_course', 32, 'A teacher would do more than a book');
+  if (cannotRead(s) && !p.schooling) say('enrol_course', 88, 'Letters first: nothing else can be learned until you can read');
+  else say('enrol_course', 32, 'A teacher would do more than a book');
   say('study_philosophy', 30, 'It steadies a man when things go badly');
   say('sacrifice', 29, 'It does no harm to be seen at an altar');
   say('manage_estates', 28, 'A bailiff who is watched steals less');
@@ -117,14 +118,16 @@ export function keepOpen(ids: string[]): void { try { localStorage.setItem(OPEN_
 /** The month of a first life from which each row is shown; the rest (`LATE`) follow in the seventh. What belongs to an
  * office, a command, a camp or a boyhood is never held back: it comes with the post. */
 const FROM: Record<string, number> = {
-  tirocinium: 0, study_rhetoric: 0, train_arms: 0, befriend: 0, patronage: 0, manage_estates: 0, rest: 0, banquet: 0, plead_case: 0, near_talk: 0, attend_course: 0, legion_drill: 0, prepare_case: 0, canvass: 0,
+  tirocinium: 0, study_rhetoric: 0, train_arms: 0, befriend: 0, patronage: 0, manage_estates: 0, rest: 0, banquet: 0, plead_case: 0, near_talk: 0, attend_course: 0, legion_drill: 0, prepare_case: 0, canvass: 0, solus_work: 0,
   sacrifice: 2, study_philosophy: 2, enrol_course: 2, go_baths: 2, ask_favour: 2, contubernium: 2, near_gift: 2, receive_callers: 2, repay_debt: 0,
   take_calling: 4, estate_orders: 4, go_races: 4, choose_ambition: 4, consult_haruspex: 4, buy_servant: 4, market_day: 4,
 };
 const LATE = 6;
 const ALWAYS = new Set(['office', 'command', 'camp', 'boyhood']);
+/** a boy who has not had his letters: school is his first business, and is not held back (R878) */
+const cannotRead = (s: GameState): boolean => isWard(s) && !(s.player.diplomas ?? []).includes('letters');
 /** months until a row joins the list in a first life; 0 when it is there */
-export const waitFor = (s: GameState, a: ActionDef): number => (ALWAYS.has(a.category) ? 0 : Math.max(0, (FROM[a.id] ?? LATE) - s.stats.monthsPlayed));
+export const waitFor = (s: GameState, a: ActionDef): number => (ALWAYS.has(a.category) || (a.id === 'enrol_course' && cannotRead(s)) ? 0 : Math.max(0, (FROM[a.id] ?? LATE) - s.stats.monthsPlayed));
 
 const KEY = 'first-citizen-found-feet';
 /** Has whoever plays here been through a first half-year, or asked for the whole list? (No storage: yes.) */

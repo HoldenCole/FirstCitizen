@@ -487,7 +487,11 @@ export function economy(s: GameState): MonthReport {
     const was = pr.condition;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
     // a warning as it slips into disrepair (income falls with condition): repair with Manage Your Affairs
-    if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
+    if (was >= 40 && pr.condition < 40 && isWard(s)) { // a boy mends nothing himself: whoever keeps the estate for him sees to it, and it is paid out of the estate (R878)
+      const cost = Math.min(Math.max(0, s.player.money), Math.round(t.cost * 0.04));
+      s.player.money -= cost; pr.condition = clamp(pr.condition + 36, 0, 100);
+      lines.push(`Your guardian has your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)} repaired before it falls down, out of your money: −${fmtMoney(cost)} denarii. Condition now ${Math.round(pr.condition)}%.`);
+    } else if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
     if (rand(s) < propertyRisk(pr) && pr.condition >= 5) { // what is a ruin already cannot burn again
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
       lines.push(`Disaster strikes your ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions: Run Your Estates.)'}`);

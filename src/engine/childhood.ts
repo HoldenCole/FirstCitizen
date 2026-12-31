@@ -35,7 +35,7 @@ import { inRomeNow } from './presence';
 import { dined, meeting, table, tableOf } from './amiciPueri';
 import { hasAtrium } from './house';
 import { didAsBoy } from './pueritia';
-import { WILD } from '../data/gradus';
+import { AT, WILD, WITH_FRIEND } from '../data/gradus';
 import { FAMOUS, FEVERS, PRIZES, READ, READ_FAILS, SHRINE, SHRINE_CHRISTIAN } from '../data/pueritiaVaria';
 import type { WarBeat } from '../data/histwars';
 import { consulToCome } from './historyLock';
@@ -106,7 +106,7 @@ function befriendBoy(s: GameState, p: Person): string {
 
 const ATRIUM = 'Hoops, nuts, hobby-horses, the slaves\' children and your brothers and sisters, and the pool under the open roof that you are not allowed to fall into. 15%: you fall in (health −2, stress −6); 35%: you lead a war on the kitchen (a point of martial skill, stress −6); 50%: knucklebones (stress −8, health +1).';
 /** The next line of a list, in order; after the last it begins again. */
-function nextLine(s: GameState, key: 'boyRead' | 'boyReadNot', list: readonly string[]): string { const n = s.flags[key] ?? 0; s.flags[key] = n + 1; return list[n % list.length]; }
+function nextLine(s: GameState, key: 'boyRead' | 'boyReadNot' | 'boyPlay' | 'boyWalk', list: readonly string[]): string { const n = s.flags[key] ?? 0; s.flags[key] = n + 1; return list[n % list.length]; }
 
 // ————— actions —————
 ACTIONS.push(
@@ -116,18 +116,25 @@ ACTIONS.push(
     arg: {
       kind: 'person', label: 'Whom will you play with?',
       options: (s) => {
-        const ps = playmates(s);
+        // the friends he has already are always there to go about with; when he has as many as he can keep, nobody new is offered (R878)
+        const mine = friendsOf(s).filter((p) => !p.exiled && age(s, p) < 20), full = (s.player.friends?.length ?? 0) >= MAX_FRIENDS, ps = full ? [] : playmates(s);
+        const old = mine.map((p) => ({ value: p.id, label: `${shortName(p)} · ${age(s, p)}`, detail: 'Your friend. Stress −8, his opinion +2.' }));
+        if (!ps.length && old.length) return old;
         if (!ps.length) return [{ value: 'street', label: 'The boys of the street', detail: 'No sons of good houses near your age: the street will do.' }];
-        return ps.map((p) => ({
+        return [...ps.map((p) => ({
           value: p.id, label: `${shortName(p)} · ${age(s, p)}`,
           detail: `of the ${s.families[p.familyId].nomen}, a house of ${s.families[p.familyId].prestige >= 50 ? 'consuls' : s.families[p.familyId].prestige >= 20 ? 'some name' : 'no name'} · friendship ${friendship(s, p.id)}/3`,
-          disabled: (s.player.friends?.length ?? 0) >= MAX_FRIENDS ? `You already have ${MAX_FRIENDS} close friends.` : undefined,
-        }));
+        })), ...old];
       },
     },
     run: (s, id) => {
       const p = id && id !== 'street' ? s.people[id] : undefined;
       if (!p) return `You run with the boys of the street until dark. ${fx.stress(s, -8)}.`;
+      if ((s.player.friends ?? []).includes(p.id)) {
+        addOpinion(p, 2);
+        const big = myAge(s) >= AT.big, line = nextLine(s, big ? 'boyWalk' : 'boyPlay', big ? WITH_FRIEND.big : WITH_FRIEND.small);
+        return `${line.replace(/\{n\}/g, p.praenomen || shortName(p))} ${fx.stress(s, -8)}.`;
+      }
       return `${befriendBoy(s, p)} ${fx.stress(s, -6)}.`;
     },
   },
@@ -155,10 +162,10 @@ ACTIONS.push(
     visible: wardOnly, odds: () => 0.7,
     run: (s) => {
       const r = rand(s);
-      const base = fx.stress(s, -15);
+      const caught = r >= 0.7 && r < 0.9, base = fx.stress(s, caught ? -9 : -15); // to be dragged home by the ear takes the best of it away
       if (r < 0.55) return `${pick(s, WILD)} ${base}.`;
       if (r < 0.7) { const coin = randInt(s, 5, 60); return `You find a purse in the gutter of the Argiletum. ${base}, ${fx.money(s, coin)}.`; }
-      if (r < 0.9) { const g = guardianOf(s); if (g) addOpinion(g, -5); return `Caught. You are dragged home by the ear${g ? `, and your guardian ${shortName(g)} is not pleased (opinion −5)` : ''}. ${base}, ${fx.stress(s, 6)}.`; }
+      if (caught) { const g = guardianOf(s); if (g) addOpinion(g, -5); return `Caught. You are dragged home by the ear${g ? `, and your guardian ${shortName(g)} is not pleased (opinion −5)` : ''}. ${base}.`; }
       return `A cart in a narrow street. ${base}, ${fx.health(s, -6)}.`;
     },
   },
@@ -176,7 +183,7 @@ ACTIONS.push(
   {
     id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', blocked: (s) => (isChristian(s) ? null : homeRitesShut(s)), desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
     visible: (s) => wardOnly(s) && !orphanBoy(s), // there is no hearth
-    run: (s) => (isChristian(s) ? `${at(SHRINE_CHRISTIAN, s.stats.monthsPlayed)} ${fx.stress(s, -4)}.` : fx.join(at(SHRINE, s.stats.monthsPlayed), pietas(s, 2), fx.stress(s, -3))),
+    run: (s) => (isChristian(s) ? `${at(SHRINE_CHRISTIAN, s.stats.monthsPlayed)} ${fx.stress(s, -4)}.` : fx.join(at(SHRINE, s.stats.monthsPlayed).replace('your father\'s genius', (m) => (s.people[player(s).fatherId ?? '']?.alive ? m : 'your father\'s shade')), pietas(s, 2), fx.stress(s, -3))),
   },
   {
     id: 'child_accounts', name: 'Look into the Accounts', category: 'boyhood', desc: 'Ask the old steward for the ledgers your guardian keeps. A boy who can read and count may find where the money goes.',
@@ -203,7 +210,7 @@ ACTIONS.push(
     run: (s) => {
       const m = mother(s)!;
       addOpinion(m, 5);
-      const g = childStudy(s, 'intrigue', [hasAtrium(s) ? 'She explains which senators owe your father favours, and which hated him.' : 'She explains who in the street owed your father money, and who crossed over when he came out.', 'She talks about her own family, at length.'], 'mother');
+      const g = childStudy(s, 'intrigue', [hasAtrium(s) ? 'She explains which senators owed your father favours, and which hated him.' : 'She explains who in the street owed your father money, and who crossed over when he came out.', 'She talks about her own family, at length.'], 'mother');
       return fx.join(g, fx.stress(s, -5), `${m.praenomen || 'Your mother'} likes your company (opinion +5).`);
     },
   },
@@ -503,7 +510,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const g = guardianOf(s);
       const m = mother(s);
-      return `Your father is dead, and ${houseHasMasks(s) ? 'the masks of your ancestors look down on' : 'his house is left to'} a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\n${myAge(s) < 5 ? 'For now you are small: your nurse\'s stories, games in the atrium, your mother\'s knee. Letters begin at seven, or at five for a quick child. ' : ''}Your months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out. Most boys come of age at ${TOGA_AGE}; a prodigy may be given the toga at 14 or 15.`;
+      return `Your father is dead, and ${houseHasMasks(s) ? 'the masks of your ancestors look down on' : 'his house is left to'} a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii${s.player.properties.length ? '' : ', and what the shop makes pays for bread and rent'}.\n\n${myAge(s) < 5 ? 'For now you are small: your nurse\'s stories, games in the atrium, your mother\'s knee. Letters begin at seven, or at five for a quick child. ' : ''}Your months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out. Most boys come of age at ${TOGA_AGE}; a prodigy may be given the toga at 14 or 15.`;
     },
     options: [
       { label: 'Your father wanted an orator.', hint: () => 'Oratory +1', effect: (s) => fx.improve(s, 'oratory') },

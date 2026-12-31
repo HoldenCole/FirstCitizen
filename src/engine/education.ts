@@ -55,6 +55,16 @@ export function courseBlocked(s: GameState, id: string): string | null {
   return null;
 }
 
+/** For a boy: why there is nothing for him to begin just now, or null if there is something (R878). */
+export function nothingToEnrolIn(s: GameState): string | null {
+  if (!isWard(s)) return null;
+  const left = Object.values(COURSES).filter((c) => !studied(s, c.id) && s.player.schooling?.course !== c.id);
+  if (left.some((c) => !courseBlocked(s, c.id))) return null;
+  if (s.player.schooling) return `You are at your ${COURSES[s.player.schooling.course].name} now. Attend your studies.`;
+  const next = left.filter((c) => c.needs.every((n) => studied(s, n)) && age(s, player(s)) < wardMinAge(s, c.tier)).sort((a, b) => a.tier - b.tier)[0];
+  return next ? `The next is ${next.name}. ${courseBlocked(s, next.id)}` : 'There is nothing more for you to begin yet.';
+}
+
 // A course abroad takes him to its city for its months, out of Roman life (R483): Cicero's two years in Athens, Asia
 // and Rhodes took him out of the Forum altogether (Brutus 314–316), as Athens did his son, whose father had to keep him
 // there by letter (Letters to Friends 16.21). While he studies there he is not in Rome: no Forum, no candidacy, and no

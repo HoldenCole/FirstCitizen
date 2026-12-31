@@ -166,7 +166,7 @@ export const WAYS: Record<string, [string, string]> = {
   'Knock at the doors until one opens.': ['The ninth opens', 'Not one opens'],
   'Tell her that you will come every month, and that you will bring her the news.': ['You go every month', 'You go twice'],
   'Say whose it was.': ['The master lets him stay', 'He takes the stick for it'],
-  'Bet them that Rufio will not go up in bare feet.': ['Rufio has a cough', 'He goes up like a cat'],
+  'Bet them that Ruga will not go up in bare feet.': ['Ruga has a cough', 'He goes up like a cat'],
   'Throw a bone at his father.': ['It hits', 'It misses'],
   'Go into the river after him.': ['You get him out', 'The river takes you both'],
   'Jump across to him.': ['You are across', 'A tile goes'],

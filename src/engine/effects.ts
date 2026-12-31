@@ -109,7 +109,7 @@ export function join(...parts: string[]): string {
   // one answer may ask for the same thing twice: "Stress already 100" is said once (R834)
   for (const p of parts.filter((x, i) => x && !(/^Stress already \d+$/.test(x) && parts.indexOf(x) < i))) {
     if (!out) out = p;
-    else if (/[.!?…]["”]?$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
+    else if (/[.!?…]["”)]?$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
     else if (p.startsWith('(')) out += ' ' + p;
     // after a bracket a capital starts a new sentence ("(no improvement this time). Officers' regard +2")
     else if (/\)$/.test(out)) out += (/^[A-Z‘“]/.test(p) ? '. ' : ', ') + p;
@@ -156,6 +156,9 @@ export function tidy(text: string): string {
     .replace(/([A-Za-z)]) [+−]0(?![\d%.]*\d|%)/g, '$1 unchanged')
     // and stress that could not fall any further is not worth a word after what was said
     .replace(/([.,;!?”"]) ?Stress unchanged(?: \([^)]*\))?[.,;]?(?=\s|$)/g, (_m, end: string) => (/[,;]/.test(end) ? '.' : end))
+    .replace(/\(no improvement this time\) (?=[A-Z])/g, '(no improvement this time). ')
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
+/** The same, for what is shown as an answer: it ends as a sentence does (R878). */
+export const answer = (text: string): string => tidy(text).replace(/^([\s\S]{20,}[\w%)])$/, (_m, t: string) => (/\.\)$/.test(t) ? t : `${t}.`));

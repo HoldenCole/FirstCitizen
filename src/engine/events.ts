@@ -1661,7 +1661,7 @@ export function resolveEvent(s: GameState, answer: number | EventOption): string
   const regard = regardNow(s), note = noteChoice(s);
   const dress = wordsNow(s, pe.eventId); // the fort's words, or the cohort's, for a man who is in one (R586)
   const told = (): string => { const r = opt.effect(s, pe.ctx); if (s.gameOver) return r; const said = saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); return dress ? dress(said) : said; };
-  const text = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told))))), out = /[A-Za-z0-9]/.test(text) ? text : ''; // (an answer with nothing after it left a dot of its own)
+  const text = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.answer(withCause(title, told))))), out = /[A-Za-z0-9]/.test(text) ? text : ''; // (an answer with nothing after it left a dot of its own)
   note(title, label);
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet

@@ -4,6 +4,8 @@
 // childhood (child_dog in engine/childhood.ts) lives on here.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
+import { isWard } from './childState';
+import { hasAtrium } from './house';
 import { chance, pick, randInt } from './rng';
 import * as fx from './effects';
 import { age, log, player } from './util';
@@ -24,7 +26,7 @@ export function canisMonthly(s: GameState): void {
     if (s.player.stress > 10 && chance(s, 0.5)) s.player.stress -= 1; // he lies across your feet in the evenings
     if (s.pending.length) return;
     if (dogAge(s) >= (s.flags.dogLife ?? 12)) { s.pending.push({ eventId: 'canis_mors', ctx: {} }); return; }
-    if (!s.flags.dogThief && dogAge(s) >= 2 && chance(s, 0.004)) { s.flags.dogThief = 1; s.pending.push({ eventId: 'canis_thief', ctx: {} }); }
+    if (!s.flags.dogThief && dogAge(s) >= 2 && !(isWard(s) && !hasAtrium(s)) && /* a garden wall, a porter and a cook: not up a stair (R878) */ chance(s, 0.004)) { s.flags.dogThief = 1; s.pending.push({ eventId: 'canis_thief', ctx: {} }); }
     return;
   }
   if (s.pending.length || s.flags.dogAt !== undefined && s.stats.monthsPlayed - s.flags.dogAt < 60) return;

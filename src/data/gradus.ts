@@ -38,6 +38,14 @@ export const WILD: readonly string[] = [
   'You sit on a wall by the river and count barges, with a man who used to be on one.', 'You go into a house where they are plucking geese. You come out white.', 'You ring a bell that you should not have rung, and see how many people live in that street.', 'You find a way over the roofs from the bakery to the temple, and tell nobody.',
 ];
 
+/** A day with somebody who is his friend already: {n}. For a small boy, and for one of twelve and over. */
+export const WITH_FRIEND: { small: readonly string[]; big: readonly string[] } = {
+  small: ['{n} has found a wall that can be walked on all the way from the baker\'s to the temple. It can be walked on nearly all the way.', 'You and {n} dig for treasure behind the tombs. You find a spoon.', 'It is too hot for anything. You lie under a cart with {n} and give names to the spokes.', '{n} has a plan. It needs a goat. It takes the whole day to find a goat.',
+    'You and {n} are not speaking. You do not speak to one another all afternoon, side by side.', '{n} teaches you to whistle, and you teach him to spit.', 'You and {n} walk behind a funeral, because of the flutes, and eat something at the end of it.', '{n} has a tooth loose. You are both busy with it until the evening.'],
+  big: ['You walk to the second milestone with {n} and back, and settle who ought to be consul.', '{n} shows you a house where they are selling everything up. You look at the beds in the street, and neither of you says much.', 'You sit on the temple steps with {n} and give marks to the togas.', '{n} has been to a dinner, and tells you who was sick.', 'You help {n} with a letter to a girl. It takes the whole day, and it says that the weather has been fine.',
+    'You and {n} go along the wine-sellers\' street with your hands behind you, like men who are thinking of buying.', '{n} says that he will never marry. He says it for some miles.', '{n} wants to see the ships. You get as far as the salt stores, and look at a barge.', 'You lie to {n} about how much you have read, and find out that he has been lying to you.'],
+};
+
 /** The bird: so many lessons, what it costs, and what it may be taught. */
 export const BIRD = { of: 4, cost: 2 } as const;
 export const BIRD_LINES: Lines = {
@@ -141,10 +149,10 @@ export const NOCTU = (pal: string, p: number, who: string): Scene => ({
 
 /** A few days off, by age. */
 export const REST = {
-  baby: { name: 'Sleep, and Eat, and Sleep', desc: 'There is not much else to be done yet, and you do it well.', line: 'You sleep. When you wake up you are a little longer.' },
-  small: { name: 'Stay in Bed', desc: 'A few days with the blanket up, and soup, and nobody asking you anything.', line: 'You make a cave of the blanket. Soup is brought to the cave.' },
-  big: { name: 'A Few Days at the Farm', desc: 'No lessons, and no shoes. The bailiff\'s wife thinks that you are too thin.', line: 'You sleep in the hay, and are fed five times a day by a woman who does not believe that you have eaten.' },
-  bigStreet: { name: 'Do Nothing for a Few Days', desc: 'Lie on the roof, where it is warm, and let them call you.', line: 'You lie on the roof and look at the swifts. You hear your name twice, a long way down.' },
+  baby: { name: 'Sleep, and Eat, and Sleep', desc: 'There is not much else to be done yet, and you do it well.', lines: ['You sleep. When you wake up you are a little longer.', 'You have found your foot. It is an excellent foot.', 'You are fed, and you laugh, and nobody ever finds out at what.'] },
+  small: { name: 'Stay in Bed', desc: 'A few days with the blanket up, and soup, and nobody asking you anything.', lines: ['You make a cave of the blanket. Soup is brought to the cave.', 'You count the cracks in the ceiling. One of them is Sicily.', 'You are not ill, but you are getting quite good at it.', 'You lie and listen to the street, and know by the shoes who is going past.', 'It rains, and you have nowhere to be. There is nothing better than that.', 'The bed is a ship. Somebody wades out to it with a bowl of soup.'] },
+  big: { name: 'A Few Days at the Farm', desc: 'No lessons, and no shoes. The bailiff\'s wife thinks that you are too thin.', lines: ['You sleep in the hay, and are fed five times a day by a woman who does not believe that you have eaten.', 'You are allowed to drive the oxen. They know the way.', 'You lie in the stream with your hat on. The goats come to look.', 'You mend a wall with an old man who says nine words in two days. It is a good wall.', 'You eat figs off the tree until you cannot, and then you lie under it.', 'It rains for three days. You play the bailiff at draughts, and he lets you win, and then he does not.'] },
+  bigStreet: { name: 'Do Nothing for a Few Days', desc: 'Lie on the roof, where it is warm, and let them call you.', lines: ['You lie on the roof and look at the swifts. You hear your name twice, a long way down.', 'You go down to the river with a line and no hook, so as not to be disturbed.', 'You lie on a warm wall next to a cat. After an hour or so neither of you moves over.', 'You find a heap of old sails by the docks, and nobody else has found it.', 'You sleep until the sun has gone round to the other side of the street.', 'You do nothing at all, and by the evening you are quite good at it.'] },
 } as const;
 
 // ————————————————— Sixteen to twenty —————————————————

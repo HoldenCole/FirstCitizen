@@ -27,6 +27,8 @@ interface Told { id: string; age: number; text: string; result: string }
 function live(s: GameState): Told[] {
   const out: Told[] = [];
   for (let guard = 0, k = 0; isWard(s) && !s.gameOver && guard < 200; guard++) {
+    // he goes to school as boys do: the scenes with a schoolmaster are for a boy who has one (R878)
+    if (age(s, player(s)) >= 7 && !(s.player.diplomas ?? []).includes('letters')) s.player.diplomas = [...(s.player.diplomas ?? []), 'letters'];
     for (let g = 0; s.pending.length && g < 20; g++) {
       const pe = s.pending[0], d = EVENTS[pe.eventId], c = pe.ctx;
       if (!d || (d.valid && !d.valid(s, c))) { s.pending.shift(); continue; }

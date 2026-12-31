@@ -4,9 +4,9 @@
 // about the man. Most texts are mended by `houseWords`, which every shown text passes through (engine/rulerWords.ts,
 // with the words in data/houseWords.ts); a scene whose whole matter needs a great house, or a poor room, asks here.
 // Pure reads: no dice, no state.
-import { orphan } from './solusState';
+import { orphan, orphanBoy, tookOf } from './solusState';
 import type { GameState } from './types';
-import { FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NOBODYS, NO_FOREBEARS, type Lack } from '../data/houseWords';
+import { ARCH_BOY, FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NOBODYS, NOBODYS_BOY, NO_FOREBEARS, UNGUARDED, type Lack } from '../data/houseWords';
 import { birthOf, ofStanding } from './station';
 import { houseHasMasks } from './util';
 
@@ -94,7 +94,8 @@ const WAITS = /\b([Ww]aits?|[Ww]aiting|[Ss]tands?|[Ss]its?|[Ss]itting|is|are)\b(
  *  no caller in the atrium of a man who is a month's ride away from it. */
 export function houseWords(s: GameState, text0: string): string {
   let out = wordsOfHouse(s, text0);
-  if (out && orphan(s)) for (const [a, b] of NOBODYS) out = out.replace(a, b);
+  if (out && orphan(s)) for (const [a, b] of tookOf(s) === 'friend' ? NOBODYS : [...NOBODYS, ...UNGUARDED]) out = out.replace(a, b);
+  if (out && orphanBoy(s)) for (const [a, b] of tookOf(s) === 'street' ? [...NOBODYS_BOY, ...ARCH_BOY] : NOBODYS_BOY) out = out.replace(a, b);
   return out;
 }
 function wordsOfHouse(s: GameState, text0: string): string {

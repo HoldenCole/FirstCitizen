@@ -915,7 +915,7 @@ export function takeDecision(s: GameState, id: string, arg?: string): string {
   if (why) return why;
   const c = d.cost?.(s) ?? {};
   const takenBy = s.playerId, name = decisionName(s, d);
-  const text = eraFactionWords(s, fx.tidy(withCause(name, () => d.run(s, arg))));
+  const text = eraFactionWords(s, fx.answer(withCause(name, () => d.run(s, arg))));
   // influence and the treasury are charged here; each decision pays its own denarii (so its text can say so)
   if (c.influence) s.player.influence -= c.influence;
   if (c.treasury) s.world.treasury -= c.treasury;

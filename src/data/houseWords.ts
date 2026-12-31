@@ -64,6 +64,53 @@ export const NOBODYS: Swap[] = [
   [/\ban old freedman of your father's\b/g, 'an old man who had been your father\'s slave'],
   [/\bGo round to your father's friends, one by one, and ask\b/g, 'Go round to everybody you know, one by one, and ask'],
 ];
+/** What a boyhood on a stair takes for granted, for the boy who has nobody (R878): he sleeps where he has been let sleep, and
+ *  no nurse, no cousin and no four flights go with it. For all of them, wherever they are. */
+export const NOBODYS_BOY: Swap[] = [
+  // the butcher's son, the poulterer's son and the Greek (data/pueritia.ts)
+  [/\bthere is a parcel on your step, in\b/g, 'there is a parcel where you sleep, in'],
+  [/\bThe lane between your house and the dyer's\b/g, 'The lane between the cook-shop and the dyer\'s'],
+  [/\bYou sit on the bed\. You wait for the noise\b/g, 'You sit down on the bottom step. You wait for the noise'], [/\bThat night the whole house is talking about it\b/g, 'That night the whole street is talking about it'],
+  [/(?<!water up\. )\bThere are two men with sticks on the stair, sent by\b/g, 'You are carrying somebody\'s water up. There are two men with sticks on the stair, sent by'],
+  [/\bThere is a hen on your bed\. She has come up four flights by herself\b/g, 'There is a hen in the place where you sleep. She has come a long way by herself'], [/\bon the second landing she gets into\b/g, 'on the way she gets into'],
+  [/\bHe comes up the four flights every day with an egg\b/g, 'He comes every day with an egg'], [/\band your own house is the one behind the wall\b/g, 'and there are four houses behind the wall'],
+  [/\bEverybody on the stair says so\b/g, 'Everybody in the street says so'], [/\byou say, and you go up\. From the window you can see\b/g, 'you say, and you walk off. From the corner you can see'],
+  [/\bas it would take to go up four flights and come down again\b/g, 'as it would take you to come back'],
+  [/\bOn the fourth floor, under the tiles, there lives a Greek\b/g, 'On the fourth floor of the house at the corner, under the tiles, there lives a Greek'], [/\bas you went by with the soup\b/g, 'as you went by with somebody\'s soup'],
+  [/\bYou take it out of your own\. You learn alpha\b/g, 'There is generally a bowl over, if one carries for the cook-shop. You learn alpha'],
+  // the days
+  [/\bYou have let go of the hand that you were told not to let go of\b/g, 'You have got in as far as you can by yourself, and it is not far'],
+  [/\bhe turns you round by the shoulders, and there are your own people, white as cheese, running\b/g, 'when you turn round there are only backs, and one of them has a bald patch'],
+  [/\bSay at home that he ought to be asked to dinner\b/g, 'Ask him to eat with you, where you eat'],
+  [/\bPansa came to your house that evening\b/g, 'Pansa came to find you that evening'],
+  [/"Give my respects at home," he says/g, '"My respects to whoever sent you," he says'], [/\bAt home they weigh the beans\b/g, 'They are weighed again when you bring them'], [/\bYou tell them at home that it was a pound\b/g, 'You say that it was a pound'],
+  [/\bputs a basin by the bed\b/g, 'puts a basin by your head'], [/\bIt takes a cousin, a letter and some money\b/g, 'It takes a whole day, a letter and somebody else\'s money'], [/\bYou run past your own door\b/g, 'You run past your own corner'],
+  // a day of illness, a sign in the sky, a lesson by lamplight (engine/childhood.ts, events.ts, twelveTables.ts)
+  [/\bThe women of the stair dose you\b/g, 'The women of the street dose you'],
+  [/\bThe whole household saw it\b/g, 'Half the street saw it'], [/\bBy evening half the street has heard\b/g, 'By evening the other half has heard'], [/\bYour mother tells no one, and everyone\b/g, 'You tell no one, and everyone knows'],
+  [/\bIt burns on the hearth, before the Lares\. Nobody in the house speaks\b/g, 'It burns on the altar at the crossroads. Nobody there speaks'],
+  [/\buntil your nurse takes the lamp away\b/g, 'until somebody takes the lamp away'], [/\bHave a slave boy whisper it\b/g, 'Have another boy whisper it'],
+  [/\bThe household slaves will not go near it\b/g, 'Nobody will go near it'], [/\bstrikes the roof of your house during\b/g, 'strikes the roof over your head during'], [/\bon the lintel of your door\b/g, 'on the lintel, just over your head'],
+  [/\bin your bedchamber\. (?:Your steward|Your neighbour|One of them|Somebody|The man next door) wants to kill them; the women of the house will not let him\b/g, 'where you sleep. One of the boys wants to kill them, and an old woman will not let him'],
+  [/\bthere are fewer at your salutation\b/g, 'there are fewer people at the fountain'], [/\bFlee to the countryside with the household\b/g, 'Get out of the city until it is over'],
+  [/\bYour slave lies under the awning\b/g, 'He lies under the awning'], [/\bFerox sleeps on your bed and bites your schoolmaster\b/g, 'Ferox sleeps on your feet, and bites whoever wakes you'],
+  [/\bA dog is for the door, not the bed\b/g, 'You have enough to do to feed one of you'],
+  [/\bAnswer boldly, with your father's name and your own\b/g, 'Answer boldly, and say that you are nobody\'s'],
+];
+/** For all of them but the one whom his father's friend has: there is no guardian. */
+export const UNGUARDED: Swap[] = [
+  [/\bYour guardian makes the vow at\b/g, 'You make the vow yourself, when you can stand, at'], [/\bThe old centurion your guardian hired to teach you\b/g, 'The old centurion who has been got to teach you'],
+  [/\bYour (?:mother|guardian) has talked of nothing else\b/g, 'Everybody who ever fed you has told you so'], [/\bYour (?:mother|guardian) has been writing letters\b/g, 'You have been asking at doors'],
+  [/\bYour teacher comes to the house to speak to your guardian\b/g, 'Your teacher would like to speak to whoever has you'], [/\bTell your guardian\b/g, 'Tell somebody grown'],
+  [/\bYour guardian must agree to hand back the estate\b/g, 'There is nobody whose leave you need'], [/^Your guardian\.$/g, 'Nobody.'],
+];
+/** And the boy who has an arch by the river, and not so much as a door. */
+export const ARCH_BOY: Swap[] = [
+  [/\bIt is your job to bring the water up\b/g, 'You bring people\'s water up, for what they give you'], [/\bstrikes the roof over your head during\b/g, 'strikes the bridge during'],
+  [/\bon the lintel, just over your head\b/g, 'on the arch, just over your head'], [/\bthere is a door, and a dog\b/g, 'there is an arch, and a dog'], [/\basking people about a door and a dog\b/g, 'asking people about an arch and a dog'],
+  [/\bHe will not come in\b/g, 'He will not sit down'], [/\bstand in the yard, cutting at a post\b/g, 'stand by the river, cutting at a post'], [/\bGo in, and say nothing about it\b/g, 'Go down, and say nothing about it'],
+  [/\bThe woman next door sits by you\b/g, 'The woman from the cook-shop sits by you'],
+];
 /** Lines in which one of his family speaks or has a cloak to mend, told when there is no such person. */
 export const KIN_DEAD: Record<'father' | 'mother' | 'brother', Swap[]> = {
   father: [
@@ -173,6 +220,7 @@ export const HOUSE_SWAPS: { lack: Lack; swaps: Swap[] }[] = [
     ...yours('(?:own )?steward', 'your neighbour'),
   ] },
   { lack: 'slaves', swaps: [
+    [/\bThe household slaves will not go near it\b/g, 'Nobody will go near it'],
     [/\bYour (?:own )?slaves (whitewash|scrub)\b/g, 'You and two friends $1'], [/\byour slaves (?:are )?tied\b/g, 'everyone on board is tied'],
     [/\bthat your slaves must love you\b/g, 'that your friends must love you'],
     [/\bYou give him two slaves from your own household\b/g, 'You hire him two men'],

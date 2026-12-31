@@ -3,7 +3,7 @@
 // year of a boy's life is brought up to seven scenes or so, whatever else it held. What he chose is kept in
 // s.sflags.pue_did ("id:choice:month|…"); what a house has heard before, in s.sflags.pueritiaTold, so that a grandson has
 // others. No dice, but for the risk that a choice names.
-import { orphanBoy } from './solusState';
+import { orphanBoy, tookOf } from './solusState';
 import type { GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { FOES, GREEKS, MEN, PALS_HALL, PALS_STAIR, PUERITIA, type Boy, type Cho, type Day, type G, type Scene } from '../data/pueritia';
@@ -55,11 +55,13 @@ function findFoe(s: GameState): Person | undefined {
     .sort((x, y) => Number(!!living(s, y.fatherId)) - Number(!!living(s, x.fatherId)) || lot(s, x.id) - lot(s, y.id))[0];
 }
 
+/** Who is there to look at a loose tooth, for the boy who has nobody. */
+const WHO_LOOKS = { friend: 'the cook', house: 'the old woman who cooks', shop: 'the coppersmith\'s wife', street: 'the woman from the cook-shop' } as const;
 export function boyOf(s: GameState): Boy {
   const pc = player(s), hall = hallOf(s), g = guardianOf(s), f = foePerson(s), mo = !!mother(s);
   return {
     n: pc.praenomen, y: s.year, a: age(s, pc), hall, xn: isChristian(s), mo,
-    home: mo ? 'your mother' : hall ? 'the cook' : 'the woman next door',
+    home: orphanBoy(s) ? WHO_LOOKS[tookOf(s)] : mo ? 'your mother' : hall ? 'the cook' : 'the woman next door',
     foe: hall ? (f ? f.cognomen ?? f.nomen : 'Varenus') : one(s, FOES, 'foe'),
     pal: one(s, hall ? PALS_HALL : PALS_STAIR, 'pal'), bro: s.sflags.fosterName ?? 'the nurse\'s son',
     man: one(s, MEN, 'man'), greek: one(s, GREEKS, 'greek'),
@@ -115,7 +117,7 @@ function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat:
         const x = at(s, i)!, ok = x.p === undefined || fx.roll(s, chanceOf(s, x));
         const nums = give(s, ok ? x.g : x.bg);
         keep(s, ok ? x.k ?? String(i) : x.kBad ?? x.k ?? String(i));
-        return `${ok ? x.then : x.bad ?? x.then}${nums ? `\n\n${capital(nums)}.` : ''}`;
+        return `${(ok ? x.then : x.bad ?? x.then).replace(/([\w])$/, '$1.')}${nums ? `\n\n${capital(nums)}.` : ''}`;
       },
     })),
   };
@@ -126,10 +128,13 @@ const byId = new Map(PUERITIA.map((d) => [d.id, d]));
 /** Whether the people of a scene are there. */
 /** Days with a cousin, an aunt, a tomb with letters on it or a father's cloak in them: not for the boy who has nobody. */
 const NEEDS_KIN = ['tomb', 'song', 'cloak', 'post', 'measure', 'bride'];
+/** A honey jar and a clothes chest: not under a bridge. And the days that have a schoolmaster in them (R878). */
+const NEEDS_DOOR = ['cat'], AT_SCHOOL = ['master', 'last', 'books', 'poem'];
 function holds(s: GameState, d: Day): boolean {
   if (d.home && (d.home === 'hall') !== hallOf(s)) return false;
   if (d.xn && (!isChristian(s) || s.year < 60)) return false;
-  if (orphanBoy(s) && (d.th === 'shop' || d.th === 'tutor' || NEEDS_KIN.includes(d.id))) return false; // (R875)
+  if (orphanBoy(s) && (d.th === 'shop' || d.th === 'tutor' || NEEDS_KIN.includes(d.id) || (tookOf(s) === 'street' && NEEDS_DOOR.includes(d.id)))) return false; // (R875)
+  if (AT_SCHOOL.includes(d.id) && !s.player.schooling && !studied(s, 'letters')) return false;
   const bg = s.sflags.background, g = living(s, guardianOf(s)?.id), first = s.player.generation <= 1;
   if (d.th === 'tutor') return !!g && g.gender === 'm' && !s.sflags.heirElder && !(d.id === 'tut3' && kin(s, g)) &&
     // an honest man sells the carriage for a debt, and there is none to fear in a full house (R834)
@@ -145,13 +150,13 @@ function holds(s: GameState, d: Day): boolean {
 /** Threads that mean nothing without their first scene; a boy who begins later may still have it at twelve. */
 const FIRST: Partial<Record<Day['th'], [number, number]>> = { foe: [6, 12], pal: [6, 12], shop: [6, 12], greek: [6, 10] };
 const GAP = 7;
-function open(s: GameState, early = 0): Day[] {
+function open(s: GameState, early = 0, upTo = 12): Day[] {
   const a = age(s, player(s)), did = dids(s), told = new Set([...did.map((x) => x.id), ...toldBefore(s)]), have = new Set(did.map((x) => x.id));
   return PUERITIA.filter((d) => {
     if (told.has(d.id) || !holds(s, d) || (d.months && !d.months.includes(s.month))) return false;
     const row = d.th === 'day' ? [] : PUERITIA.filter((x) => x.th === d.th && (!x.home || (x.home === 'hall') === hallOf(s)));
     const need = FIRST[d.th], start = row[0] === d && !!need;
-    if (a < d.ages[0] - (d.th === 'day' && d.ages[0] <= 12 ? early : 0) || a > (start ? need![1] : d.ages[1])) return false;
+    if (a < d.ages[0] - (d.th === 'day' && d.ages[0] <= upTo ? early : 0) || a > (start ? need![1] : d.ages[1])) return false;
     if (d.id === 'greek1' && studied(s, 'letters')) return false;
     if (d.th === 'day') return true;
     if (need && !start && !have.has(row[0].id)) return false;
@@ -167,7 +172,8 @@ function next(s: GameState): Day | undefined {
   const a = age(s, player(s)), last = dids(s).sort((x, y) => y.at - x.at)[0], lastTh = last && byId.get(last.id)?.th;
   const at = (d: Day): number => (d.ages[1] - a) * 0.8 + lot(s, d.id) * 2 + (d.th !== 'day' && d.th === lastTh ? 3 : 0) + Math.min(2, s.heard?.[`ev:pue_${d.id}`] ?? 0) - (d.months ? 1.5 : 0);
   const days = open(s); // a year with nothing left of its own borrows a day of the next one
-  return (days.length ? days : open(s, 1)).sort((x, y) => at(x) - at(y))[0];
+  const soon = days.length ? days : open(s, 1);
+  return (soon.length ? soon : open(s, 1, 13)).sort((x, y) => at(x) - at(y))[0];
 }
 /** Scenes of any kind in a year of his life, from six on. */
 export const A_YEAR = 6.5;

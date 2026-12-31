@@ -130,7 +130,7 @@ export function takeOccasion(s: GameState): string {
   if (s.player.money < cost) return `Costs ${cost.toLocaleString('en-US')} denarii.`;
   const p = o.odds(s), name = o.name(s);
   s.player.actionsLeft--; s.player.money -= cost;
-  const text = fx.tidy(withCause(name, () => (chance(s, p) ? o.won(s) : o.lost(s))));
+  const text = fx.answer(withCause(name, () => (chance(s, p) ? o.won(s) : o.lost(s))));
   s.flags[`occ_${o.id}`] = s.year; s.flags.occasionAt = s.stats.monthsPlayed + 1; // when it is over: until then the man in the hot room is still there
   log(s, `${name}: ${text}`, 'info');
   return text;

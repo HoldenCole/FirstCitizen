@@ -3431,3 +3431,6 @@ Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/
 
 ### After R877 (what is done at each age)
 Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, all the same as after R876; the random bot, which does use the new actions, went from 79/42/4 to 75/46/8 (24 games each). About 60 lives that chose the new actions three times in four, begun at seven, twelve, sixteen and fifty-seven over every era, ran without a crash. Things on the list, by age (over the starts, before and after): 7 to 9, 11 to 12 and 11; 10 to 13, 11 and 12; 30 to 40, 60 and 59; 60 to 72, 60 to 62 and 62, and fewer when the son has a part of the house. A young man of seventeen has about 30 on his list, and had 48.
+
+### After R878 (the young ages and the orphan start, played through)
+Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 75/46/8, all the same as after R877 (24 games each): the changes are to lives that begin as a child, and 12 careerists begun at seven still all reach the consulship.

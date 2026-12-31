@@ -210,3 +210,17 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - Six scenes come out of these, each once in a life: the prisoner, the bird's word, the day it speaks, the seal, the boar, the statue.
 - Sixteen to twenty: six groups of actions come on to the list one at a time, each by something he has done or by his age, whichever is first. The end of the list says what is still to come and how to get it. It is only the list: nothing is forbidden. "Show all" and a row in the settings switch it off, and saves from before have it off.
 - From fifty-five: arms, rhetoric and the Lupercalia go; so, later, do a staff post, a war, a sea voyage and a first calling. In their place he teaches a young man, settles a quarrel, speaks early in the Senate, gives his son part of the house (the accounts, the callers, the letters), and puts one thing in order a year.
+
+## The young ages and the orphan start, played through (31 December, R878)
+
+Twelve lives were played month by month and every line read: orphans of seven in each of the four homes, an orphan of sixteen, and ordinary boys from seven and twelve, some of them on to twenty-one. What was wrong, and is not now:
+
+- **Money.** Every plebeian boy came to his toga about 3,000 in debt whatever he did, since the house was charged against a purse with nothing coming in. The shop now pays for bread and rent until he is a man. A ward's run-down property is repaired by his guardian out of the estate.
+- **An orphan's words.** Scenes gave him a guardian, a nurse, a bed, four flights of stairs, a neighbour's boy. Each of the four homes now has its own words (`data/houseWords.ts`), and an orphan man has no guardian either.
+- **School.** Scenes in the schoolroom came to boys who had never been to school. They wait for it now, and the Actions page puts "Letters first" at the top for a boy who cannot read. Four new scenes fill the last years before the toga, which had run thin.
+- **Friends.** At five friends the game with other boys was shut. He goes about with the ones he has, in their own words.
+- **Things that said nothing.** Enrol and "Make Yourself Stand Out" now say why they are shut. The man who pays for schooling no longer offers to pay for what is learned already.
+- **Grown men's choices for boys.** Bringing a Christian before the magistrates, three answers to foreign visitors, a night thief in a house he has not got.
+- **The same line too often.** Three to six lines more for lessons, rest, odd jobs, play and nights out.
+
+`tests/young878.test.ts`.

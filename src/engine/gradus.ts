@@ -40,7 +40,7 @@ const of = (who: string): string => `${who}${who.endsWith('s') ? '\'' : '\'s'}`;
 const big = (s: GameState): boolean => isWard(s) && me(s) >= AT.big;
 
 /** A boy's lesson: the words are the age's own, the odds and the point are those of any study. */
-const lesson = (s: GameState, k: StatKey, key: string, l: Lines, who = ''): string => study(s, k, [named(next(s, `${key}_y`, l.yes), who), named(next(s, `${key}_n`, l.no), who)], [named(l.no[(s.flags[`gra_l_${key}_n`] ?? 0) % l.no.length], who)]).replace(/\.\)$/, ')').replace(/([^.!?"])$/, '$1.');
+const lesson = (s: GameState, k: StatKey, key: string, l: Lines, who = ''): string => study(s, k, [named(next(s, `${key}_y`, l.yes), who), named(next(s, `${key}_n`, l.no), who)], [named(l.no[(s.flags[`gra_l_${key}_n`] ?? 0) % l.no.length], who)]).replace(/([^.!?")]|[^.]\))$/, '$1.');
 
 /** One scene for each, once, on the day that he has done it often enough. */
 function due(s: GameState, id: string, n: number, at: number, c: Ctx = {}): void {
@@ -67,7 +67,7 @@ function byAge(id: string, o: Older): void {
 byAge('rest', {
   name: (s) => (isWard(s) && s.player.inRome ? (me(s) < 5 ? REST.baby.name : me(s) < AT.big ? REST.small.name : hasAtrium(s) ? REST.big.name : REST.bigStreet.name) : undefined),
   desc: (s) => (isWard(s) && s.player.inRome ? `${(me(s) < 5 ? REST.baby : me(s) < AT.big ? REST.small : hasAtrium(s) ? REST.big : REST.bigStreet).desc} Reduces stress and restores health.` : undefined),
-  run: (s) => (isWard(s) && s.player.inRome ? `${(me(s) < 5 ? REST.baby : me(s) < AT.big ? REST.small : hasAtrium(s) ? REST.big : REST.bigStreet).line}` + sum(fx.stress(s, -18), fx.health(s, 3)) : undefined),
+  run: (s) => (isWard(s) && s.player.inRome ? `${next(s, 'rest', (me(s) < 5 ? REST.baby : me(s) < AT.big ? REST.small : hasAtrium(s) ? REST.big : REST.bigStreet).lines)}` + sum(fx.stress(s, -18), fx.health(s, 3)) : undefined),
 });
 byAge('child_play', {
   name: (s) => (big(s) ? 'Go About with a Friend' : undefined),
@@ -140,10 +140,10 @@ byAge('child_mischief', {
   run: (s) => {
     if (!isWard(s)) return undefined;
     if (!big(s)) return undefined;
-    const r = rand(s), c = mate(s), p = s.people[String(c.pid ?? '')], calm = fx.stress(s, -15), g = over(s);
+    const r = rand(s), c = mate(s), p = s.people[String(c.pid ?? '')], g = over(s), calm = fx.stress(s, r >= NIGHT_WELL && r < 0.8 ? -9 : -15); // caught, it was not worth so much
     due(s, 'noctu', times(s, 'night'), 3, c);
     if (r < NIGHT_WELL) { if (p) addOpinion(p, 4); return `${next(s, 'night', NIGHT)}${sum(calm, p ? `${shortName(p)} likes you better (opinion +4)` : '')}`; }
-    if (r < 0.8) { if (g) addOpinion(g, -8); return `You come home between two men with lanterns.${sum(calm, fx.stress(s, 6), g ? `${of(overName(s))} opinion −8` : s.player.money > 0 ? fx.money(s, -Math.min(8, s.player.money)) : '')}`; }
+    if (r < 0.8) { if (g) addOpinion(g, -8); return `You come home between two men with lanterns.${sum(calm, g ? `${of(overName(s))} opinion −8` : s.player.money > 0 ? fx.money(s, -Math.min(8, s.player.money)) : '')}`; }
     return `There are five of them in the lane as well, and they were there first.${sum(calm, fx.health(s, -6), chance(s, 0.5) ? `you find out how to hit somebody, ${fx.improve(s, 'martial')}` : '')}`;
   },
 });

@@ -9,6 +9,7 @@ import { RITES_SHUT, ritesShut } from './riteLaw';
 import { huntedHere } from './edictLand';
 import { passio } from './martyr';
 import { imperialNames } from './factionNames';
+import { isWard } from './childState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -100,7 +101,7 @@ export function faithMonthly(s: GameState): void {
     s.flags.metChristian = 1;
     // only meetings whose premise holds: a young son to fall ill, a house in Rome with neighbours
     const sonAtHome = pc.childrenIds.some((id) => { const k = s.people[id]; return !!k?.alive && k.gender === 'm' && age(s, k) < 16; });
-    const kinds = [...(sonAtHome ? ['physician'] : []), 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', ...(s.player.inRome ? ['neighbour'] : [])];
+    const kinds = isWard(s) ? ['boy'] : [...(sonAtHome ? ['physician'] : []), 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', ...(s.player.inRome ? ['neighbour'] : [])];
     s.pending.push({ eventId: 'meet_christian', ctx: { kind: pick(s, kinds) } });
   }
   if (s.flags.catechumen && !isChristian(s) && s.month === 2 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
@@ -197,6 +198,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     id: 'meet_christian', image: '🕊', title: () => 'An Encounter',
     valid: (s) => !isChristian(s),
     text: (s, c) => ({
+      boy: 'There is a house by the market where bread is given out, once a week, at a side door. You have asked whose it is, and people look at you, and tell you to eat it and be quiet. Today the old woman with the basket has saved you the end with the seeds on. "What do you want for it?" you ask her. "I want you to have it," she says. They are Christians, it turns out.',
       physician: 'Your son burns with fever for six days, and the physicians you pay give up. A Greek doctor from the Esquiline, a Christian, sits with the boy through the night, asks nothing for it, and the fever breaks at dawn. Before he goes he makes a small sign over the child: a cross.',
       slave: 'A slave of your household is caught at a Christian meeting before dawn. Brought before you, she does not deny it or beg. She says she will serve you faithfully in everything but this, and that she prays for you every morning. You have never seen anyone so calm.',
       plague: 'Plague in the city. The rich flee to the hills, the shops are shut, and the bodies lie in the streets. The only people moving among the dying with water and bread are the Christians, who nurse their own and everyone else\'s, and bury the dead.',
@@ -204,7 +206,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       neighbour: `Your neighbour, a senator's widow of impeccable family, invites you to a reading in her house. It turns out to be a Christian gathering: ${s.year < 58 ? 'an old man tells what he saw in Judaea' : 'a priest reads letters of Paul'}, there is bread and wine, and a collection for widows and prisoners. Half the guests are people you know.`,
     }[String(c.kind)] ?? 'You meet a Christian.'),
     options: [
-      { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: () => 'Life goes on.' },
+      { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: (_s, c) => (c.kind === 'boy' ? 'You eat it on the corner. It is very good bread.' : 'Life goes on.') },
       // a man baptised once who lapsed is not made a catechumen again: baptism is given once, and the lapsed come back by penance
       { label: 'Ask to learn what they believe.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back.' : 'Ask to learn what they believe.'),
         hint: (s) => (s.flags.lapsed ? readmitHint(s) : `You become a catechumen: instruction (Actions: The Gods), then baptism at Easter; the Christians' regard +10${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`),
@@ -212,7 +214,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
           if (s.flags.lapsed) { readmit(s); return fx.join('Through Lent you stand at the church door in sackcloth among the penitents; on the Thursday before Easter the bishop lays his hands on you and gives you back communion', fx.stress(s, 10), fx.dignitas(s, -5)); }
           s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10));
         } },
-      { label: 'Report them to the magistrates.', hint: () => 'The Christians\' regard −20; pietas +2', blocked: (s) => (christianStatus(s) >= 2 ? 'There is no law against them now.' : null), effect: (s) => fx.join('The magistrate thanks you, without enthusiasm', favour(s, -20), pietas(s, 2)) },
+      { label: 'Report them to the magistrates.', hidden: isWard, hint: () => 'The Christians\' regard −20; pietas +2', blocked: (s) => (christianStatus(s) >= 2 ? 'There is no law against them now.' : null), effect: (s) => fx.join('The magistrate thanks you, without enthusiasm', favour(s, -20), pietas(s, 2)) },
     ],
   },
   easter_baptism: {

@@ -12,7 +12,7 @@ import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
 import { orphanBoy } from './solusState';
-import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, feeOf, restFactor } from './education';
+import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, nothingToEnrolIn, enrol, feeOf, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
@@ -140,7 +140,7 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   // a master has nothing left to learn here: say so, instead of failing him month after month
-  if (mastered(s, k, p)) { const said = pick(s, MASTERY[k]); return `${tooYoung(s) ? BOY_MASTERY[k] : said} (You are a master: Training has nothing left to teach you.)`; }
+  if (mastered(s, k, p)) { const said = pick(s, MASTERY[k]); return tooYoung(s) ? `${BOY_MASTERY[k][s.stats.monthsPlayed % BOY_MASTERY[k].length]} (There is no more to be learned from it at your age.)` : `${said} (You are a master: training has nothing left to teach you.)`; }
   if (s.player.soldier?.tent) return `${learnPart(s, k, p)}.`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
@@ -149,9 +149,12 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
 }
 
 /** And a boy who has got so far before his toga: nobody gathers to hear him, and he has no informants (R701b). */
-const BOY_MASTERY: Record<StatKey, string> = {
-  oratory: 'You say the whole of it without the tablet, and your teacher forgets to correct you.', martial: 'You beat the boys who are two years older, and they stop asking you to play.',
-  intrigue: 'You know what everybody in the kitchen thinks of everybody else.', stewardship: 'You find a mistake in the steward\'s sum. He gives you a fig, and asks you not to do it again.', learning: 'You correct your tutor\'s Greek, gently.',
+const BOY_MASTERY: Record<StatKey, string[]> = {
+  oratory: ['You say the whole of it without the tablet, and your teacher forgets to correct you.', 'You say it backwards, for a bet, and it is still rather moving.', 'A man who had only come about the drains stays to the end of it.'],
+  martial: ['You beat the boys who are two years older, and they stop asking you to play.', 'You are told to go easy on the big ones.', 'They come at you in twos now, and then in threes.'],
+  intrigue: ['You know what everybody in the kitchen thinks of everybody else.', 'Two people tell you the same secret in one day, and each of them says that you are the only one.', 'They have begun to send you out of the room before they say it.'],
+  stewardship: ['You find a mistake in the steward\'s sum. He gives you a fig, and asks you not to do it again.', 'You have the answer while the others are looking for the tablet.', 'Somebody asks you what it will come to. You had worked it out already, in case they did.'],
+  learning: ['You correct your teacher\'s Greek, gently.', 'You have read it. You have read the other one as well.', 'You find the place before he has finished asking for it.'],
 };
 /** What a master does with a month of practice. */
 const MASTERY: Record<StatKey, string[]> = {
@@ -218,6 +221,9 @@ export function styleCost(s: GameState, st: Style = s.player.style ?? 'fitting')
 export function upkeepPerMonth(s: GameState): number {
   // a boy with nobody has no house to keep: he is fed where he is, or he is not (engine/solusState.ts, R875)
   if (orphanBoy(s)) return 0;
+  // a boy whose father left no land: the shop, or whatever his people live by, pays for bread and rent, and his few coins are for school (R878: it all came out of
+  // the 600 denarii before, and every such boy was some 3,000 in debt at his toga, whatever he did)
+  if (isWard(s) && !s.player.properties.length) return 0;
   // in the ranks, the army feeds you (and docks it from your pay)
   if (s.player.soldier) return 4;
   if (s.player.aide && s.flags.solus && s.player.generation === 1) return 0; // he eats what the general eats, and has no house (R876)
@@ -327,7 +333,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'enrol_course', name: 'Enrol in a Course', category: 'self', desc: 'The ladder of learning: letters, grammar, rhetoric, and then the law, philosophy in Athens, the masters of Rhodes, the art of war, agronomy, medicine or sacred law.',
-    blocked: (s) => (s.player.soldier ? 'You are serving in the ranks.' : null),
+    blocked: (s) => (s.player.soldier ? 'You are serving in the ranks.' : nothingToEnrolIn(s)),
     arg: {
       kind: 'route', label: 'Which course?',
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
@@ -920,7 +926,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
     if (opt.disabled) return opt.disabled;
   }
   s.player.actionsLeft -= a.ap ?? 1;
-  const text = eraFactionWords(s, fx.tidy(withCause(actionName(s, a), () => a.run(s, arg))));
+  const text = eraFactionWords(s, fx.answer(withCause(actionName(s, a), () => a.run(s, arg))));
   // an evening that is played writes itself down, with what it was worth, when it is over (engine/sessions.ts)
   if (!(id === 'near_talk' && s.pending[0]?.eventId === 'sessio')) log(s, `${actionName(s, a)}: ${text}`, 'info');
   const moved = id === 'feud_dirt' && !/^You hold /.test(text) ? '' : CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)

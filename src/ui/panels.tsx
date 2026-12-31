@@ -255,8 +255,8 @@ export function Overview({ s }: { s: GameState }) {
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
           <div class="ov-title">{title}</div>
-          <div>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}, aged {years}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
-          <div class="muted">{p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length ? 'Grandson of a consul. ' : ''}Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
+          <div>{isWard(s) ? <>A boy <span class="latin">Puer</span></> : <>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}</>}, aged {years}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
+          <div class="muted">{p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length ? 'Grandson of a consul. ' : ''}Generation {p.generation} of the house{isWard(s) && !heir ? '' : <>. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</>}</div>
           <Traits p={pc} />
           <RoundHim s={s} />
         </div>
