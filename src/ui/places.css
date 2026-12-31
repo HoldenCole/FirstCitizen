@@ -168,3 +168,26 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
 .worldmap.full .world-drawer.low { display: none; }
 .worldmap.full .world-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100% !important; }
 @media (max-width: 999px) { .worldmap.full .world-drawer { flex: none; max-height: 40vh; overflow-y: auto; } }
+
+/* a child's page (ui/via.tsx, R872): words and lines, no boxes */
+.via-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.via-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 24px; align-items: baseline; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
+.via-list > li:first-child { border-top: none; }
+.via-list p { margin: 0; } .via-list p > span { display: block; color: var(--ink-2); font-size: .97rem; line-height: 1.4; }
+.via-list .linkish { min-height: 32px; white-space: nowrap; } .via-list .via-man { min-height: 0; font-weight: 600; }
+.via .linkish:disabled { color: var(--ink-2); text-decoration: none; cursor: default; opacity: .6; }
+.via-name { font-family: var(--head); font-weight: 400; font-size: 1.25rem; margin-right: 4px; }
+.via-steps { list-style: none; margin: 4px 0 9px; padding: 0; }
+.via-steps li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); padding: 2px 0; } .via-steps i { color: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
+.via-steps .now { font-weight: 600; } .via-steps .now i { color: var(--rubric); } .via-steps .next { color: var(--ink-2); }
+.via-picks { display: grid; gap: 7px; } .via-picks label { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; } .via-picks select { max-width: 100%; }
+.via-do { display: flex; flex-wrap: wrap; gap: 0 24px; } .via-do .linkish { min-height: 32px; }
+.via-stats { margin: 4px 0 14px; max-width: 232px; } .via-stats div { display: flex; justify-content: space-between; padding: 2px 0; } .via-stats dd { margin: 0; font-variant-numeric: lining-nums tabular-nums; }
+.via-others { display: grid; justify-items: start; gap: 2px; margin: 0; } .via-others span { color: var(--ink-2); } .via-others .linkish { min-height: 30px; text-align: left; }
+.via-young { list-style: none; margin: 0 0 18px; padding: 0; } .via-young li { display: grid; grid-template-columns: 9rem 11rem minmax(0, 1fr); gap: 2px 16px; align-items: baseline; padding: 5px 0; }
+.via-young .linkish { justify-self: start; min-height: 28px; text-align: left; } .via-young i { color: var(--ink-2); }
+.via-card { margin: 6px 0 0; } .via-card span { display: block; color: var(--ink-2); font-size: .95rem; } .via-in { min-height: 30px; text-align: left; }
+@media (max-width: 720px) {
+  .via-list > li { grid-template-columns: minmax(0, 1fr); } .via-list .linkish:not(.via-man) { justify-self: start; min-height: 44px; } .via-young li { grid-template-columns: auto minmax(0, 1fr); } .via-young li span { grid-column: 1 / -1; } .via-young .linkish { min-height: 40px; }
+  .via-do .linkish, .via-others .linkish, .via-in { min-height: 44px; } .via-picks select { width: 100%; min-height: 44px; } .via-stats { width: 100%; } .via-others { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: baseline; grid-column: 1 / -1; }
+}

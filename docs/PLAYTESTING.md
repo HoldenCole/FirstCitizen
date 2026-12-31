@@ -3413,3 +3413,6 @@ Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/7
 
 ### After R871 (how the children of the house learn)
 Quaestor/praetor/consul: careerist 100/96/54 (consul at 46.3), demagogue 96/92/67, merchant 100/58/42, warlord 92/58/54, random 71/38/4. The house died out in careerist 4%, demagogue 21%, merchant 8%, warlord 4%, random 25%; nobody became Princeps. No crashes in 156 games. One son followed from five to forty: his best skill is about 17 at sixteen and 18 at forty.
+
+### After R872 (roads for the children)
+Quaestor/praetor/consul: careerist 100/96/58 (consul at 47.4), demagogue 96/92/67, merchant 100/58/42, warlord 92/58/54, random 79/38/8. The house died out in careerist 12%, demagogue 21%, warlord 17%, random 12%, merchant none; nobody became Princeps. No crashes in 156 games. These bots never open a child's page, so the roads were measured apart: 65 children from 7 to 35, each brought up in five ways. On the road he wants, with a teacher, a master and work, a child has a name of about 37 at eighteen, 65 at twenty-five and 81 at thirty; on another road 15, 30 and 42; best skill about 18 at thirty-five either way, and 13 with nothing done. Work goes well three times in four.

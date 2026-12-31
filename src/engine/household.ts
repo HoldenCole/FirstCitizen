@@ -7,13 +7,16 @@ import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, addRelation, aOrAn, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel, gentes } from './util';
+import { addOpinion, addRelation, aOrAn, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, STAT_NAMES, yearLabel, gentes } from './util';
+import { chooseRoad, follow, lessons, roadHint, yoursToRaise } from './via';
+import { roadOf } from './viaState';
+import { VIAE } from '../data/viae';
 import { ROLES, SERVANT_NAMES, household, namesTaken, isVestal, servant } from './householdState';
 import { absMonth } from './courts';
 import { nemesis } from './houses';
 import { pax, pietas } from './religion';
 import { killPerson } from './family';
-import { addBond, bonds } from './bonds';
+import { bonds } from './bonds';
 import { PROVINCES } from '../data/world';
 import { startAthens } from './athens';
 import { abroadShut } from './education';
@@ -66,9 +69,9 @@ export function householdMonthly(s: GameState): void {
     s.flags[`toga_${me.id}`] = 1;
     s.pending.push({ eventId: 'own_toga', ctx: {} });
   }
-  // sons come of age
+  // sons come of age, and the grandsons and nephews who are yours to bring up (R872)
   for (const son of members) {
-    if (son.gender !== 'm' || son.id === s.playerId || son.fatherId !== s.playerId || !son.alive) continue;
+    if (son.gender !== 'm' || son.id === s.playerId || !(son.fatherId === s.playerId || yoursToRaise(s, son)) || !son.alive) continue;
     // at the Liberalia (17 March) after his sixteenth birthday; this runs before the calendar turns to March
     if (age(s, son) >= 16 && age(s, son) <= 17 && s.month === 1 && !s.flags[`toga_${son.id}`] && !s.flags[`coa_${son.id}`]) {
       s.flags[`toga_${son.id}`] = 1;
@@ -112,14 +115,17 @@ function mentor(s: GameState, k: 'oratory' | 'martial', any = false): Person | u
 }
 /** The best speaker in Rome, or the best who is no enemy of yours. */
 const advocateTitle = (s: GameState, m: Person): string => (m === mentor(s, 'oratory', true) ? 'the greatest advocate in Rome' : 'the best advocate who would have him');
-/** A boy's skill after his year away, by what it could still rise. */
+/** A boy's skill after his time abroad, by what it could still rise. */
 const rise = (p: Person, k: StatKey, n: number): void => { p.stats[k] = Math.max(p.stats[k], Math.min(25, p.stats[k] + n)); };
-/** Placing a son makes a debt to the great man, and a bond between him and the boy. */
-function placed(s: GameState, m: Person | undefined, son: Person): string {
-  if (!m) return '';
-  addBond(s, 'gratia', m.id, `he took your son ${son.praenomen} into his following`);
-  addOpinion(m, 5, 'You placed your son with him');
-  return `you owe ${shortName(m)} (gratia)`;
+/** He follows the man for a year and a half or two years, and is changed when he comes home (engine/via.ts, R872). */
+const goesBar = (p: Person): string | null => (p?.via?.with ? 'He is away with a master already.' : p?.via?.job ? 'He has work to do.' : null);
+function goesHint(s: GameState, p: Person, k: 'forum' | 'castra', m: Person | undefined): string {
+  const r = VIAE[k], x = p.via?.k === k ? '' : roadHint(s, p, k), n = lessons(m ? stat(m, r.main) : 8);
+  return `${k === 'castra' ? 'He is away for 24 months' : 'For 18 months'}; then ${STAT_NAMES[r.main].toLowerCase()} +${n}, ${STAT_NAMES[r.second].toLowerCase()} +1${m ? `; ${shortName(m)}'s opinion +5, and you owe him (gratia)` : ''}${x ? `; ${x}` : ''}`;
+}
+function goes(s: GameState, p: Person, k: 'forum' | 'castra', m: Person | undefined, where: string): string {
+  const set = p.via?.k === k ? '' : chooseRoad(s, p, k), t = follow(s, p, m?.id, true);
+  return `${p.praenomen} follows ${m ? shortName(m) : 'him'} ${where}. ${t}${set ? ` ${set}` : ''}`;
 }
 const EV: Record<string, EventDef> = {
   vestal_lot: {
@@ -225,11 +231,11 @@ const EV: Record<string, EventDef> = {
       : `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`),
     options: [
       { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, ${advocateTitle(s, m)} (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },
-        hint: (s) => `Oratory +2, learning +1${mentor(s, 'oratory') ? `; ${shortName(mentor(s, 'oratory')!)} takes him into his following (his opinion +5), and you owe him (gratia)` : ''}`,
-        effect: (s, c) => { const k = kin(s, c); rise(k, 'oratory', 2); rise(k, 'learning', 1); const m = mentor(s, 'oratory'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} follows ${m ? shortName(m) : 'the advocate'} to every trial and every meeting of the Senate. Oratory +2, learning +1`, owe); } },
+        hint: (s, c) => goesHint(s, kin(s, c), 'forum', mentor(s, 'oratory')), blocked: (s, c) => goesBar(kin(s, c)),
+        effect: (s, c) => goes(s, kin(s, c), 'forum', mentor(s, 'oratory'), 'to every trial and every meeting of the Senate') },
       { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', labelFn: (s) => { const m = mentor(s, 'martial'); return m ? `Send him to ${shortName(m)}'s staff, to learn war as his tent-companion (contubernium).` : 'Send him to a general\'s staff, to learn war as his tent-companion.'; },
-        hint: (s) => `Martial +2, stewardship +1${mentor(s, 'martial') ? `; you owe ${shortName(mentor(s, 'martial')!)} (gratia)` : ''}`,
-        effect: (s, c) => { const k = kin(s, c); rise(k, 'martial', 2); rise(k, 'stewardship', 1); const m = mentor(s, 'martial'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} rides with ${m ? shortName(m) : 'the general'} and comes home brown and hard. Martial +2, stewardship +1`, owe); } },
+        hint: (s, c) => goesHint(s, kin(s, c), 'castra', mentor(s, 'martial')), blocked: (s, c) => goesBar(kin(s, c)),
+        effect: (s, c) => goes(s, kin(s, c), 'castra', mentor(s, 'martial'), 'wherever the eagles go') },
       { label: 'Send him to study in Athens and Rhodes.', labelFn: (s) => (abroadShut(s, 'rhodes') ? 'Send him to study in Athens.' : 'Send him to study in Athens and Rhodes.'), hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => abroadShut(s, 'philosophy_academy') ?? (s.player.money < 6000 ? 'You cannot afford it.' : null),
         effect: (s, c) => {
           const k = kin(s, c), toRhodes = !abroadShut(s, 'rhodes'); rise(k, 'learning', 2); rise(k, 'oratory', 2);
@@ -239,6 +245,8 @@ const EV: Record<string, EventDef> = {
           startAthens(s, k); // letters home follow (engine/athens.ts)
           return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${toRhodes ? 'old masters of Rhodes' : 'professors there'}. Learning +2, oratory +2${rhodian ? '; he will come home a graduate of the Masters of Rhodes' : ''}. He promises to write`);
         } },
+      { label: 'Leave it for now, and think about it.', hint: (s, c) => { const r = roadOf(kin(s, c)); return r ? `${r.name} is his road: you can find him a master, or work, on his page at any time` : 'you can choose a road, a master or work for him on his page at any time'; },
+        effect: (s, c) => `${kin(s, c).praenomen} goes home in his new toga, and falls over it on the step. There is time.` },
     ],
   },
 };

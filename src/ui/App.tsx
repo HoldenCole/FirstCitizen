@@ -51,6 +51,7 @@ import { CheatMenu } from './cheats';
 import { SettingsWindow } from './settings';
 import { Tutorial, startTutorial, tutorialActive } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
+import { ViaWindow } from './via';
 import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
 import { moodFor, play, setMood } from './sound';
@@ -290,6 +291,7 @@ function GameScreen({ s }: { s: GameState }) {
       {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
       {!pending && !races && !staged && !spoken && !field && !plot && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !races && !staged && !spoken && !field && !plot && !told && !st.personId && st.roadId && !s.gameOver && <ViaWindow s={s} id={st.roadId} key={st.roadId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {told && st.lastResult && !st.lastResult.scene && (
         <Modal onClose={() => st.readResult()}>

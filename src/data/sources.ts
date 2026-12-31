@@ -26,6 +26,8 @@ export const SOURCES: Record<string, Source> = {
   ori_arr_catilina: { src: 'Sallust, Catiline 28, 30 and 36; Cicero, For Murena 49' },
   ori_tar_rock: { src: 'Livy 25.7–11; Polybius 8.24–34' },
   ori_tar_sack: { src: 'Livy 27.15–16; Plutarch, Fabius 21–23', note: 'Thirty thousand people were sold, by Livy\'s count.' },
+  // ——— The coming of age, and the man he is placed with (R872) ———
+  son_toga: { src: 'Tacitus, Dialogue on Oratory 34; Cicero, For Caelius 9–11' },
   ori_med_rights: { src: 'Dio 41.36; Cicero, To Atticus 5.2' },
   ori_med_cremona: { src: 'Tacitus, Histories 3.32–34' },
   ori_med_alamanni: { src: 'Zonaras 12.24', note: 'The number is Zonaras\', and nobody believes it. The year is not certain.' },

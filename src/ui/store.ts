@@ -194,6 +194,8 @@ class Store {
   marks: Record<string, { good: boolean; mk: string }> = {};
   /** The person whose character window is open. */
   personId?: string;
+  /** the child whose road is open (ui/via.tsx) */
+  roadId?: string;
   /** the window of his own plot stands open (ui/plotGame.tsx) */
   plot = false;
   /** the page of his great work stands open (ui/opusGame.tsx), and what came of its opening day */
@@ -291,7 +293,7 @@ class Store {
     this.tab = 'overview';
     this.mapView = undefined;
     this.ring = undefined; this.marks = {};
-    this.personId = undefined;
+    this.personId = undefined; this.roadId = undefined;
     this.lastResult = undefined; this.waiting = []; this.answered = [];
     this.stageSaid = undefined;
     this.oratioEnd = undefined; this.comitiaEnd = undefined; this.fieldEnd = undefined;
@@ -311,7 +313,7 @@ class Store {
    *  open the page of the person. */
   showPerson(id: string) {
     const hand = handAt(), p = this.game?.people[id];
-    if (!hand || !p?.alive || this.personId || this.mapView || topWindow() || this.game!.pending.length) { this.showPage(id); return; }
+    if (!hand || !p?.alive || this.personId || this.roadId || this.mapView || topWindow() || this.game!.pending.length) { this.showPage(id); return; }
     this.openRing({ who: id }, hand);
   }
   /** The whole page of a person: who he is, and all that lies between you. */
@@ -322,6 +324,8 @@ class Store {
   }
   openRing(of: { who?: string; spot?: Spot; start?: Doing }, at = handAt() ?? { x: 0, y: 0 }) { this.ring = { ...of, ...at }; this.emit(); }
   closeRing() { if (this.ring) { this.ring = undefined; this.emit(); } }
+  openRoad(id: string) { this.ring = undefined; this.personId = undefined; this.roadId = id; this.emit(); }
+  closeRoad() { this.roadId = undefined; this.emit(); }
   closePerson() {
     this.personId = undefined;
     this.emit();

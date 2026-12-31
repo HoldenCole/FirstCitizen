@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'viaName', // what he was known for on it (via.ts, R872)
   'oriFirst', 'oriCamp', 'oriFather', 'oriLeft', 'oriWarAt', 'oriGoverned', // what his own birth brought him; the town itself is the house's (origo.ts, R870)
   'askLexAt', 'lexSacraAt', 'missionAt', 'wentWith', 'epiSaid', 'epiHeard', 'foretoldAt', 'foretoldWas', 'foretoldYear', 'foretoldTrue', // what he asked of bishops and seers (R860–R863)
   'leadGone', // a bloc that has had another leader for a month (senate.ts, R835)
@@ -62,6 +63,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'via', // the road that the head of the house was brought up on (via.ts, R872)
   'oriFather', 'oriBoy', 'oriLeft', // what his father was, what he was like as a boy, and what he was left (origo.ts, R870)
   'vatesMet', 'foretold', 'foretoldBy', 'foretoldWho', // whom he had heard, and what he was told (R861)
   'dinedLast', // who lay beside his guest of honour at the last dinner (engine/convivium.ts, R804)

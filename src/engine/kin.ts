@@ -14,6 +14,7 @@ import { isInLaw, kinName, kinsfolk } from './kinState';
 import { remember } from './rivalState';
 import { inTheField } from './provstate';
 import { isWard } from './childState';
+import { viaBusy } from './viaState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -27,10 +28,10 @@ const loanSize = (s: GameState) => Math.round(clamp(s.player.money * 0.08, 500, 
 const askers = (s: GameState) => kinsfolk(s, { minAge: 20, maxAge: 70, men: true }).filter((p) => p.opinion > -50 && !p.exiled && !s.flags[`kinloan_${p.id}`]);
 /** He has a place already: on your own staff, or on another governor's. */
 const placed = (s: GameState, p: Person): boolean => inTheField(s, p.id);
-const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && !p.senator && !p.offices.length && !placed(s, p) && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
+const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && !p.senator && !p.offices.length && !viaBusy(p) && !placed(s, p) && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
 const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.gender === 'm' && age(s, p) >= 18 && age(s, p) <= 35 && !p.exiled);
 /** Sons who have had no post yet: a man who is or was a military tribune, or is on a staff already, does not envy other men's sons theirs. */
-const idleSons = (s: GameState) => sons(s).filter((p) => p.ambition > 0.4 && !p.senator && !p.currentOffice && !p.offices.length && !inTheField(s, p.id));
+const idleSons = (s: GameState) => sons(s).filter((p) => p.ambition > 0.4 && !p.senator && !p.currentOffice && !p.offices.length && !inTheField(s, p.id) && !viaBusy(p));
 const inLaws = (s: GameState) => kinsfolk(s, { minAge: 25, men: true, outside: true }).filter((p) => isInLaw(s, p) && !p.exiled);
 /** Of what side he is: your wife's people, the man your daughter married, or another tie by marriage. */
 const lawKin = (s: GameState, p: Person): 'wife' | 'son' | 'kin' => {

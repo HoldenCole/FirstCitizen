@@ -152,3 +152,15 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - Grown sons go on learning, as the men of other houses do; before, they stood still from the day they put on the toga.
 - A master is asked for only where he does not dislike you, and the page says what a slave tutor in fact does.
 - Teaching at home lasts until seventeen, as the words on the page had always said.
+
+## Roads for the children (31 December, R872)
+
+- Each child from six has a page of its own (from the Family page or its own page): what comes easily, what it wants, its road, its lessons, its teacher, the one it follows, its work, and its life so far.
+- Six roads for a son (the Forum, the legions, the law, land and business, the gods, learning) and three for a daughter (learning, a great house, the gods); in a Christian house the gods are the Church. Four steps on each, by a name from 0 to 100. A daughter's schooling goes on past grammar on her road.
+- A teacher at home (7 to 17): three men to choose from, each with a subject, a skill, a wage and a fault.
+- A man to follow (15 to 26): one of three great men, by odds, or somebody who takes anyone for a fee. Eighteen months, or two years with an army and out of Rome. He gives skill, perhaps a trait, a friend, and a man on the other side who minds.
+- Work for the house (from 16): ten kinds, looked at every half year, that go well or badly by odds that are shown.
+- What the child wants: his road pleases him, another costs his goodwill and is slower. A change of road costs half his name.
+- The heir brings his name, the one who taught him and the one who minded; from 45 his road gives a small lasting help, said on his own page.
+- Grandsons, and nephews whose father is dead, come of age as sons do. The choice at the toga begins a real apprenticeship.
+- Three kinds of scene, each told once in the life of a house and seven months apart; all the rest is done on the page.

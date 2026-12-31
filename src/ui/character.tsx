@@ -23,6 +23,8 @@ import { keptThings } from '../engine/fortuna';
 import { rungsNow } from '../engine/elections';
 import { lifeDays, memories, whoIs } from './personLines';
 import { circle, warmth } from './rail';
+import { RoadLink } from './via';
+import { viaLine } from '../engine/viaState';
 import { citizen } from './stageFigures';
 import { DEFS } from './titleScene';
 import { AMBITION_BY_ID, ambitionProgress, ambitionWords } from '../engine/ambitions';
@@ -186,7 +188,7 @@ function Himself({ s, p }: { s: GameState; p: Person }) {
           {near.length > 0 && <ul class="rail-near who-near">{near.map(({ p: x, tie }) => <li key={x.id}><Portrait p={x} s={s} tiny /><button class="linkish" onClick={() => store.showPerson(x.id)}>{shortName(x)}</button><span class="small muted">{tie}{age(s, x) >= 7 ? `; ${warmth(x.opinion)}` : ''}</span></li>)}</ul>}
           <Kin s={s} p={p} shown={near.map((x) => x.p.id)} />
         </section>
-        <section class="who-part"><h3>Your gifts</h3><Gifts p={p} s={s} /></section>
+        <section class="who-part"><h3>Your gifts</h3><Gifts p={p} s={s} />{viaLine(s) && <p>{viaLine(s)}.</p>}</section>
         <Fold id="who-moves" name="Your moves" note={moves.length ? `given you by your life: ${moves.length}` : 'none yet'}>
           {moves.length ? <ul class="stances">{moves.map((a) => <li key={a.id}><b>{a.name}</b>, {whereOf(a)} ({a.from}): {a.use}.</li>)}</ul> : <p class="small muted">A wound, a father who was consul, a man who owes you: each is a move on a great day.</p>}
         </Fold>
@@ -211,6 +213,7 @@ function Another({ s, p }: { s: GameState; p: Person }) {
         <Portrait p={p} s={s} big wide={232} />
         <ChangeLook s={s} p={p} />
         {p.alive && <WhatYouCanDo s={s} p={p} />}
+        <RoadLink s={s} p={p} />
       </div>
       <div class="who-head">
         <h2>{fullName(p)}</h2>

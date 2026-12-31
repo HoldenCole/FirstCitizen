@@ -15,6 +15,7 @@ import { noteJourney } from './iterVitae';
 import { CITY_SHUT } from '../data/citiesShut';
 import { schoolTongue } from './linguae';
 import { villageSchool } from './house';
+import { roadOf, tutorsCost, viaCourse, viaPerk } from './viaState';
 import { courseAbroad, exileMayStudy, placeOf, studyingAt } from './place';
 
 export const diplomas = (s: GameState): string[] => s.player.diplomas ?? [];
@@ -172,21 +173,21 @@ function finish(s: GameState, c: CourseDef): string {
 
 // ————— what the courses do —————
 /** Senate speeches (senate.ts speechChance). */
-export const speechBonus = (s: GameState): number => (studied(s, 'rhetoric') ? 0.03 : 0) + (studied(s, 'philosophy_academy') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.03 : 0);
+export const speechBonus = (s: GameState): number => (studied(s, 'rhetoric') ? 0.03 : 0) + (studied(s, 'philosophy_academy') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.03 : 0) + viaPerk(s, 'forum');
 /** Trials (courts.ts trialChance), before the curve. */
-export const trialBonus = (s: GameState): number => (studied(s, 'law') ? 0.08 : 0) + (studied(s, 'rhodes') ? 0.05 : 0);
+export const trialBonus = (s: GameState): number => (studied(s, 'law') ? 0.08 : 0) + (studied(s, 'rhodes') ? 0.05 : 0) + viaPerk(s, 'ius');
 /** Battles (military.ts battleOdds). */
-export const battleBonus = (s: GameState): number => (studied(s, 'war') ? 0.04 : 0);
+export const battleBonus = (s: GameState): number => (studied(s, 'war') ? 0.04 : 0) + viaPerk(s, 'castra');
 /** Properties a man can manage (turn.ts propertyCapacity). */
 export const eduCapacity = (s: GameState): number => (studied(s, 'philosophy_lyceum') ? 1 : 0) + (studied(s, 'agronomy') ? 1 : 0);
 /** Rural income (commerce.ts propertyFactor). */
-export const estateBonus = (s: GameState): number => (studied(s, 'agronomy') ? 1.05 : 1);
+export const estateBonus = (s: GameState): number => (studied(s, 'agronomy') ? 1.05 : 1) + viaPerk(s, 'res', 'domina');
 /** Illness in the house (family.ts mortality). */
 export const illnessFactor = (s: GameState): number => (studied(s, 'medicine') ? 0.8 : 1);
 /** The priestly colleges (religion.ts priestOdds). */
-export const priestBonus = (s: GameState): number => (studied(s, 'sacred_law') ? 0.1 : 0);
+export const priestBonus = (s: GameState): number => (studied(s, 'sacred_law') ? 0.1 : 0) + viaPerk(s, 'sacra', 'cura');
 /** How fast stress rises (effects.ts stress). */
-export const stressFactor = (s: GameState): number => (studied(s, 'philosophy_stoa') ? 0.75 : 1);
+export const stressFactor = (s: GameState): number => (studied(s, 'philosophy_stoa') ? 0.75 : 1) * (1 - viaPerk(s, 'studia', 'docta'));
 /** What rest restores (actions.ts rest). */
 export const restFactor = (s: GameState): number => (studied(s, 'philosophy_garden') ? 2 : 1);
 /** The least learning for a jurist (commerce.ts). */
@@ -246,7 +247,8 @@ export function childCourseBlocked(s: GameState, p: Person, id: string): string 
   if (done.includes(id)) return 'Already finished.';
   if (a > SCHOOL_UNTIL) return 'Too old for school.';
   if (a < MIN_AGE[c.tier]) return `From the age of ${MIN_AGE[c.tier]}.`;
-  if (p.gender === 'f' && c.tier >= 2) return 'Rhetoric and the higher studies are for sons (a daughter learns at home).';
+  // a daughter goes on past grammar only on a road of her own, and then at home (R872; Hortensia, Quintilian 1.1.6)
+  if (p.gender === 'f' && c.tier >= 2 && !roadOf(p)?.courses.includes(id)) return p.via?.k ? 'It is not on her road.' : 'A daughter goes past grammar only on a road of her own: choose one for her.';
   if (p.vestal !== undefined) return 'She serves Vesta.';
   const missing = c.needs.filter((n) => !done.includes(n));
   if (missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
@@ -262,7 +264,7 @@ export function childNext(s: GameState, p: Person): string | undefined {
   if (plan === 'none') return undefined;
   if (plan !== 'auto' && COURSES[plan] && !childCourseBlocked(s, p, plan)) return plan;
   if (villageSchool(s)) return childCourseBlocked(s, p, 'letters') ? undefined : 'letters';
-  return ['letters', 'grammar', 'rhetoric'].find((id) => !childCourseBlocked(s, p, id));
+  return ['letters', 'grammar', ...(p.gender === 'f' ? [] : ['rhetoric']), ...(roadOf(p)?.courses ?? []).filter((id) => !COURSES[id].abroad)].find((id) => !childCourseBlocked(s, p, id));
 }
 
 /** Months of progress a child makes in a month: a good tutor, or a father who teaches, speeds it. */
@@ -361,6 +363,7 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
     p.studying.months += childPace(s);
     if (p.studying.months >= c.months) {
       const got = childFinish(p, c);
+      viaCourse(s, p, c.id);
       const text = `${p.praenomen || shortName(p)} finishes ${c.name} (${c.latin})${got ? `: ${got}` : ''}.`;
       log(s, text, 'family');
       lines.push(text);
@@ -374,7 +377,7 @@ export function schoolingCost(s: GameState): number {
   // the same children in the same order as above, and only those whom the house can pay for (R831)
   return Object.values(s.people)
     .filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && p.studying && ageOf(s, p) >= 6 && ageOf(s, p) <= SCHOOL_UNTIL)
-    .reduce((a, p) => a + (s.player.money - a < COURSES[p.studying!.course].fee * 3 ? 0 : COURSES[p.studying!.course].fee), 0);
+    .reduce((a, p) => a + (s.player.money - a < COURSES[p.studying!.course].fee * 3 ? 0 : COURSES[p.studying!.course].fee), 0) + tutorsCost(s);
 }
 
 /** An heir brings his schooling with him into the inheritance. */

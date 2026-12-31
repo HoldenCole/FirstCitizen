@@ -84,6 +84,7 @@ function Ring({ s }: { s: GameState }) {
     if (d.id === 'rise_for' || d.id === 'rise_against') { const side = d.id === 'rise_for' ? 'for' : 'against'; if (openCuria(s, side)) { s.player.actionsLeft--; store.vote = side; } close(); store.commit(); return; }
     if (d.id === 'door') { takeOwn(s, d, arg); close(); store.commit(); return; } // the room behind it is a scene (engine/ianuae.ts)
     // his own plot has a window of its own; who does not play the games has it settled for him at once
+    if (d.id === 'road') { close(); if (him) store.openRoad(him.id); return; } // the child's page (ui/via.tsx)
     if (d.id === 'plot' || d.id === 'plot_go') {
       if (d.id === 'plot' && arg === 'ruin') { takeOwn(s, d, arg); close(); store.setTab('overview'); store.commit(); return; } // his board is on his own page (certamen.ts)
       if (d.id === 'plot') { title = takeOwn(s, d, arg); if (!plotNow(s)) { close(); return; } play('choose'); }

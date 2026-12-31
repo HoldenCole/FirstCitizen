@@ -10,6 +10,7 @@ import { eveOf } from './mortesState';
 import { houseLine, houseTurn } from './domusMemoria';
 import { deedsPass } from './deedsPass';
 import { illnessFactor, inheritSchooling } from './education';
+import { inheritVia, nameOn, roadOf, viaLessons } from './viaState';
 import { beginWardship, heirsElder, isWard, settleHeirFather, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
@@ -125,6 +126,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     const why = [`their house ${Math.round(theirs)} against yours ${Math.round(standing)} (${gap > 0 ? '−' : '+'}${Math.round(Math.abs(gap * 50))}%)`];
     if (fam.relation) why.push(`relation ${fam.relation > 0 ? '+' : '−'}${Math.round(Math.abs(fam.relation / 2))}%`);
     if (fam.faction === who.faction) { accept += 0.05; why.push('same faction +5%'); }
+    if (forId !== s.playerId && nameOn(who) >= 20) { const x = nameOn(who) >= 75 ? 0.1 : nameOn(who) >= 45 ? 0.07 : 0.04; accept += x; why.push(`${who.gender === 'f' ? 'her' : 'his'} own name +${Math.round(x * 100)}%`); }
     if (s.families[s.playerFamilyId].patrician && fam.patrician) { accept += 0.08; why.push('both patrician +8%'); }
     if (isFreedman(s) || isFreedSon(s)) { accept -= FREED_KIN_ODDS; why.push(`${isFreedman(s) ? 'you were a slave' : 'your father was a slave'} −${Math.round(FREED_KIN_ODDS * 100)}%`); }
     const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
@@ -368,12 +370,13 @@ export function educationTick(s: GameState): void {
   for (const c of playerFamilyMembers(s)) {
     const a = age(s, c);
     if (a < 6 || a > 17 || c.id === s.playerId) continue;
-    const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
+    const focus: StatKey = c.education ?? roadOf(c)?.main ?? pick(s, STAT_KEYS); // left to itself, the house teaches what his road asks for
     const teacher = a >= 7 ? Math.max(tutorBonus(s), teacherBonus(s)) : 0;
     const gain = randInt(s, 1, 2) + teacher, top = homeCeiling(a, teacher), got = clamp(top - c.stats[focus], 0, gain);
     c.stats[focus] += got;
     // what he has no more room for in it goes into whatever he is weakest at
     if (gain > got) { const weak = STAT_KEYS.reduce((x, k) => (c.stats[k] < c.stats[x] ? k : x)); c.stats[weak] += clamp(top - c.stats[weak], 0, gain - got); }
+    viaLessons(s, c, (teacher) => homeCeiling(a, teacher)); // a teacher of his own (R872)
     // the grammaticus and the rhetor are courses now (engine/education.ts schoolingMonthly)
     if (chance(s, 0.3)) {
       const other = pick(s, STAT_KEYS);
@@ -686,6 +689,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
     delete s.player.calling;
   }
   inheritSchooling(s, heir);
+  inheritVia(s, heir); // the road he was brought up on, his master and the man who minded (engine/viaState.ts, R872)
   // the father's tongues die with him: the heir has Latin and the Greek his own schooling gave him (engine/linguae.ts, R472)
   s.player.tongues = newTongues(s);
   // the father's friends are not the son's; a boy under sixteen gets a guardian

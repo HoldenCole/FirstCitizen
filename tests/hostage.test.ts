@@ -48,11 +48,14 @@ it('placing a son with a great man names him and makes a debt', async () => {
   const { EVENTS } = await import('../src/engine/events');
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 9, scenario: 'social' });
   const son = Object.values(s.people).find((p) => p.familyId === s.playerFamilyId && p.gender === 'm' && p.id !== s.playerId && p.alive)!;
+  son.birthYear = s.year - 16;
   const ev = EVENTS.son_toga;
   const lbl = ev.options[0].labelFn!(s, { id: son.id });
   const txt = ev.options[0].effect(s, { id: son.id });
   if (lbl.includes('greatest advocate in Rome,')) expect((s.player.bonds ?? []).some((b) => b.kind === 'gratia')).toBe(true);
-  expect(txt).toContain('Oratory +2');
+  // he goes for a year and a half now, and learns by it when he comes home (R872, tests/via.test.ts)
+  expect(txt).toMatch(/for 18 months/); expect(son.via?.with?.id).toBeTruthy();
+  expect(txt).toContain(s.people[son.via!.with!.id!].nomen);
 });
 
 it('the hostage who goes home a friend becomes your client king (Republic)', async () => {

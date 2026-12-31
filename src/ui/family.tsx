@@ -7,6 +7,8 @@ import { noMatch, wasSlave } from '../engine/libertusState';
 import { dowryBack } from '../engine/family';
 import { treeRole } from './treeWords';
 import { Atrium, ForumView } from './scenes';
+import { RoadLink, TheYoung, viaNow } from './via';
+import { theYoung, yoursToRaise } from '../engine/via';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
 import { ownClassMatches } from '../engine/ownClass';
@@ -151,6 +153,7 @@ export function Family({ s }: { s: GameState }) {
         <p class="small muted">Nobody will talk to you about a wife yet. The houses begin to listen when you are {WED_AGE}, in {yearLabel(addYears(s.year, WED_AGE - age(s, pc)))}.</p>
       )}
       </div>
+      {theYoung(s).some((p) => age(s, p) <= 40) && <><Section title="The young of the house" latin="Liberi" /><TheYoung s={s} /></>}
       <Section title="The living" latin="Familia" />
       <div class="people-grid">
         <PersonCard s={s} p={pc} me />
@@ -205,7 +208,8 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
         </div>
       </div>
       <div class="small row" style={{ marginTop: 6, gap: 12 }}>{STAT_KEYS.map((k) => <span key={k} data-tip={STAT_NAMES[k]}>{STAT_NAMES[k].slice(0, 3)} <b>{stat(p, k)}</b></span>)}</div>
-      {!me && child && a >= 5 && (
+      {!me && yoursToRaise(s, p) && a <= 40 && <p class="via-card">{viaNow(s, p) && <span>{viaNow(s, p)}.</span>}<RoadLink s={s} p={p} /></p>}
+      {!me && child && a >= 5 && !yoursToRaise(s, p) && (
         <div class="small row" style={{ marginTop: 6 }}>
           <span data-tip="The skill this child practises at home each year, besides the courses below.">Upbringing:</span>
           <select value={p.education ?? ''} onChange={(e) => { p.education = ((e.target as HTMLSelectElement).value || undefined) as StatKey | undefined; store.commit(); }}>
@@ -214,7 +218,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           </select>
         </div>
       )}
-      {!me && !p.spouseId && a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p) && (
+      {!me && !p.spouseId && a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p) && !yoursToRaise(s, p) && (
         <div class="small row" style={{ marginTop: 6 }}>
           <span data-tip="The next course at school, paid monthly by the house.">Next course:</span>
           <select value={p.schoolPlan ?? 'auto'} onChange={(e) => { p.schoolPlan = (e.target as HTMLSelectElement).value; store.commit(); }}>

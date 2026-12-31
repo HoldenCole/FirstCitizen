@@ -7,13 +7,12 @@
 import { ruinBar, ruinHim } from './certamen';
 import { certamenOf } from './certamenState';
 import { doorOf, goIn } from './ianuae';
-import type { GameState, Person, StatKey } from './types';
+import type { GameState, Person } from './types';
 import { ACTIONS, CONTEST, actionBlocked, actionDesc, actionName, actionShown, type ActionArgSpec, type ActionDef } from './actions';
 import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionVisible, MOVED_ACTIONS, type DecisionDef } from './decisions';
-import { COURSES } from '../data/schools';
 import { guardianOf, isWard } from './childState';
 import { nearName } from './coniunx';
-import { childCourseBlocked, childDiplomas, SCHOOL_UNTIL } from './education';
+import { ROAD_TO, yoursToRaise } from './via';
 import { imperialNames } from './factionNames';
 import { markNow, takeMark } from './fortuna';
 import { currentHeir, heirCandidates, marriageCandidates, matchBar, proposeMarriage, refusedLately } from './family';
@@ -28,7 +27,7 @@ import { canDig, dig, digBar, missed, sources, useBar, useHold, usesOf, type Sou
 import { capital, dirtW, holdName } from './indicia';
 import { rivals } from './rivalState';
 import { patron } from './tiroPatronus';
-import { age, fullName, houseHasMasks, isPrinceps, log, player, shortName, STAT_KEYS, STAT_NAMES, WED_AGE } from './util';
+import { age, fullName, houseHasMasks, isPrinceps, log, player, shortName, WED_AGE } from './util';
 import { veiled } from './virgoState';
 
 export type HomeSpot = 'self' | 'desk' | 'books' | 'chest' | 'altar' | 'masks' | 'couch' | 'door';
@@ -229,8 +228,7 @@ function ownDeeds(s: GameState, p: Person): Deed[] {
   if (!ofHouse(s, p) || isWard(s)) return out;
   if (canMarry(s, p) && !p.betrothedTo) { const bar = matchBar(s, p.id); own('match', p.id === s.playerId ? 'Seek a wife' : 'Arrange a marriage', { ap: 1, pick: true, why: busy(s, 1) ?? bar, about: 'An alliance with another house.' }); }
   if (p.id === s.playerId) return out;
-  if (a >= 5 && a < 18) own('teach', p.education ? `Taught ${STAT_NAMES[p.education].toLowerCase()}: change it` : 'Choose what to teach', { pick: true, about: 'What is practised at home, year after year.' });
-  if (a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p)) own('school', 'Choose a school', { pick: true, about: 'The next course, paid monthly by the house.' });
+  if (yoursToRaise(s, p) && a <= ROAD_TO) own('road', `${p.gender === 'f' ? 'Her' : 'His'} road, teachers and work`, { arg: p.id, about: 'Lessons, a teacher, a master to follow, work for the house.' }); // a page of its own (R872)
   if (currentHeir(s)?.id !== p.id && heirCandidates(s).some((x) => x.id === p.id)) own('heir', p.gender === 'f' ? 'Make her your heir' : 'Make him your heir', { arg: p.id, about: 'The house goes to him when you die.' });
   return out;
 }
@@ -268,9 +266,6 @@ function ownChoices(s: GameState, d: Deed): Choice[] {
   if (d.id === 'use') return usesOf(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: null, odds: x.odds }));
   if (d.id === 'match') return [...ownClassMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
     .sort((a, b) => Number(!!a.why) - Number(!!b.why) || worth(s, b) - worth(s, a));
-  if (d.id === 'teach') return [...STAT_KEYS.map((k): Choice => ({ value: k, label: STAT_NAMES[k], detail: p.education === k ? 'As now' : '', why: null })), { value: '', label: 'A bit of everything', detail: '', why: null }];
-  if (d.id === 'school') return [{ value: 'auto', label: 'The usual lessons', detail: 'Letters, grammar, rhetoric', why: null }, { value: 'none', label: 'No more schooling', detail: 'The fees are saved', why: null },
-    ...Object.values(COURSES).filter((c) => c.tier >= 3 && !childDiplomas(p).includes(c.id) && p.gender !== 'f').map((c): Choice => ({ value: c.id, label: c.name, detail: c.abroad ? `In ${c.abroad}` : '', cost: c.fee, why: childCourseBlocked(s, p, c.id) }))].sort((a, b) => Number(!!a.why) - Number(!!b.why));
   return [];
 }
 /** a match worth asking for: the greatness of the house, weighed by the odds of a yes */
@@ -293,8 +288,6 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
     s.player.actionsLeft--;
     const r = proposeMarriage(s, p.id, arg); log(s, r.text, 'family'); return r.text;
   }
-  if (d.id === 'teach') { p.education = (arg || undefined) as StatKey | undefined; return arg ? `${shortName(p)} is to learn ${STAT_NAMES[arg as StatKey].toLowerCase()}.` : `${shortName(p)} learns a bit of everything.`; }
-  if (d.id === 'school') { if (arg) p.schoolPlan = arg; return arg === 'none' ? `${shortName(p)} stays at home.` : `${shortName(p)} goes to school: ${arg === 'auto' ? 'the usual lessons' : COURSES[arg ?? '']?.name ?? ''}.`; }
   if (d.id === 'heir') { s.player.heirId = p.id; return `${shortName(p)} is your heir.`; }
   return '';
 }

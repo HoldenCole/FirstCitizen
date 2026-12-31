@@ -12,6 +12,7 @@ import type { GameState, Person } from './types';
 import { ITINERA, awayInYear, caesarAwayAt, ymIndex } from '../data/itinera';
 import { ROMAN_VISITS, WHEREABOUTS, WITH_POMPEY, type Absence } from '../data/whereabouts';
 import { inTheField, npcGovernors } from './provstate';
+import { viaAway } from './viaState';
 import { caesarLost, caesarsWar, hasFled, idesCame, offScript, offScriptRuler } from './timeline';
 import { age, byFamily, wearsPurple } from './util';
 import { imperialNames } from './factionNames';
@@ -98,7 +99,7 @@ export function awayFromRome(s: GameState, p: Person): string | undefined {
     if (governs && p.currentOffice === 'consul' && s.year >= -26 && imperialNames(s)) return undefined;
     return governs ? 'governing a province' : 'in the field';
   }
-  return undefined;
+  return p.familyId === s.playerFamilyId ? viaAway(p) : undefined; // a son with a general, or on a staff (R872)
 }
 /** Alive, free and in Rome this month: he can receive you, dine with you, stand beside you in the Forum. */
 export const inRomeNow = (s: GameState, p: Person | undefined): boolean => !!p && awayFromRome(s, p) === undefined;

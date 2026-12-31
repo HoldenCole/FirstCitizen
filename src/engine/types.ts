@@ -80,8 +80,34 @@ export interface Person {
   hist?: string;
   /** a Vestal Virgin since this year (thirty years of service) */
   vestal?: number;
+  /** the road a child of the house is on: who teaches him, whom he follows, what work he does (engine/via.ts, R872) */
+  via?: Via;
   /** what one near to you carries about you: a wish, a quarrel, what is remembered (engine/intima.ts); goes with the person */
   inner?: Inner;
+}
+
+/** A child's road through life (engine/via.ts). Months are `stats.monthsPlayed`. */
+export interface Via {
+  /** the road (data/viae.ts VIAE) */
+  k?: string;
+  /** what he is known for on it, 0 to 100 */
+  n: number;
+  /** the head of the house has heard what he wants; and was thanked, or not, for his choice */
+  asked?: 1; judged?: 1;
+  /** a teacher of his own */
+  tutor?: { n: string; k: StatKey; sk: number; fault: string; fee: number; at: number };
+  /** the one he follows: a person, or a master for hire (no id) */
+  with?: { id?: string; k: string; sk: number; trait?: string; foe?: string; at: number; until: number; seen?: 1 };
+  /** who would not have him, and until which month they are not asked again */
+  no?: Record<string, number>;
+  /** the work he does for the house, and when it is next looked at */
+  job?: { k: string; at: number; next: number };
+  /** the work that has gone wrong and waits for a word from you */
+  bad?: string;
+  /** those he followed to the end, and a man who holds it against him */
+  ties?: string[]; foe?: string;
+  /** his life so far, in lines */
+  was?: { y: number; t: string }[];
 }
 
 /** A near person's own mind: a wife, a grown child, a sworn friend (engine/intima.ts, engine/coniunx.ts). */
