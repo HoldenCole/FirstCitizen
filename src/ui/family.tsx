@@ -8,6 +8,8 @@ import { dowryBack } from '../engine/family';
 import { treeRole } from './treeWords';
 import { Atrium, ForumView } from './scenes';
 import { RoadLink, TheYoung, viaNow } from './via';
+import { AmorCard } from './amor';
+import { betroth } from '../engine/amor';
 import { theYoung, yoursToRaise } from '../engine/via';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
@@ -147,7 +149,7 @@ export function Family({ s }: { s: GameState }) {
         </div>
       </div>
       {!pc.spouseId && age(s, pc) >= WED_AGE && (
-        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct || !!noMatchNow} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">{noMatchNow ?? 'You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.'}</div></div>
+        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct || !!noMatchNow} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">{noMatchNow ?? 'You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.'}</div><AmorCard s={s} /></div>
       )}
       {!pc.spouseId && age(s, pc) < WED_AGE && (
         <p class="small muted">Nobody will talk to you about a wife yet. The houses begin to listen when you are {WED_AGE}, in {yearLabel(addYears(s.year, WED_AGE - age(s, pc)))}.</p>
@@ -313,7 +315,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               </dl>
               <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
                 spend();
-                const r = proposeMarriage(s, forId, p.id);
+                const r = proposeMarriage(s, forId, p.id, forId === s.playerId ? (x) => betroth(s, x) : undefined); // his own is a ring first, and a wedding in some months (R874)
                 store.report(r.open ? 'They say yes' : r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text.replace(/^Agreed! /, ''), 'result', true);
                 onClose();
                 store.commit();
@@ -516,6 +518,7 @@ export function Help({ s }: { s: GameState }) {
           <li><b>As Princeps</b> you rule through a court of five: your freedman secretary, the prefect of the Guard, your wife, your heir and the voice of the Senate. Each has power and a rival. At your death the Senate's favour makes you a god, or condemns your memory.</li>
         </ul>
         <h3>The people in your life</h3>
+        <p>You can <b>look for a wife yourself</b>, from the Marriage part of the Family page: at the races, at dinner or at a temple. Speak to a woman there and you may call on her, write, bring her things, and sit with her father. She loves two subjects and cannot bear one, and you find out which. What she feels changes the odds when you ask, and is what she thinks of you once she is your wife. Another man may be after her. A yes is a ring, and the wedding comes some months later. <b>Seek a wife</b> asks a house outright, before you have met her.</p>
         <p>Your <b>wife</b> has a mind and a family of her own: her counsel can be sharper than your friends', her brother may quarrel with you over the dowry, and a rumour about her can cost you more than any vote. When a <b>child</b> falls ill you choose the remedy: a Greek physician, a night on Tiber Island, a vow, or a search for the curse someone hid. The <b>boys you swore brotherhood with</b> come back as men, each once. A <b>friend abroad</b> writes every year or so, and each letter remembers what you did with the last. On campaign your <b>legates</b> act on their own, and you decide whose glory, or whose fault, it was.</p>
         <p>People remember. A man you wronged may come forward at your trial to testify against you, and a man you helped may stand by you. In the Senate the presiding consul asks for opinions in order of rank: once you are among the most senior men he may ask you <b>first</b>, and what you say frames the debate; until then, when the House divides you show your vote by crossing the floor to stand beside a speaker, and he notices. Your <b>wife</b> keeps her own account of you: if she loves you she will plead for you with the jurors' families when you stand trial, and if she comes to hate you she can divorce you and take her dowry home. Long years abroad wear at a marriage, and so does a whole year at home without an evening, a present or a word asked of her. A vow made in fear falls due a year after the god answers it: pay, beg the priests for time, or refuse and wait for the sign in your house. In war, beaten chiefs may give you a son as a <b>hostage</b>: how you raise him decides whether he comes home a friend of Rome or its enemy. Some choices make a <b>bond</b> with a man: <i>amicitia</i> (sworn friendship), <i>gratia</i> (a service you owe him) or <i>fides</i> (your word given). Each shows on his page. Sworn friends canvass for you and stand by you at trial; a debt of gratia is repaid when you do him a service; and voting against, prosecuting or savaging a man you are bound to breaks faith, which costs you with him, his house, and every other man bound to you. Once Rome knows your name it pairs you with a <b>rival</b> of your own age and stature, who keeps pace with you. A rival may attack you by name; on a jury, a purse may come to your door; every five years the <b>censors</b> read out your debts and your luxury, and may strike you from the Senate. In old age you can write your <b>memoirs</b>, which are read at your funeral.</p>
         <h3>Money</h3>

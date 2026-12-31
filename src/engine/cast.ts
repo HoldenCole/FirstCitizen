@@ -21,7 +21,8 @@ export function castOf(s: GameState, eventId: string, ctx: Record<string, string
     else if (s.families[v] && !s.families[v].isPlayer && /^(fam|second|a|b|house)$/.test(k)) {
       const men = [headOf(s, s.families[v]), houseManInRome(s, v)];
       add(men.find((p) => p && text().includes(shortName(p))) ?? men[0]);
-    } else if (k === 'role') add(courtier(s, v as CourtRole));
+    } else if (s.player.amor?.own && s.player.amor.id === v) add(s.player.amor.own.person); // a neighbour's daughter, who is in no register yet (amor.ts)
+    else if (k === 'role') add(courtier(s, v as CourtRole));
   }
   return out.slice(0, 3);
 }

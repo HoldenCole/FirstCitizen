@@ -38,6 +38,7 @@ import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetudoState';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
+import { betrothed, clearAmor, herOf } from './amorState';
 import { ownMatches } from './ownClass';
 import { captiveBar, exileAt, exileSeat, exileTerm, exileTown, wifeAtHome } from './exsiliumState';
 import { inheritFaith } from './faithState';
@@ -89,20 +90,25 @@ const MOURNED = 3;
 /** No wedding torches in February, for the dead, nor in May (Ovid, Fasti 2.557-62, 5.487-90), while Rome keeps the old days. */
 export const noWeddings = (s: GameState): boolean => (s.month === 1 || s.month === 4) && s.year < 380;
 export function matchBar(s: GameState, forId: string): string | null {
+  // a man with a ring on somebody's finger asks nobody else (engine/amor.ts, R874)
+  if (forId === s.playerId && betrothed(s) && herOf(s)) return `You are betrothed to ${shortName(herOf(s)!)}.`;
+  return dayBar(s, forId) ?? (noWeddings(s) ? (s.month === 1 ? 'February belongs to the dead, and nobody marries in it. Ask again in March.' : 'It is unlucky to marry in May. Ask again in June.') : null);
+}
+/** The same, whatever the month is: a woman may be called upon in February. */
+export function dayBar(s: GameState, forId: string): string | null {
   if (captiveBar(s)) return captiveBar(s);
   if (isWard(s)) return 'You are not of age. Weddings in your house are your guardian\'s to arrange.';
   const who = s.people[forId];
   const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
   if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
   if (s.flags.heresAt !== undefined && s.stats.monthsPlayed - s.flags.heresAt < 2) return 'The house is in black for the man who was its head. Nobody will talk about a wedding for another month or two.';
-  if (noWeddings(s)) return s.month === 1 ? 'February belongs to the dead, and nobody marries in it. Ask again in March.' : 'It is unlucky to marry in May. Ask again in June.';
   // his own wedding wants him there: the groom leads her home from her father's door
   if (forId === s.playerId && !who?.exiled && !s.player.inRome) return s.player.soldier ? 'You are with the legion. A wedding must wait until you are home.' : 'You are away from Rome. A wedding must wait until you are home.';
   if (who && !who.exiled && age(s, who) < WED_AGE) return `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} too young to marry.`;
   return who?.exiled ? `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} in exile: no house gives its daughter to a man under sentence.` : null;
 }
 
-export function marriageCandidates(s: GameState, forId: string): Match[] {
+export function marriageCandidates(s: GameState, forId: string, /** she is on the list, wherever she stands on it */ keep?: string): Match[] {
   const who = s.people[forId];
   const wantGender = who.gender === 'm' ? 'f' : 'm';
   const myAge = age(s, who);
@@ -136,13 +142,14 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const late = (m: Match): number => (wantGender === 'f' && myAge <= 30 && age(s, m.person) > 24 ? 1 : 0);
   out.sort((a, b) => late(a) - late(b) || housePrestige(s, b.houseId ?? b.person.familyId) - housePrestige(s, a.houseId ?? a.person.familyId));
   // two girls of one house can share a name and an age (cousins of different branches): list one
-  const seen = new Set<string>();
+  const seen = new Set<string>(), kept = keep ? out.find((m) => m.person.id === keep) : undefined;
+  if (kept) return [kept];
   return out.filter((m) => { const k = `${fullName(m.person)}|${age(s, m.person)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
 }
 
 const REFUSED_FOR = 6; // months a house's no stands before it will hear the question again
 const refusals = (s: GameState): [string, number][] => (s.sflags.matchNo ? s.sflags.matchNo.split('|').map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))]; }) : []);
-function noteRefusal(s: GameState, id: string): void {
+export function noteRefusal(s: GameState, id: string): void {
   const now = s.year * 12 + s.month;
   s.sflags.matchNo = [...refusals(s).filter(([k, at]) => k !== id && now - at < REFUSED_FOR), [id, now]].map(([k, at]) => `${k}:${at}`).join('|');
 }
@@ -154,7 +161,7 @@ export function refusedLately(s: GameState, id: string): string | null {
 }
 
 /** Why a great house said no, in the words that come back to you; the sum behind it stands with the match itself (`why`). */
-function matchNoWords(s: GameState, m: Match): string {
+export function matchNoWords(s: GameState, m: Match): string {
   const f = s.families[m.houseId ?? m.person.familyId], gap = housePrestige(s, f.id) - playerHouseStanding(s);
   if (isFreedman(s) || isFreedSon(s)) return `Nobody says why. The steward who sees you to the door remarks that ${isFreedman(s) ? 'you speak very good Latin, considering' : 'he knew your father, when your father was in service'}.`;
   if (f.relation <= -15) return 'There is old ill feeling between the two houses, and it was in the room before you were.';
@@ -162,7 +169,7 @@ function matchNoWords(s: GameState, m: Match): string {
   if (gap >= 8) return 'Their house stands a little higher than yours, and they have noticed. Office would mend it, or a few good dinners.';
   return 'There was no reason against it. There was another name on the table, and it had been there longer.';
 }
-const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has heard what you owe, and to whom, and he names the sum.'
+export const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has heard what you owe, and to whom, and he names the sum.'
   : s.flags.peregrinus ? '"You are no citizen," he says, "and her children would be none. I am sorry. It is a good cup of wine."'
     : age(s, player(s)) - age(s, m.person) > 12 ? 'He looks at your hair, and then at the door of the room where she is, and asks how old you are.' : 'He has nothing against you. He would like to wait a year, and see.');
 
@@ -171,7 +178,7 @@ const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has 
 let herDay: ((s: GameState, d: Person, g: Person) => string | undefined) | undefined;
 export const bringToTheDay = (f: NonNullable<typeof herDay>): void => { herDay = f; };
 
-export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string; /** they say yes, and nothing is sworn yet */ open?: true } {
+export function proposeMarriage(s: GameState, forId: string, targetId: string, /** they said yes: a ring first, and the wedding some months from now (engine/amor.ts) */ ring?: (m: Match) => string): { ok: boolean; text: string; /** they say yes, and nothing is sworn yet */ open?: true } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
   const bar = matchBar(s, forId);
   if (bar) return { ok: false, text: bar };
@@ -180,6 +187,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   const own = ownMatches(s, forId).find((x) => x.person.id === targetId);
   if (own) {
     if (rand(s) >= own.acceptChance) return noteRefusal(s, targetId), { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no. ${ownNo(s, own)}` };
+    if (ring) return { ok: true, open: true, text: ring(own) };
     return { ok: true, text: `Agreed! ${marryOwnClass(s, forId, own)}` };
   }
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
@@ -198,6 +206,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   }
   const day = who.gender === 'f' && who.fatherId === s.playerId ? herDay?.(s, who, target) : undefined;
   if (day) return { ok: true, open: true, text: day };
+  if (ring) return { ok: true, open: true, text: ring(m) };
   marry(s, who, target, m.dowry);
   return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };
 }
@@ -656,6 +665,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   // not his heir's, and a boy of ten is not asked to petition for his father's triumph. News of the family stays.
   s.pending = s.pending.filter((pe) => SURVIVES_HIM.has(pe.eventId));
   delete s.held; // what waited in Rome waited for him
+  clearAmor(s); delete s.player.amorPast; delete s.player.amorOut; // nobody inherits a courtship (engine/amor.ts, R874)
   // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
   if (death) s.player.money -= death.funeral;
   s.playerId = heir.id;

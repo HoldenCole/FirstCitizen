@@ -15,6 +15,7 @@ import { isFreedman, wasSlave } from './libertusState';
 import { hasAtrium, hasSlaves } from './house';
 import { herLine, herWays, herWedding, weddingLine } from './matresState';
 import { tellIndex } from './told';
+import { COURTED_DAYS } from '../data/amores';
 import { GIRL_DAYS, GROWN_DAYS, KEYS } from '../data/vota';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -392,7 +393,7 @@ const EV: Record<string, EventDef> = {
     id: 'nuptiae_meae', image: '💍', stage: (s, c) => ({ them: [String(c.pid)], kind: 'honour', set: 'wedding', rite: isChristian(s) && s.year >= 313 ? 'christian' : player(s).senator || s.flags.equestrian || houseHasMasks(s) ? 'noble' : 'plain', title: 'The wedding', place: s.player.inRome ? 'Rome' : 'Your house' }), title: (s, c) => (P(s, c) ? `You Marry ${shortName(P(s, c)!)}` : 'Your Wedding'), valid: wed,
     text: (s, c) => { const w = P(s, c)!; const xian = isChristian(s) && s.year >= 313; const want = wantOf(s, w) ?? WANTS[nextWant(s, w, 'wife') ?? lastWish(s, w)];
       const list = grownBride(s, w) ? GROWN_DAYS : GIRL_DAYS;
-      return `${list[(Number(c.v) || 0) % list.length]({ N: nameOf(w), x: xian, st: street(s, w) })}${weddingLine(c)}\n\nNow the guests have gone, and the two of you sit by the hearth like people waiting for a ship. You ask her what she hopes for. ${want.asks(s, w)}`; },
+      return `${c.am ? COURTED_DAYS[(Number(c.v) || 0) % COURTED_DAYS.length]({ N: nameOf(w), x: xian }) : list[(Number(c.v) || 0) % list.length]({ N: nameOf(w), x: xian, st: street(s, w) })}${weddingLine(c)}\n\nNow the guests have gone, and the two of you sit by the hearth ${c.am ? 'with your shoes off' : 'like people waiting for a ship'}. You ask her what she hopes for. ${want.asks(s, w)}`; },
     options: [
       { label: 'Give her your word that she shall have it.', hint: (s) => `Her opinion +6. You have ${PROMISE / 12} years, until ${until(s)}; a word not kept costs ${-BROKEN} of her opinion, and a quarrel`, effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); return promise(s, w); } },
       { label: 'Tell her that you will remember it.', hint: () => 'Her opinion +3; nothing is promised', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'sat up and listened on the night of the wedding', 3); return '"People say that," she says. But she has told you now, and will know. Her opinion +3'; } },

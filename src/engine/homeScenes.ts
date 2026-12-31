@@ -39,7 +39,7 @@ const HOME: Record<number, string[]> = {
     'servus_chreste', 'servus_widow', 'servus_offer', 'servus_sold', 'servus_shop', 'servus_chreste_comes', 'mates_door', 'mates_letter', 'mates_story', 'mates_last',
     'echo_clerk', 'echo_paper', 'echo_witness', 'echo_story', 'echo_against', 'echo_kept', 'echo_verse', 'echo_bread', 'echo_thanks', 'echo_son', 'echo_villa', 'echo_tribe', 'echo_pupil', 'echo_soldier',
     'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return',
-    'nuptiae_petitio', 'soror_sponsalia', 'soror_fama', 'daughter_heart', 'son_freedwoman', 'idom_son_rumour', 'elder_pupil', 'hospitium_visit', 'freedman_fortune', 'fama_name',
+    'nuptiae_petitio', 'amor_vox', 'amor_rivalis', 'amor_sponsa', 'amor_finis', 'soror_sponsalia', 'soror_fama', 'daughter_heart', 'son_freedwoman', 'idom_son_rumour', 'elder_pupil', 'hospitium_visit', 'freedman_fortune', 'fama_name',
     'acq_back_client', 'acq_back_poet', 'acq_back_centurion', 'acq_back_informer',
     'father_line', 'alimenta', 'episc_hearing', 'episc_asylum', 'episc_penance', 'episc_manumit', 'follis_census', 'treasure', 'profugus_filius',
     // boyhood at home: not to a boy at his books in Athens or at Rhodes (engine/childhood.ts)

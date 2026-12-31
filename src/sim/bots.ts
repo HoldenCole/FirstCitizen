@@ -23,6 +23,9 @@ import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { amendMotion, bargain, bargainChance, bargainPartners, lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
 import { clausesFor } from '../data/clauses';
 import { marriageCandidates, proposeMarriage } from '../engine/family';
+import { askBar, askForHer, askOdds, faceBar, faceHim, giftBar, giftsLeft, giveHer, goOut, letterBar, lookBar, lookInto, mayCourt, placesNow, seenNow, sitBar, sitWith, speakTo, visit, visitBar, write } from '../engine/amor';
+import { amorOf } from '../engine/amorState';
+import { TOPIC_KEYS } from '../data/amores';
 import { age, player, rankOf } from '../engine/util';
 import { PROPERTY_TYPES } from '../data/world';
 import { rand } from '../engine/rng';
@@ -176,6 +179,17 @@ function wouldLeave(s: GameState): boolean {
   return (sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6) || years >= 36;
 }
 
+/** One month of a courtship, by a man who goes through the subjects in turn. */
+function court(s: GameState): void {
+  const a = amorOf(s), k = TOPIC_KEYS[s.stats.monthsPlayed % TOPIC_KEYS.length];
+  if (!a) { const p = placesNow(s).find((x) => !x.why); if (p) { goOut(s, p.key); const w = seenNow(s).sort((x, y) => y.acceptChance - x.acceptChance)[0]; if (w) speakTo(s, w.person.id); } return; }
+  if (a.yes === undefined && !askBar(s) && askOdds(s).p > 0.55) { askForHer(s); return; }
+  if (!letterBar(s)) write(s, k);
+  const g = giftsLeft(s)[0]; if (g && !giftBar(s, g)) giveHer(s, g);
+  if (a.riv && !lookBar(s)) lookInto(s); else if (a.riv && !faceBar(s)) faceHim(s); else if (!visitBar(s)) visit(s, k);
+  if (a.yes === undefined && !sitBar(s) && rand(s) < 0.5) sitWith(s);
+}
+
 export function botMonth(s: GameState, persona: Persona): void {
   handleEvents(s, persona);
   if (takeMark(s)) handleEvents(s, persona); // a bot goes to see everything
@@ -189,8 +203,9 @@ export function botMonth(s: GameState, persona: Persona): void {
     if (o && (o !== 'consul' || projectedWinChance(s, o) > 0.12 || persona === 'random')) declareCandidacy(s, o);
   }
 
-  // Marriage
-  if (!pc.spouseId && a >= 20 && rand(s) < 0.3) {
+  // Marriage: two of them court first (amor.ts), the rest ask outright
+  if ((persona === 'demagogue' || persona === 'random') && a < 45 && mayCourt(s)) court(s);
+  else if (!pc.spouseId && a >= 20 && rand(s) < 0.3) {
     const m = marriageCandidates(s, pc.id).sort((x, y) => y.acceptChance * (1 + y.dowry / 50000) - x.acceptChance * (1 + x.dowry / 50000))[0];
     if (m && m.acceptChance > 0.3) proposeMarriage(s, pc.id, m.person.id);
   }

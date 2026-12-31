@@ -1,3 +1,4 @@
+import { spokenFor } from './amorState';
 import type { GameState } from './types';
 import { chargeable } from './courts';
 import { femaleName, gensOf, gentesFor } from '../data/names';
@@ -11,7 +12,7 @@ import { age, fullName, log, nextOrdinal, player, rankOf, shortName, WED_AGE } f
 export function npcYearly(s: GameState): void {
   const people = Object.values(s.people);
   // unmarried daughters of the houses, of an age to marry
-  const brides = people.filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !p.hist
+  const brides = people.filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && !spokenFor(s, p.id) && p.vestal === undefined && !p.hist
     && p.familyId !== s.playerFamilyId && age(s, p) >= WED_AGE && age(s, p) <= 28);
   for (const fam of Object.values(s.families)) {
     if (fam.isPlayer || clericHouse(fam)) continue; // a bishop's name is no house: no cousins, no sons
@@ -33,7 +34,7 @@ export function npcYearly(s: GameState): void {
     // a great house holds a dozen grown men at most: the bigger it is, the fewer children (and the more go unwed)
     const crowd = men.length >= 12 ? 0.15 : men.length >= 8 ? 0.45 : men.length >= 5 ? 0.8 : 1;
     for (const m of oneManHouse(fam) || scholarHouse(fam) ? [] : men) {
-      if (!m.spouseId && !m.betrothedTo && age(s, m) >= 24 && age(s, m) <= 60 && chance(s, 0.25)) {
+      if (!m.spouseId && !m.betrothedTo && !spokenFor(s, m.id) && age(s, m) >= 24 && age(s, m) <= 60 && chance(s, 0.25)) {
         // a daughter of another house if one is of age, else a bride from outside the houses we follow
         const bride = brides.find((b) => b.familyId !== fam.id && !b.spouseId && b.alive);
         const w = bride ?? makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, WED_AGE + 1, 25), nomen: femaleName(pick(s, gentesFor(s.year)).nomen) });

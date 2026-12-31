@@ -4,9 +4,10 @@ export interface Piece { t: string; cls?: 'up' | 'down' }
 const NUM = /([+−-]\d+(?:,\d{3})*(?:\.\d+)?(?:[kM]\b|%)?)/g;
 const BAD = /\b(stress|enmity|unrest|debts?|risk|suspicion|scandal|infamia|disgust|grievances?|heat|discontent|exposure|anger|envy|hatred|danger|interest owed|arrears|raids?|corruption|(farmers|collectors)['’] grip)\b/i;
 /** what another feels for you, or his bond with you: it is your gain when it grows, whoever's it is */
-const FELT = /\b(opinion|regard|loyalty|bond|standing|goodwill|trust|friendship|affection|respect|memory|relation|house|kin)\b/i;
-/** the health of a man who is no enemy is the health of one of yours; and a name on a road is one of your own young's (via.ts) */
-const WELL = /\bhealth\b|\b(?:his|her) name\b|\b(?:her|your|the man['’]s) chance\b/i;
+const FELT = /\b(opinion|feelings?|regard|loyalty|bond|standing|goodwill|trust|friendship|affection|respect|memory|relation|house|kin)\b/i;
+/** the health of a man who is no enemy is the health of one of yours; and a name on a road is one of your own young's (via.ts);
+ *  the yes of a woman's father is what you came for (amor.ts) */
+const WELL = /\bhealth\b|['’]s yes\b|\b(?:his|her) name\b|\b(?:her|your|the man['’]s) chance\b/i;
 /** whose loss is your gain, said of the thing itself */
 const FOE = /\b(enem(y|ies)|rival)(['’]s)?\b/i;
 /** Is a change good news? One rule for every line that colours a figure: `what` is the clause the figure stands in. */

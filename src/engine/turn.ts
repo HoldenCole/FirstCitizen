@@ -168,6 +168,7 @@ import { vowScene } from './propositumState';
 import { heirScene } from './heres';
 import { backScene, raisingScene } from './educatio';
 import { viaMonthly, viaScene } from './via';
+import { amorMonthly, amorScene } from './amor';
 import { lateScene, thinYear } from './serus';
 import { magnaHolds, magnaMonthly } from './magnaeProvinciae';
 import { plotScene } from './insidiae';
@@ -706,6 +707,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   avitumMonthly(s); // a war that his house won in Conquest (R790): nothing in any other life, and no dice
   militesMonthly(s); // the men of a war that he fought on the map (R808): likewise
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
+  amorMonthly(s); // the woman whom he is courting, the other man, and the day itself (R874): nothing for anybody else
   nearMonthly(s); // what your wife, children and sworn friend carry about you: a wish, a promise fallen due (no scene, no dice)
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
@@ -905,7 +907,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene
-  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? maneScene(s) ?? backScene(s) ?? heresPost(s) ?? heirScene(s) ?? raisingScene(s) ?? viaScene(s) ?? vowScene(s) ?? plotScene(s) ?? (magnaHolds(s) ? undefined : provinceScene(s)) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? iraScene(s) ?? nearScene(s) ?? vernaScene(s) ?? canitiesScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
+  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? maneScene(s) ?? backScene(s) ?? heresPost(s) ?? heirScene(s) ?? raisingScene(s) ?? viaScene(s) ?? amorScene(s) ?? vowScene(s) ?? plotScene(s) ?? (magnaHolds(s) ? undefined : provinceScene(s)) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? iraScene(s) ?? nearScene(s) ?? vernaScene(s) ?? canitiesScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
   if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)

@@ -24,6 +24,7 @@ import { play } from './sound';
 import { circle, warmth } from './rail';
 import { spotName } from './spotNames';
 import { deedMonth, store, type Figures, type Tab } from './store';
+import { COURTING } from './amor';
 import { plays } from './playing';
 
 /** how many stand round him at once; the rest are a press further */
@@ -84,6 +85,7 @@ function Ring({ s }: { s: GameState }) {
     if (d.id === 'rise_for' || d.id === 'rise_against') { const side = d.id === 'rise_for' ? 'for' : 'against'; if (openCuria(s, side)) { s.player.actionsLeft--; store.vote = side; } close(); store.commit(); return; }
     if (d.id === 'door') { takeOwn(s, d, arg); close(); store.commit(); return; } // the room behind it is a scene (engine/ianuae.ts)
     // his own plot has a window of its own; who does not play the games has it settled for him at once
+    if (d.id === 'court') { close(); store.openRoad(COURTING); return; } // the page of his courtship (ui/amor.tsx)
     if (d.id === 'road') { close(); if (him) store.openRoad(him.id); return; } // the child's page (ui/via.tsx)
     if (d.id === 'plot' || d.id === 'plot_go') {
       if (d.id === 'plot' && arg === 'ruin') { takeOwn(s, d, arg); close(); store.setTab('overview'); store.commit(); return; } // his board is on his own page (certamen.ts)

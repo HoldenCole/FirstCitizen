@@ -297,6 +297,7 @@ export const SOURCES: Record<string, Source> = {
   hg_bed_night: { src: 'Tacitus, Histories 3.22–25; Cassius Dio 64.12–14' },
   hg_bed_baths: { src: 'Tacitus, Histories 3.30–34' },
   hg_bed_agrestis: { src: 'Tacitus, Histories 3.54' },
+  amor_sponsa: { src: 'Pliny, Natural History 33.12; Persius, Satires 2.70; Festus 174L', note: 'The iron ring, the dolls given up before a wedding and the flame-coloured veil are in the writers; the woman is invented.' },
   hg_bed_echo: { src: 'Tacitus, Histories 3.34', note: 'The dead city is in Tacitus; the letter is invented.' },
   hg_cap_dagger: { src: 'Tacitus, Histories 3.67–69' },
   hg_cap_hill: { src: 'Tacitus, Histories 3.71–73' },

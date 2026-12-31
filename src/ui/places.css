@@ -191,3 +191,19 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
   .via-list > li { grid-template-columns: minmax(0, 1fr); } .via-list .linkish:not(.via-man) { justify-self: start; min-height: 44px; } .via-young li { grid-template-columns: auto minmax(0, 1fr); } .via-young li span { grid-column: 1 / -1; } .via-young .linkish { min-height: 40px; }
   .via-do .linkish, .via-others .linkish, .via-in { min-height: 44px; } .via-picks select { width: 100%; min-height: 44px; } .via-stats { width: 100%; } .via-others { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: baseline; grid-column: 1 / -1; }
 }
+
+/* courtship (ui/amor.tsx, R874) */
+.amor-top { scroll-margin-top: 24px; } .amor-said { min-height: 0; } .amor-said p { margin: 0 0 8px; max-width: 44rem; padding-left: 12px; border-left: 2px solid var(--rubric); font-size: 1.05rem; line-height: 1.5; }
+.amor-clue { margin: 4px 0 6px; font-style: italic; color: var(--ink-2); } .amor-card { margin: 6px 0 0; }
+.amor-table { width: 100%; border-collapse: collapse; margin: 2px 0 6px; } .amor-table th { text-align: left; font-weight: 400; vertical-align: baseline; padding: 4px 14px 4px 0; }
+.amor-table :is(th, td) { border-bottom: none; } .amor-table thead th { font-weight: 600; vertical-align: bottom; } .amor-table thead i { display: block; font-weight: 400; color: var(--ink-2); font-size: .88rem; }
+.amor-table td { padding: 4px 14px 4px 0; vertical-align: top; } .amor-table tbody th { vertical-align: top; } .amor-look .match:last-child { border-bottom: none; } .amor-table tbody tr { border-top: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
+.amor-table .linkish { min-height: 0; text-align: left; } .amor-table .linkish b { white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.amor-sum { list-style: none; margin: 0 0 8px; padding: 0; max-width: 30rem; } .amor-sum li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; } .amor-sum b { font-variant-numeric: lining-nums tabular-nums; }
+.amor-ask { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; } .amor-look .match-who .traits { margin-top: 4px; }
+@media (max-width: 720px) {
+  .amor-table, .amor-table tbody { display: block; } .amor-table thead tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; } .amor-table thead th { font-size: .92rem; padding: 0 0 6px; } .amor-table thead th:first-child { display: none; }
+  .amor-table tbody tr { display: grid; grid-template-columns: 5.4rem 5.4rem minmax(0, 1fr); gap: 0 10px; padding: 6px 0 2px; } .amor-table tbody th { grid-column: 1 / -1; font-weight: 600; padding: 0; } .amor-table td { padding: 0; } .amor-table .linkish { min-height: 44px; }
+  .amor .who-side > :not(.portrait) { grid-column: 2; white-space: normal; min-width: 0; } .amor .who-side > .portrait { grid-row: 1 / span 5; }
+  .amor-ask .btn { width: 100%; min-height: 44px; }
+}

@@ -173,3 +173,12 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - A daughter for whom you find a husband yourself is no longer married on the spot: she can be asked first, a day is set, and the wedding is lived through.
 - Two older faults met on the way to that wedding: a promised man could be married to somebody else in the January round of the other houses (a quarter of those over 24 each year), and the day itself waited for a month in which nothing else happened, which in a busy year never came.
 - Not there yet, and offered to the owner: a courtship before the asking, a betrothal of your own, and matches made in boyhood.
+
+## Courtship (31 December, R874)
+
+- A free man of eighteen or more can go to the races (in the months of the games), to a dinner or to a temple, and speak to one of three women there. After that she has a page of her own: visits, letters, presents, the garden wall, her father, and asking.
+- She loves two of eight subjects and cannot bear one, and he finds out by trying. The clue seen on the first day belongs to one of the two.
+- About two courtships in five bring another man, with a suit that rises every month. He can be asked about, faced, or sent off by her. At 100 she marries him, unless she loves the player.
+- The odds of a yes are the old odds (his house against theirs), and her feeling, her father, and the rival on top, all shown.
+- A yes is a ring, and the wedding is three to five months later, never in February or May. A man who asks a house outright gets the same ring, and has those months to get to know her.
+- Seventeen scenes, each told once to a house.

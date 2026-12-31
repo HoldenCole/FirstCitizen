@@ -15,6 +15,8 @@ import { nearName } from './coniunx';
 import { ROAD_TO, yoursToRaise } from './via';
 import { imperialNames } from './factionNames';
 import { markNow, takeMark } from './fortuna';
+import { betroth, callBar, callFirst, mayCallOn, mayCourt } from './amor';
+import { amorOf, betrothed, herOf } from './amorState';
 import { currentHeir, heirCandidates, marriageCandidates, matchBar, proposeMarriage, refusedLately } from './family';
 import { houseKind } from './house';
 import { nemesis, nemesisHead } from './houses';
@@ -225,7 +227,12 @@ function ownDeeds(s: GameState, p: Person): Deed[] {
     if (here && dirtW(s, p)) own('use', `Use ${holdName(s, p)}`, { ap: 1, pick: true, about: `You hold ${holdName(s, p)}.`, why: useBar(s) ?? busy(s, 1) });
     if (here && canDig(s, p) && dirtW(s, p) < 3) own('dig', dirtW(s, p) ? 'Dig deeper' : 'Dig for what he hides', { ap: 1, pick: true, about: missed(s, p) ? 'You know now where to look.' : 'A word, then a witness, then the thing itself.', why: digBar(s, p) ?? busy(s, 1) });
   }
+  if (!ofHouse(s, p) && !isWard(s)) { // a woman whom he courts, or might (amor.ts, R874)
+    if (amorOf(s)?.id === p.id) own('court', betrothed(s) ? 'Your betrothed: see her, write to her' : 'Court her: see her, write, ask', { arg: p.id, about: 'All that is between you, on a page of its own.' });
+    else if (mayCallOn(s, p)) own('woo', 'Call on her, and court her', { ap: 1, arg: p.id, about: 'You find a reason to call at her house. After that she has a page of her own.', why: callBar(s, p) ?? busy(s, 1) });
+  }
   if (!ofHouse(s, p) || isWard(s)) return out;
+  if (p.id === s.playerId && mayCourt(s)) { const w = herOf(s); own('court', w ? `${betrothed(s) ? 'Your betrothed' : 'You are courting'}${betrothed(s) ? ',' : ''} ${shortName(w)}` : 'Look for a wife yourself', { arg: p.id, about: 'At the races, at dinner, at a temple: meet her first, and ask afterwards.' }); }
   if (canMarry(s, p) && !p.betrothedTo) { const bar = matchBar(s, p.id); own('match', p.id === s.playerId ? 'Seek a wife' : 'Arrange a marriage', { ap: 1, pick: true, why: busy(s, 1) ?? bar, about: 'An alliance with another house.' }); }
   if (p.id === s.playerId) return out;
   if (yoursToRaise(s, p) && a <= ROAD_TO) own('road', `${p.gender === 'f' ? 'Her' : 'His'} road, teachers and work`, { arg: p.id, about: 'Lessons, a teacher, a master to follow, work for the house.' }); // a page of its own (R872)
@@ -279,6 +286,7 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
   if (d.id === 'fors') { takeMark(s); return ''; }
   if (!p?.alive) return '';
   if (d.id === 'greet') return canGreet(s, p) ? gladHand(s, p) : '';
+  if (d.id === 'woo') { const t = callFirst(s, p); log(s, t, 'family'); return t; }
   if (d.id === 'door') return arg ? goIn(s, arg) : '';
   if (d.id === 'plot') return !arg ? '' : arg === 'ruin' ? ruinHim(s, p) : beginPlot(s, p, arg as Aim);
   if (d.id === 'use') { if (!arg || busy(s, 1)) return busy(s, 1) ?? ''; const t = useHold(s, p, arg as Use); log(s, t, 'politics'); return t; }
@@ -286,7 +294,7 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
   if (d.id === 'match') {
     if (s.player.actionsLeft < 1 || s.pending.length || !arg) return busy(s, 1) ?? '';
     s.player.actionsLeft--;
-    const r = proposeMarriage(s, p.id, arg); log(s, r.text, 'family'); return r.text;
+    const r = proposeMarriage(s, p.id, arg, p.id === s.playerId ? (m) => betroth(s, m) : undefined); log(s, r.text, 'family'); return r.text;
   }
   if (d.id === 'heir') { s.player.heirId = p.id; return `${shortName(p)} is your heir.`; }
   return '';

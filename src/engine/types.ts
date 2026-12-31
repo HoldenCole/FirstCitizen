@@ -618,7 +618,38 @@ export interface ElectionNight {
   seen?: 1;
 }
 
+/** A courtship (engine/amor.ts, R874). Months are `stats.monthsPlayed`. */
+export interface Amor {
+  id: string;
+  /** a woman of his own station, who is not in the register of people until the wedding */
+  own?: import('./family').Match;
+  at: number;
+  /** where they met: a key of PLACES, 'domus' (he called on her), or 'pactum' (her people were asked first) */
+  met: string;
+  /** what she feels for him, 0 to 100; and what he has done with her father, in points of the odds */
+  w: number; h: number;
+  /** the subjects he has tried with her, and how often */
+  n: Record<string, number>;
+  /** presents given, by subject; and the months in which each thing was last done */
+  gave?: string[]; wrote?: string[];
+  did: Record<string, number>;
+  /** the last odds that her people would say yes to anybody like him, for a month in which nobody can be asked */
+  base?: number;
+  /** her people said no, in this month; so much of the dowry has been let go */
+  no?: number; less?: number;
+  /** another man: a person, or a name of the street; how near he is to a yes, 0 to 100 */
+  riv?: { id?: string; name: string; what?: string; n: number; at: number; fault?: number; spoke?: 1; faced?: 1; not?: 1 };
+  gone?: 1;
+  /** she has told him something */
+  told?: string;
+  /** betrothed since, the day, the dowry agreed, and how often the day was put off */
+  yes?: number; day?: number; dow?: number; off?: number; mid?: 1;
+}
+
 export interface PlayerState {
+  /** the woman he is courting, those he no longer courts, and the places that he went to this month to look (R874) */
+  amor?: Amor; amorPast?: string[];
+  amorOut?: { at: number; went: string[]; place: string; who: string[] };
   /** the last election you stood in */
   lastElection?: ElectionNight;
   /** buildings your house raised in the Forum */

@@ -3419,3 +3419,6 @@ Quaestor/praetor/consul: careerist 100/96/58 (consul at 47.4), demagogue 96/92/6
 
 ### After R873 (marriage)
 Quaestor/praetor/consul: careerist 100/96/58 (consul at 47.4), demagogue 96/92/67, merchant 100/62/42, warlord 92/58/50, random 79/38/8. The house died out in careerist 8%, demagogue 25%, warlord 17%, random 12%, merchant none; nobody became Princeps. No crashes in 156 games. Marriage was measured apart: 56 marriages of up to twenty years, by a kind, an idle and a bad husband (docs/ITERATION.md).
+
+### After R874 (courtship)
+Quaestor/praetor/consul: careerist 100/96/58 (consul at 47.4), demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 88/46/12. The house died out in careerist 8%, demagogue 8%, warlord 17%, random 25%, merchant none; one random life became Princeps. No crashes in 156 games. The demagogue and the random bot now court (`court` in `sim/bots.ts`); the others still ask a house outright. Courtship was also measured apart: some 200 courtships at six births, by a man who listens and by one who does not. From the first word to the wedding takes 5 to 8 months, and about 11 for a new man among the great houses, whose odds go from 34% to 47%. A man who listens is thought well of by his wife from the first day (about 75 to 80).

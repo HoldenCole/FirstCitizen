@@ -84,7 +84,7 @@ patria patriaGave
 dom_* dom_sui_*
 vernaBoy vernaNext
 cosYear_* cosSeri
-memorySettled titulus malaChild vowHis raised_* viaSeen provSeen magnaSeen casesHeard
+memorySettled titulus malaChild vowHis raised_* viaSeen amorSeen provSeen magnaSeen casesHeard
 hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna
 fastiOut_* toldPrinceps pueritiaTold
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen

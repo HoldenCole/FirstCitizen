@@ -24,6 +24,7 @@ import { rungsNow } from '../engine/elections';
 import { lifeDays, memories, whoIs } from './personLines';
 import { circle, warmth } from './rail';
 import { RoadLink } from './via';
+import { CourtLink } from './amor';
 import { viaLine } from '../engine/viaState';
 import { citizen } from './stageFigures';
 import { DEFS } from './titleScene';
@@ -214,6 +215,7 @@ function Another({ s, p }: { s: GameState; p: Person }) {
         <ChangeLook s={s} p={p} />
         {p.alive && <WhatYouCanDo s={s} p={p} />}
         <RoadLink s={s} p={p} />
+        {p.alive && <CourtLink s={s} p={p} />}
       </div>
       <div class="who-head">
         <h2>{fullName(p)}</h2>

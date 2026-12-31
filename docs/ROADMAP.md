@@ -268,6 +268,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **How the children of the house learn (R871):** a ceiling on lessons at home, grown sons who go on learning, students sent home when their city shuts (`engine/education.ts`, `engine/family.ts`, `tests/upbringing.test.ts`)
 - [x] **Roads for the children (R872):** a page for each child, nine roads, teachers with faults, a great man to follow, ten kinds of work, the child's own wish, and what the heir brings with him (`engine/via.ts`, `engine/viaState.ts`, `data/viae.ts`, `ui/via.tsx`, `tests/via.test.ts`)
 - [x] **Marriage mended (R873):** brides of his own station under the Republic, a wife whose affection has to be kept up, and a daughter's own match that goes by the asking, the day and the wedding (`engine/ownClass.ts`, `engine/wifeArc.ts`, `engine/nuptiae.ts`, `tests/marriage873.test.ts`)
+- [x] **Courtship (R874):** meet a woman at the races, at dinner or at a temple; visits, letters, presents, her father, another man after her, her own feeling in the odds, a ring and some months until the wedding (`data/amores.ts`, `engine/amor.ts`, `ui/amor.tsx`, `tests/courtship874.test.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

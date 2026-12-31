@@ -35,6 +35,8 @@ import { exteriOf, regardOf, regardWordOf } from '../engine/exteri';
 import { POWER_DEFS } from '../data/powers';
 import { wins as starWins } from '../engine/familia';
 import { lisLine } from '../engine/lis';
+import { amorOf } from '../engine/amorState';
+import { amorNow } from './amor';
 
 type Group = 'owe' | 'owed' | 'due' | 'about';
 const FOLD = 6;
@@ -72,6 +74,7 @@ export function Threads({ s }: { s: GameState }) {
   { const dy = myDynast(s); if (dy) items.push({ text: `One of ${shortName(dy)}'s men: ${ledger(s) > 0 ? `he owes you ${turns(ledger(s))}` : ledger(s) < 0 ? `you owe him ${turns(-ledger(s))}` : 'your account stands even'}.`, cls: ledger(s) <= -3 ? 'bad' : undefined, pid: dy.id, tip: 'His friends canvass for you while the account is healthy. Answer his calls to raise it, ask favours to spend it; fall 3 into his debt and his men work against you.' }); }
   { const rd = rivalDynast(s); if (rd) items.push({ text: `The ${rd.fam} stand with ${shortName(rd.man)}: his men canvass against you (−2 votes).`, cls: 'bad', pid: rd.man.id, tip: 'A rival house has gone to a great man of its own. It lasts while he lives and stays in politics, or until you join him yourself.' }); }
   if (partes(s)) items.push({g: 'owed', text: `Shares in a tax company: ${partes(s).toLocaleString('en-US')} denarii, held through a knight.`, tip: 'Each January the company pays −5% to +18% of your stake. Sell with Sell Your Company Shares.' });
+  if (amorOf(s)) items.push({ g: 'due', go: 'family', text: amorNow(s), pid: amorOf(s)!.own ? undefined : amorOf(s)!.id, tip: 'Her page opens from the page of your house.' });
   { const b = betrothal(s); if (b?.[0] && b[1]) { const m = Math.max(0, (s.flags.nuptDay ?? 0) - s.stats.monthsPlayed); items.push({g: 'due', text: `${shortName(b[0])} is promised to ${shortName(b[1])}: the wedding in ${m} month${m === 1 ? '' : 's'}.`, pid: b[1].id, tip: 'Weddings are never held in May or February. Give her to another man and his house will not forgive it.' }); } }
   if (s.flags.dosInstLeft) { const fam = s.families[s.sflags.dosInstFam ?? '']; const m = Math.max(0, (s.flags.dosInstNext ?? 0) - s.stats.monthsPlayed); items.push({g: 'owe', text: `A dowry to repay${fam ? ` to the ${gentes(fam.nomen)}` : ''}: ${(s.flags.dosInstOwed ?? 0).toLocaleString('en-US')} denarii in ${s.flags.dosInstLeft} yearly instalment${s.flags.dosInstLeft === 1 ? '' : 's'}, the next in ${m} month${m === 1 ? '' : 's'}.`, cls: 'bad', tip: 'The law allowed a husband to return a dowry in three yearly payments.' }); }
   if (s.flags.britLoan) items.push({g: 'owed', text: `A loan to the British kings: ${s.flags.britLoan.toLocaleString('en-US')} denarii at 12%.`, tip: 'Interest comes each January. Britain is restless.' });
