@@ -17,11 +17,13 @@ export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).ma
 export { fathersTime } from './util';
 
 /** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */
-export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library', 'child_foster', 'go_races', 'solus_shine', 'solus_work']);
+export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library', 'child_foster', 'go_races', 'solus_shine', 'solus_work', 'contubernium', 'tent_serve', 'tent_learn', 'tent_home']);
+/** And what a boy may do who is in a general's tent, a province away from all of that (engine/tabernaculum.ts, R876). */
+export const TENT_ACTIONS = new Set(['rest', 'tent_serve', 'tent_learn', 'tent_home']);
 /** The youngest a boy can do each thing (below three, a child only sleeps and grows). */
 export const CHILD_MIN_AGE: Record<string, number> = {
   rest: 0, enrol_course: 5, attend_course: 5, child_nurse: 3, child_atrium: 3, child_mother: 3, child_salutatio: 4, child_shrine: 4,
-  child_play: 5, child_forum: 6, child_library: 6, child_accounts: 7, child_campus: 7, child_mischief: 7, child_foster: 6, solus_shine: 7, solus_work: 7, go_races: 10, // from the upper rows, for nuts (quadrigae.ts, R723)
+  child_play: 5, child_forum: 6, child_library: 6, child_accounts: 7, child_campus: 7, child_mischief: 7, child_foster: 6, solus_shine: 7, solus_work: 7, contubernium: 12, go_races: 10, // from the upper rows, for nuts (quadrigae.ts, R723)
 };
 /** And the oldest: nursery things are left behind. */
 export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atrium: 8, child_salutatio: 11 };
@@ -82,7 +84,7 @@ export function beginWardship(s: GameState): Person | undefined {
 }
 
 /** A boy with nobody has no estate to be handed back (engine/solus.ts, R875). */
-export const togaScene = (s: GameState): string => (orphanBoy(s) ? 'sol_toga' : 'child_toga');
+export const togaScene = (s: GameState): string => (s.player.aide ? 'tab_toga' : orphanBoy(s) ? 'sol_toga' : 'child_toga');
 const comingOfAge = (s: GameState): boolean => age(s, player(s)) + (player(s).birthMonth === 2 ? 1 : 0) >= TOGA_AGE && s.month === 1;
 /** The guardian at work: he manages the estate, and a dishonest one skims it. A dead guardian is replaced. */
 export function wardMonthly(s: GameState, lines: string[]): void {

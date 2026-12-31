@@ -19,7 +19,7 @@ const treasury = (s: GameState, d: number): string => { s.world.treasury += d; r
 /** A private man's business ends at the door of the palace. */
 export function leavePrivateLife(s: GameState): void {
   const p = s.player;
-  delete p.trial; delete p.candidacy; delete p.staffPost; delete p.post; delete p.board; delete p.soldier;
+  delete p.trial; delete p.candidacy; delete p.staffPost; delete p.aide; delete p.post; delete p.board; delete p.soldier;
   p.command = undefined; // an emperor governs through his legates
   if (!player(s).exiled) p.inRome = true;
 }

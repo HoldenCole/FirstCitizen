@@ -646,6 +646,9 @@ export interface Amor {
   yes?: number; day?: number; dow?: number; off?: number; mid?: 1;
 }
 
+/** Whose tent he is in, where, and since when (absolute month). */
+export interface Aide { general: string; province: string; since: number }
+
 export interface PlayerState {
   /** the woman he is courting, those he no longer courts, and the places that he went to this month to look (R874) */
   amor?: Amor; amorPast?: string[];
@@ -690,6 +693,8 @@ export interface PlayerState {
   command?: Command;
   /** serving abroad on a governor's staff */
   staffPost?: StaffPost;
+  /** a young man in a general's tent, who is no officer yet (engine/tabernaculum.ts, R876) */
+  aide?: Aide;
   /** an appointment from the Princeps (see engine/imperial.ts) */
   post?: { id: string; since: number; until: number; merit: number; province?: string; /** he has been told that his record is full */ praised?: boolean };
   postsHeld?: string[];

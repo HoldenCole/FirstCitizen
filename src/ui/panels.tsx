@@ -78,6 +78,8 @@ import { influenceCap, lawEnacted, lastHeld, shortName, yearsBetween } from '../
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { orphanBoy, payerOf, schoolPaid } from '../engine/solusState';
 import { SEEN } from '../data/solus';
+import { NAME_IS, TENT_AGE } from '../data/tabernaculum';
+import { aideWord, armyName } from '../engine/tabernaculumState';
 import { boyPrinceps } from '../engine/puerState';
 import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
@@ -379,6 +381,11 @@ function statTip(k: string): string {
   }[k] ?? '';
 }
 
+/** What a young man in a general's tent is there for (engine/tabernaculum.ts, R876). */
+function tentGoals(s: GameState): string[] {
+  const n = armyName(s), boy = isWard(s);
+  return [`You are ${aideWord(s)} in ${provinceNameIn(s.player.aide!.province, s.year)}. Do Something for Him, once a month: the army has your name at ${n} of 100. ${s.flags.tab_offer && !boy ? 'He has a post for you whenever you ask for it.' : n < NAME_IS.charge && !s.flags.tab_did_munus ? `At ${NAME_IS.charge} you are given a charge of your own, and from ${NAME_IS.ask} you may ask for a real post.` : boy ? `At ${NAME_IS.offer}, from ${TENT_AGE.toga} years old, he gives you your toga himself, and after that you may have a real post.` : n < NAME_IS.ask ? `From ${NAME_IS.ask} you may ask for a real post.` : 'You may ask him now for a real post; the higher it stands, the likelier he is to say yes.'}`];
+}
 export function nextGoals(s: GameState): string[] {
   const pc = player(s);
   const out: string[] = [];
@@ -386,6 +393,8 @@ export function nextGoals(s: GameState): string[] {
   const p = s.player;
   if (s.pending.length) out.push('An event awaits your decision.');
   if (boyPrinceps(s)) { out.push(...puerGoals(s)); return out; } // the boy on the throne is no ordinary ward (engine/puerAugustus.ts)
+  if (p.aide) out.push(...tentGoals(s));
+  if (isWard(s) && p.aide) { out.push(`You come of age at ${TOGA_AGE}, in March. There is nobody to give you a toga here but the general.`); return out; }
   if (isWard(s)) {
     if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {
@@ -393,6 +402,7 @@ export function nextGoals(s: GameState): string[] {
       const unpaid = orphanBoy(s) && !schoolPaid(s, 'letters') && p.money < COURSES.letters.fee * COURSES.letters.months;
       if (!studied(s, 'letters') && !p.schooling) out.push(unpaid && a >= 7 ? `Letters costs ${COURSES.letters.fee} denarii a month, for ${COURSES.letters.months} months, and nobody pays it for you yet. Earn a Few Coins, or find somebody who will.` : a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions: Self & Household, Enrol in a Course (Letters).');
       else if (p.schooling) out.push(`Go to school: Attend Your Course (${COURSES[p.schooling.course].name}).`);
+      if (orphanBoy(s) && a >= TENT_AGE.orphan) out.push('You need not wait to be a man: a general will take a boy of twelve to hold his horse, if there is nobody at home to mind. Actions: Join a General’s Staff.');
       if (a >= 5 && (p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
       if (studied(s, 'letters') && a >= 7 && !s.flags.guardianFound && !orphanBoy(s)) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
       if (a >= 12 && !isProdigy(s)) out.push('A prodigy (Grammar done, learning or oratory 9+) may take the toga early, at 14 or 15.');
@@ -452,7 +462,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(s.senate.motion.route === 'senate' ? `The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.` : `"${s.senate.motion.title}" goes to the people at the end of the month. The Senate page says how the tribes stand.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !currentHeir(s) && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
-  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
+  if (p.soldier || p.aide) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
   else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ladder(s).floor ? ', which men seek at about ' + quaestorAge(s) : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)

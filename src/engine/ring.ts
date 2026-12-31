@@ -64,7 +64,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['courts', 'plead_case prosecute prepare_case hold_court praetor_quaestio praetor_edict board_freedom sordes voluntary_exile apprentice_advocate tirocinium_fori child_forum'],
   ['rostra', 'speech_rostra rouse_plebs seek_command_people rally_cause fund_cause donative lib_magister transitio agnomen statue recitatio'],
   ['market', 'market_day finance_venture take_calling practise_calling buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
-  ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy enlist_ranks keep_october child_campus transvectio child_troy'],
+  ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy tent_serve tent_learn tent_ask tent_home enlist_ranks keep_october child_campus transvectio child_troy'],
   ['baths', 'go_baths cultivate_informants baiae'],
   ['circus', 'go_races private_games aedile_games keep_megalesia puer_games funeral_games'],
   ['subura', 'board_watch board_streets aedile_works keep_compitalia child_mischief puer_out mala_hide mistress'],
@@ -88,10 +88,11 @@ const RANK = new Map(DONE_AT.flatMap(([, t]) => ids(t).map((id, i): [string, num
 const KIND: Record<string, HomeSpot | CitySpot> = { self: 'self', trade: 'market', social: 'couch', politics: 'curia', law: 'courts', command: 'desk', office: 'curia', camp: 'campus', religion: 'temple', boyhood: 'self', state: 'curia', career: 'curia', family: 'masks', life: 'self' };
 /** Away from Rome: in a camp, a province, at a school, in exile. */
 const FAR: [FarSpot, string][] = [
-  ['men', 'legion_tentmates legion_dice legion_train drill donative levy_auxiliaries rex_auxilia winter_quarters paint_sign sell_leave signa_savings burial_club child_play'],
+  ['men', 'tent_learn legion_tentmates legion_dice legion_train drill donative levy_auxiliaries rex_auxilia winter_quarters paint_sign sell_leave signa_savings burial_club child_play'],
   ['ground', 'legion_drill train_arms serve_legions give_battle lead_column campaign_march campaign_siege campaign_storm campaign_forage ride_frontier cross_rubicon purple_bid'],
-  ['staff', 'govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_volunteer legion_leave crack_legion attend_course enrol_course leave_school'],
+  ['staff', 'tent_serve tent_ask govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_volunteer legion_leave crack_legion attend_course enrol_course leave_school'],
   ['altar', 'take_auspices vow_temple mithraeum'],
+  ['gate', 'tent_home'],
   ['self', 'rest study_rhetoric study_philosophy legion_letters'],
 ];
 const FAR_PLACE = new Map(FAR.flatMap(([p, t]) => ids(t).map((id): [string, FarSpot] => [id, p])));

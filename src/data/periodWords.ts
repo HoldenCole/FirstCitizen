@@ -26,8 +26,8 @@ export const ACTION_WORDS: Record<string, Words> = {
   },
   // R613: Gallienus kept the senators out of the camps, and a young man who wants to be an officer goes through the emperor's own guards
   contubernium: {
-    tetrarchy: { name: 'Follow an Officer', desc: 'No senator commands an army now. The men who do have come up from the ranks, and they do not talk much. Hold one\'s horse for a season and watch what he does.' },
-    christian: { name: 'Follow an Officer', desc: 'The army is a trade of its own now, with its own families, and half of them come from across the Rhine. Hold an officer\'s horse for a season, learn to swear in his language, and watch what he does.' },
+    tetrarchy: { name: 'Follow an Officer', desc: 'No senator commands an army now. The men who do have come up from the ranks, and they do not talk much. Go out to one\'s camp, hold his horse, and be useful: a post comes sooner to a man whom the army knows.' },
+    christian: { name: 'Follow an Officer', desc: 'The army is a trade of its own now, with its own families, and half of them come from across the Rhine. Go out to an officer\'s camp, hold his horse, learn to swear in his language, and be useful: a post comes sooner to a man whom the army knows.' },
   },
   speech_rostra: {
     hannibalic: { name: 'Speak When the Tribune Calls the People', desc: 'Only a magistrate may call the people together, and he says who shall speak. Get a tribune to call on you, and be short: they have come about the levy, or the price of corn. Wins popularity, if it goes well.' },

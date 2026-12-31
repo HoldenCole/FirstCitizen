@@ -51,7 +51,7 @@ const sinceOf = (s: GameState, c: Chosen | undefined): string | undefined => c &
 
 const strip = (t: string): string => t.replace(/<[^>]*>/g, '');
 /** a boy in his bordered toga, a man of the ranks in his tunic, or the man himself */
-const selfOf = (s: GameState, place: PlaceId): Self => (age(s, s.people[s.playerId]) < 14 ? 'boy' : s.player.soldier || (ARMED.has(place) && (s.player.command || s.player.staffPost || withTheEight(s))) ? 'soldier' : 'man');
+const selfOf = (s: GameState, place: PlaceId): Self => (age(s, s.people[s.playerId]) < 14 ? 'boy' : s.player.soldier || (ARMED.has(place) && (s.player.command || s.player.staffPost || s.player.aide || withTheEight(s))) ? 'soldier' : 'man');
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
   const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = pe.eventId === 'magna_post' && pe.ctx.k === 'cla' ? 'at Misenum' : scenePlace(s, pe.eventId, pe.ctx).where; // the prefect of the fleet lives where it lies

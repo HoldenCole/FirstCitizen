@@ -13,6 +13,15 @@ export interface Source {
 export const SOURCES: Record<string, Source> = {
   // ——— Where a man was born (R870, data/patriaDays.ts) ———
   intro_orbus: { src: 'Festus 105L; ILS 6675; Justin, First Apology 67', note: 'Rome had no orphanage. Children were left at the Milk Column; Trajan fed poor ones; the Christians kept a chest for them.' },
+  // ——— In a general's tent (R876, data/tabernaculum.ts) ———
+  tab_advent: { src: 'Cicero, For Caelius 73; Tacitus, Agricola 5', note: 'A young man learned war as the tent-companion of a general. Agricola did it in Britain, and did not waste it.' },
+  tab_tessera: { src: 'Polybius 6.34–36; Vegetius 3.5', note: 'The word for the night went round the camp on a wooden tablet, and each man who had it was written down.' },
+  tab_epistula: { src: 'Valerius Maximus 2.8.1', note: 'A law of 62 BC punished generals who wrote home false numbers of the dead, theirs or their own.' },
+  tab_sal: { src: 'Livy 25.3–4', note: 'Contractors to the army in the war with Hannibal sank old ships and were paid for good ones.' },
+  tab_captivus: { src: 'Gellius 15.4', note: 'Ventidius was led in a triumph as a captive child, found mules for the army, and died a consular with a triumph of his own.' },
+  tab_dies: { src: 'Polybius 10.3', note: 'Scipio was seventeen, and in his father\'s camp, when he rode in to bring him out of the fight at the Ticinus.' },
+  tab_munus: { src: 'Plutarch, Marius 3', note: 'Marius first came to his general\'s notice at Numantia, by how well his mules and his gear were kept.' },
+  tab_locus: { src: 'Livy 7.5; Festus 316L; Pliny, Letters 4.4', note: 'Generals named tribunes of their own beside those the people chose, and a friend\'s letter could get a man the place.' },
   ori_arp_vote: { src: 'Livy 38.36' },
   ori_arp_marius: { src: 'Sallust, Jugurtha 63 and 73; Plutarch, Marius 3' },
   ori_arp_cicero: { src: 'Cicero, On the Laws 2.1–6; For Plancius 20', note: 'Cicero said that every man in Arpinum would tell you about Marius, and perhaps about himself.' },

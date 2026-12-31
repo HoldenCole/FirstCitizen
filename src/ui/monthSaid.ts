@@ -73,7 +73,7 @@ const there = (s: GameState): Partial<Record<Who, Person | true>> => {
 export interface Said { who?: Person; name: string; words: string }
 /** One of his own, on the weightiest piece of the month's news that any of them has a word for. */
 export function monthSaid(s: GameState, news: string[]): Said | undefined {
-  const near = there(s), pc = player(s), away = !s.player.inRome || !!pc.exiled || !!s.player.command || !!s.player.staffPost;
+  const near = there(s), pc = player(s), away = !s.player.inRome || !!pc.exiled || !!s.player.command || !!s.player.staffPost || !!s.player.aide;
   const order: Who[] = ['wife', 'friend', 'mother', 'patron', 'steward'];
   for (const t of news) {
     const about = ABOUT.find((a) => a.of.test(t)); if (!about) continue;

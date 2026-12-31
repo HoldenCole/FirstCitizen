@@ -59,7 +59,7 @@ export const homeMonths = (pe: PendingEvent): number | undefined => HOME_SCENES.
   ?? (pe.eventId === 'ruina' && ((pe.ctx.k === 'war' && Number(pe.ctx.n ?? 0) > 0) || pe.ctx.k === 'nota') ? LONG : undefined);
 
 /** Is this scene one he is too far away for now? */
-export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome && HOME_SCENES.has(id);
+export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome && (HOME_SCENES.has(id) || (!!s.player.aide && id.startsWith('child_'))); // a boy in a general's tent has left his boyhood in Rome (R876)
 
 /** Letters and strangers from beyond the frontier: they find a free man anywhere, on campaign or in exile, but not a prisoner
  *  of war. They come once, so they are kept until he is out (cycle 6). */

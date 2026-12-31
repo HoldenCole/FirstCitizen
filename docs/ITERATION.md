@@ -191,3 +191,13 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - Later: the boy who was there with him comes back, so does the place, and so does what became of his people (one of the four is a living sister). There is a stone to put up, and an ambition, From Nothing.
 - Rome had no public orphanage. The house is a widow's, by the Milk Column; from Trajan on the emperor's list of children; from 313 the bishop's.
 - Scenes about a father's shop, a family tomb, an aunt or a brother at the farm are not told to him, and lines that named one of them say something else.
+
+## In a general's tent (31 December, R876)
+
+- "Join a General's Staff" was a month's lesson in Rome at seventeen. It is now a real governor, in his real province, for as long as he has it. An orphan may go at twelve; everybody else at seventeen, as before. The chance is shown for each general.
+- The boy has a place in the camp and four things to do there: do something for the general (the horse, the stores, the door; the letters if he can read; the scouts from fifteen), ask the old hands (five teachers, each of a skill; the clerk also teaches a boy to read), ask for a post, or go home.
+- One number: his name in the army, 0 to 100. At 45 he is given a charge of his own, with better odds and pay. From 60 he may ask for a post. At 100 it is offered.
+- Fifteen scenes, each told once in a life: the first night, a map that is wrong, the watchword, a letter to a mother, salt on the table, a prisoner, a day in the line, and so on. When the general goes home there is another one, who may keep him.
+- The toga is put on him in the camp, at sixteen; at fourteen if the army has his name at 100.
+- The post: military tribune on that general's staff (it counts as the office), a place in the ranks as optio or centurion, or a letter home. Never before fifteen. A freedman is offered only the letter, and a patrician no place in the ranks.
+- While he is out there Rome's scenes and a boy's scenes wait, and only what can be done in a camp is on the list.

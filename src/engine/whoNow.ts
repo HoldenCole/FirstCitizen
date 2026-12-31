@@ -44,7 +44,7 @@ export function whoNow(s: GameState): WhoNow {
   const rank: RankNow = onThrone(s) ? 'caesar' : r >= 3 ? 'consular' : pc.senator || r === 2 ? 'senator' : s.player.soldier ? 'soldier'
     : freedman ? 'slaveborn' : r === 1 && !pauper ? 'knight' : pauper ? 'poor' : 'citizen';
   const role: Role = rank === 'caesar' ? 'caesar' : ward ? 'ward' : exile ? 'exile' : s.player.soldier ? 'soldier' : pauper ? 'pauper' : 'citizen';
-  return { rank, role, ward, pauper, exile, freedman, abroad: !!(s.player.command || s.player.staffPost) || !s.player.inRome };
+  return { rank, role, ward, pauper, exile, freedman, abroad: !!(s.player.command || s.player.staffPost || s.player.aide) || !s.player.inRome };
 }
 
 const words = (t: string): string[] => t.split(/\s+/).filter(Boolean);

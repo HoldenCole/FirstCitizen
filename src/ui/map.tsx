@@ -429,7 +429,7 @@ export function asOf(s: GameState, y: number): GameState {
   const later = (v: string | number | undefined) => Number(String(v).split('|')[0]) > y;
   const flags = Object.fromEntries(Object.entries(s.flags).filter(([k, v]) => !(/^(?:fc|fn|amicitia)_/.test(k) && later(v))));
   const sflags = Object.fromEntries(Object.entries(s.sflags).filter(([k, v]) => !((k.startsWith('peace_') && later(v)) || (k.startsWith('fw_') && !wars.some((w) => w.id === String(v).split('|')[0])))));
-  return { ...s, year: y, month: 11, flags, sflags, world: { ...s.world, wars }, foreignWars, foreign, player: { ...s.player, command: undefined, staffPost: undefined, soldier: undefined, post: undefined } };
+  return { ...s, year: y, month: 11, flags, sflags, world: { ...s.world, wars }, foreignWars, foreign, player: { ...s.player, command: undefined, staffPost: undefined, aide: undefined, soldier: undefined, post: undefined } };
 }
 /** A people's name on the map: the map's own for a people Rome knows, the people as traders name them for one it does
  *  not yet (data/firstContact.ts knownToRome), which the map writes dim, with "known by hearsay" beneath and no borders. */
@@ -476,7 +476,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const year = s.year;
   const [rx, ry] = project(...ROME_LONLAT);
   const warIn = (id: string) => s.world.wars.find((w) => w.province === id);
-  const staffProv = s.player.staffPost?.province ?? s.player.soldier?.province;
+  const staffProv = s.player.staffPost?.province ?? s.player.aide?.province ?? s.player.soldier?.province;
   // where he was in a past year the slider shows: the place of his life that held him then, else his birthplace (Rome);
   // this year, in every view, where he is now (engine/place.ts placeOf, R483), and the mark ringed as "now" is that
   // place's, so the pin, the ring and the line under the date agree (none is ringed while he is at home)
@@ -1777,7 +1777,7 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
         {ps.works.length > 0 && <div>Works: {ps.works.map((w) => w.name).join(', ')}</div>}
         {(ps.governed.length > 0 || (ps.battles?.length ?? 0) > 0) && <div>{ps.governed.length > 0 ? `Your house governed it in ${yearsText(ps.governed)}.` : ''}{(ps.battles?.length ?? 0) > 0 ? ` Your battles here: ${ps.battles!.map((b) => `${b.won ? 'won' : 'lost'} against ${b.enemy}, ${yearLabel(b.year)}`).join('; ')}.` : ''}</div>}
       </>}
-      {gov && <div>Governor: {shortName(gov)}{s.player.staffPost?.governorId === gov.id ? ' — you serve on his staff' : ''}</div>}
+      {gov && <div>Governor: {shortName(gov)}{s.player.staffPost?.governorId === gov.id ? ' — you serve on his staff' : s.player.aide?.general === gov.id ? ' — you live in his tent' : ''}</div>}
     </>
   );
 }

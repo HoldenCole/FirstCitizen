@@ -246,6 +246,7 @@ export function amongNow(s: GameState): Among | undefined {
   if (court && POWER_DEFS[court]) return { tongues: one(tongueOf(court)), at: `among ${peopleOf(court)}` };
   if (p.command) return prov(p.command.province);
   if (p.staffPost) return prov(p.staffPost.province);
+  if (p.aide) return prov(p.aide.province);
   if (p.post?.province) return prov(p.post.province);
   if (p.soldier) return prov(p.soldier.province);
   if (pc.exiled && s.sflags.exsAt) {

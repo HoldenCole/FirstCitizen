@@ -1,4 +1,6 @@
 // Your province: its condition, your edict and docket, your legates and works, and the army in the field.
+import { DUTIES, NAME_IS } from '../data/tabernaculum';
+import { armyName, chargeOf } from '../engine/tabernaculumState';
 import { MapWay } from './vitaWar';
 import { termEnd } from '../engine/romanYear';
 import type { GameState } from '../engine/types';
@@ -116,6 +118,21 @@ export function ProvincePanel({ s }: { s: GameState }) {
   const cmd = s.player.command;
   const sp = s.player.staffPost;
   if (s.player.soldier) return <><SoldierPanel s={s} /><BeyondRiverCard s={s} /></>;
+  const aide = s.player.aide;
+  if (aide) {
+    const g = s.people[aide.general], n = armyName(s), at = provinceNameIn(aide.province, s.year), boy = s.sflags.ward === s.playerId;
+    return (
+      <>
+      <div class="card hl">
+        <h3>In the general’s tent in {at}</h3>
+        <p class="small">You are {boy ? 'the boy' : 'an aide'} in the tent of {g ? <b>{shortName(g)}</b> : 'the general'} (his opinion of you: {g ? minus(g.opinion) : '—'}). {s.world.wars.some((w) => w.province === aide.province) ? 'There is a war here.' : 'There is no war here.'}{chargeOf(s) ? ` ${DUTIES.find((d) => d.charge === chargeOf(s))?.name}: that is your charge, for ${NAME_IS.pay} denarii a month.` : ''}</p>
+        <Meter label="Your name in the army" value={n} tip={`At ${NAME_IS.charge} you are given a charge of your own. From ${NAME_IS.ask} you may ask for a real post, once you are a man. At ${NAME_IS.offer} he asks you himself what it shall be. You keep it if you go home, or if another general comes.`} />
+        <MapWay s={s} />
+      </div>
+      <BeyondRiverCard s={s} />
+      </>
+    );
+  }
   if (sp) {
     const g = s.people[sp.governorId];
     const ps = provState(s, sp.province);

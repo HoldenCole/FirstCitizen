@@ -83,7 +83,7 @@ export function noEnlisting(s: GameState): string | null {
   if (pc.gender !== 'm') return 'The legions take men.';
   if (a < 17 || a > 35) return 'The legions take men from 17 to 35.';
   if (pc.senator || s.flags.equestrian || s.families[s.playerFamilyId].prestige >= 25) return 'A man of your rank serves as an officer.';
-  if (s.player.soldier || s.player.command || s.player.staffPost || s.player.post || pc.currentOffice || s.player.board) return 'You have a post already.';
+  if (s.player.soldier || s.player.command || s.player.staffPost || s.player.aide || s.player.post || pc.currentOffice || s.player.board) return 'You have a post already.';
   if (s.player.candidacy) return 'You are standing for office.';
   if (s.player.trial) return 'You have a trial to answer first.';
   // before Marius the legions enrolled only men with some property (Sallust, Jugurtha 86; Polybius 6.19: 400 drachmas)

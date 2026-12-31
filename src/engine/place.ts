@@ -171,7 +171,7 @@ export function courseAbroad(s: GameState): CourseDef | undefined {
 export function exileMayStudy(s: GameState, c: CourseDef): boolean {
   const pc = s.people[s.playerId] as Person | undefined;
   if (!pc?.exiled || s.sflags.refugeCourt || s.flags.cannaeCaptive || (s.sflags.capt && s.sflags.captId === s.playerId)) return false;
-  if (s.player.command || s.player.staffPost || s.player.post || s.player.soldier) return false;
+  if (s.player.command || s.player.staffPost || s.player.aide || s.player.post || s.player.soldier) return false;
   const at = s.sflags.exsAt;
   if (!at) return true;
   return (at.startsWith('town:') ? at.slice(5) : SEAT_BY_ID[at]?.name) === c.abroad;
@@ -221,7 +221,7 @@ const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', h
 /** Where the head of the house is now, what he is doing there, and since or until when, as far as the save keeps it.
  *  Pure. */
 /** He said that he would ride with the consuls against Hannibal, and the column has left: June 216 BC until the battle. */
-export const withTheEight = (s: GameState): boolean => s.flags.cannaeArmy === 1 && s.flags.cannAway === 1 && !(s.player.command || s.player.staffPost || s.player.soldier) && !s.people[s.playerId]?.exiled;
+export const withTheEight = (s: GameState): boolean => s.flags.cannaeArmy === 1 && s.flags.cannAway === 1 && !(s.player.command || s.player.staffPost || s.player.aide || s.player.soldier) && !s.people[s.playerId]?.exiled;
 export function placeOf(s: GameState): Place {
   const pc = s.people[s.playerId] as Person | undefined;
   const rome = romeItself();
@@ -280,6 +280,13 @@ export function placeOf(s: GameState): Place {
     if (onTheMarch(s) && cmd.province === 'italia') return { kind: 'province', at: name, where: 'in the field', home: false, pin: placeAt(cmd.province, y), prov: cmd.province, text: 'In the field against the Senate, with your legions' };
     return { kind: 'province', at: name, where: `in ${name}`, home: false, pin: placeAt(cmd.province, y), prov: cmd.province, until: cmd.untilYear !== undefined ? { year: cmd.untilYear } : undefined,
       text: war || !seat ? `In command in ${name}` : `Governing ${name} from ${seat}` };
+  }
+
+  // in a general's tent, and no officer (engine/tabernaculum.ts, R876)
+  const ai = s.player.aide;
+  if (ai) {
+    const name = provinceNameIn(ai.province, y), gov = s.people[ai.general], boy = s.sflags.ward === s.playerId, g = gov ? shortName(gov) : 'the general';
+    return { kind: 'staff', at: name, where: `in ${name}`, home: false, pin: placeAt(ai.province, y), prov: ai.province, with: gov ? g : undefined, text: `${boy ? `The boy in ${g}${g.endsWith('s') ? '\'' : '\'s'} tent,` : `Aide to ${g}`} in ${name}` };
   }
 
   // on a governor's staff

@@ -102,7 +102,7 @@ export const NOT_CAPTIVE = `
 `;
 
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
-export const FOR_WARDS = `intro_orbus sol_* 
+export const FOR_WARDS = `intro_orbus sol_* tab_*
   intro intro_* child_* pue_* foster_* canis_* tutela_* oath_* own_toga heir_* own_* first_beard mors_lectus mors_subita succession will_contested death_in_family
   bankruptcy sold_small omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
   crisis_begins republic_saved hw_begins clades_war_end luctus_gentium ver_vesuvius vis_dacians vis_indians vis_caratacus vis_zenobia
@@ -143,8 +143,8 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
   BENCHES: `go_races`,
-  EVERYONE: `enrol_course attend_course rest solus_work`,
-  PRIVATE: `home_town solus_stone take_calling practise_calling contubernium prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
+  EVERYONE: `enrol_course attend_course rest solus_work contubernium tent_serve tent_learn tent_home`,
+  PRIVATE: `tent_ask home_town solus_stone take_calling practise_calling prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
     seek_priesthood mithraeum petition_post post_duty post_skim post_resign abroad_season seek_staff_post staff_duty lead_column hold_assizes
     seek_prorogation aedile_games aedile_works quaestor_skim quaestor_grain praetor_edict praetor_quaestio seek_command_senate

@@ -260,7 +260,7 @@ export function shortText(s: GameState, pe: PendingEvent, full: string): string 
   // the first page of a life with nobody in it, which says what became of them and who took him in (R875)
   if (pe.eventId === 'intro_orbus' || pe.eventId === 'intro_solus') return full;
   // what came to the town he was born in, and is told once in a life (R870)
-  if ((pe.eventId.startsWith('ori_') || pe.eventId.startsWith('sol_')) && !known && wordCount(full) <= 105) return full;
+  if ((pe.eventId.startsWith('ori_') || pe.eventId.startsWith('sol_') || pe.eventId.startsWith('tab_')) && !known && wordCount(full) <= 105) return full;
   // a conversation is told in full up to eighty words: shortened, it spoke of "it" and "this" when the thing itself had gone (R828). What the
   // last thing brought him stands before it, and is not a sentence of the scene
   if (pe.eventId === 'sermo') {

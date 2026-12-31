@@ -4,7 +4,7 @@ import { honosMine, honosOf } from './honosState';
 import { greet } from './natura';
 import { bonded } from './bonds';
 import { tooYoung } from './heirAge';
-import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
+import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TENT_ACTIONS, TOGA_AGE } from './childState';
 import { notYours, onThrone } from './whoNow';
 import { riteBar } from './riteLaw';
 import { boyPrinceps, PUER_ACTIONS } from './puerState';
@@ -28,14 +28,14 @@ import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps, onTheMarch } from './util';
 import { forget } from './memo';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
-import { monthsFor, PROPERTY_TYPES, propertyWords, PROVINCES } from '../data/world';
+import { monthsFor, PROPERTY_TYPES, propertyWords } from '../data/world';
 import { pollMonth, pollYear } from './romanYear';
 import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
-import { tell, tellIndex, type Line } from './told';
+import { tell, type Line } from './told';
 import { sideLine } from './magnusState';
-import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
+import { AT_HIS_SIDE } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
 import { MASTERS } from './masters';
@@ -174,7 +174,7 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
  *  man serving abroad (a command, a staff, the ranks, an imperial post); wherever he can for an exile. */
 export function armsGround(s: GameState): { flavour: [string, string]; fails?: string[] } {
   if (s.player.inRome && !player(s).exiled) return { flavour: ['On the Campus Martius you ride, run and swim the Tiber in armour: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'] };
-  if (inExileCamp(s) || (!player(s).exiled && (s.player.command || s.player.staffPost || s.player.soldier || s.player.post))) return {
+  if (inExileCamp(s) || (!player(s).exiled && (s.player.command || s.player.staffPost || s.player.aide || s.player.soldier || s.player.post))) return {
     flavour: ['You drill with the legionaries on the parade ground outside the camp: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'],
     fails: ['A wrenched shoulder keeps you off the drill-field for half the month.', 'Rain turns the parade ground to mud; you mostly fall in it.', 'The centurion who spars with you is better than you and enjoys showing it.'],
   };
@@ -219,6 +219,7 @@ export function upkeepPerMonth(s: GameState): number {
   if (orphanBoy(s)) return 0;
   // in the ranks, the army feeds you (and docks it from your pay)
   if (s.player.soldier) return 4;
+  if (s.player.aide && s.flags.solus && s.player.generation === 1) return 0; // he eats what the general eats, and has no house (R876)
   // The great live greatly: a rich senator is expected to keep a lavish household (engine/fortune.ts styles).
   return styleCost(s);
 }
@@ -429,21 +430,8 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'contubernium', name: 'Join a General\u2019s Staff', category: 'social', desc: 'Contubernium: serve as a young aide in a commander\u2019s tent. Learn war by watching it.',
-    visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator && !s.player.soldier,
-    odds: (s) => studyOdds(s, 'martial'),
-    run: (s) => {
-      const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.'], ['The general\'s tent is all maps and wine, and you are not asked in.', 'A month escorting the baggage teaches you a great deal about mules.']);
-      // carrying the general's letters up to an army at war: an ambush on the road, once in three years at most, and never
-      // for a man whose desk is in the city; where no war is, it is robbers
-      const war = s.world.wars.find((w) => PROVINCES[w.province]);
-      if (chance(s, 0.12) && !s.player.calling && !s.player.post && yearsBetween(s.flags.staffSkirmish ?? -9999, s.year) >= 3) {
-        const v = s.flags.staffSkirmish === undefined ? 1 : 2;
-        s.flags.staffSkirmish = s.year;
-        s.pending.push({ eventId: 'tribune_skirmish', ctx: { staff: 1, aide: war ? v : 0, prov: war?.province ?? '', war: war ? 1 : 0, say: tellIndex(s, war ? 'staffAmbush' : 'staffRobbers', (war ? STAFF_AMBUSH : STAFF_ROBBERS).map((_l, i) => i)) } });
-      }
-      return fx.join(g, fx.stress(s, 2));
-    },
+    // the whole of it is in engine/tabernaculum.ts, which fills this in; it keeps its place in the list here (R876)
+    id: 'contubernium', name: 'Join a General\u2019s Staff', category: 'social', desc: '', visible: () => false, run: () => '',
   },
   // ——— Social ———
   {
@@ -880,6 +868,7 @@ export function endorseChance(s: GameState, fid: string): number {
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {
   if (boyPrinceps(s)) { if (!PUER_ACTIONS.has(a.id)) return false; } // the boy on the throne has days of his own (puerAugustus.ts)
+  else if (isWard(s) && s.player.aide && !TENT_ACTIONS.has(a.id)) return false; // he is in a general's tent, a province away (tabernaculum.ts)
   else if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
   if (s.vita && ON_MAP.has(a.id)) return false; // his war is on the map (engine/conquest/vita.ts, R742)
   if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)

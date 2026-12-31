@@ -22,6 +22,7 @@
 //   Letters 127.13; three days: Orosius 7.39.15. "The city that had taken the whole world is taken": Jerome, Letters 127.12.
 // - 455: Prosper; Procopius, Wars 3.4-5; Theophanes; the pope at the gate, fourteen days, the half of the gilded roof of Jupiter's temple, the
 //   ship with the statues lost at sea: Procopius 3.5.4-5.
+import { leaveTent } from './tabernaculumState';
 import type { GameState } from './types';
 import { fastiOnRails } from './fasti';
 import { chain, commonerHere, day, inCity, inRanks, noteDay, scene, withArmy } from './hingeDays';
@@ -261,6 +262,7 @@ const letGo = (prov: string, sol: string) => (s: GameState): void => {
   if (x?.province === prov) { x.province = sol; noteJourney(s, sol, 'ranks'); log(s, `The ships take off what is left of your unit. You are written into another, in ${provinceNameIn(sol, s.year)}.`, 'war'); }
   if (p.command?.province === prov) endCommand(s);
   if (p.staffPost?.province === prov) { delete p.staffPost; p.inRome = true; log(s, 'You are home from a province that Rome no longer has.', 'info'); }
+  if (p.aide?.province === prov) { leaveTent(s); log(s, 'You are home from a province that Rome no longer has.', 'info'); }
   if (p.post?.province === prov) { delete p.post; p.inRome = true; log(s, 'You are home from a province that Rome no longer has.', 'info'); }
 };
 /** Where a soldier goes when his province is let go, or handed back to someone else's care. */

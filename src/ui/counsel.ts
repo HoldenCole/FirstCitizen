@@ -28,6 +28,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   if (p.candidacy) { if (!p.candidacy.play) say('canvass', 92, 'The vote is coming, and they like to be asked'); say('endorsement', 80, 'A great house can bring its people to the vote'); }
   if (p.command) { say('govern', 70, 'The province judges you by your courts'); say(p.command.war ? 'campaign_march' : 'hold_assizes', 72, p.command.war ? 'There is a war here to be won' : 'They are waiting for your judgments'); }
   if (p.command) { say('take_auspices', 68, 'No battle is lucky without them'); say('campaign_forage', 60, 'An army marches while it eats'); say('drill', 50, 'Drilled men hold when it matters'); say('court_provincials', 48, 'They will speak for you, or against you, in Rome'); say('provincial_works', 38, 'Your name stays on a bridge'); say('write_to_rome', 46, 'Out of sight is out of mind in the Senate'); }
+  if (p.aide) { say('tent_ask', 88, 'The army knows your name, and he knows that it does'); say('tent_serve', 84, 'Every month that you are useful, somebody hears of it'); say('tent_learn', 52, 'There is a man here for everything, and he is bored'); }
   if (p.staffPost) { say('lead_column', 82, 'There is a war here, and you are at a table'); say('staff_duty', 70, 'Your governor will remember who was useful'); say('court_provincials', 52, 'Friends here last after your term'); say('ride_frontier', 48, 'Glory is made on the border, and so are wounds'); say('write_to_rome', 46, 'Rome forgets a man who does not write'); }
   if (pc.exiled) { say('exs_recall_letter', 78, 'Only friends in Rome can bring you home'); say('exs_foe_letter', 50, 'An enemy who relents no longer blocks the way'); }
   if (p.money < 3000) say('manage_estates', 85, p.money < 0 ? `You are ${fmtMoney(-p.money)} denarii in debt` : `Your strongbox is nearly empty: ${fmtMoney(p.money)} denarii`);
@@ -61,6 +62,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   say('abroad_letter', 26, 'A friendly king is worth a letter');
   say('attend_course', 60, 'Your course goes on only if you attend it');
   say('practise_calling', 40, 'Your calling pays the months you work at it');
+  say('contubernium', p.aide ? 0 : isWard(s) ? 50 : 41, isWard(s) ? 'A general will take a boy whom nobody will miss' : 'A post comes sooner to a man whom the army knows');
   say('solus_shine', 86, 'Nobody will ask after you until they have seen you');
   if (p.money < 60) say('solus_work', isWard(s) ? 58 : 82, 'It is not much, but it is paid tonight');
   say('child_play', 80, 'The boys you play with now will stand by you in the Senate');

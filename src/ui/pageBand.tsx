@@ -16,7 +16,7 @@ const SEASONS: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'su
 export function pageView(s: GameState, tab: Tab): PageView | undefined {
   const scene = tab === 'decisions' ? 'hearth' : SCENE[tab];
   if (!scene) return undefined;
-  const pc = player(s), r = rankOf(s, pc), away = !!(s.player.command || s.player.staffPost || pc.exiled);
+  const pc = player(s), r = rankOf(s, pc), away = !!(s.player.command || s.player.staffPost || s.player.aide || pc.exiled);
   const office = away ? undefined : pc.currentOffice;
   return {
     scene, season: SEASONS[s.month], home: isPrinceps(s) ? 3 : r >= 3 ? 2 : r >= 1 ? 1 : 0,

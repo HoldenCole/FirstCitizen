@@ -1332,7 +1332,7 @@ export function moodFor(s: GameState): Mood {
   const warIn = (prov?: string): boolean => !!prov && wars.some((w) => w.province === prov);
   if (s.era === 'civil_war') return 'war';
   if (p.command?.war && wars.some((w) => w.id === p.command?.war)) return 'war';
-  if (warIn(p.soldier?.province) || warIn(p.staffPost?.province)) return 'war';
+  if (warIn(p.soldier?.province) || warIn(p.staffPost?.province) || warIn(p.aide?.province)) return 'war';
   return 'peace';
 }
 

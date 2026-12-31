@@ -218,7 +218,7 @@ export function lifeOf(s: GameState): Life {
       const back = backBy(j.y, (t) => t.endsWith(`returned from governing ${nm}.`));
       if (s.player.command?.province === j.place && back === undefined) { sp.now = true; sp.to = s.year; } else sp.to = back;
     } else if (j.what === 'staff') {
-      if (s.player.staffPost?.province === j.place) { sp.now = true; sp.to = s.year; } else sp.to = backBy(j.y, (t) => t.includes('returned from service as') && (t.endsWith(` in ${at.name}.`) || t.endsWith(` in ${nm}.`)));
+      if ((s.player.staffPost ?? s.player.aide)?.province === j.place) { sp.now = true; sp.to = s.year; } else sp.to = backBy(j.y, (t) => t.includes('returned from service as') && (t.endsWith(` in ${at.name}.`) || t.endsWith(` in ${nm}.`)));
     } else if (j.what === 'post') {
       if (s.player.post?.province === j.place && !(s.player.journeys ?? []).some((k) => k !== j && k.what === 'post' && (k.by ?? s.playerId) === s.playerId && k.y * 12 + k.m > j.y * 12 + j.m)) { sp.now = true; sp.to = s.year; }
     } else if (j.what === 'ranks') {
@@ -251,8 +251,8 @@ export function lifeOf(s: GameState): Life {
     // the battles he fought there in command
     for (const b of ps.battles ?? []) if (mine(b.year)) put(placeAt(id, b.year), { kind: 'fought', from: b.year, text: b.won ? `won a battle against ${b.enemy}` : `lost a battle to ${b.enemy}` });
   }
-  const sp = s.player.staffPost;
-  if (sp && !has(placeAt(sp.province, s.year)?.key, 'served')) put(placeAt(sp.province, s.year), { kind: 'served', from: s.year, now: true, to: s.year, text: 'serves on the governor\'s staff' });
+  const sp = s.player.staffPost ?? s.player.aide;
+  if (sp && !has(placeAt(sp.province, s.year)?.key, 'served')) put(placeAt(sp.province, s.year), { kind: 'served', from: s.year, now: true, to: s.year, text: s.player.staffPost ? 'serves on the governor\'s staff' : 'is in the general\'s tent' });
   const sol = s.player.soldier;
   if (sol && !has(placeAt(sol.province, s.year)?.key, 'served')) put(placeAt(sol.province, s.year), { kind: 'served', from: Math.max(from, sol.enlistedYear), now: true, to: s.year, text: 'serves in the ranks' });
   const post = s.player.post;
@@ -468,6 +468,7 @@ export function seedJourneys(s: GameState): Journey[] {
   const p = s.player;
   if (p.command && !out.some((j) => j.what === 'command' && j.place === p.command!.province)) add(s.year, s.month, p.command.province, 'command');
   if (p.staffPost) add(s.year, s.month, p.staffPost.province, 'staff', p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role);
+  if (p.aide) { const a = fromAbs(p.aide.since); add(a.y, a.m, p.aide.province, 'staff', 'a general\'s aide'); }
   if (p.post?.province) { const a = fromAbs(p.post.since); add(a.y, a.m, p.post.province, 'post'); }
   if (p.soldier) add(Math.max(since, p.soldier.enlistedYear), 0, p.soldier.province, 'ranks');
   if (pc?.exiled && s.sflags.exsAt) {

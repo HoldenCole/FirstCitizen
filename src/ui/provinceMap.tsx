@@ -541,6 +541,7 @@ function SelCard({ s, body, orders, onClose }: { s: GameState; body: TipBody; or
 }
 
 // what each kind of thing on the map lets you order (the engine decides which are open)
+const TENT_ORDERS = ['tent_serve', 'tent_learn'];
 const SEAT_ORDERS = ['govern', 'hold_assizes', 'provincial_works', 'extort', 'seek_prorogation', 'take_auspices', 'vow_temple'];
 const TOWN_ORDERS = ['hold_assizes', 'provincial_works'];
 const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'campaign_storm', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
@@ -681,8 +682,9 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const ps = roman ? provState(s, id) : undefined;
   const capital = places[0];
   const staff = s.player.staffPost?.province === id ? s.player.staffPost : undefined;
+  const aide = !cmd && !staff && s.player.aide?.province === id ? s.player.aide : undefined;
   const soldier = s.player.soldier?.province === id ? s.player.soldier : undefined;
-  const here = cmd || staff || soldier;
+  const here = cmd || staff || aide || soldier;
   const foes = enemiesFor(def, year);
   const neighbours = borderCourts(s, id);
   const west = westHolder(s, id), troubles = westTroubles(s, id); // the West from 407 (engine/galliae.ts)
@@ -795,13 +797,13 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   if (sel?.kind === 'place' && places[sel.i] && still(sel)) {
     const p = places[sel.i];
     selBody = placeTip(p, sel.i);
-    selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : undefined) : cmd ? TOWN_ORDERS : undefined;
+    selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : aide ? TENT_ORDERS : undefined) : cmd ? TOWN_ORDERS : undefined;
     if (p === capital && ps?.works.length) selBody = { ...selBody, lines: [...selBody.lines, ['Works', ps.works.map((w) => w.name).join(', ')]] };
   } else if (sel?.kind === 'army' || sel?.kind === 'winter' || sel?.kind === 'front') { selBody = sel.kind === 'army' ? armyTip : sel.kind === 'winter' ? winterTip : frontTip; selOrders = ARMY_ORDERS; }
   else if (sel?.kind === 'foe') { selBody = foeTip; selOrders = myWar ? FOE_ORDERS : undefined; }
   else if (sel?.kind === 'siege') { selBody = siegeTip; selOrders = ['campaign_siege', 'campaign_storm', 'campaign_forage']; }
-  else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : undefined; }
-  else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['lead_column', 'staff_duty'] : undefined; }
+  else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['lead_column', 'staff_duty'] : aide ? TENT_ORDERS : undefined; }
+  else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['lead_column', 'staff_duty'] : aide ? TENT_ORDERS : undefined; }
   else if (sel?.kind === 'raid') selBody = raidTip;
   else if (sel?.kind === 'battle' && battles[sel.i] && still(sel)) selBody = battleTip(sel.i);
   else if (sel?.kind === 'work' && works[sel.i] && still(sel)) selBody = workTip(sel.i);
@@ -1096,4 +1098,4 @@ export function MapWindow({ s, v }: { s: GameState; v: MapView }) {
   );
 }
 /** The province the player is in, if he is abroad. */
-export const whereProv = (s: GameState): string | undefined => s.player.command?.province ?? s.player.staffPost?.province ?? s.player.soldier?.province;
+export const whereProv = (s: GameState): string | undefined => s.player.command?.province ?? s.player.staffPost?.province ?? s.player.aide?.province ?? s.player.soldier?.province;

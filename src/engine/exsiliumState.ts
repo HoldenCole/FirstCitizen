@@ -114,10 +114,10 @@ export function exileAt(s: GameState): string {
 /** Relegated to an island, which he may not leave (no court and no guest-friend's town abroad can take him in). */
 export const confined = (s: GameState): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && !!exileSeat(s)?.island;
 /** Still in the service of Rome: a command, a place on a governor's staff, a post, or the ranks. */
-export const serving = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.post || s.player.soldier);
+export const serving = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.aide || s.player.post || s.player.soldier);
 /** Kept away from Rome by that service. A post of Caesar's in the city itself (the waters, the grain, the watch) does not:
  *  such a man comes home from a journey to Rome. */
-export const postedAway = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.soldier || s.player.post?.province);
+export const postedAway = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.aide || s.player.soldier || s.player.post?.province);
 export { isCaptive };
 /** The camps of the civil wars to which a man fled from Rome of his own will (engine/arcs.ts withdraw), kept as the town of
  *  his exile. He lives under canvas with an army there: no house, no neighbours, and no course of lectures (R570). */
@@ -155,6 +155,7 @@ export function quitService(s: GameState): string {
     delete p.staffPost;
     delete s.flags.staffExtortionAsked;
   }
+  if (p.aide) { const g = s.people[p.aide.general]; out.push(`you leave ${g ? `${shortName(g)}'s tent` : 'the general\'s tent'} in ${prov(p.aide.province)}`); delete p.aide; }
   // the army a military tribune chose (engine/season.ts): no year's credit with its general for a man who left it
   delete s.sflags.tribuneWith;
   delete s.sflags.tribuneProv;
