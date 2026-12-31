@@ -1,5 +1,6 @@
 // The town he was born in, what it gives him and what it costs him (R870). The scenes and the going home are engine/origo.ts.
 import { bornThere, LEFT, PATRIA_BY_ID, STAT_ORDER, usualPatria, type Left, type Patria } from '../data/origines';
+import type { Took, Why } from '../data/solus';
 import { clamp } from './rng';
 import type { Background, GameState, StatKey } from './types';
 
@@ -11,13 +12,15 @@ export const ownTown = (s: GameState): Patria | undefined => { const p = patria(
 export const homeRegard = (s: GameState): number => s.flags.homeRegard ?? 20;
 
 /** What the new-game pages ask. What is not answered is left to fate, by the seed of the game. */
-export interface Origin { patria?: string; father?: StatKey; boy?: StatKey; left?: Left }
+export interface Origin { patria?: string; father?: StatKey; boy?: StatKey; left?: Left; /** what became of his people, if there is nobody left and nothing (engine/solusState.ts, R875), and who had him then */ alone?: Why; took?: Took }
 
 export const NAMES: Record<StatKey, string> = { oratory: 'Oratory', martial: 'Martial', stewardship: 'Stewardship', learning: 'Learning', intrigue: 'Intrigue' };
 export const lot = (seed: number, word: string): number => { let h = seed >>> 0; for (const ch of word) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
 const LEFTS = Object.keys(LEFT) as Left[];
 /** Is his father dead, and was he free? Only then did he leave him anything. */
 export const wasLeft = (bg: Background): boolean => bg !== 'heir' && bg !== 'libertus';
+/** Can he have been left with nobody? Not a man whose father is alive, nor one who was a slave until this morning. */
+export const mayBeAlone = wasLeft;
 
 /** The gifts of a place: one and one from Italy, two and one from over the sea; the city gives friends instead. */
 export function giftsOf(p: Patria): Partial<Record<StatKey, number>> {

@@ -5,6 +5,7 @@
 //
 // The words are in data/lis.ts and data/lisPost.ts. Nothing here calls rand but the odds of a choice. The state is one line in
 // s.sflags.lis (engine/lisState.ts).
+import { orphan } from './solusState';
 import type { Family, GameState, Person } from './types';
 import { EVENTS, answered, type EventDef } from './events';
 import { give, told, type Beat, type Gain, type Pick } from './scenae';
@@ -79,11 +80,11 @@ function theirHouse(s: GameState): Family | undefined {
 /** At the start of the first month of the first life: which matter, and with whom. */
 export function lisBegin(s: GameState): void {
   const c = lisClass(s);
-  if (now(s) !== 0 || s.player.generation !== 1 || s.sflags.lis !== undefined || beganInOffice(s) || s.gameOver || !c || s.player.soldier || isWard(s) || age(s, player(s)) < 16) return;
+  if (now(s) !== 0 || s.player.generation !== 1 || s.sflags.lis !== undefined || beganInOffice(s) || s.gameOver || !c || s.player.soldier || isWard(s) || age(s, player(s)) < 16 || (orphan(s) && c !== 'poor')) return; // a ruined house has nothing that anybody could sue for
   const f = theirHouse(s);
   if (!f) return;
   // one that this player has not had in another game, while there is one
-  const heard = s.heard?.lis ?? 0, all = OF_CLASS[c], fresh = all.filter((k) => !(heard & (1 << LIS_KEYS.indexOf(k)))), of = fresh.length ? fresh : all;
+  const heard = s.heard?.lis ?? 0, all = orphan(s) ? (['servus'] as LisKey[]) : OF_CLASS[c], fresh = all.filter((k) => !(heard & (1 << LIS_KEYS.indexOf(k)))), of = fresh.length ? fresh : all;
   const key = of[Math.floor(lot(s, `matter ${s.sflags.background} ${s.year}`) * of.length)];
   if (s.heard) s.heard.lis = heard | (1 << LIS_KEYS.indexOf(key));
   const p = aManOf(s, f, key === 'nomen' && lot(s, 'woman') < 0.4);

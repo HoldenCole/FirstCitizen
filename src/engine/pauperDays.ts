@@ -8,13 +8,13 @@ import { EVENTS, type EventDef, type EventOption } from './events';
 import { humbleBorn } from './station';
 import { whoNow } from './whoNow';
 import * as fx from './effects';
-import { age, player } from './util';
+import { age, player, ruined } from './util';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** What he can still put his hand on: a man in debt has the coins in his fist and owes the rest. */
 const coins = (n: number) => (s: GameState): string | null => (s.player.money < n ? `You have not got ${n} denarii.` : null);
 /** Poor, and not a great house that has run out of silver. */
-const low = (s: GameState): boolean => { const w = whoNow(s); return w.pauper && !player(s).senator && !s.flags.equestrian && humbleBorn(s) && !s.player.properties.length; };
+const low = (s: GameState): boolean => { const w = whoNow(s); return w.pauper && !player(s).senator && !s.flags.equestrian && (humbleBorn(s) || ruined(s)) && !s.player.properties.length; };
 const owing = (s: GameState): boolean => whoNow(s).pauper && s.player.money < 0;
 
 const readOdds = (s: GameState): number => Math.min(0.3, fx.checkChance(s, 'learning', 8));

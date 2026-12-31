@@ -127,5 +127,5 @@ export function takePatronShare(s: GameState, deadId: string): void {
 }
 
 /** Scenes that suppose a man born free, with a father, a tutor, schoolfellows or a house's name behind him. */
-export const FREEBORN_ONLY: ReadonlySet<string> = new Set<string>(['house_disappointed', 'first_beard', 'tiro_pick', 'board_coin', 'kin_brother_share', 'son_freedwoman', 'munera']);
+export const FREEBORN_ONLY: ReadonlySet<string> = new Set<string>(['house_disappointed', 'first_beard', 'tiro_pick', 'board_coin', 'kin_brother_share', 'son_freedwoman', 'munera', 'intro_orbus', 'intro_solus', 'sol_domi', 'sol_quis', 'sol_praemium', 'sol_toga', 'sol_par', 'sol_olim', 'sol_causa']);
 export const shutToFreed = (s: GameState, eventId: string): boolean => isFreedman(s) && FREEBORN_ONLY.has(eventId);

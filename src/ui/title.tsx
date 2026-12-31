@@ -32,9 +32,9 @@ import type { HomeDoor } from '../engine/conquest/domum';
 import { HEIRS } from '../engine/avitumState';
 import { warLine } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
-import { familyWords, FamilyQuestions, giftLine, placeFor, PlacePage } from './patria';
+import { aloneWords, familyWords, FamilyQuestions, giftLine, placeFor, PlacePage } from './patria';
 import { PATRIA_BY_ID } from '../data/origines';
-import { comesOf, wasLeft, type Origin } from '../engine/origoState';
+import { comesOf, mayBeAlone, wasLeft, type Origin } from '../engine/origoState';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
 import { tallPlate } from './placeTall';
 import { SavesWindow, overAutosave, saveDate } from './windows';
@@ -158,6 +158,13 @@ const spelled = (n: number): string => (n === IN_COMMAND ? 'forty' : NUM[n - 29]
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 16: 'sixteen', 22: 'twenty-two', 29: 'twenty-nine', 31: 'thirty-one', 32: 'thirty-two', 34: 'thirty-four', 30: 'thirty', 40: 'forty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
 
+/** The birth of a man with nobody (R875). */
+const NOBODY = 'Orphan';
+const aloneSay = (bg: Background): string => bg === 'patrician' || bg === 'nobilis' ? 'There is a great name, and one person who has it. The house was sold, and the masks of your ancestors went with it, by weight, to a man who makes candles. People know the name. They would sooner that you did not bring it to the door.'
+  : bg === 'novus' ? 'Your father was rich, and there were eleven people at dinner every night. You have not seen one of them since. The strongbox was carried out by four men, and you noticed that it was light.'
+    : SOLDIER_BIRTHS.has(bg) ? 'There was a farm. Somebody else has the farm. When the levy came round and asked for the men of the house, it was you who put up your hand, and the clerk looked behind you for the others.'
+      : 'You have no father and no mother, no brother, no house, no money, and nobody whom you could ask. You have a name. Other people have begun with less, but it is hard to think of them.';
+
 function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /** he comes from a war of Conquest: the page stands ready on the life that leads there */ door?: Door & Partial<HomeDoor> }) {
   const [page, setPage] = useState(door ? LAST : 0);
   const [praenomen, setPraenomen] = useState(door?.praenomen ?? first.praenomen);
@@ -168,6 +175,8 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const sc = scenarioOf(scen);
   // where he was born and of what people (R870): Rome, unless he says otherwise; a birth can move him to a town, and a town can change his birth
   const [from, setFrom] = useState<Origin>({ patria: 'roma' });
+  // nobody left, and nothing (R875): of any birth but the two whose father or patron is alive
+  const alone = !!from.alone && mayBeAlone(bg), leave = (yes: boolean) => setFrom((o) => ({ ...o, alone: yes ? o.alone ?? 'fever' : undefined }));
   const settle = (year: number, b: Background, patria = from.patria!) => { const x = SCENARIOS.find((q) => q.year === year); setBg(b); setFrom((o) => ({ ...o, patria: placeFor(patria, b, year, x?.auxLevy ?? x?.levy) })); };
   const pickScen = (id: string) => { const x = scenarioOf(id); setScen(id); settle(x.year, x.backgrounds.includes(bg) ? bg : 'nobilis'); };
   const town = PATRIA_BY_ID[from.patria!];
@@ -183,11 +192,11 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const empire = sc.era === 'principate' && sc.year >= 50;
   const odds = empire ? birthChristianChance(sc.year, town.prov) : 0;
   const slave = bg === 'libertus';
-  const startOf = (a: number): OfficeStart | undefined => (a === IN_OFFICE ? officeStart(sc.year, bg) : a === IN_COMMAND ? commandStart(sc.year, bg) : a === IN_STAFF ? legateStart(sc.year, bg) : undefined), office = slave ? undefined : startOf(startAge);
+  const startOf = (a: number): OfficeStart | undefined => (a === IN_OFFICE ? officeStart(sc.year, bg) : a === IN_COMMAND ? commandStart(sc.year, bg) : a === IN_STAFF ? legateStart(sc.year, bg) : undefined), office = slave || alone ? undefined : startOf(startAge);
   const ageNow = slave ? freedAge(sc.era === 'principate', startAge) : office ? office.age : CHILD_START_OK(bg) && startAge < 16 ? startAge : 16;
   const begun = office ? `${spelled(office.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[office.office][0]}` : AGES[ageNow];
-  const starts = slave ? [] : [...(officeStart(sc.year, bg) ? [IN_OFFICE] : []), ...(legateStart(sc.year, bg) ? [IN_STAFF] : []), ...(commandStart(sc.year, bg) ? [IN_COMMAND] : []), 16, ...(CHILD_START_OK(bg) ? [7] : [])];
-  const like = (a: number): [string, string] => { const o = startOf(a); return o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
+  const starts = slave ? [] : alone ? [16, ...(CHILD_START_OK(bg) ? [7] : [])] : [...(officeStart(sc.year, bg) ? [IN_OFFICE] : []), ...(legateStart(sc.year, bg) ? [IN_STAFF] : []), ...(commandStart(sc.year, bg) ? [IN_COMMAND] : []), 16, ...(CHILD_START_OK(bg) ? [7] : [])];
+  const like = (a: number): [string, string] => { const o = startOf(a); return alone ? (a === 7 ? ['Seven, and nobody\'s', 'Somebody has to take you in, and somebody has to teach you. You will have to be noticed.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The army feeds you. It is more than anybody else has done.'] : ['Sixteen, and nobody\'s', 'A borrowed toga, and nowhere to sleep tonight.']) : o ? [`${spelled(o.age).replace(/^./, (c) => c.toUpperCase())}, and ${OFFICE_IS[o.office][0]}`, OFFICE_IS[o.office][1]] : a === 7 ? ['Seven, and fatherless', 'A boy, his mother and a guardian. Office is twenty years off.'] : SOLDIER_BIRTHS.has(bg) ? ['Sixteen, and a recruit', 'The lowest place in the tent, and all of it to win.'] : ['Sixteen, and a man since this morning', 'The whole climb, from your first toga.']; };
   const toggleTrait = (t: string) => {
     if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
     else if (traits.length < 2) {
@@ -202,7 +211,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const whole = [real, nm, cog].filter(Boolean).join(' ');
   // the war that he brought home from Conquest (R790) belongs to a house of consuls, in the years after it
   const won = door?.avitum && door.scenario === scen && (HEIRS as readonly string[]).includes(bg) ? door.avitum : undefined;
-  const start = () => begin({ ...(won ? { avitum: won } : {}), praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? startAge : ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look, origin: { ...from, left: wasLeft(bg) ? from.left : undefined } });
+  const start = () => begin({ ...(won ? { avitum: won } : {}), praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: office ? startAge : ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look, origin: { ...from, left: wasLeft(bg) && !alone ? from.left : undefined, alone: alone ? from.alone : undefined, took: alone ? from.took : undefined } });
 
   const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -268,16 +277,24 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
           <div class="ng-two">
             <div class="ng-list">
               {sc.backgrounds.map((k) => (
-                <button class={bg === k ? 'sel' : ''} aria-pressed={bg === k} onClick={() => settle(sc.year, k)} key={k}>
-                  <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(BACKGROUNDS[k].money)} {dated('denarii', sc.year)}</span>
+                <button class={bg === k && !(alone && k === 'plebs') ? 'sel' : ''} aria-pressed={bg === k && !(alone && k === 'plebs')} onClick={() => { settle(sc.year, k); if (k === 'plebs') leave(false); }} key={k}>
+                  <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(alone && bg === k && k !== 'plebs' ? 0 : BACKGROUNDS[k].money)} {dated('denarii', sc.year)}</span>
                 </button>
               ))}
+              {sc.backgrounds.includes('plebs') && <button class={alone && bg === 'plebs' ? 'sel' : ''} aria-pressed={alone && bg === 'plebs'} onClick={() => { settle(sc.year, 'plebs'); leave(true); }}><b>{NOBODY}</b><span>{fmtMoney(0)} {dated('denarii', sc.year)}</span></button>}
             </div>
             <div class="ng-tell ng-birth">
               <BirthScene bg={bg} year={sc.year} />
-              <h2>{b.name}</h2>
-              <p>{birthWords(backgroundDesc(bg, scen, office?.office === 'centurion'), bg, from.patria!)}</p>
-              <dl class="ng-facts"><div><dt>{dated('Denarii', sc.year)}</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
+              <h2>{alone && bg === 'plebs' ? NOBODY : b.name}</h2>
+              <p>{alone ? aloneSay(bg) : birthWords(backgroundDesc(bg, scen, office?.office === 'centurion'), bg, from.patria!)}</p>
+              <dl class="ng-facts"><div><dt>{dated('Denarii', sc.year)}</dt><dd>{fmtMoney(alone ? 0 : b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{alone ? 0 : b.clients}</dd></div></dl>
+              {mayBeAlone(bg) && <>
+                <h3>Who is left to you?</h3>
+                <div class="row ng-begin">
+                  <button class={`ng-start ${alone ? '' : 'on'}`} aria-pressed={!alone} onClick={() => leave(false)}><b>Your mother</b><span>And what your father left.</span></button>
+                  <button class={`ng-start ${alone ? 'on' : ''}`} aria-pressed={alone} onClick={() => leave(true)}><b>Nobody</b><span>And nothing: no house, no money, no friends of the family.</span></button>
+                </div>
+              </>}
               <h3>How old are you when it begins?</h3>
               <div class="row ng-begin">
                 {slave ? FREED_AGES.map((a) => (
@@ -287,7 +304,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
               {slave && <p class="small muted">{(sc.era === 'principate' ? 'At thirty the praetor\'s rod makes you a citizen. At twenty-two you are freed among friends, and are a Latin until you earn the citizenship: until then everything you have goes to your patron when you die.' : 'The praetor\'s rod makes you a citizen at either age.')}</p>}
             </div>
           </div>
-          <FamilyQuestions year={sc.year} bg={bg} of={from} set={(o) => setFrom((f) => ({ ...f, ...o }))} />
+          <FamilyQuestions year={sc.year} bg={bg} of={alone ? from : { ...from, alone: undefined }} boy={ageNow < 16} set={(o) => setFrom((f) => ({ ...f, ...o }))} />
         </>)}
         {page === 3 && (
           <div class="ng-person">
@@ -326,7 +343,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
             <dl>
               <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
               <Line name="The birthplace" to={() => setPage(1)}><b>{town.name}</b> {comesOf(town, bg, sc.year)}.</Line>
-              <Line name="The family" to={() => setPage(2)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige + (won ? 5 : 0)}, {b.clients} clients. {familyWords(bg, from)}{giftLine(from) && ` From your birth: ${giftLine(from)}.`}</Line>
+              <Line name="The family" to={() => setPage(2)}><b>{alone && bg === 'plebs' ? NOBODY : b.name}</b> {fmtMoney(alone ? 0 : b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige + (won ? 5 : 0)}, {alone ? 0 : b.clients} clients.{alone ? aloneWords(from) : ''} {familyWords(bg, alone ? from : { ...from, alone: undefined })}{giftLine(from) && ` From your birth: ${giftLine(from)}.`}</Line>
               <Line name="Your nature" to={() => setPage(4)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
               {empire && <Line name="Your faith" to={() => setPage(4)}><b>{faithName[faith]}</b></Line>}
             </dl>

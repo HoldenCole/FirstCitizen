@@ -12,7 +12,7 @@
 
 import type { GameState, Person } from './types';
 import { freedHouse } from './libertusState';
-import { age, houseHasMasks, kinSenators, playerFamilyMembers, player, yearsBetween } from './util';
+import { age, houseHasMasks, kinSenators, playerFamilyMembers, player, ruined, yearsBetween } from './util';
 
 /** What he was born, as the world sees it. */
 export type Birth = 'patrician' | 'noble' | 'eques' | 'newman' | 'subura' | 'conscript' | 'ally' | 'provincial' | 'freedman' | 'freedson';
@@ -51,7 +51,7 @@ export const wellBorn = (s: GameState): boolean => ['patrician', 'noble'].includ
 /** Born humble: the street, the ranks, the allied cohorts, the provinces. */
 export const humbleBorn = (s: GameState): boolean => ['subura', 'conscript', 'ally', 'provincial', 'freedman', 'freedson'].includes(birthOf(s));
 /** A man of standing now: well born, a knight by birth or by the gold ring, or in the Senate. */
-export const ofStanding = (s: GameState): boolean => !humbleBorn(s) || !!s.flags.equestrian || isSenator(s);
+export const ofStanding = (s: GameState): boolean => (!humbleBorn(s) && !ruined(s)) || !!s.flags.equestrian || isSenator(s);
 /** He has the broad stripe already: a senator's or a consul's son wears it by birth, and Caesar's officer by his place. */
 export function broadStriped(s: GameState): boolean {
   const f = s.people[player(s).fatherId ?? ''];

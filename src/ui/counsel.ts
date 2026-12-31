@@ -3,6 +3,7 @@
 import type { GameState } from '../engine/types';
 import { courtsCost, type ActionDef } from '../engine/actions';
 import { isPrinceps } from '../engine/court';
+import { isWard } from '../engine/childState';
 import { isFreedman } from '../engine/libertusState';
 import { age, fmtMoney, player, stat } from '../engine/util';
 import { followedOf, patron } from '../engine/tiroPatronus';
@@ -60,6 +61,8 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   say('abroad_letter', 26, 'A friendly king is worth a letter');
   say('attend_course', 60, 'Your course goes on only if you attend it');
   say('practise_calling', 40, 'Your calling pays the months you work at it');
+  say('solus_shine', 86, 'Nobody will ask after you until they have seen you');
+  if (p.money < 60) say('solus_work', isWard(s) ? 58 : 82, 'It is not much, but it is paid tonight');
   say('child_play', 80, 'The boys you play with now will stand by you in the Senate');
   say('child_salutatio', 55, 'Learn who comes to the door, and why');
   say('child_shrine', 45, 'The gods of the house like to see you there');

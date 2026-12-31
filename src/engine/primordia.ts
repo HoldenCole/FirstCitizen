@@ -10,6 +10,7 @@
 //
 // What is drawn depends on the birth, the year and the seed of the game, and not on its dice: nothing here calls rand but the
 // odds of a choice. What the player's earlier games opened with (GameState.heard, kept by the page) goes to the end of the row.
+import { orphan } from './solusState';
 import { beganInOffice } from './honosState';
 import type { Background, GameState, Person } from './types';
 import { scenarioOf } from '../data/scenarios';
@@ -154,9 +155,11 @@ type Row = 'prim' | 'aevi';
 const strands = (s: GameState, r: Row): Strand[] => (s.sflags[r] ?? '').split('|').filter(Boolean).map((x) => { const [id, step, due, did] = x.split(':'); return { id, step: step as 'o' | 'r', due: Number(due), did: did ?? '' }; });
 const keep = (s: GameState, r: Row, l: Strand[]): void => { if (l.length) s.sflags[r] = l.map((x) => [x.id, x.step, x.due, x.did].join(':')).join('|'); else delete s.sflags[r]; };
 
+/** Threads about a house that somebody still has: not for the man who began with nobody (R875). */
+const OF_A_HOUSE = ['paries', 'verbum', 'oratiuncula', 'vocales', 'signum', 'anulus', 'dilectus', 'nomen'];
 function drawThreads(s: GameState): void {
   if (isWard(s) || age(s, player(s)) < 16) return;
-  const ids = PRIMORDIA.map((t) => t.id), own = PRIMORDIA.filter((t) => fits(s, t));
+  const ids = PRIMORDIA.map((t) => t.id), own = PRIMORDIA.filter((t) => fits(s, t) && !(orphan(s) && OF_A_HOUSE.includes(t.id)));
   // a house of the church has one of the church's; no house has two
   const pick = (list: PrimThread[], n: number) => { const r = drawn(s, list.map((t) => t.id), () => 1, ids, list[0]?.christian ? 'primChurch' : 'primOwn', (row) => Math.min(n, row.length)); return r.row.slice(0, r.n); };
   const church = pick(own.filter((t) => t.christian), 1), birth = pick(own.filter((t) => !t.christian), 2 - church.length);
@@ -166,7 +169,7 @@ function drawThreads(s: GameState): void {
 /** Two of the start's own, or the one that there is for the ranks: those tied to its first months before the others. */
 function drawAevi(s: GameState): void {
   if (isWard(s) || age(s, player(s)) < 16) return;
-  const of = AEVI.filter((t) => t.start === start(s)), ids = of.map((t) => t.id), own = of.filter((t) => t.births.includes(s.sflags.background as Background));
+  const of = AEVI.filter((t) => t.start === start(s) && !(orphan(s) && t.id === 'amita')), ids = of.map((t) => t.id), own = of.filter((t) => t.births.includes(s.sflags.background as Background));
   const r = drawn(s, own.map((t) => t.id), () => 1, ids, `aevi_${start(s)}`, (row) => Math.min(2, row.length));
   const rank = (t: AevumThread) => (t.when === 'soon' ? 0 : t.when === 'late' ? 2 : 1);
   const row = r.row.slice(0, r.n).map((id) => of.find((t) => t.id === id)!).sort((a, b) => rank(a) - rank(b));

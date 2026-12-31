@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { ACTION_BANDS, ACTION_ROLES, FOR_BOY_PRINCEPS, FOR_WARDS, NOT_CAESAR, NOT_CAPTIVE, NOT_PAUPER, RANDOM_BANDS, type Role } from '../data/ranks';
 import { isCaptive } from './captiveState';
 import { isWard } from './childState';
+import { orphan } from './solusState';
 import { isFreedman } from './libertusState';
 import { netWorth, player, rankOf } from './util';
 import { riteEnded } from './riteLaw';
@@ -65,7 +66,9 @@ const notCaesar = matcher(NOT_CAESAR), notPauper = matcher(NOT_PAUPER), forWards
 const boyOnIt = (w: WhoNow): boolean => w.ward && w.rank === 'caesar';
 
 /** May the lot fall on this scene for him? On a prisoner of war none falls but a sign in the sky: his captors send him the rest. */
-export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => !riteEnded(s, id) && !waits(s, id) && (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
+/** The lot's scenes that write to a mother who is dead: not for the man who began with nobody (R875). */
+const OF_HIS_PEOPLE = new Set(['camp_letter']);
+export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => !riteEnded(s, id) && !(OF_HIS_PEOPLE.has(id) && orphan(s)) && !waits(s, id) && (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
 
 /** A scene in the queue: is it still for the man he is now? Most scenes that follow from an earlier one go on whatever has
  *  become of him; Caesar, a ward, a prisoner and a man with an empty purse have their own lists. */

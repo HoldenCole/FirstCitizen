@@ -5,6 +5,7 @@
 import { bonded, bonds } from './bonds';
 import type { GameState, Person } from './types';
 import { chance, randInt } from './rng';
+import { orphanBoy, tookOf } from './solusState';
 import { addOpinion, age, log, player, shortName, wearsPurple } from './util';
 
 /** The age at which a boy takes the toga of manhood and the wardship ends. */
@@ -16,11 +17,11 @@ export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).ma
 export { fathersTime } from './util';
 
 /** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */
-export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library', 'child_foster', 'go_races']);
+export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library', 'child_foster', 'go_races', 'solus_shine', 'solus_work']);
 /** The youngest a boy can do each thing (below three, a child only sleeps and grows). */
 export const CHILD_MIN_AGE: Record<string, number> = {
   rest: 0, enrol_course: 5, attend_course: 5, child_nurse: 3, child_atrium: 3, child_mother: 3, child_salutatio: 4, child_shrine: 4,
-  child_play: 5, child_forum: 6, child_library: 6, child_accounts: 7, child_campus: 7, child_mischief: 7, child_foster: 6, go_races: 10, // from the upper rows, for nuts (quadrigae.ts, R723)
+  child_play: 5, child_forum: 6, child_library: 6, child_accounts: 7, child_campus: 7, child_mischief: 7, child_foster: 6, solus_shine: 7, solus_work: 7, go_races: 10, // from the upper rows, for nuts (quadrigae.ts, R723)
 };
 /** And the oldest: nursery things are left behind. */
 export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atrium: 8, child_salutatio: 11 };
@@ -76,10 +77,12 @@ export function beginWardship(s: GameState): Person | undefined {
   const friend = bonded(s, g.id, 'amicitia');
   if (friend) s.flags.guardianHonesty = Math.max(s.flags.guardianHonesty, 75); // a sworn friend keeps faith with the dead
   addOpinion(g, 10, 'Named your guardian');
-  log(s, `${shortName(g)} is named your guardian (tutor) until you come of age. He will manage the estate.${friend ? ' He was your father\'s sworn friend, and your father named him in his will for that reason.' : ''}`, 'family');
+  log(s, `${shortName(g)} is named your guardian (tutor) until you come of age.${orphanBoy(s) ? ' He has you in his house, and there is nothing else for him to look after.' : ' He will manage the estate.'}${friend ? ' He was your father\'s sworn friend, and your father named him in his will for that reason.' : ''}`, 'family');
   return g;
 }
 
+/** A boy with nobody has no estate to be handed back (engine/solus.ts, R875). */
+export const togaScene = (s: GameState): string => (orphanBoy(s) ? 'sol_toga' : 'child_toga');
 const comingOfAge = (s: GameState): boolean => age(s, player(s)) + (player(s).birthMonth === 2 ? 1 : 0) >= TOGA_AGE && s.month === 1;
 /** The guardian at work: he manages the estate, and a dishonest one skims it. A dead guardian is replaced. */
 export function wardMonthly(s: GameState, lines: string[]): void {
@@ -91,7 +94,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
     return;
   }
   let g = guardianOf(s);
-  if (!g?.alive || g.exiled) { // a banished man manages nobody's estate
+  if ((!g?.alive || g.exiled) && (g || !orphanBoy(s) || tookOf(s) === 'friend')) { // a banished man manages nobody's estate
     const old = g;
     delete s.sflags.guardian;
     g = pickGuardian(s);
@@ -113,9 +116,9 @@ export function wardMonthly(s: GameState, lines: string[]): void {
   }
   // coming of age: the Liberalia in March of the year he turns sixteen
   // (asked in February, before the calendar turns to March: a boy whose birthday is in March turns sixteen in time)
-  if (comingOfAge(s) && !s.pending.some((e) => e.eventId === 'child_toga')) {
+  if (comingOfAge(s) && !s.pending.some((e) => e.eventId === togaScene(s))) {
     s.flags[`toga_${pc.id}`] = 1;
-    s.pending.push({ eventId: 'child_toga', ctx: {} });
+    s.pending.push({ eventId: togaScene(s), ctx: {} });
   }
 }
 

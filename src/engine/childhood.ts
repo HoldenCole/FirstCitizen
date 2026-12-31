@@ -22,7 +22,8 @@ import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
-import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
+import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE, togaScene } from './childState';
+import { orphanBoy } from './solusState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
 import { homeRitesBanned, homeRitesShut, ritesBanned, ritesShut } from './riteLaw';
@@ -173,12 +174,12 @@ ACTIONS.push(
   },
   {
     id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', blocked: (s) => (isChristian(s) ? null : homeRitesShut(s)), desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
-    visible: wardOnly,
+    visible: (s) => wardOnly(s) && !orphanBoy(s), // there is no hearth
     run: (s) => (isChristian(s) ? `${at(SHRINE_CHRISTIAN, s.stats.monthsPlayed)} ${fx.stress(s, -4)}.` : fx.join(at(SHRINE, s.stats.monthsPlayed), pietas(s, 2), fx.stress(s, -3))),
   },
   {
     id: 'child_accounts', name: 'Look into the Accounts', category: 'boyhood', desc: 'Ask the old steward for the ledgers your guardian keeps. A boy who can read and count may find where the money goes.',
-    visible: (s) => wardOnly(s) && !!guardianOf(s),
+    visible: (s) => wardOnly(s) && !!guardianOf(s) && !orphanBoy(s),
     blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null),
     odds: (s) => accountsOdds(s),
     run: (s) => {
@@ -224,7 +225,7 @@ ACTIONS.push(
   {
     id: 'child_nurse', name: 'Your Nurse\'s Stories', category: 'boyhood', desc: 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.',
     nameNow: (s) => (hasAtrium(s) ? 'Your Nurse\'s Stories' : 'The Old Woman\'s Stories'), descNow: (s) => (hasAtrium(s) ? 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.' : 'The old woman next door has minded you since you could walk. Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and what the butcher\'s wife did.'),
-    visible: (s) => wardOnly(s) && s.sflags.nurseDead !== s.playerId, odds: (s) => studyOdds(s, 'learning'),
+    visible: (s) => wardOnly(s) && !orphanBoy(s) && s.sflags.nurseDead !== s.playerId, odds: (s) => studyOdds(s, 'learning'),
     run: (s) => {
       const g = childStudy(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.'], 'nurse');
       return `${g} ${fx.stress(s, -4)}.`;
@@ -650,8 +651,8 @@ const CHILD_DECISIONS: DecisionDef[] = [
     run: (s) => {
       if (rand(s) < earlyTogaOdds(s)) {
         s.flags[`toga_${s.playerId}`] = 1;
-        s.pending.push({ eventId: 'child_toga', ctx: {} });
-        return `${guardianOf(s)?.alive ? `${shortName(guardianOf(s)!)} agrees` : 'Your family agrees'}: you will put on the toga of manhood at ${myAge(s)}${earlyTogaFamous(s.year) ? `, as ${earlyTogaFamous(s.year)} did` : ''}.`;
+        s.pending.push({ eventId: togaScene(s), ctx: {} });
+        return `${guardianOf(s)?.alive ? `${shortName(guardianOf(s)!)} agrees` : orphanBoy(s) ? 'There is nobody to say no' : 'Your family agrees'}: you will put on the toga of manhood at ${myAge(s)}${earlyTogaFamous(s.year) ? `, as ${earlyTogaFamous(s.year)} did` : ''}.`;
       }
       return fx.join(`${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your family'} says you are too young, and that is that, for now`, fx.stress(s, 6));
     },

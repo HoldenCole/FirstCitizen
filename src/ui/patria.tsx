@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import { BOYS, bornThere, FATHERS, familyThere, KIN_OF, LEFT, PATRIA_BY_ID, patriaeIn, STAT_ORDER, usualPatria, type Left, type Patria } from '../data/origines';
 import { LAKES_PATH, LAND_PATH, project } from '../data/mapPath';
+import { orphansHouse, TOOK, TOOKS, WHY, WHYS, type Took } from '../data/solus';
 import { comesOf, giftsFrom, giftWords, wasLeft, type Origin } from '../engine/origoState';
 import type { Background, StatKey } from '../engine/types';
 
@@ -83,17 +84,19 @@ function Ask<K extends string>({ ask, rows, at, set, gift }: { ask: string; rows
 }
 
 /** What would be asked at any dinner: what his father was, what he was like as a boy, and what he was left. */
-export function FamilyQuestions({ year, bg, of, set }: { year: number; bg: Background; of: Origin; set: (o: Partial<Origin>) => void }) {
+export function FamilyQuestions({ year, bg, of, boy, set }: { year: number; bg: Background; of: Origin; /** he begins as a boy */ boy?: boolean; set: (o: Partial<Origin>) => void }) {
   const kin = KIN_OF[bg], one = (k: StatKey): string => giftWords({ [k]: 1 }), there = of.patria ? familyThere(PATRIA_BY_ID[of.patria], bg, year) : '';
   const rows = <T extends { say: string; more: string }>(x: Record<StatKey, T>): [StatKey, T][] => STAT_ORDER.map((k) => [k, x[k]]);
   const father = bg === 'heir' ? rows(FATHERS[kin]).map(([k, x]): [StatKey, { say: string; more: string }] => [k, HEIRS_FATHER[k] ?? x]) : rows(FATHERS[kin]);
   return (
     <div class="ng-family">
       {there && <p class="ng-lead">{there}</p>}
+      {of.alone && <Ask ask="What became of them?" rows={WHYS.map((k) => [k, WHY[k]])} at={of.alone} set={(alone) => set({ alone: alone ?? of.alone })} />}
+      {of.alone && <Ask ask={boy ? 'Who took you in?' : 'Who had you, after that?'} rows={TOOKS.map((k) => [k, { say: TOOK[k].say, more: !boy ? TOOK[k].was : k === 'house' ? orphansHouse(year) : TOOK[k].more }])} at={of.took} set={(took) => set({ took })} gift={(k: Took) => (boy ? TOOK[k].gets : TOOK[k].got)} />}
       <Ask ask={kin === 'slave' ? 'What did you do in your master\'s house?' : bg === 'heir' ? 'What is your father known for?' : 'What was your father?'} rows={father} at={of.father} set={(father) => set({ father })} gift={one} />
       <Ask ask="What sort of boy were you?" rows={rows(BOYS)} at={of.boy} set={(boy) => set({ boy })} gift={one} />
-      {wasLeft(bg) && <Ask ask="What did he leave you, besides what you can count?" rows={Object.entries(LEFT) as [Left, { say: string; more: string }][]} at={of.left} set={(left) => set({ left })} />}
-      <p class="small muted">Leave a question open, and fate will answer it.{wasLeft(bg) ? ' What he left you will come back to you, some day.' : ''}</p>
+      {wasLeft(bg) && !of.alone && <Ask ask="What did he leave you, besides what you can count?" rows={Object.entries(LEFT) as [Left, { say: string; more: string }][]} at={of.left} set={(left) => set({ left })} />}
+      <p class="small muted">Leave a question open, and fate will answer it.{of.alone ? ' What became of them will come back to you, some day.' : wasLeft(bg) ? ' What he left you will come back to you, some day.' : ''}</p>
     </div>
   );
 }
@@ -108,7 +111,9 @@ const HEIRS_FATHER: Partial<Record<StatKey, { say: string; more: string }>> = {
 /** What the answers come to, for the last page. */
 export function familyWords(bg: Background, o: Origin): string {
   const kin = KIN_OF[bg], low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-  const said = [o.father ? (kin === 'slave' ? FATHERS[kin][o.father].say : `Your father: ${low((bg === 'heir' && HEIRS_FATHER[o.father]?.say) || FATHERS[kin][o.father].say)}`) : '', o.boy ? `You: ${low(BOYS[o.boy].say)}` : '', wasLeft(bg) && o.left ? `He left you ${low(LEFT[o.left].say)}` : ''].filter(Boolean);
+  const said = [o.father ? (kin === 'slave' ? FATHERS[kin][o.father].say : `Your father: ${low((bg === 'heir' && HEIRS_FATHER[o.father]?.say) || FATHERS[kin][o.father].say)}`) : '', o.boy ? `You: ${low(BOYS[o.boy].say)}` : '', wasLeft(bg) && !o.alone && o.left ? `He left you ${low(LEFT[o.left].say)}` : ''].filter(Boolean);
   return said.length ? `${said.join('. ')}.` : 'The rest as fate wills.';
 }
+/** ...and what became of them, for a man with nobody. */
+export const aloneWords = (o: Origin): string => (o.alone ? ` When you were a boy ${WHY[o.alone].was}${o.took ? `, and ${TOOK[o.took].done}` : ''}.` : '');
 export const giftLine = (o: Origin): string => giftWords(giftsFrom(o));

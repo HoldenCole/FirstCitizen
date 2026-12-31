@@ -3,6 +3,7 @@
 // year of a boy's life is brought up to seven scenes or so, whatever else it held. What he chose is kept in
 // s.sflags.pue_did ("id:choice:month|…"); what a house has heard before, in s.sflags.pueritiaTold, so that a grandson has
 // others. No dice, but for the risk that a choice names.
+import { orphanBoy } from './solusState';
 import type { GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { FOES, GREEKS, MEN, PALS_HALL, PALS_STAIR, PUERITIA, type Boy, type Cho, type Day, type G, type Scene } from '../data/pueritia';
@@ -123,9 +124,12 @@ function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat:
 // ——— the days ———
 const byId = new Map(PUERITIA.map((d) => [d.id, d]));
 /** Whether the people of a scene are there. */
+/** Days with a cousin, an aunt, a tomb with letters on it or a father's cloak in them: not for the boy who has nobody. */
+const NEEDS_KIN = ['tomb', 'song', 'cloak', 'post', 'measure', 'bride'];
 function holds(s: GameState, d: Day): boolean {
   if (d.home && (d.home === 'hall') !== hallOf(s)) return false;
   if (d.xn && (!isChristian(s) || s.year < 60)) return false;
+  if (orphanBoy(s) && (d.th === 'shop' || d.th === 'tutor' || NEEDS_KIN.includes(d.id))) return false; // (R875)
   const bg = s.sflags.background, g = living(s, guardianOf(s)?.id), first = s.player.generation <= 1;
   if (d.th === 'tutor') return !!g && g.gender === 'm' && !s.sflags.heirElder && !(d.id === 'tut3' && kin(s, g)) &&
     // an honest man sells the carriage for a debt, and there is none to fear in a full house (R834)

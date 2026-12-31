@@ -1,5 +1,6 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
+import { orphan } from './solusState';
 import { imperialNames } from './factionNames';
 import type { GameState, Person, Servant, ServantRole, StatKey } from './types';
 import { isChristian } from './religionState';
@@ -216,11 +217,11 @@ const EV: Record<string, EventDef> = {
   own_toga: {
     id: 'own_toga', image: '👦', title: (_s, c) => (c?.after ? 'A Year to Learn' : 'You Come of Age'),
     // after the boyhood toga (engine/childhood.ts) this is only the choice of how to spend the first year as a man
-    text: (s, c) => c?.after ? `A Roman learns by following a great man for a year. Now that the estate is yours, how will you spend your first year as a man?` : `At the Liberalia in March you put on the plain white toga of a man. There is no father to lead you down to the Forum: ${s.player.clients ? 'your father\'s clients walk with you instead, and his oldest friend' : 'your guardian'} enrols you in your tribe. You have been head of the house for some time already; now the law agrees.`,
+    text: (s, c) => c?.after ? orphan(s) ? 'A Roman learns by following somebody for a year, and it is generally an uncle who sees to it. You will have to see to it yourself. How will you spend your first year as a man?' : `A Roman learns by following a great man for a year. Now that the estate is yours, how will you spend your first year as a man?` : `At the Liberalia in March you put on the plain white toga of a man. There is no father to lead you down to the Forum: ${s.player.clients ? 'your father\'s clients walk with you instead, and his oldest friend' : 'your guardian'} enrols you in your tribe. You have been head of the house for some time already; now the law agrees.`,
     options: [
       { label: 'Ask the greatest advocate in Rome to let you follow him.', hint: () => 'Oratory +2, learning +1', effect: (s) => fx.join(fx.improve(s, 'oratory', 2), fx.improve(s, 'learning', 1)) },
       { label: 'Ride with a general\'s staff for a season.', hint: () => 'Martial +2, stewardship +1', effect: (s) => fx.join(fx.improve(s, 'martial', 2), fx.improve(s, 'stewardship', 1)) },
-      { label: 'Keep the house: there is too much to do.', hint: () => 'Stewardship +2, +2 clients', effect: (s) => fx.join(fx.improve(s, 'stewardship', 2), fx.clients(s, 2)) },
+      { label: 'Keep the house: there is too much to do.', labelFn: (s) => (orphan(s) ? 'Find work, and keep at it, and get to know people.' : 'Keep the house: there is too much to do.'), hint: () => 'Stewardship +2, +2 clients', effect: (s) => fx.join(fx.improve(s, 'stewardship', 2), fx.clients(s, 2)) },
     ],
   },
   son_toga: {

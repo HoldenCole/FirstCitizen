@@ -10,7 +10,8 @@ import { riteBar } from './riteLaw';
 import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
-import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
+import { orphanBoy } from './solusState';
+import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, feeOf, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
@@ -214,6 +215,8 @@ export function styleCost(s: GameState, st: Style = s.player.style ?? 'fitting')
 }
 
 export function upkeepPerMonth(s: GameState): number {
+  // a boy with nobody has no house to keep: he is fed where he is, or he is not (engine/solusState.ts, R875)
+  if (orphanBoy(s)) return 0;
   // in the ranks, the army feeds you (and docks it from your pay)
   if (s.player.soldier) return 4;
   // The great live greatly: a rich senator is expected to keep a lavish household (engine/fortune.ts styles).
@@ -327,7 +330,7 @@ export const ACTIONS: ActionDef[] = [
       kind: 'route', label: 'Which course?',
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
         value: c.id,
-        label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months at ${fmtMoney(c.fee)}/mo${c.abroad ? `, in ${c.abroad}` : ''}`,
+        label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months ${feeOf(s, c) ? `at ${fmtMoney(c.fee)}/mo` : 'that cost you nothing'}${c.abroad ? `, in ${c.abroad}` : ''}`,
         detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${c.abroad ? ` ${abroadNote(c)}${studentSeaLine(s, c.abroad)}` : ''}`,
         disabled: courseBlocked(s, c.id) ?? undefined,
       })),
@@ -337,7 +340,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'attend_course', name: 'Attend Your Studies', category: 'self', desc: 'A month at your course. Finish it and you keep what it teaches for good.',
     visible: (s) => !!s.player.schooling,
-    cost: (s) => (s.player.schooling ? COURSES[s.player.schooling.course].fee : 0),
+    cost: (s) => (s.player.schooling ? feeOf(s, COURSES[s.player.schooling.course]) : 0),
     blocked: attendBlocked,
     run: (s) => attend(s),
   },

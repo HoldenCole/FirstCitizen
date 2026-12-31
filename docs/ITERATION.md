@@ -182,3 +182,12 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - The odds of a yes are the old odds (his house against theirs), and her feeling, her father, and the rival on top, all shown.
 - A yes is a ring, and the wedding is three to five months later, never in February or May. A man who asks a house outright gets the same ring, and has those months to get to know her.
 - Seventeen scenes, each told once to a house.
+
+## Nobody's son (31 December, R875)
+
+- "Orphan" on the family page, and "Who is left to you? Nobody" under every other birth but the heir and the freedman: no money, no house, no callers, no relatives. A ruined patrician keeps only the name.
+- Four things that may have become of them (a fever, a fire, the sea, a man) and four who may have taken him in (a friend of his father's, the house of orphans, a coppersmith, nobody). Each home gives different lessons free, and different scenes.
+- He begins at sixteen or at seven. As a boy he can earn a few coins, and be seen at something once a month. At 45 of 100 a senator who is known for that very thing asks who he is, and may pay for Letters, Grammar and Rhetoric; at 80 there is a prize to stand up for.
+- Later: the boy who was there with him comes back, so does the place, and so does what became of his people (one of the four is a living sister). There is a stone to put up, and an ambition, From Nothing.
+- Rome had no public orphanage. The house is a widow's, by the Milk Column; from Trajan on the emperor's list of children; from 313 the bishop's.
+- Scenes about a father's shop, a family tomb, an aunt or a brother at the farm are not told to him, and lines that named one of them say something else.

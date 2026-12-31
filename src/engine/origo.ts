@@ -21,6 +21,8 @@ import { told, type Beat } from './scenae';
 import type { Background, GameState, StatKey } from './types';
 import { age, fullName, log, player } from './util';
 import { homeRegard, lot, NAMES, patria } from './origoState';
+import { orphan, tookOf, whyOf } from './solusState';
+import { TOOK, WHY } from '../data/solus';
 
 // ————————————————— What the town thinks of him —————————————————
 export function regard(s: GameState, n: number): string {
@@ -58,7 +60,7 @@ const firstOf = (p: Patria, year: number): Scene => { const q = p.before && year
 scene('ori_first', (s) => { const p = patria(s); return p && p.kind !== 'city' ? firstOf(p, s.year) : undefined; });
 scene('ori_camp', (s) => { const p = patria(s); return p && (p.kind === 'city' ? CAMP('Rome', 'nobody ever comes from Rome, they only go there') : CAMP(p.name, p.known)); });
 scene('ori_father', (s) => KNEW_HIM[s.sflags.oriFather as StatKey]);
-const debt = (s: GameState): number => (KIN_OF[s.sflags.background as Background] === 'house' ? 6_000 : 400);
+const debt = (s: GameState): number => (!orphan(s) && KIN_OF[s.sflags.background as Background] === 'house' ? 6_000 : 400);
 scene('ori_left', (s, c) => { const x = COMES_BACK[c.what as Left]; return x && { title: x.title, image: x.image, beat: x.beat(debt(s)) }; }, (s) => { delete s.sflags.oriLeft; });
 scene('ori_war', (s, c) => { const p = patria(s); return p && WAR_AT_HOME(p.name, String(c.foe ?? 'the enemy')); });
 scene('ori_governor', (s) => { const p = patria(s); return p && GOVERNS(p.name); });
@@ -182,5 +184,5 @@ export function peopleLine(s: GameState): string | undefined {
   const bg = s.sflags.background as Background, kin = KIN_OF[bg], f = s.sflags.oriFather as StatKey, b = s.sflags.oriBoy as StatKey;
   if (s.player.generation > 1 || !patria(s) || !f || !b || !kin) return undefined;
   const x = FATHERS[kin][f];
-  return `${familyThere(patria(s)!, bg, s.year)} ${kin === 'slave' ? `In his house ${x.say.charAt(0).toLowerCase()}${x.say.slice(1)}.` : `Your father ${bg === 'heir' ? 'is well known' : x.was}.`} You were ${BOYS[b].say.charAt(0).toLowerCase()}${BOYS[b].say.slice(1)}.`.trim();
+  return `${familyThere(patria(s)!, bg, s.year)} ${kin === 'slave' ? `In his house ${x.say.charAt(0).toLowerCase()}${x.say.slice(1)}.` : `Your father ${bg === 'heir' ? 'is well known' : x.was}.`} You were ${BOYS[b].say.charAt(0).toLowerCase()}${BOYS[b].say.slice(1)}.${orphan(s) ? ` When you were a boy ${WHY[whyOf(s)].was}, and ${TOOK[tookOf(s)].done}.` : ''}`.trim();
 }

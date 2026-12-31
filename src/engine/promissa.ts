@@ -1,6 +1,7 @@
 // The recruit's farm and the ward's guardian, brought back until each is settled (R555; the words are in data/promissa.ts).
 // The farm: three scenes while he is in the ranks, and the day when he goes to look at it, which finds it there or gone by
 // what he had done for it. The guardian: a meeting some years after the toga, and what he leaves when he dies.
+import { orphan } from './solusState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { told } from './scenae';
@@ -40,7 +41,7 @@ const FARM_END: Record<string, (n: string) => string> = {
   perdit: (n) => `${n} went home from the standards, and the farm was a rich man's vineyard, with the step of the house in it`,
 };
 function farmDue(s: GameState, now: number): string | undefined {
-  if (!FROM_THE_FARM.includes(s.sflags.background ?? '') || s.player.generation > 1 || s.sflags.fundusEnd || waits(s, 'yoke')) return undefined;
+  if (!FROM_THE_FARM.includes(s.sflags.background ?? '') || s.player.generation > 1 || orphan(s) || s.sflags.fundusEnd || waits(s, 'yoke')) return undefined;
   s.flags.fundusAt ??= now;
   const ranks = !!s.player.soldier, next = ranks ? FARM.find((x) => x.id !== 'limen' && !didOf(s.sflags.fundusDid, x.id) && (x.id !== 'mater' || !!mother(s)?.alive)) : FARM[3];
   if (!next || !farmHolds(s, next.id) || now - s.flags.fundusAt < FARM_GAP[next.id as keyof typeof FARM_GAP]) return undefined;
@@ -48,7 +49,7 @@ function farmDue(s: GameState, now: number): string | undefined {
   return `fundus_${next.id}`;
 }
 /** For the end of his life: the farm, if he never went to look. */
-export const farmLine = (s: GameState): string => (FROM_THE_FARM.includes(s.sflags.background ?? '') && s.player.generation === 1 && !s.sflags.fundusEnd && s.sflags.fundusDid
+export const farmLine = (s: GameState): string => (!orphan(s) && FROM_THE_FARM.includes(s.sflags.background ?? '') && s.player.generation === 1 && !s.sflags.fundusEnd && s.sflags.fundusDid
   ? `${player(s).praenomen} never went back to the farm. ${farmTally(s) >= 0 ? 'It was there: they had kept a place for him at the end of the bench.' : 'It had been a rich man\'s vineyard for some years, and nobody had liked to write to him about it.'}` : '');
 atDeath.push((s) => { const l = farmLine(s); if (l) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${l}`); s.sflags.fundusEnd = 'silet'; } });
 

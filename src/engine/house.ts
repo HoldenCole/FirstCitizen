@@ -4,8 +4,9 @@
 // about the man. Most texts are mended by `houseWords`, which every shown text passes through (engine/rulerWords.ts,
 // with the words in data/houseWords.ts); a scene whose whole matter needs a great house, or a poor room, asks here.
 // Pure reads: no dice, no state.
+import { orphan } from './solusState';
 import type { GameState } from './types';
-import { FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NO_FOREBEARS, type Lack } from '../data/houseWords';
+import { FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NOBODYS, NO_FOREBEARS, type Lack } from '../data/houseWords';
 import { birthOf, ofStanding } from './station';
 import { houseHasMasks } from './util';
 
@@ -92,6 +93,11 @@ const WAITS = /\b([Ww]aits?|[Ww]aiting|[Ss]tands?|[Ss]its?|[Ss]itting|is|are)\b(
 /** A shown text in the words of the house he has: no steward for the boy of the Subura, no atrium up a tenement stair, and
  *  no caller in the atrium of a man who is a month's ride away from it. */
 export function houseWords(s: GameState, text0: string): string {
+  let out = wordsOfHouse(s, text0);
+  if (out && orphan(s)) for (const [a, b] of NOBODYS) out = out.replace(a, b);
+  return out;
+}
+function wordsOfHouse(s: GameState, text0: string): string {
   const text = text0 && FATHER_NAMED.test(text0) ? kinWords(s, text0) : text0;
   if (!text || !HOUSE_NAMED.test(text)) return text;
   let out = text;

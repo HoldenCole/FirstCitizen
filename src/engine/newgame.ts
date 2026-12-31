@@ -6,7 +6,7 @@ import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
-import { fullName, log, newId, orderDaughters, spaceBirths, STAT_KEYS, WED_AGE } from './util';
+import { addOpinion, fullName, log, newId, orderDaughters, spaceBirths, STAT_KEYS, WED_AGE } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { peopleTheMess } from './castellumState';
@@ -21,13 +21,14 @@ import { seatChiefPriest } from './historyLock';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
-import { beginWardship } from './childState';
+import { beginWardship, pickGuardian } from './childState';
+import { leftAlone, tookOf, toMan } from './solusState';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 import { beginAvitum, HEIRS } from './avitumState';
 import { newTongues, townTongue } from './linguae';
-import { bornAt, patria } from './origoState';
+import { bornAt, mayBeAlone, patria } from './origoState';
 import { freedAge, makePatron, SERVILE } from './libertusState';
 import { army, commandStart, IN_COMMAND, IN_OFFICE, IN_STAFF, legateStart, makeCenturion, officeStart, seatOfficer } from './inOffice';
 
@@ -423,7 +424,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
   const freed = opts.background === 'libertus';
   // a man in office at about thirty (R716): the dice of the other starts stay as they were
-  const office = !freed && opts.startAge === IN_OFFICE ? officeStart(sc.year, opts.background) : !freed && opts.startAge === IN_COMMAND ? commandStart(sc.year, opts.background) : !freed && opts.startAge === IN_STAFF ? legateStart(sc.year, opts.background) : undefined, older = office ? office.age - 16 : 0;
+  const alone = !!opts.origin?.alone && mayBeAlone(opts.background); // nobody left, and nothing (R875): he begins at sixteen, or as a boy
+  const office = alone ? undefined : !freed && opts.startAge === IN_OFFICE ? officeStart(sc.year, opts.background) : !freed && opts.startAge === IN_COMMAND ? commandStart(sc.year, opts.background) : !freed && opts.startAge === IN_STAFF ? legateStart(sc.year, opts.background) : undefined, older = office ? office.age - 16 : 0;
   const startAge = office ? office.age : freed ? freedAge(sc.era === 'principate', opts.startAge) : opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
@@ -559,12 +561,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
     s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} ${s.year - pc.birthYear > 18 || s.year - pc.birthYear < 14 ? 'was' : 'came of age'} a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
-  inheritTie(s, opts.background);
+  if (!alone) inheritTie(s, opts.background);
   if (opts.avitum && (HEIRS as readonly string[]).includes(opts.background)) beginAvitum(s, opts.avitum);
   if (opts.background === 'provincial') nativeMother(s, town?.prov ?? sc.auxLevy ?? sc.levy);
   // the tongues he speaks (engine/linguae.ts, R472): Latin, the Greek his schooling gave him, a provincial's own tongue
   s.player.tongues = newTongues(s, opts.background === 'provincial' ? town?.prov ?? sc.auxLevy ?? sc.levy : undefined);
   if (town && opts.background !== 'provincial') townTongue(s, town);
+  if (alone) {
+    leftAlone(s, opts.origin!, startAge);
+    if (tookOf(s) === 'friend') { const h = startAge < 16 ? beginWardship(s) : pickGuardian(s); if (h) { s.sflags.solHost = h.id; if (startAge >= 16) addOpinion(h, 10, 'He had you in his house'); } } else if (startAge < 16) s.sflags.ward = s.playerId;
+    if (startAge >= 16) toMan(s);
+  }
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);
@@ -597,6 +604,12 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (father) {
     log(s, `${pc.praenomen} ${pc.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
+    return s;
+  }
+  if (alone) {
+    log(s, `${pc.praenomen} ${pc.nomen}, aged ${startAge}, is the last of his house. ${startAge < 16 ? 'He has nobody, and nothing.' : 'He puts on the toga of a man, and it is a borrowed one.'}`, 'event');
+    s.pending.push({ eventId: startAge < 16 ? 'intro_orbus' : 'intro_solus', ctx: {} });
+    for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p);
     return s;
   }
   if (startAge < 16) {

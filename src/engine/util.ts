@@ -408,7 +408,11 @@ const MAGISTRATE = /(?<!\b(?:the|a|an|every|by|to|with|under|of|for|against|befo
 /** The words of a place say that it is Rome, and not "away from Rome" (engine/place.ts: a man withdrawn into exile). */
 export const inRomeWords = (where: unknown): boolean => /\bRome\b/.test(String(where)) && !/\b(?:from|outside|near|out of) Rome\b/i.test(String(where));
 /** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */
+/** He began with nobody and nothing (engine/solusState.ts, R875), and has not yet made anything of it: no hall, no masks and
+ *  no slave, whatever his name is. */
+export const ruined = (s: GameState): boolean => !!s.flags.solus && s.player.generation === 1 && s.player.money < 30_000 && !s.people[s.playerId]?.senator && !s.player.properties.some((p) => ['domus', 'villa', 'latifundium'].includes(p.type));
 export function houseHasMasks(s: GameState): boolean {
+  if (ruined(s)) return false;
   // a freedman's house has no dead magistrate to make a mask of until his son is dead
   if (s.sflags.background === 'libertus' && (s.player.generation ?? 1) <= 2) return false;
   const curule = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];

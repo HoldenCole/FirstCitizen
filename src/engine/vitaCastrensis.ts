@@ -20,6 +20,7 @@
 //   twenty-five years, copied from the bronze on the wall in Rome (CIL XVI). After about AD 140 the children are left out.
 // - the treasure under the chapel of the standards, and the guard on it: Vegetius 2.20; the strongrooms at Chesters and
 //   Vindolanda. The commander's bath-house rules are invented; the bath house stood outside the gate for fear of fire.
+import { orphan } from './solusState';
 import type { GameState, Person } from './types';
 import { EVENTS } from './events';
 import { optionOf, type Choice, type Say } from './hingeDays';
@@ -81,7 +82,7 @@ fort({
 
 const letterMark = 'cst_letter';
 fort({
-  id: 'cst_letter', image: '✉', title: 'You Have Written Nothing', who: lowRank,
+  id: 'cst_letter', image: '✉', title: 'You Have Written Nothing', who: (s) => lowRank(s) && !orphan(s),
   text: (s) => `The carter has brought a letter. It is on a leaf of wood as thin as a fingernail, folded over, and somebody has sat on it. It is from your sister's husband, who can write. "I am very surprised," he begins, "that you have sent us nothing for such a long time." They have asked everyone who came from your direction whether you were dead. Your mother has told the neighbours that you are a centurion. If you are not, he says, he would rather know it, as she has been given a better place at the fountain.\n\nHe has sent some socks. ${cap(mate(s))} is already looking at them. "Put that I'm well," he says. "Put that everybody's well. That's what one puts." You have half a leaf, and the ink is freezing.`,
   choices: [
     { label: 'Put that you are well, and about the weather, and who has died.', say: 'It turns out that you have a good deal to say. You go up the margin, and round the corner. A year later you hear that it was read aloud at the fountain, and that they left out the part about the latrines', gain: { stress: -6 }, mark: [letterMark, 1] },

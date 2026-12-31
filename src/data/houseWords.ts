@@ -9,7 +9,7 @@ export type Lack = 'atrium' | 'rooms' | 'steward' | 'slaves' | 'freedman' | 'sec
 export const HOUSE_NAMED = /\b(?:[Aa]trium|peristyle|stewards?|door-?keeper|porter|nomenclator|litter|secretary|bailiff|slaves?|freedm[ae]n|clients|cook|estates|stair|third floor|your (?:hall|villa|garden|porch|library)|courtyard|stables?|study|the (?:hall|garden|porch)|masks|mosaic|seven days)\b/;
 
 /** A quick test for the lines below. */
-export const FATHER_NAMED = /\b[Yy]our (?:(?:grand)?(?:father|mother|brother)|family's friends|family is worth|aunt)\b/;
+export const FATHER_NAMED = /\b[Yy]our (?:(?:grand)?(?:father|mother|brother)|family's friends|family is worth|aunt|family (?:has|wishes)|cousin|kinsman)\b|\byour family has heard/;
 /** Lines that give a man a father or a grandfather at Rome, told of one whose people never saw the city. */
 export const NO_FOREBEARS: Swap[] = [
   [/\ba little wine for the Lares, as your father did\b/g, 'a little wine for the Lares, as you were first shown how to'],
@@ -37,6 +37,32 @@ export const NO_FOREBEARS: Swap[] = [
   [/\bA man of your family is worth that\b/g, 'You look like a man who has friends'],
   [/\bYour father said a Roman's word is his whole estate\b/g, "They say a Roman's word is his whole estate"],
   [/\bYour father used to say that a man\b/g, 'There is a saying that a man'],
+];
+/** Lines that give the man who began with nobody (engine/solus.ts, R875) a family to speak of. */
+export const NOBODYS: Swap[] = [
+  [/\bEnd it, as your family wishes\b/g, 'End it, as everybody tells you to'], [/\bYour family has heard about it from\b/g, 'You have heard about it yourself from'],
+  [/\bYour friends are envious; your family has heard\b/g, 'Your friends are envious; the whole street has heard'],
+  [/\band the old men of your house do not hold their tongues\b/g, 'and the old men on the corner do not hold their tongues'],
+  [/\bAsk your kinsman to put your name to him\b/g, 'Ask a man you know to put your name to him'],
+  [/\bGive him your father's old cuirass\b/g, 'Give him an old cuirass off a stall'],
+  [/\bNot his; your father's\b/g, 'Not his; a dead man\'s'],
+  [/\bYour mother would like to know\b/g, 'Somebody at home would like to know'],
+  [/\bhe has asked your aunt what you earn\b/g, 'he has asked the baker what you earn'], [/\bYour aunt has noticed it\b/g, 'The baker has noticed it'],
+  [/\ba little sack of spice for your mother\b/g, 'a little sack of spice for your table'],
+  [/\b(?:the farm|the house) of your cousin\b/g, 'the farm of a man you know'],
+  [/\bYou have told him a thing about your cousin that\b/g, 'You have told him a thing about yourself that'],
+  [/\bnear your cousin's farm\b/g, 'on the road to Tusculum'],
+  [/\bAn old friend of your father's, who rides among\b/g, 'A man who was once kind to you, and who rides among'], [/\bAsk your father's friend to put your name to him\b/g, 'Ask the man to put your name to him'],
+  [/\bthe son of your father's cook\b/g, 'the son of a cook whom you know'],
+  [/\bYour kinsman (?=[A-Z])/g, 'One of your name, '], [/\bYou thank your kinsman and stay\b/g, 'You thank him and stay'],
+  [/\bYour people have a niche in a common tomb, behind the great ones, with a name painted under it\b/g, 'Your own people are somewhere in the common ground, behind the great tombs, and you have never found out where'],
+  [/\bYour uncle\b/g, 'The man next door'], [/\byour uncle\b/g, 'the man next door'],
+  [/\bYour family thinks of\b/g, 'Everybody else thinks of'], [/\ban old friend of your family has put your name forward\b/g, 'somebody who once knew your father has put your name forward'],
+  [/\bStay in your father's house\b/g, 'Stay in the house you have'],
+  [/\bas you asked after your mother\b/g, 'as you asked how he was'], [/\bas he asked after your mother\b/g, 'as he asked how you were'],
+  [/\bthe one your grandfather washed in\b/g, 'the one the old men wash in'],
+  [/\ban old freedman of your father's\b/g, 'an old man who had been your father\'s slave'],
+  [/\bGo round to your father's friends, one by one, and ask\b/g, 'Go round to everybody you know, one by one, and ask'],
 ];
 /** Lines in which one of his family speaks or has a cloak to mend, told when there is no such person. */
 export const KIN_DEAD: Record<'father' | 'mother' | 'brother', Swap[]> = {

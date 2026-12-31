@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'solus', 'solMan', 'solAt', 'solSeen', 'solShone', 'solAsked', 'solPrize', 'solDomi', 'solGave', 'solPar', 'solCausa', 'solHeir', 'solOlim', 'solDay', 'solDayBoy', // what a man who began with nobody had to do about it; the stone is the house's (solus.ts, R875)
   'viaName', // what he was known for on it (via.ts, R872)
   'oriFirst', 'oriCamp', 'oriFather', 'oriLeft', 'oriWarAt', 'oriGoverned', // what his own birth brought him; the town itself is the house's (origo.ts, R870)
   'askLexAt', 'lexSacraAt', 'missionAt', 'wentWith', 'epiSaid', 'epiHeard', 'foretoldAt', 'foretoldWas', 'foretoldYear', 'foretoldTrue', // what he asked of bishops and seers (R860–R863)
@@ -63,6 +64,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'solWhy', 'solTook', 'solFoe', 'solHost', 'solPays', // (solus.ts, R875)
   'via', // the road that the head of the house was brought up on (via.ts, R872)
   'oriFather', 'oriBoy', 'oriLeft', // what his father was, what he was like as a boy, and what he was left (origo.ts, R870)
   'vatesMet', 'foretold', 'foretoldBy', 'foretoldWho', // whom he had heard, and what he was told (R861)
@@ -88,7 +90,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
+export const HIS_PREFIXES = ['solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
 

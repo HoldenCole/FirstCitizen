@@ -1,3 +1,4 @@
+import { orphan } from './solusState';
 import { hasAtrium, hasLand } from './house';
 import { dirtW } from './indicia';
 import { falls } from './vitaeState';
@@ -45,7 +46,7 @@ export function civilClaim(s: GameState): string {
     hasLand(s) ? 'over water from a shared channel that your bailiff has been diverting to your vines' : 'over the price of some timber that he says you had from his yard',
     'over a slave sold to him as sound who turned out to be a runaway',
   ];
-  if (fatherDead && !isFreedman(s)) claims.unshift('over a legacy in your father\'s will that he says was promised to him');
+  if (fatherDead && !isFreedman(s) && !orphan(s)) claims.unshift('over a legacy in your father\'s will that he says was promised to him');
   return claims[Math.floor(rand(s) * claims.length)];
 }
 

@@ -76,6 +76,8 @@ import { priceTalk } from '../data/periodWords';
 import { healthCeiling } from '../engine/oldAgeState';
 import { influenceCap, lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
+import { orphanBoy, payerOf, schoolPaid } from '../engine/solusState';
+import { SEEN } from '../data/solus';
 import { boyPrinceps } from '../engine/puerState';
 import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
@@ -387,14 +389,16 @@ export function nextGoals(s: GameState): string[] {
   if (isWard(s)) {
     if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {
-      if (!studied(s, 'letters') && !p.schooling) out.push(a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions: Self & Household, Enrol in a Course (Letters).');
+      if (orphanBoy(s) && a >= 7 && !payerOf(s) && !s.flags.solAsked) out.push(`Be noticed: Actions: Make Yourself Stand Out, once a month. At ${SEEN.asks} of 100 somebody of rank asks who you are, and he may pay for your schooling. You have ${s.flags.solSeen ?? 0}.`);
+      const unpaid = orphanBoy(s) && !schoolPaid(s, 'letters') && p.money < COURSES.letters.fee * COURSES.letters.months;
+      if (!studied(s, 'letters') && !p.schooling) out.push(unpaid && a >= 7 ? `Letters costs ${COURSES.letters.fee} denarii a month, for ${COURSES.letters.months} months, and nobody pays it for you yet. Earn a Few Coins, or find somebody who will.` : a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions: Self & Household, Enrol in a Course (Letters).');
       else if (p.schooling) out.push(`Go to school: Attend Your Course (${COURSES[p.schooling.course].name}).`);
       if (a >= 5 && (p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
-      if (studied(s, 'letters') && a >= 7 && !s.flags.guardianFound) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
+      if (studied(s, 'letters') && a >= 7 && !s.flags.guardianFound && !orphanBoy(s)) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
       if (a >= 12 && !isProdigy(s)) out.push('A prodigy (Grammar done, learning or oratory 9+) may take the toga early, at 14 or 15.');
       else if (isProdigy(s) && a >= 14) out.push('You are a prodigy: Decisions: Take the Toga Early.');
     }
-    out.push(`You come of age at ${TOGA_AGE}, in March. Until then your guardian runs the estate.`);
+    out.push(`You come of age at ${TOGA_AGE}, in March. ${orphanBoy(s) ? 'There is no estate waiting for you: what you have then is what you have earned.' : 'Until then your guardian runs the estate.'}`);
     return out;
   }
   if (p.trial) out.push(`Your trial ${trialIs(s)}: use "Prepare Your Case" (${p.trial.prepared}/3).`);

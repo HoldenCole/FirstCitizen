@@ -6,6 +6,8 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { vowOf } from './propositumState';
 import { isWard } from './childState';
+import { studied } from './education';
+import { orphan } from './solusState';
 import { honourAge } from './honourAge';
 import { age, gentes, honours, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
 import * as fx from './effects';
@@ -56,6 +58,11 @@ const TRIUMPH_WORDS = {
 /** What he calls it. */
 export const ambitionWords = (s: GameState, def: AmbitionDef): { name: string; desc: string; unit: string } => def.words?.(s) ?? def;
 export const AMBITIONS: AmbitionDef[] = [
+  { id: 'ex_nihilo', name: 'From Nothing', desc: 'Have, all at once, what you began without: a thousand denarii, a property of your own, Grammar finished, somebody to come home to (a wife or a child), and five clients or an office of the state.', goal: 5, unit: 'of the five',
+    measure: (s) => [s.player.money >= 1_000, s.player.properties.length > 0, studied(s, 'grammar'), !!s.people[player(s).spouseId ?? '']?.alive || player(s).childrenIds.some((id) => s.people[id]?.alive), s.player.clients >= 5 || player(s).offices.length > 0].filter(Boolean).length,
+    closed: (s) => (orphan(s) ? null : 'You did not begin with nothing.'),
+    rewardText: 'Dignitas +10, influence +8, stress −20',
+    reward: (s) => fx.join(fx.dignitas(s, 10), fx.influence(s, 8), fx.stress(s, -20)) },
   { id: 'advocate', name: 'Prince of the Bar', desc: 'Win fifteen cases in the courts.', goal: 15, counted: true, unit: 'cases won',
     measure: (s) => s.flags.casesWon ?? 0,
     rewardText: 'Dignitas +10, Oratory +1',

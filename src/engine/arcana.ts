@@ -2,6 +2,7 @@
 // now each is one of fifteen, and a life has two or three of them (engine/sui.ts HOUSE_SECRETS says which come first: those
 // that no life of this player has met). The scenes are data/arcana.ts; this file gives each its thread, and one event plays
 // them all.
+import { orphan } from './solusState';
 import type { GameState, Person } from './types';
 import { EVENTS } from './events';
 import { ARCANA, type Arcanum, type ArcanumTold } from '../data/arcana';
@@ -45,7 +46,7 @@ for (const a of ARCANA) {
   HOUSE_SECRETS.push(key);
   ARC_DEFS.push({
     key, place: 'rome',
-    start: (s) => { const w = whoFor(s, a); return w ? { w, ev: 'arcanum' } : undefined; },
+    start: (s) => { const w = whoFor(s, a); return w && !(w === 'house' && orphan(s)) ? { w, ev: 'arcanum' } : undefined; },
     holds: (s, x) => {
       if (x.w === 'house') return true;
       const p = s.people[x.w];

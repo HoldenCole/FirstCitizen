@@ -12,6 +12,7 @@ export interface Source {
 
 export const SOURCES: Record<string, Source> = {
   // ——— Where a man was born (R870, data/patriaDays.ts) ———
+  intro_orbus: { src: 'Festus 105L; ILS 6675; Justin, First Apology 67', note: 'Rome had no orphanage. Children were left at the Milk Column; Trajan fed poor ones; the Christians kept a chest for them.' },
   ori_arp_vote: { src: 'Livy 38.36' },
   ori_arp_marius: { src: 'Sallust, Jugurtha 63 and 73; Plutarch, Marius 3' },
   ori_arp_cicero: { src: 'Cicero, On the Laws 2.1–6; For Plancius 20', note: 'Cicero said that every man in Arpinum would tell you about Marius, and perhaps about himself.' },

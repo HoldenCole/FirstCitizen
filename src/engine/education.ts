@@ -9,6 +9,7 @@ import { clamp } from './rng';
 import { age, designateBar, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
 import { isWard } from './childState';
 import { onThrone } from './whoNow';
+import { schoolPaid } from './solusState';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
@@ -79,6 +80,9 @@ const cityShut = (s: GameState, c: CourseDef): string | undefined => (c.abroad =
 export const abroadNote = (c: CourseDef): string => `You live in ${c.abroad} for its ${c.months} months: out of Rome, with no Forum, no candidacy and no post until you come home.`;
 const absMonthOf = (s: GameState): number => s.year * 12 + s.month;
 
+/** What a month of it costs him: nothing, for a boy with nobody whose schooling somebody else has taken on (engine/solusState.ts, R875). */
+export const feeOf = (s: GameState, c: CourseDef): number => (schoolPaid(s, c.id) ? 0 : c.fee);
+
 export function enrol(s: GameState, id: string): string {
   const why = courseBlocked(s, id);
   if (why) return why;
@@ -101,7 +105,7 @@ export function enrol(s: GameState, id: string): string {
     delete s.sflags.studyAt;
     delete s.flags.studyFrom;
   }
-  return `You enrol: ${c.name} (${c.latin}).${dropped} ${c.months} months of study at ${fmtMoney(c.fee)} denarii a month${c.abroad ? `, in ${c.abroad}` : ''}. Attend each month to make progress.${away}`;
+  return `You enrol: ${c.name} (${c.latin}).${dropped} ${c.months} months of study ${feeOf(s, c) ? `at ${fmtMoney(c.fee)} denarii a month` : 'that cost you nothing'}${c.abroad ? `, in ${c.abroad}` : ''}. Attend each month to make progress.${away}`;
 }
 
 export function attendBlocked(s: GameState): string | null {
@@ -110,7 +114,7 @@ export function attendBlocked(s: GameState): string | null {
   // a course is so many months of lessons: one month of it in each month of the calendar
   if (s.flags.lessonAt === s.stats.monthsPlayed) return 'You have had this month\'s lessons. Come back next month.';
   const c = COURSES[sc.course];
-  if (s.player.money < c.fee) return `The fee is ${fmtMoney(c.fee)} denarii.`;
+  if (s.player.money < feeOf(s, c)) return `The fee is ${fmtMoney(c.fee)} denarii.`;
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (!c.abroad && (!s.player.inRome || player(s).exiled)) return 'Your teachers are in Rome.';
   if (c.abroad && (player(s).currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
@@ -133,7 +137,8 @@ export function attend(s: GameState): string {
   if (why) return why;
   const sc = s.player.schooling!;
   const c = COURSES[sc.course];
-  fx.money(s, -c.fee);
+  const fee = feeOf(s, c);
+  if (fee) fx.money(s, -fee);
   sc.months += 1;
   s.flags.lessonAt = s.stats.monthsPlayed;
   // a grown man at his letters is mending what he was taught, not learning his alphabet
@@ -141,7 +146,7 @@ export function attend(s: GameState): string {
   const lesson = lines[(((sc.months + s.year) % lines.length) + lines.length) % lines.length]; // BC years are negative
   let abroad = '';
   if (c.abroad) abroad = ` Far from the Forum, Rome forgets you a little: ${fx.popularity(s, -1)}.`;
-  if (sc.months < c.months) return `${c.name}: ${lesson} Month ${sc.months} of ${c.months}; −${fmtMoney(c.fee)} denarii.${abroad}`;
+  if (sc.months < c.months) return `${c.name}: ${lesson} Month ${sc.months} of ${c.months}; ${fee ? `−${fmtMoney(fee)} denarii` : 'it costs you nothing'}.${abroad}`;
   return `${lesson} ${finish(s, c)}${abroad}`;
 }
 
