@@ -3410,3 +3410,6 @@ Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/7
 
 ### After R870 (where you are born, and of what people)
 Quaestor/praetor/consul: careerist 100/96/62 (consul at 45.3), demagogue 96/88/75, merchant 100/58/46, warlord 96/62/54, random 71/33/8; nobody became Princeps. The same numbers as after R864, as they should be: these bots begin with no birthplace, and such a life plays as before. A second set, 22 lives of 20 years begun in different towns and years, had no crash and met every kind of new scene. No crashes in 156 games.
+
+### After R871 (how the children of the house learn)
+Quaestor/praetor/consul: careerist 100/96/54 (consul at 46.3), demagogue 96/92/67, merchant 100/58/42, warlord 92/58/54, random 71/38/4. The house died out in careerist 4%, demagogue 21%, merchant 8%, warlord 4%, random 25%; nobody became Princeps. No crashes in 156 games. One son followed from five to forty: his best skill is about 17 at sixteen and 18 at forty.

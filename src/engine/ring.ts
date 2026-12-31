@@ -229,7 +229,7 @@ function ownDeeds(s: GameState, p: Person): Deed[] {
   if (!ofHouse(s, p) || isWard(s)) return out;
   if (canMarry(s, p) && !p.betrothedTo) { const bar = matchBar(s, p.id); own('match', p.id === s.playerId ? 'Seek a wife' : 'Arrange a marriage', { ap: 1, pick: true, why: busy(s, 1) ?? bar, about: 'An alliance with another house.' }); }
   if (p.id === s.playerId) return out;
-  if (a >= 5 && a < 16) own('teach', p.education ? `Taught ${STAT_NAMES[p.education].toLowerCase()}: change it` : 'Choose what to teach', { pick: true, about: 'What is practised at home, year after year.' });
+  if (a >= 5 && a < 18) own('teach', p.education ? `Taught ${STAT_NAMES[p.education].toLowerCase()}: change it` : 'Choose what to teach', { pick: true, about: 'What is practised at home, year after year.' });
   if (a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p)) own('school', 'Choose a school', { pick: true, about: 'The next course, paid monthly by the house.' });
   if (currentHeir(s)?.id !== p.id && heirCandidates(s).some((x) => x.id === p.id)) own('heir', p.gender === 'f' ? 'Make her your heir' : 'Make him your heir', { arg: p.id, about: 'The house goes to him when you die.' });
   return out;

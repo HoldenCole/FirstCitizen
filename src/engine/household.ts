@@ -1,7 +1,7 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
 import { imperialNames } from './factionNames';
-import type { GameState, Person, Servant, ServantRole } from './types';
+import type { GameState, Person, Servant, ServantRole, StatKey } from './types';
 import { isChristian } from './religionState';
 import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
@@ -16,6 +16,7 @@ import { killPerson } from './family';
 import { addBond, bonds } from './bonds';
 import { PROVINCES } from '../data/world';
 import { startAthens } from './athens';
+import { abroadShut } from './education';
 import * as fx from './effects';
 
 const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
@@ -103,11 +104,16 @@ function standIn(s: GameState, son: Person): string {
 const sv = (s: GameState, c: Record<string, unknown>) => household(s).find((x) => x.id === c.id);
 const kin = (s: GameState, c: Record<string, unknown>) => s.people[String(c.id)];
 
-/** The great man a son is placed with: the best speaker, or the best soldier, among the consulars outside your house. */
-function mentor(s: GameState, k: 'oratory' | 'martial'): Person | undefined {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) <= 70 && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+/** The great man a son is placed with: the best speaker, or the best soldier, among the consulars outside your house who
+ *  would have him. No enemy of yours takes your son into his house. */
+function mentor(s: GameState, k: 'oratory' | 'martial', any = false): Person | undefined {
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && (any || p.opinion > -20) && age(s, p) <= 70 && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
     .sort((a, b) => stat(b, k) - stat(a, k))[0];
 }
+/** The best speaker in Rome, or the best who is no enemy of yours. */
+const advocateTitle = (s: GameState, m: Person): string => (m === mentor(s, 'oratory', true) ? 'the greatest advocate in Rome' : 'the best advocate who would have him');
+/** A boy's skill after his year away, by what it could still rise. */
+const rise = (p: Person, k: StatKey, n: number): void => { p.stats[k] = Math.max(p.stats[k], Math.min(25, p.stats[k] + n)); };
 /** Placing a son makes a debt to the great man, and a bond between him and the boy. */
 function placed(s: GameState, m: Person | undefined, son: Person): string {
   if (!m) return '';
@@ -218,20 +224,20 @@ const EV: Record<string, EventDef> = {
       ? `A letter from Rome finds you ${String(c.away)}. At the Liberalia this March ${fullName(kin(s, c))} is to put on the plain white toga of a man, and since you cannot be there, ${String(c.by)} will lead him down to the Forum in your place, with your clients, and enrol him in his tribe. Then his real education begins. A Roman learns by following a great man for a year, and the choice of the man is still yours: you send it home by the next courier.`
       : `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`),
     options: [
-      { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, the greatest advocate in Rome (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },
+      { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, ${advocateTitle(s, m)} (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },
         hint: (s) => `Oratory +2, learning +1${mentor(s, 'oratory') ? `; ${shortName(mentor(s, 'oratory')!)} takes him into his following (his opinion +5), and you owe him (gratia)` : ''}`,
-        effect: (s, c) => { const k = kin(s, c); k.stats.oratory += 2; k.stats.learning += 1; const m = mentor(s, 'oratory'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} follows ${m ? shortName(m) : 'the advocate'} to every trial and every meeting of the Senate. Oratory +2, learning +1`, owe); } },
+        effect: (s, c) => { const k = kin(s, c); rise(k, 'oratory', 2); rise(k, 'learning', 1); const m = mentor(s, 'oratory'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} follows ${m ? shortName(m) : 'the advocate'} to every trial and every meeting of the Senate. Oratory +2, learning +1`, owe); } },
       { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', labelFn: (s) => { const m = mentor(s, 'martial'); return m ? `Send him to ${shortName(m)}'s staff, to learn war as his tent-companion (contubernium).` : 'Send him to a general\'s staff, to learn war as his tent-companion.'; },
         hint: (s) => `Martial +2, stewardship +1${mentor(s, 'martial') ? `; you owe ${shortName(mentor(s, 'martial')!)} (gratia)` : ''}`,
-        effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; const m = mentor(s, 'martial'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} rides with ${m ? shortName(m) : 'the general'} and comes home brown and hard. Martial +2, stewardship +1`, owe); } },
-      { label: 'Send him to study in Athens and Rhodes.', labelFn: (s) => (s.year > 200 ? 'Send him to study in Athens.' : 'Send him to study in Athens and Rhodes.'), hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
+        effect: (s, c) => { const k = kin(s, c); rise(k, 'martial', 2); rise(k, 'stewardship', 1); const m = mentor(s, 'martial'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} rides with ${m ? shortName(m) : 'the general'} and comes home brown and hard. Martial +2, stewardship +1`, owe); } },
+      { label: 'Send him to study in Athens and Rhodes.', labelFn: (s) => (abroadShut(s, 'rhodes') ? 'Send him to study in Athens.' : 'Send him to study in Athens and Rhodes.'), hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => abroadShut(s, 'philosophy_academy') ?? (s.player.money < 6000 ? 'You cannot afford it.' : null),
         effect: (s, c) => {
-          const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2;
+          const k = kin(s, c), toRhodes = !abroadShut(s, 'rhodes'); rise(k, 'learning', 2); rise(k, 'oratory', 2);
           // a young man who has done his rhetoric comes home a graduate of the Rhodian school (engine/education.ts)
-          const rhodian = s.year <= 200 && (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
+          const rhodian = toRhodes && (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
           if (rhodian) { k.diplomas!.push('rhodes'); if (k.studying?.course === 'rhodes') delete k.studying; }
           startAthens(s, k); // letters home follow (engine/athens.ts)
-          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${s.year > 200 ? 'professors there' : 'old masters of Rhodes'}. Learning +2, oratory +2${rhodian ? '; he will come home a graduate of the Masters of Rhodes' : ''}. He promises to write`);
+          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${toRhodes ? 'old masters of Rhodes' : 'professors there'}. Learning +2, oratory +2${rhodian ? '; he will come home a graduate of the Masters of Rhodes' : ''}. He promises to write`);
         } },
     ],
   },

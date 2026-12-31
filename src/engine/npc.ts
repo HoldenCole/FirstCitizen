@@ -63,16 +63,18 @@ export function npcYearly(s: GameState): void {
     for (const m of members) { m.opinion = clamp(Math.round(m.opinion * KEEP + fam.relation * 0.15 + fadeByNature(m)), -100, 100); } // his nature decides how long he keeps a wrong or a kindness (natura.ts)
   }
 
-  // NPCs are not static: active men learn, speak, fight and build reputations offscreen.
+  // NPCs are not static: active men learn, speak, fight and build reputations offscreen. So do the grown men of your own
+  // house, who learn from their lives as other men's sons do.
   for (const p of people) {
-    if (!p.alive || p.gender !== 'm' || p.familyId === s.playerFamilyId) continue;
+    if (!p.alive || p.gender !== 'm' || p.id === s.playerId) continue;
+    const own = p.familyId === s.playerFamilyId;
     const a = age(s, p);
-    if (a < 17 || a > 65) continue;
+    if (a < (own ? 18 : 17) || a > 65) continue; // at seventeen a boy of the house is still taught there (family.ts educationTick)
     const drive = 0.15 + p.ambition * 0.35;
     if (p.stats.oratory < 16 && chance(s, drive)) p.stats.oratory++;
     const k = pick(s, ['martial', 'intrigue', 'stewardship', 'learning'] as const);
     if (p.stats[k] < 15 && chance(s, drive * 0.7)) p.stats[k]++;
-    if (p.senator) p.dignitas += randInt(s, 0, Math.round(4 + p.ambition * 8));
+    if (p.senator && !own) p.dignitas += randInt(s, 0, Math.round(4 + p.ambition * 8));
   }
 
   // Exiled NPCs may be recalled after some years

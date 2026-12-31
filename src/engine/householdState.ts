@@ -19,7 +19,7 @@ export const ROLES: Record<ServantRole, RoleDef> = {
   nomenclator: { name: 'Name-Caller', latin: 'nomenclator', price: 9000, desc: 'Walks at your elbow in the Forum and whispers the name, tribe and family of every voter you meet.',
     effect: (k) => `Votes +${Math.ceil(k / 3)} when you stand for office, while he is loyal (under 30 loyalty he sells his memory to your rivals: −3)` },
   paedagogus: { name: 'Greek Tutor', latin: 'paedagogus', price: 7000, desc: 'Teaches your children Greek, Homer and their letters.',
-    effect: (k) => `Children's schooling +${k >= 6 ? 2 : 1} a year in their chosen subject` },
+    effect: (k) => `Children learn ${k >= 6 ? 2 : 1} more a year at home, up to ${k >= 6 ? 2 : 1} higher; their courses go ${k >= 6 ? 50 : 25}% faster` },
 };
 
 export const SERVANT_NAMES = ['Tiro', 'Eros', 'Philemon', 'Diodotus', 'Alexion', 'Dionysius', 'Hermes', 'Syrus', 'Felix', 'Philotimus', 'Hilarus', 'Chrysogonus', 'Demetrius', 'Pamphilus', 'Callistus', 'Narcissus', 'Pallas', 'Zoilus', 'Menander', 'Statius', 'Acastus', 'Phaedrus', 'Antiochus', 'Epaphroditus'];

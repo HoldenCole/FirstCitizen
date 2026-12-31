@@ -359,13 +359,21 @@ function inheritStats(s: GameState, a: Person, b: Person): Person['stats'] {
   return st;
 }
 
+/** The most a child can come to by practice at home: more with each year, and more with a good teacher in the house.
+ *  Beyond it he learns from schools, from the men he follows, and from his own life. */
+export const homeCeiling = (years: number, teacher: number): number => 4 + Math.floor(years / 2) + teacher;
+
 /** Yearly education growth for children of the house with a chosen focus */
 export function educationTick(s: GameState): void {
   for (const c of playerFamilyMembers(s)) {
     const a = age(s, c);
     if (a < 6 || a > 17 || c.id === s.playerId) continue;
     const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
-    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2) + (a >= 7 ? Math.max(tutorBonus(s), teacherBonus(s)) : 0), 0, 25);
+    const teacher = a >= 7 ? Math.max(tutorBonus(s), teacherBonus(s)) : 0;
+    const gain = randInt(s, 1, 2) + teacher, top = homeCeiling(a, teacher), got = clamp(top - c.stats[focus], 0, gain);
+    c.stats[focus] += got;
+    // what he has no more room for in it goes into whatever he is weakest at
+    if (gain > got) { const weak = STAT_KEYS.reduce((x, k) => (c.stats[k] < c.stats[x] ? k : x)); c.stats[weak] += clamp(top - c.stats[weak], 0, gain - got); }
     // the grammaticus and the rhetor are courses now (engine/education.ts schoolingMonthly)
     if (chance(s, 0.3)) {
       const other = pick(s, STAT_KEYS);

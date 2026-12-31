@@ -230,6 +230,15 @@ export function childStart(s: GameState, p: Person): string[] {
   return out;
 }
 
+/** Why no son of yours can go abroad for this course now: before its time or after it, or the city is shut by a war. */
+export function abroadShut(s: GameState, id: string): string | undefined {
+  const c = COURSES[id];
+  if (!c.abroad) return undefined;
+  if (c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
+  if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
+  return s.year !== -42 || idesCame(s) ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined;
+}
+
 export function childCourseBlocked(s: GameState, p: Person, id: string): string | null {
   const c = COURSES[id];
   const a = ageOf(s, p);
@@ -241,8 +250,8 @@ export function childCourseBlocked(s: GameState, p: Person, id: string): string 
   if (p.vestal !== undefined) return 'She serves Vesta.';
   const missing = c.needs.filter((n) => !done.includes(n));
   if (missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
-  if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
-  if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
+  const shut = abroadShut(s, id);
+  if (shut) return shut;
   if (c.school && done.some((d) => COURSES[d]?.school)) return 'Already of a school of philosophy.';
   return null;
 }
@@ -334,6 +343,15 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
       if (COURSES[next].tier >= 1) log(s, `${p.praenomen || shortName(p)} begins ${COURSES[next].name} (${COURSES[next].latin}).`, 'family');
     }
     const c = COURSES[p.studying.course];
+    // a war that shuts the city sends him home, as it does the head of the house (studyMonthly)
+    const shut = abroadShut(s, c.id);
+    if (shut) {
+      const text = `${shut} ${p.praenomen || shortName(p)} has taken ship for home: ${c.name} ends after ${Math.floor(p.studying.months)} of ${c.months} months.`;
+      delete p.studying;
+      log(s, text, 'family');
+      lines.push(text);
+      continue;
+    }
     // a house in debt keeps its children at home
     if (s.player.money - fees < c.fee * 3) {
       if (s.month === 0) lines.push(s.player.soldier ? `There is no money at home for ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits, and ${p.gender === 'f' ? 'she' : 'he'} is wanted on the farm.` : `You cannot pay ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits until the house has money.`);

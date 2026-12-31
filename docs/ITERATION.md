@@ -144,3 +144,11 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - What comes later: 64 dated days of history that reach your own town (a letter if you are in a camp or a province, a line for your heirs); a first slight about where you are from; somebody who knew your father; the thing that he left you; a war at home; being governor of your own people; and a town that asks you to be its patron.
 - One action, the town you come from: go back, speak for it in the Senate, or give it a schoolmaster, a library or baths.
 - A game begun with no birthplace (old saves, the bots) goes on exactly as before.
+
+## How the children of the house learn (31 December, R871)
+
+- A young man abroad when his city shuts (a war, a siege) comes home with what he has learnt, instead of paying for lessons nobody gives.
+- What parents and a tutor teach at home stops at a ceiling that depends on the teacher; what is over goes to the child's weakest side. A child was often a finished man at eleven.
+- Grown sons go on learning, as the men of other houses do; before, they stood still from the day they put on the toga.
+- A master is asked for only where he does not dislike you, and the page says what a slave tutor in fact does.
+- Teaching at home lasts until seventeen, as the words on the page had always said.
