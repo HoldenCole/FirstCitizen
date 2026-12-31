@@ -20,7 +20,7 @@ import { houseKind } from './house';
 import { nemesis, nemesisHead } from './houses';
 import { isVestal } from './householdState';
 import { gladHand, occasionAt, occasionOdds, takeOccasion, canGreet, greetOdds, type Occasion } from './occasio';
-import { ownClassMatches } from './ownClass';
+import { ownMatches } from './ownClass';
 import { placeOf } from './place';
 import { aimsFor, beginPlot, canPlot, plotBar, plotNow, plotName, type Aim } from './machinae';
 import { canDig, dig, digBar, missed, sources, useBar, useHold, usesOf, type Source, type Use } from './indagatio';
@@ -264,7 +264,7 @@ function ownChoices(s: GameState, d: Deed): Choice[] {
   if (d.id === 'plot') return [...aimsFor(s, p).map((a): Choice => ({ value: a.aim, label: a.name, detail: a.gain, why: plotBar(s, p) })), { value: 'ruin', label: 'Ruin him', detail: 'A contest of ten months: he leaves Rome, or you lose face', why: ruinBar(s, p) }].sort((a, b) => Number(!!a.why) - Number(!!b.why));
   if (d.id === 'dig') return sources(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: s.player.money < x.cost ? 'Not enough money' : null, odds: x.odds, cost: x.cost }));
   if (d.id === 'use') return usesOf(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: null, odds: x.odds }));
-  if (d.id === 'match') return [...ownClassMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
+  if (d.id === 'match') return [...ownMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
     .sort((a, b) => Number(!!a.why) - Number(!!b.why) || worth(s, b) - worth(s, a));
   return [];
 }

@@ -11,7 +11,7 @@ import { RoadLink, TheYoung, viaNow } from './via';
 import { theYoung, yoursToRaise } from '../engine/via';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
-import { ownClassMatches } from '../engine/ownClass';
+import { ownMatches } from '../engine/ownClass';
 import { Who } from './character';
 import { warStory } from './province';
 import { COURSES } from '../data/schools';
@@ -242,6 +242,8 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
 type MatchSort = 'house' | 'odds' | 'dowry' | 'age';
 const MATCH_SORTS: Record<MatchSort, string> = { house: 'Greatest house', odds: 'Likeliest', dowry: 'Largest dowry', age: 'Youngest' };
 
+/** What is said of the one with the best head on her shoulders, or on his. */
+const GIFTED: Record<StatKey, string> = { oratory: 'Never at a loss for a word', martial: 'Afraid of nothing', intrigue: 'Sees through people', stewardship: 'Keeps good accounts', learning: 'Has read everything' };
 /** Of all who could be asked for, the few worth a second look, and what speaks for each. */
 function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { m: Match; why: string }[] {
   const out: { m: Match; why: string }[] = [];
@@ -267,7 +269,7 @@ function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { 
   best('The greatest house that might say yes', (m) => (m.station || m.acceptChance < 0.15 ? -Infinity : house(m)?.prestige ?? 0));
   best('The likeliest to say yes', (m) => m.acceptChance, -Infinity, true);
   if (bride) best('The largest dowry within reach', (m) => (m.acceptChance < 0.15 ? 0 : m.dowry), 0, true);
-  best((m) => `Known for ${STAT_NAMES[STAT_KEYS.find((k) => stat(m.person, k) === wits(m))!].toLowerCase()}`, (m) => wits(m) + m.acceptChance, 6);
+  best((m) => GIFTED[STAT_KEYS.find((k) => stat(m.person, k) === wits(m))!], (m) => wits(m) + m.acceptChance, 6);
   best('A match to end a quarrel', (m) => (m.station ? 0 : -(house(m)?.relation ?? 0)), 15);
   return out;
 }
@@ -275,7 +277,7 @@ function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { 
 /** The matches on offer, each with a face, the house behind it, what it brings and the odds of a yes. */
 function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string; onClose: () => void; spend: () => void }) {
   const who = s.people[forId];
-  const own = ownClassMatches(s, forId);
+  const own = ownMatches(s, forId);
   const [sort, setSort] = useState<MatchSort>('house');
   const matches = [...own, ...marriageCandidates(s, forId)];
   const [all, setAll] = useState(false);
@@ -312,7 +314,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, p.id);
-                store.report(r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text.replace(/^Agreed! /, ''), 'result', true);
+                store.report(r.open ? 'They say yes' : r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text.replace(/^Agreed! /, ''), 'result', true);
                 onClose();
                 store.commit();
               }}>{no ? 'Refused' : 'Propose'}</button>
@@ -515,7 +517,7 @@ export function Help({ s }: { s: GameState }) {
         </ul>
         <h3>The people in your life</h3>
         <p>Your <b>wife</b> has a mind and a family of her own: her counsel can be sharper than your friends', her brother may quarrel with you over the dowry, and a rumour about her can cost you more than any vote. When a <b>child</b> falls ill you choose the remedy: a Greek physician, a night on Tiber Island, a vow, or a search for the curse someone hid. The <b>boys you swore brotherhood with</b> come back as men, each once. A <b>friend abroad</b> writes every year or so, and each letter remembers what you did with the last. On campaign your <b>legates</b> act on their own, and you decide whose glory, or whose fault, it was.</p>
-        <p>People remember. A man you wronged may come forward at your trial to testify against you, and a man you helped may stand by you. In the Senate the presiding consul asks for opinions in order of rank: once you are among the most senior men he may ask you <b>first</b>, and what you say frames the debate; until then, when the House divides you show your vote by crossing the floor to stand beside a speaker, and he notices. Your <b>wife</b> keeps her own account of you: if she loves you she will plead for you with the jurors' families when you stand trial, and if she comes to hate you she can divorce you and take her dowry home. Long years abroad wear at a marriage. A vow made in fear falls due a year after the god answers it: pay, beg the priests for time, or refuse and wait for the sign in your house. In war, beaten chiefs may give you a son as a <b>hostage</b>: how you raise him decides whether he comes home a friend of Rome or its enemy. Some choices make a <b>bond</b> with a man: <i>amicitia</i> (sworn friendship), <i>gratia</i> (a service you owe him) or <i>fides</i> (your word given). Each shows on his page. Sworn friends canvass for you and stand by you at trial; a debt of gratia is repaid when you do him a service; and voting against, prosecuting or savaging a man you are bound to breaks faith, which costs you with him, his house, and every other man bound to you. Once Rome knows your name it pairs you with a <b>rival</b> of your own age and stature, who keeps pace with you. A rival may attack you by name; on a jury, a purse may come to your door; every five years the <b>censors</b> read out your debts and your luxury, and may strike you from the Senate. In old age you can write your <b>memoirs</b>, which are read at your funeral.</p>
+        <p>People remember. A man you wronged may come forward at your trial to testify against you, and a man you helped may stand by you. In the Senate the presiding consul asks for opinions in order of rank: once you are among the most senior men he may ask you <b>first</b>, and what you say frames the debate; until then, when the House divides you show your vote by crossing the floor to stand beside a speaker, and he notices. Your <b>wife</b> keeps her own account of you: if she loves you she will plead for you with the jurors' families when you stand trial, and if she comes to hate you she can divorce you and take her dowry home. Long years abroad wear at a marriage, and so does a whole year at home without an evening, a present or a word asked of her. A vow made in fear falls due a year after the god answers it: pay, beg the priests for time, or refuse and wait for the sign in your house. In war, beaten chiefs may give you a son as a <b>hostage</b>: how you raise him decides whether he comes home a friend of Rome or its enemy. Some choices make a <b>bond</b> with a man: <i>amicitia</i> (sworn friendship), <i>gratia</i> (a service you owe him) or <i>fides</i> (your word given). Each shows on his page. Sworn friends canvass for you and stand by you at trial; a debt of gratia is repaid when you do him a service; and voting against, prosecuting or savaging a man you are bound to breaks faith, which costs you with him, his house, and every other man bound to you. Once Rome knows your name it pairs you with a <b>rival</b> of your own age and stature, who keeps pace with you. A rival may attack you by name; on a jury, a purse may come to your door; every five years the <b>censors</b> read out your debts and your luxury, and may strike you from the Senate. In old age you can write your <b>memoirs</b>, which are read at your funeral.</p>
         <h3>Money</h3>
         <p><b>Set Your Household</b> (it takes no action) chooses how your house lives. Frugal is cheap and costs you dignitas each year, unless you are a Stoic. Fitting is what your rank expects. Splendid is dear, and buys dignitas and popularity. The Estates panel shows what a month should bring in and cost, line by line, before chance. The small men you help remember it: <b>Call In a Favour</b> asks one of them to canvass, write, stand for you or find dirt, likelier the more he owes. Now and then one asks something back; refuse a man who owes you little, and he turns against you.</p>
         <p><b>Run Your Estates</b> gives orders for each property:</p>

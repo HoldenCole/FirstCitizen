@@ -164,3 +164,12 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - The heir brings his name, the one who taught him and the one who minded; from 45 his road gives a small lasting help, said on his own page.
 - Grandsons, and nephews whose father is dead, come of age as sons do. The choice at the toga begins a real apprenticeship.
 - Three kinds of scene, each told once in the life of a house and seven months apart; all the rest is done on the page.
+
+## Marriage, tried and mended (31 December, R873)
+
+- Tried by hand and by script: some 500 young men at eighteen at ten starting dates, 28 whole lives, and 56 marriages of up to twenty years by a kind, an idle and a bad husband.
+- A humble man under the Republic had nobody of his own station to ask, only great houses at 3 to 35%. He now has four fathers of his own kind each year (a landowner at Arpinum, a potter at Cales, a clerk of the treasury), at about 85%.
+- A wife's affection only ever went up: an idle husband had a wife at 99 after twenty years, and nobody was ever left. A year at home without an evening, a present or a question now costs 6, a great love cools a little by itself each January, and she says so before it is too late. After twenty years: kind 97, idle 52, bad −5, and three wives of 21 went home.
+- A daughter for whom you find a husband yourself is no longer married on the spot: she can be asked first, a day is set, and the wedding is lived through.
+- Two older faults met on the way to that wedding: a promised man could be married to somebody else in the January round of the other houses (a quarter of those over 24 each year), and the day itself waited for a month in which nothing else happened, which in a busy year never came.
+- Not there yet, and offered to the owner: a courtship before the asking, a betrothal of your own, and matches made in boyhood.

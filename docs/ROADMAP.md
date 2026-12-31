@@ -267,6 +267,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **Where you are born, and of what people (R870):** a birthplace on a map and questions about the family before the face is made (`ui/patria.tsx`, `data/origines.ts`); what they do for the rest of the life (`engine/origoState.ts`, `engine/origo.ts`); 64 dated days in 22 towns (`data/patriaDays.ts`)
 - [x] **How the children of the house learn (R871):** a ceiling on lessons at home, grown sons who go on learning, students sent home when their city shuts (`engine/education.ts`, `engine/family.ts`, `tests/upbringing.test.ts`)
 - [x] **Roads for the children (R872):** a page for each child, nine roads, teachers with faults, a great man to follow, ten kinds of work, the child's own wish, and what the heir brings with him (`engine/via.ts`, `engine/viaState.ts`, `data/viae.ts`, `ui/via.tsx`, `tests/via.test.ts`)
+- [x] **Marriage mended (R873):** brides of his own station under the Republic, a wife whose affection has to be kept up, and a daughter's own match that goes by the asking, the day and the wedding (`engine/ownClass.ts`, `engine/wifeArc.ts`, `engine/nuptiae.ts`, `tests/marriage873.test.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

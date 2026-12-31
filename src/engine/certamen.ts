@@ -21,7 +21,7 @@ import { condemned, condemner } from './exsilium';
 import { exileTerm, setExileTerm } from './exsiliumState';
 import { collegeOf, COLLEGES, collegeTitle, type College } from './religionState';
 import { marriageCandidates, marry, marryOwnClass, matchBar, type Match } from './family';
-import { ownClassMatches, streetMan } from './ownClass';
+import { ownMatches, streetMan } from './ownClass';
 import { nemesisHead } from './houses';
 import { dirtW, holdName, spendHold } from './indicia';
 import { plotNow } from './machinae';
@@ -85,7 +85,7 @@ function matchFor(s: GameState): { who: Person; m: Match } | undefined {
   const list = [...(!waits && !pc.spouseId && age(s, pc) >= 18 && age(s, pc) < 55 && !pc.exiled && s.player.inRome ? [pc] : []), ...kids];
   for (const who of list) {
     if (matchBar(s, who.id)) continue;
-    const own = ownClassMatches(s, who.id), all = [...own, ...marriageCandidates(s, who.id).filter((m) => m.acceptChance >= 0.12 && !m.person.hist)].filter((m) => m.person.id !== s.sflags.brideLost);
+    const own = ownMatches(s, who.id), all = [...own, ...marriageCandidates(s, who.id).filter((m) => m.acceptChance >= 0.12 && !m.person.hist)].filter((m) => m.person.id !== s.sflags.brideLost);
     const m = all.sort((a, b) => b.acceptChance * (b.station ? 0.5 : 1) - a.acceptChance * (a.station ? 0.5 : 1))[0];
     if (m) return { who, m };
   }

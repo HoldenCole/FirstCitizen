@@ -38,7 +38,7 @@ import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetudoState';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
-import { ownClassMatches } from './ownClass';
+import { ownMatches } from './ownClass';
 import { captiveBar, exileAt, exileSeat, exileTerm, exileTown, wifeAtHome } from './exsiliumState';
 import { inheritFaith } from './faithState';
 import { atDeath } from './atDeath';
@@ -166,13 +166,18 @@ const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has 
   : s.flags.peregrinus ? '"You are no citizen," he says, "and her children would be none. I am sorry. It is a good cup of wine."'
     : age(s, player(s)) - age(s, m.person) > 12 ? 'He looks at your hair, and then at the door of the room where she is, and asks how old you are.' : 'He has nothing against you. He would like to wait a year, and see.');
 
-export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
+/** How a father's own search for his daughter goes on when the other house has said yes: she may be asked, the day is set,
+ *  and the wedding is lived through (engine/nuptiae.ts, which reads this file and so gives itself in here; R873). */
+let herDay: ((s: GameState, d: Person, g: Person) => string | undefined) | undefined;
+export const bringToTheDay = (f: NonNullable<typeof herDay>): void => { herDay = f; };
+
+export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string; /** they say yes, and nothing is sworn yet */ open?: true } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
   const bar = matchBar(s, forId);
   if (bar) return { ok: false, text: bar };
   const wait = refusedLately(s, targetId);
   if (wait) return { ok: false, text: wait };
-  const own = ownClassMatches(s, forId).find((x) => x.person.id === targetId);
+  const own = ownMatches(s, forId).find((x) => x.person.id === targetId);
   if (own) {
     if (rand(s) >= own.acceptChance) return noteRefusal(s, targetId), { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no. ${ownNo(s, own)}` };
     return { ok: true, text: `Agreed! ${marryOwnClass(s, forId, own)}` };
@@ -191,6 +196,8 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
     noteRefusal(s, targetId);
     return { ok: false, text: `The house of ${m.familyName} politely declines. ${matchNoWords(s, m)}` };
   }
+  const day = who.gender === 'f' && who.fatherId === s.playerId ? herDay?.(s, who, target) : undefined;
+  if (day) return { ok: true, open: true, text: day };
   marry(s, who, target, m.dowry);
   return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };
 }

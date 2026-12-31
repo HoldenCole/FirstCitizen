@@ -134,6 +134,8 @@ export interface Inner {
   talk?: number;
   gift?: number;
   counsel?: number;
+  /** how far her patience has been told of: 1 a year without a word, 2 she has had enough (engine/wifeArc.ts, R873) */
+  cold?: number;
   /** the head of your house this mind is about: an heir starts afresh */
   to?: string;
 }

@@ -3,10 +3,11 @@
 // sat in exile). A wife who did not could end the marriage with one sentence, "tuas res tibi habeto", and take
 // her dowry home. Long years abroad wear at a marriage: Pompey came home from the East to divorce Mucia.
 import { houseOfBirth } from './gensName';
-import type { GameState } from './types';
+import { innerOf } from './intima';
+import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { addOpinion, addRelation, player, shortName, stat, fullName } from './util';
+import { addOpinion, addRelation, log, player, shortName, stat, fullName } from './util';
 import { divorce, dowryBack } from './family';
 import { wifeOf } from './wife';
 import * as fx from './effects';
@@ -17,9 +18,31 @@ const giftSum = (s: GameState) => Math.round(Math.max(3_000, s.player.money * 0.
 const pleadOdds = (s: GameState) => Math.min(0.85, 0.3 + stat(player(s), 'oratory') * 0.04);
 const dowryOdds = (s: GameState) => fx.checkChance(s, 'stewardship', 9);
 
+/** What a year without a word costs, and the share of a great love that a year takes back. */
+export const COLD = { year: -6, warm: 50, fade: 0.12 } as const;
+/** You did something with her or for her in the twelve months gone by: an evening, a present, her counsel, her salon, a kindness that she remembers. */
+export function hadTimeFor(s: GameState, w: Person): boolean {
+  const m = w.inner?.to === s.playerId ? w.inner : undefined, since = s.stats.monthsPlayed - 12, last = s.year === 1 ? -1 : s.year - 1;
+  return [m?.talk, m?.gift, m?.counsel, s.flags.salonMonth].some((x) => x !== undefined && x >= since) || !!m?.said?.some((x) => x.v > 0 && x.y === last);
+}
+/** Each January: affection has to be kept up. Nobody in your own house was ever forgetting anything, so a husband who had
+ *  not looked at his wife in ten years was loved without end (R873). */
+function wifeYearly(s: GameState, w: Person): void {
+  const now = s.year * 12 + s.month, wed = s.flags[`wed_${w.id}`];
+  if (wed !== undefined && now - wed < 12) return;
+  if (w.opinion > COLD.warm) addOpinion(w, -Math.round((w.opinion - COLD.warm) * COLD.fade), 'The years go by');
+  // away from home it is the months abroad that wear (below); and she does not hate him for ever for a silence alone
+  if (!s.player.inRome || s.player.soldier || w.opinion <= -40 || hadTimeFor(s, w)) return;
+  const was = w.opinion, m = innerOf(s, w);
+  addOpinion(w, COLD.year, 'You had no time for her');
+  if (w.opinion <= -10 && was > -10 && (m.cold ?? 0) < 2) { m.cold = 2; log(s, `${shortName(w)} has had enough. She says it to her mother and not to you: if this goes on, she will take her dowry and go home (her opinion −${was - w.opinion}).`, 'family'); }
+  else if (!m.cold) { m.cold = 1; log(s, `${shortName(w)} remarks that she has not had one evening of you all year (her opinion −${was - w.opinion}).`, 'family'); }
+}
+
 export function wifeArcMonthly(s: GameState): void {
   const w = wifeOf(s);
   if (!w || s.gameOver || player(s).exiled) return;
+  if (s.month === 0) wifeYearly(s, w);
   // years abroad wear at a marriage
   if (!s.player.inRome && w.opinion > -40 && chance(s, 0.4)) addOpinion(w, -1, 'You were always away');
   if (s.pending.length) return;

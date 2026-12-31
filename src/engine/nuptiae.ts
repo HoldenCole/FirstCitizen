@@ -37,7 +37,7 @@ import { isFreedman, wasSlave } from './libertusState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, lawEnacted, log, player, playerFamilyMembers, shortName, WED_AGE } from './util';
-import { bloodKin, marry, playerHouseStanding } from './family';
+import { bringToTheDay, bloodKin, marry, playerHouseStanding } from './family';
 import { dowryOf } from './rivalDeals';
 import { isWard } from './childState';
 import { isChristian } from './religionState';
@@ -222,12 +222,14 @@ export function nuptiaeMonthly(s: GameState): void {
   if (s.gameOver) return;
   tidyBetrothal(s);
   const pc = player(s);
-  if (s.pending.length || pc.exiled) return;
+  if (pc.exiled) return;
   const b = betrothal(s);
+  // the day was set months ago and the guests are asked: it does not give way to whatever else the month brings, or in a
+  // busy year she was never married at all (R873)
   if (b) {
     const [d, g] = b as [Person, Person];
     const day = s.flags.nuptDay ?? 0;
-    if (now(s) < day) return;
+    if (now(s) < day || s.pending.some((e) => /^nuptiae_/.test(e.eventId))) return;
     if (!s.player.inRome) {
       // the house does not wait for ever: her mother (or your kinsmen) marry her in your absence, as Terentia did Tullia
       if (now(s) < day + PROXY) return;
@@ -240,7 +242,7 @@ export function nuptiaeMonthly(s: GameState): void {
     s.pending.push({ eventId: 'nuptiae_dies', ctx: { d: d.id, g: g.id } });
     return;
   }
-  if (!s.player.inRome || isWard(s) || age(s, pc) < 30 || s.player.money < MIN_MONEY) return;
+  if (s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 30 || s.player.money < MIN_MONEY) return;
   if (now(s) - (s.flags.nuptAt ?? -1e9) < COOLDOWN) return;
   const ds = brides(s);
   if (!ds.length || !chance(s, ASK)) return;
@@ -262,9 +264,16 @@ function praise(s: GameState, g: Person): string {
   return `They praise him as such men always do: a frank face and a good colour, an honest mother's family, ${office}.${fam.wealth >= 1_000_000 ? ' Then, almost apologising, they add that the family has money.' : ''} ${weight}`;
 }
 
+/** You went to them, and they said yes: the word is still yours to give, and hers to be asked (R873). */
+bringToTheDay((s, d, g) => {
+  if (!s.player.inRome || player(s).exiled || betrothal(s) || g.familyId === d.familyId) return undefined;
+  s.pending.push({ eventId: 'nuptiae_petitio', ctx: { d: d.id, g: g.id, by: '', mine: 1 } });
+  return `${Cap(house(s, g))} will have ${shortName(d)} for ${shortName(g)}. Nothing is sworn yet.`;
+});
+
 const EV: Record<string, EventDef> = {
   nuptiae_petitio: {
-    id: 'nuptiae_petitio', image: '💍', title: (s, c) => `A Suitor for ${shortName(D(s, c)!)}`,
+    id: 'nuptiae_petitio', image: '💍', title: (s, c) => (c.mine ? `A Husband for ${shortName(D(s, c)!)}` : `A Suitor for ${shortName(D(s, c)!)}`),
     valid: (s, c) => {
       const d = D(s, c); const g = G(s, c);
       return !!d?.alive && !!g?.alive && d.familyId === s.playerFamilyId && d.fatherId === s.playerId && !d.spouseId && !d.betrothedTo && !g.spouseId && !g.betrothedTo && !g.exiled && !betrothal(s);
@@ -273,7 +282,9 @@ const EV: Record<string, EventDef> = {
       const d = D(s, c)!; const g = G(s, c)!;
       const by = c.by ? s.people[String(c.by)] : undefined;
       const k = weddingDelay(s);
-      const opener = by && by.id === g.fatherId
+      const opener = c.mine
+        ? `You went to ${house(s, g)} yourself, and came away with a yes. They offer ${shortName(g)}, who is ${age(s, g)}, for ${shortName(d)}, who is ${age(s, d)}.`
+        : by && by.id === g.fatherId
         ? `${shortName(by)} stays behind when the morning callers have gone, and comes to the point as fathers do: he wants ${shortName(d)}, who is ${age(s, d)}, for his son ${shortName(g)}, who is ${age(s, g)}.`
         : by
           ? `${shortName(by)}, who heads ${house(s, g)}, stays behind when the morning callers have gone. He wants ${shortName(d)}, who is ${age(s, d)}, for his kinsman ${shortName(g)}, who is ${age(s, g)}.`
