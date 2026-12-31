@@ -53,6 +53,8 @@ import { oweHouse } from './regisMors';
 import { comesIn } from './comitatus';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+/** a choice a boy is never shown must be shut to him too (tests/hiddenBlocked.test.ts) */
+const notForAWard = (s: GameState): string | null => (isWard(s) ? 'You are still a boy.' : null);
 
 interface Visit {
   id: string;
@@ -347,7 +349,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => fx.join('You shout with the rest. Caesar pardons him all the same, and the Briton looks along the benches as if to remember faces', fx.popularity(s, VISIT.carPop), regard(s, 'britons', VISIT.carDeath)) },
       { label: 'Praise Caesar\'s mercy in the House, as worthy of the Scipios.', hint: () => `Caesar's opinion +${VISIT.carPraise}`, blocked: senatorOnly,
         effect: (s) => fx.join('You compare it to Syphax shown by Scipio and Perseus by Paullus, and the House takes up the comparison. Caesar hears that you made it', caesar(s, VISIT.carPraise)) },
-      { label: 'Seek him out afterwards, as one man of rank to another.', hidden: isWard, hint: () => `The Britons' regard for you +${VISIT.carSeek}; Caesar's opinion ${sgn(VISIT.carSeekCaesar)}`,
+      { label: 'Seek him out afterwards, as one man of rank to another.', hidden: isWard, blocked: notForAWard, hint: () => `The Britons' regard for you +${VISIT.carSeek}; Caesar's opinion ${sgn(VISIT.carSeekCaesar)}`,
         effect: (s) => fx.join('You find him in the house where he is kept, and talk with him of horses and rivers. Word of the visit reaches the Palace, where it is not admired', regard(s, 'britons', VISIT.carSeek), caesar(s, VISIT.carSeekCaesar)) },
       { label: 'Watch, and say nothing.', hint: () => 'Nothing changes', effect: () => 'You watch a king spared, and go home thinking about it' },
     ],
@@ -531,7 +533,7 @@ const EV2: Record<string, EventDef> = {
         effect: (s) => fx.join('The peace is ratified and the envoys take up their arms again', regard(s, 'dacians', VISIT.dacVote), attitude(s, 'dacians', VISIT.dacAtt), caesar(s, 1)) },
       { label: 'Say Decebalus will break it within three years.', hint: () => `Dignitas +2; the Dacians' regard for you ${sgn(VISIT.dacDoubt)}`, blocked: senatorOnly,
         effect: (s) => fx.join('You say it plainly. The House ratifies the peace, and some write down what you said', fx.dignitas(s, 2), regard(s, 'dacians', VISIT.dacDoubt)) },
-      { label: 'Seek out the envoys after the sitting.', hidden: isWard, hint: () => `The Dacians' regard for you +${VISIT.dacSeek}, and Bicilis, the king's companion, your guest-friend if you have none in Dacia`,
+      { label: 'Seek out the envoys after the sitting.', hidden: isWard, blocked: notForAWard, hint: () => `The Dacians' regard for you +${VISIT.dacSeek}, and Bicilis, the king's companion, your guest-friend if you have none in Dacia`,
         effect: (s) => fx.join('You find them at their lodging, and one of them, Bicilis, who has the king\'s ear, drinks with you until late', regard(s, 'dacians', VISIT.dacSeek), befriend(s, 'dacians', 'Bicilis, the king\'s companion', BICILIS_ROME)) },
       { label: 'Watch from the doors.', hint: () => 'Nothing changes', effect: () => 'You watch a king\'s pride laid on the floor of the Senate house' },
     ],
@@ -570,7 +572,7 @@ const EV2: Record<string, EventDef> = {
     options: [
       { label: 'Cheer Caesar with the crowd.', hint: () => `Caesar's opinion +${VISIT.zenCheer}; popularity +1`,
         effect: (s) => fx.join('You cheer the conqueror of the East until you are hoarse', caesar(s, VISIT.zenCheer), fx.popularity(s, 1)) },
-      { label: 'Speak with the Persian envoys about their king\'s gifts.', hidden: isWard, hint: () => `Persia's regard for you +${VISIT.zenPersians}`,
+      { label: 'Speak with the Persian envoys about their king\'s gifts.', hidden: isWard, blocked: notForAWard, hint: () => `Persia's regard for you +${VISIT.zenPersians}`,
         effect: (s) => fx.join('The Persians admire the procession politely and tell you, more politely still, that their king has a long memory', regard(s, 'persia', VISIT.zenPersians)) },
       { label: 'Speak in the House for a house at Tibur for her, not the rope.', hint: () => `Dignitas +2; Caesar's opinion ${sgn(VISIT.zenTibur)}`, blocked: senatorOnly,
         effect: (s) => fx.join('Caesar spares her and gives her a villa near Tibur, where she lives on as a Roman lady. Whether he listened to you, nobody can say', fx.dignitas(s, 2), caesar(s, VISIT.zenTibur)) },
