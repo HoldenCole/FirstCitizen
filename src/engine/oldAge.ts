@@ -12,6 +12,7 @@
 // player is the son from that day, and the old man is still in the house, with opinions.
 //
 // One scene of old age in eight months at most, whichever file it comes from (oldAgeState.ts aetasQuiet).
+import { partsGiven } from './gradusState';
 import type { GameState, Person } from './types';
 import { TRAITS } from '../data/traits';
 import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -281,7 +282,7 @@ export function aetasMonthly(s: GameState): void {
       if (rankOf(s, pc) < 3 && !reigns) picks.push({ w: 2, go: () => { s.flags.aetFirstAt = now(s); push('aet_vicus', { q: pick(s, [0, 1, 2]) }); } });
     }
   }
-  if (h && s.player.inRome && !pc.exiled && s.princepsId !== pc.id && s.flags.aetPromise === undefined
+  if (h && s.player.inRome && !pc.exiled && s.princepsId !== pc.id && s.flags.aetPromise === undefined && partsGiven(s) < 2 // he has the half of it already (gradus.ts)
     && (s.flags.aetPressAt === undefined || now(s) - s.flags.aetPressAt >= PRESS_GAP)) {
     const n = s.flags.aetPressN ?? 0;
     if (n < 3) picks.push({ w: 5, go: () => {

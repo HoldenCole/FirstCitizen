@@ -102,7 +102,7 @@ export const NOT_CAPTIVE = `
 `;
 
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
-export const FOR_WARDS = `intro_orbus sol_* tab_*
+export const FOR_WARDS = `intro_orbus sol_* tab_* gra_*
   intro intro_* child_* pue_* foster_* canis_* tutela_* oath_* own_toga heir_* own_* first_beard mors_lectus mors_subita succession will_contested death_in_family
   bankruptcy sold_small omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
   crisis_begins republic_saved hw_begins clades_war_end luctus_gentium ver_vesuvius vis_dacians vis_indians vis_caratacus vis_zenobia
@@ -138,7 +138,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     pontifical_ruling sibylline_oracle sacred_feast take_auspices paint_sign vow_temple join_cult abroad_letter provincial_works
     campaign_march campaign_forage campaign_siege campaign_storm winter_quarters levy_auxiliaries consul_agenda consul_levy censor_lectio
     censor_contracts censor_princeps lay_down_command estate_orders keep_parentalia keep_megalesia keep_october keep_saturnalia
-    keep_compitalia intercalate rex_auxilia write_memoirs raise_temple incubation serve_church choose_patron attend_instruction
+    keep_compitalia intercalate rex_auxilia write_memoirs senex_tradit senex_ordinat raise_temple incubation serve_church choose_patron attend_instruction
     aid_christians religious_edict lex_sacra ask_lex seek_vates call_bishop speak_faith go_with_them recall_kin house_church send_mission state_cult pilgrimage near_talk near_counsel near_gift near_grant near_promise near_peace
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
@@ -152,13 +152,13 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     call_in_favour ask_favour market_day petition_religion petition_citizenship father_help vestal_intercede counter_rival seek_board
     praetura_ask tres_ask board_mint board_watch board_freedom board_streets exs_recall_letter exs_foe_letter lib_redime lib_salutat lib_monumentum
     lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
-  TOWN: `finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
+  TOWN: `senex_docet senex_iudex senex_sententia finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
     mala_bread mala_hide mala_bury mala_child church_defensor plead_church`,
   CIVIL: `banquet endow_building great_work household_style found_titulus`,
   CAESAR: `donative flatter_senate imperial_grain proscribe appoint_prefect appoint_guard_captain groom_heir commend_candidate imperial_forum
     imperial_tour`,
   CAMP: `legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,
   BOY: `child_play child_forum child_campus child_mischief child_foster child_shrine child_accounts child_mother child_library child_nurse
-    child_atrium child_salutatio solus_shine`,
+    child_atrium child_salutatio child_bird solus_shine`,
   PRINCE: `puer_council puer_games puer_camp puer_sit puer_play puer_out`,
 };

@@ -13,6 +13,11 @@ export interface Source {
 export const SOURCES: Record<string, Source> = {
   // ——— Where a man was born (R870, data/patriaDays.ts) ———
   intro_orbus: { src: 'Festus 105L; ILS 6675; Justin, First Apology 67', note: 'Rome had no orphanage. Children were left at the Milk Column; Trajan fed poor ones; the Christians kept a chest for them.' },
+  // ——— What a boy does with his days (R877, data/gradus.ts) ———
+  gra_carcer: { src: 'Plutarch, Cato the Younger 2; Seneca, On the Firmness of the Wise 12', note: 'The small Cato broke into such a game, and took the prisoner home.' },
+  gra_verbum: { src: 'Macrobius, Saturnalia 2.4.30', note: 'A poor cobbler said it to his crow until the crow said it to Augustus, who bought the bird.' },
+  gra_avis: { src: 'Pliny, Natural History 10.120; Macrobius, Saturnalia 2.4.29', note: 'Starlings were taught Greek and Latin for the sons of the emperor Claudius.' },
+  gra_aper: { src: 'Polybius 31.29', note: 'Scipio Aemilianus hunted while the others of his age went round the courts, and was the better known for it.' },
   // ——— In a general's tent (R876, data/tabernaculum.ts) ———
   tab_advent: { src: 'Cicero, For Caelius 73; Tacitus, Agricola 5', note: 'A young man learned war as the tent-companion of a general. Agricola did it in Britain, and did not waste it.' },
   tab_tessera: { src: 'Polybius 6.34–36; Vegetius 3.5', note: 'The word for the night went round the camp on a wooden tablet, and each man who had it was written down.' },

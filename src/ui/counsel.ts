@@ -1,5 +1,6 @@
 // What the Actions page puts first, under "This month": six to eight things worth a month now, each with its reason; and, in the first year of a
 // player's first life, which rows wait until he has found his feet. Read from the state, never written to it.
+import { AT } from '../data/gradus';
 import type { GameState } from '../engine/types';
 import { courtsCost, type ActionDef } from '../engine/actions';
 import { isPrinceps } from '../engine/court';
@@ -65,13 +66,21 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   say('contubernium', p.aide ? 0 : isWard(s) ? 50 : 41, isWard(s) ? 'A general will take a boy whom nobody will miss' : 'A post comes sooner to a man whom the army knows');
   say('solus_shine', 86, 'Nobody will ask after you until they have seen you');
   if (p.money < 60) say('solus_work', isWard(s) ? 58 : 82, 'It is not much, but it is paid tonight');
+  say('child_bird', 47, 'It will not teach itself');
+  if (a >= AT.old) {
+    say('senex_tradit', 66, 'He is a grown man, and he is watching you do it');
+    say('senex_docet', 51, 'What you know will not be written down by anybody else');
+    say('senex_sententia', 49, 'They will ask you before they have made up their minds');
+    say('senex_iudex', 43, 'There are two of them at the door, and they will not go to the praetor');
+    say('senex_ordinat', 38, 'It is easier to do than to leave to somebody');
+  }
   say('child_play', 80, 'The boys you play with now will stand by you in the Senate');
-  say('child_salutatio', 55, 'Learn who comes to the door, and why');
+  say('child_salutatio', 55, a >= AT.big ? 'He does not give them to just anybody' : 'Learn who comes to the door, and why');
   say('child_shrine', 45, 'The gods of the house like to see you there');
   say('child_library', 43, 'What you read now you will quote at forty');
   say('child_campus', 42, 'Running and riding make a soldier');
-  say('child_forum', 41, 'Hear how the great men speak');
-  say('child_mother', 40, 'She knows more of this city than she says');
+  say('child_forum', 41, a >= AT.big ? 'See how a case is won' : 'You will want the voice for it later');
+  say('child_mother', 40, a >= AT.big ? 'Nobody looks at a boy with a jug' : 'She knows more of this city than she says');
   say('child_accounts', 34, 'A boy who can count is not robbed later');
   const got: Counsel[] = [];
   for (const x of out.sort((m, n) => n.w - m.w)) {

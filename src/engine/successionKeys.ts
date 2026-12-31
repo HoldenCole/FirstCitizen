@@ -90,9 +90,9 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
+export const HIS_PREFIXES = ['gra_', 'tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
-export const HIS_SPREFIXES = ['tab_', 'talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
+export const HIS_SPREFIXES = ['gra_', 'tab_', 'talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
 
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */

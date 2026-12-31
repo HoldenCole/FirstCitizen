@@ -108,6 +108,7 @@ import { vatesMonthly } from './vates';
 import { origoMonthly } from './origo';
 import { solusMonthly } from './solus';
 import { tabMonthly } from './tabernaculum';
+import { gradusMonthly } from './gradus'; // after the other files that add to a boy's list
 import { decisionsMonthly } from './decisions';
 import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
@@ -743,6 +744,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   episcopiMonthly(s); // the bishops of Rome, one after another (R860)
   legesMonthly(s); // the emperors' laws on religion (R862)
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
+  gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
   tabMonthly(s); // a young man in a general's tent (R876): nothing for anybody else
   solusMonthly(s); // the life that began with nobody (R875): nothing for anybody else
   origoMonthly(s); // the town he was born in, and what his father left him (R870)

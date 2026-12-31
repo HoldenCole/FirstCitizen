@@ -201,3 +201,12 @@ Left as they are: Rausimod beaten before he has crossed, and a slogan of the Sat
 - The toga is put on him in the camp, at sixteen; at fourteen if the army has his name at 100.
 - The post: military tribune on that general's staff (it counts as the office), a place in the ranks as optio or centurion, or a letter home. Never before fifteen. A freedman is offered only the letter, and a patrician no place in the ranks.
 - While he is out there Rome's scenes and a boy's scenes wait, and only what can be done in a camp is on the list.
+
+## What is done at each age (31 December, R877)
+
+- A boy of eight and a man of sixty had much the same kind of list. Now the list changes with the years, and is no longer than it was at any age. Where a thing has a younger or an older form it keeps its place and changes its name.
+- Seven to eleven: play at judges, learn to swim (four days in the water, once) and then to ride, run wild in the city, teach a bird to say one thing.
+- Twelve to fifteen: carry his father's or guardian's messages, sit beside him in court, ride and hunt (a boy with no hall: the young horses at the stables), serve at dinner and listen, go out at night with his friends. A boy with nobody gets to the front of the court by himself.
+- Six scenes come out of these, each once in a life: the prisoner, the bird's word, the day it speaks, the seal, the boar, the statue.
+- Sixteen to twenty: six groups of actions come on to the list one at a time, each by something he has done or by his age, whichever is first. The end of the list says what is still to come and how to get it. It is only the list: nothing is forbidden. "Show all" and a row in the settings switch it off, and saves from before have it off.
+- From fifty-five: arms, rhetoric and the Lupercalia go; so, later, do a staff post, a war, a sea voyage and a first calling. In their place he teaches a young man, settles a quarrel, speaks early in the Senate, gives his son part of the house (the accounts, the callers, the letters), and puts one thing in order a year.

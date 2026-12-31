@@ -12,6 +12,7 @@ import { ACTIONS, CONTEST, actionBlocked, actionDesc, actionName, actionShown, t
 import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionVisible, MOVED_ACTIONS, type DecisionDef } from './decisions';
 import { guardianOf, isWard } from './childState';
 import { nearName } from './coniunx';
+import { laterOn } from './gradusState';
 import { ROAD_TO, yoursToRaise } from './via';
 import { imperialNames } from './factionNames';
 import { markNow, takeMark } from './fortuna';
@@ -60,7 +61,7 @@ export interface Choice { value: string; label: string; detail: string; why: str
 const ids = (t: string): string[] => t.split(/\s+/).filter(Boolean);
 /** Where each thing is done in Rome, the likeliest first. What is not named goes where its kind goes (KIND). */
 const DONE_AT: [HomeSpot | CitySpot, string][] = [
-  ['curia', 'propose_law consul_agenda carry_bill ask_favour call_in_favour call_favour endorsement flatter_senate commend_candidate praetura_ask tres_ask seek_staff_post seek_command_senate seek_board bellum_indicere amicitia_renew censor_lectio censor_princeps dictator_edict proscribe petition_religion intercalate triumvirate found_colony dictator_perpetuo restore_republic pater_patriae divide_empire new_capital sponsor_new_man leaving_oath otium return_negotium grant_citizenship son_on_staff'],
+  ['curia', 'senex_sententia propose_law consul_agenda carry_bill ask_favour call_in_favour call_favour endorsement flatter_senate commend_candidate praetura_ask tres_ask seek_staff_post seek_command_senate seek_board bellum_indicere amicitia_renew censor_lectio censor_princeps dictator_edict proscribe petition_religion intercalate triumvirate found_colony dictator_perpetuo restore_republic pater_patriae divide_empire new_capital sponsor_new_man leaving_oath otium return_negotium grant_citizenship son_on_staff'],
   ['courts', 'plead_case prosecute prepare_case hold_court praetor_quaestio praetor_edict board_freedom sordes voluntary_exile apprentice_advocate tirocinium_fori child_forum'],
   ['rostra', 'speech_rostra rouse_plebs seek_command_people rally_cause fund_cause donative lib_magister transitio agnomen statue recitatio'],
   ['market', 'market_day finance_venture take_calling practise_calling buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
@@ -74,9 +75,9 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['school', 'enrol_course attend_course leave_school philosophy child_greek_tutor'],
   ['palace', 'court_salutatio petition_post appoint_prefect appoint_guard_captain groom_heir puer_council puer_camp puer_sit strenae child_page latus_clavus state_cult religious_edict lex_sacra ask_lex divine_life'],
   ['rival', 'treat_rival counter_rival feud_dirt feud_reconcile feud_terms vengeance_vow'],
-  ['door', 'receive_callers patronage befriend tirocinium child_salutatio sportula lib_salutat father_help'],
-  ['couch', 'banquet spouse_salon near_talk near_gift near_counsel near_grant near_promise near_peace birthday saturnalia keep_saturnalia sacred_feast call_on_kin child_mother child_play family_council'],
-  ['desk', 'write_memoirs ext_letter ext_news ext_gift ext_commend ext_debt ext_secret abroad_letter near_letter exs_recall_letter exs_foe_letter household_style commendatio make_will commentarii emancipate child_new_guardian beg_recall'],
+  ['door', 'senex_iudex receive_callers patronage befriend tirocinium child_salutatio sportula lib_salutat father_help'],
+  ['couch', 'banquet spouse_salon near_talk near_gift near_counsel near_grant near_promise near_peace senex_docet child_bird birthday saturnalia keep_saturnalia sacred_feast call_on_kin child_mother child_play family_council'],
+  ['desk', 'senex_ordinat senex_tradit write_memoirs ext_letter ext_news ext_gift ext_commend ext_debt ext_secret abroad_letter near_letter exs_recall_letter exs_foe_letter household_style commendatio make_will commentarii emancipate child_new_guardian beg_recall'],
   ['books', 'study_rhetoric study_philosophy child_library'],
   ['chest', 'manage_estates estate_orders lend_to_senator call_loan borrow repay_debt court_legacy free_servant child_accounts mala_bury give_to_poor'],
   ['altar', 'child_shrine keep_parentalia parentalia sick_vow juno_lucina saints_for_child restore_rite'],
@@ -140,7 +141,7 @@ const defOf = (d: Deed): Def | undefined => {
 };
 /** Everything on his list this month, open or not. */
 export function everyDeed(s: GameState): Def[] {
-  return [...ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a)).map((a): Def => ({ kind: 'act', a })), ...DECISIONS.filter((d) => decisionVisible(s, d)).map((a): Def => ({ kind: 'dec', a }))];
+  return [...ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a) && !laterOn(s, a.id)).map((a): Def => ({ kind: 'act', a })), ...DECISIONS.filter((d) => decisionVisible(s, d)).map((a): Def => ({ kind: 'dec', a }))];
 }
 const optionsOf = (s: GameState, spec: ActionArgSpec | undefined): ReturnType<ActionArgSpec['options']> => { if (!spec) return []; try { return spec.options(s); } catch { return []; } };
 

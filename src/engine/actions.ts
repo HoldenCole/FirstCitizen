@@ -6,6 +6,7 @@ import { bonded } from './bonds';
 import { tooYoung } from './heirAge';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TENT_ACTIONS, TOGA_AGE } from './childState';
 import { notYours, onThrone } from './whoNow';
+import { ageHides } from './gradusState';
 import { riteBar } from './riteLaw';
 import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
@@ -871,6 +872,7 @@ export function actionShown(s: GameState, a: ActionDef): boolean {
   else if (isWard(s) && s.player.aide && !TENT_ACTIONS.has(a.id)) return false; // he is in a general's tent, a province away (tabernaculum.ts)
   else if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
   if (s.vita && ON_MAP.has(a.id)) return false; // his war is on the map (engine/conquest/vita.ts, R742)
+  if (ageHides(s, a.id)) return false; // an old man's list is another (gradusState.ts, R877)
   if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
   if (!stillDone(s, a.id)) return false; // the city is shut in, or taken: a few things only (engine/malaTempora.ts, R709)
   return !a.visible || a.visible(s);

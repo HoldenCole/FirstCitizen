@@ -392,7 +392,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     provinces: {},
     pending: [],
     log: [],
-    flags: marchYear(sc.year) ? { seatedYear: sc.year } : {},
+    flags: { ...(marchYear(sc.year) ? { seatedYear: sc.year } : {}), stagesOn: 1 }, // a young man's list opens to him by stages (gradusState.ts, R877)
     sflags: {},
     ...(opts.heard ? { heard: { ...opts.heard } } : {}),
     nextId: 1,

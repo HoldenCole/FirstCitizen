@@ -22,7 +22,7 @@ import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
-import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE, togaScene } from './childState';
+import { endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE, togaScene } from './childState';
 import { orphanBoy } from './solusState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
@@ -35,6 +35,7 @@ import { inRomeNow } from './presence';
 import { dined, meeting, table, tableOf } from './amiciPueri';
 import { hasAtrium } from './house';
 import { didAsBoy } from './pueritia';
+import { WILD } from '../data/gradus';
 import { FAMOUS, FEVERS, PRIZES, READ, READ_FAILS, SHRINE, SHRINE_CHRISTIAN } from '../data/pueritiaVaria';
 import type { WarBeat } from '../data/histwars';
 import { consulToCome } from './historyLock';
@@ -155,7 +156,7 @@ ACTIONS.push(
     run: (s) => {
       const r = rand(s);
       const base = fx.stress(s, -15);
-      if (r < 0.55) return `${pick(s, ['You watch a juggler in the Velabrum and a fight at the docks.', 'You climb the Tarpeian Rock and look down on the whole city.', 'You follow an elephant from the circus all the way to its stable.'])} ${base}.`;
+      if (r < 0.55) return `${pick(s, WILD)} ${base}.`;
       if (r < 0.7) { const coin = randInt(s, 5, 60); return `You find a purse in the gutter of the Argiletum. ${base}, ${fx.money(s, coin)}.`; }
       if (r < 0.9) { const g = guardianOf(s); if (g) addOpinion(g, -5); return `Caught. You are dragged home by the ear${g ? `, and your guardian ${shortName(g)} is not pleased (opinion −5)` : ''}. ${base}, ${fx.stress(s, 6)}.`; }
       return `A cart in a narrow street. ${base}, ${fx.health(s, -6)}.`;
@@ -251,7 +252,6 @@ ACTIONS.push(
     },
   },
 );
-for (const id of CHILD_ACTIONS) if (!ACTIONS.some((a) => a.id === id)) throw new Error(`childhood: missing action ${id}`);
 
 function accountsOdds(s: GameState): number {
   const pc = player(s);

@@ -286,6 +286,7 @@ import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies
 import './aula'; // a foreign court's people: the guest-friend names them; back one, carry a letter, speak for a match (R492)
 import './exsilium'; // an exile's letters to Rome and to the man who condemned him, and the life of his place of exile (R449)
 import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
+import './gradus'; // what is done at seven, at twelve, at sixteen and at fifty-five (R877)
 import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
 import './luctusGentium'; // the world mourns a great Roman: the courts that loved him answer his funeral (R516)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea

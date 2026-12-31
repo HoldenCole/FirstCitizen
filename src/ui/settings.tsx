@@ -212,6 +212,10 @@ function SceneSettings() {
             <th>Chance<div class="small muted">{RULE_TEXT.chance.desc(luck)}</div></th>
             <td><Seg value={luck} opts={[{ v: 'low' as RuleLevel, label: 'Few' }, { v: 'normal' as RuleLevel, label: 'Usual' }, { v: 'high' as RuleLevel, label: 'Many' }]} onPick={(v) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), chance: v }; store.commit(); }} /></td>
           </tr>
+          <tr>
+            <th>When you are young<div class="small muted">{g.flags.stagesOn ? 'From sixteen to twenty the list opens a few things at a time, as you meet the people for them.' : 'Everything that a grown man can do is on the list from sixteen.'}</div></th>
+            <td><Seg value={g.flags.stagesOn ? 'on' : 'off'} opts={[{ v: 'on', label: 'By stages' }, { v: 'off', label: 'All at once' }]} onPick={(v) => { if (v === 'on') g.flags.stagesOn = 1; else delete g.flags.stagesOn; store.commit(); }} /></td>
+          </tr>
           {SCENE_KEYS.map((k) => {
             const row = SCENE_TEXT[k];
             return (

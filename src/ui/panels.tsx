@@ -38,6 +38,7 @@ import { proseText, yearProse } from '../engine/annalsProse';
 import { byDate, chronicleItems } from './logFold';
 import { LogItem } from './logItem';
 import { MonthLog, Rail } from './rail';
+import { inStages, laterOn, stagesLeft } from '../engine/gradusState';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
 import { Fragment, type ComponentChildren } from 'preact';
@@ -559,7 +560,7 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
     <div class="decision-detail">
       <div class="decision-head"><b>{actionName(s, a)}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
       <p class="small">{actionDesc(s, a)}</p>
-      {a.gain && <p class="small muted">{a.gain(s)}</p>}
+      {!!a.gain?.(s) && <p class="small muted">{a.gain(s)}</p>}
       {why && <p class="small bad">✗ {why}</p>}
       <div class="decision-foot">
         {cost > 0 && <span class="tag gold">{coins(cost)} den.</span>}
@@ -612,7 +613,7 @@ export function Actions({ s }: { s: GameState }) {
   const [listed, setListed] = useState(listOpen), [find, setFind] = useState('');
   const ready = foundFeet(s), month = s.stats.monthsPlayed;
   const every = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
-  const visible = ready ? every : every.filter((a) => !waitFor(s, a));
+  const staged = stagesLeft(s), visible = staged.length ? every.filter((a) => !laterOn(s, a.id)) : ready || inStages(s) ? every : every.filter((a) => !waitFor(s, a));
   const ids = visible.map((a) => a.id).join();
   const seen = useMemo(() => markSeen(loadSeen(), ids.split(','), month), [ids, month]);
   const spent = s.player.actionsLeft <= 0;
@@ -673,7 +674,8 @@ export function Actions({ s }: { s: GameState }) {
           );
         })}
       </div>}
-      {visible.length < every.length && <p class="small muted more-later">More ways to spend a month open over your first half-year. <button class="linkish" onClick={() => { showAll(); store.emit(); }}>Show all {every.length} now</button></p>}
+      {staged.length > 0 && <div class="small muted more-later"><p>Still to come:</p><ul class="stage-list">{staged.map((x) => <li key={x.id}>{x.name.charAt(0).toUpperCase() + x.name.slice(1)}: {x.door}, or at {['eighteen', 'nineteen', 'twenty'][x.from - 18]}</li>)}</ul><p><button class="linkish" onClick={() => { delete s.flags.stagesOn; store.commit(); }}>Show all {every.length} now</button></p></div>}
+      {!staged.length && visible.length < every.length && <p class="small muted more-later">More ways to spend a month open over your first half-year. <button class="linkish" onClick={() => { showAll(); store.emit(); }}>Show all {every.length} now</button></p>}
       </>}
       </div><aside class="ov-side"><Rail s={s} /></aside></div>
       {sel && (
