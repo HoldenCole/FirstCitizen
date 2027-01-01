@@ -46,7 +46,7 @@ export function Hall({ s }: { s: GameState }) {
   const html = useMemo(() => {
     if (far) return '';
     const v = pageView(s, 'overview')!, kind = isPrinceps(s) ? 'palace' : houseKind(s);
-    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2), waiting, actions, callers },
+    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2), waiting, callers },
       [guest(s, pc, '', true), ...near.map(({ p, tie }) => { const g = guest(s, p, tie); return g && { ...g, mark: markOf(s, p.id) }; })].filter((g): g is Guest => !!g));
   }, [key, far && JSON.stringify(far)]);
   const box = useMiddle(key.length > 0 && !far);

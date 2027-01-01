@@ -52,7 +52,7 @@ describe('the map of the World page', () => {
 });
 
 describe('the hall is the way in', () => {
-  const V: HallView = { kind: 'atrium', big: true, masks: true, trophy: true, lictors: 2, season: 'summer', year: -100, books: true, cradle: false, waiting: 2, actions: 1 };
+  const V: HallView = { kind: 'atrium', big: true, masks: true, trophy: true, lictors: 2, season: 'summer', year: -100, books: true, cradle: false, waiting: 2 };
   it('has a door to the doings, the decisions and the property in every house, each inside what is seen', () => {
     for (const kind of ['tenement', 'rooms', 'atrium', 'palace'] as const) {
       const doors = hallDoors({ ...V, kind }), to = doors.map((d) => d.go);
@@ -61,7 +61,7 @@ describe('the hall is the way in', () => {
       for (const d of doors) { expect(d.x).toBeGreaterThan(HALL_VIEW.x + 60); expect(d.x).toBeLessThan(HALL_VIEW.x + HALL_VIEW.w - 60); }
       const svg = hallPlate({ ...V, kind }, [{ id: 'w', tie: 'wife', name: 'Fulvia', draw: '', tint: {}, k: 1 }]);
       expect(svg.match(/tabindex="0" role="button"/g)).toHaveLength(doors.length + 1); // reached by the keyboard too
-      expect(svg).toContain('aria-label="Fulvia, wife"'); expect(svg).toContain('Decisions, 2 wait'); expect(svg).toContain('Actions, 1 left');
+      expect(svg).toContain('aria-label="Fulvia, wife"'); expect(svg).toContain('Decisions, 2 wait'); expect(svg).toContain('The street: Actions');
     }
     expect(hallDoors(V).map((d) => d.go)).toEqual(expect.arrayContaining(['family', 'gods', 'career']));
     expect(hallDoors({ ...V, masks: false }).map((d) => d.go)).not.toContain('family');

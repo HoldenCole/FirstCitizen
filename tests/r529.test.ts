@@ -257,7 +257,7 @@ describe('the end of a war he was in', () => {
 describe('a soldier\'s life with the new scenes', () => {
   it('bot lives in the ranks see tentmates die as scenes, without crashing', () => {
     let fallen = 0;
-    for (let seed = 1; seed <= 4; seed++) {
+    for (let seed = 1; seed <= 12; seed++) { // in about a third of these lives one dies
       const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'miles', seed: 7700 + seed, scenario: 'gracchi' });
       const first = s.playerId;
       for (let m = 0; m < 12 * 8 && !s.gameOver && s.playerId === first; m++) {

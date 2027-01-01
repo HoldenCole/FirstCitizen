@@ -10,7 +10,7 @@ import type { Season } from './pageArt';
 export const HW = 1600, HH = 330;
 const G = 226; // where the wall meets the floor
 export interface Guest { /** how he took what was done to him this month */ mark?: 'good' | 'bad'; id: string; tie: string; draw: string; tint: Record<string, string>; /** his size: a child is smaller */ k: number; foe?: boolean; me?: boolean; /** his name, said when he is pointed at */ name?: string }
-export interface HallView { kind: 'tenement' | 'rooms' | 'atrium' | 'palace'; big: boolean; masks: boolean; trophy: boolean; lictors: number; season: Season; year: number; books: boolean; cradle: boolean; /** how many decisions wait, and how many actions he has left */ waiting?: number; actions?: number; /** men at his door in the morning */ callers?: boolean }
+export interface HallView { kind: 'tenement' | 'rooms' | 'atrium' | 'palace'; big: boolean; masks: boolean; trophy: boolean; lictors: number; season: Season; year: number; books: boolean; cradle: boolean; /** how many decisions wait */ waiting?: number; /** men at his door in the morning */ callers?: boolean }
 /** What of the drawing is seen: the middle of the room, from under the roof to the front of the floor. */
 export const HALL_VIEW = { x: 150, y: -90, w: 1300, h: 420 };
 
@@ -80,7 +80,7 @@ function great(v: HallView): string {
 export interface HallDoor { go: 'actions' | 'decisions' | 'career' | 'family' | 'estates' | 'world' | 'gods' | 'people' | 'door'; word: string; d: string; x: number; y: number }
 export function hallDoors(v: HallView): HallDoor[] {
   const [a, b] = DOOR, count = (k: number | undefined, one: string, more: string): string => (k ? `, ${k} ${k === 1 ? one : more}` : '');
-  const actions = `The street: Actions`, decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
+  const actions = 'The street: Actions', decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
   const men: HallDoor[] = v.callers ? [{ go: 'door', word: 'The morning callers', d: rect(1168, 196, 78, 112), x: 1206, y: 188 }] : [];
   const out: HallDoor = { go: 'actions', word: actions, d: `${rect(a - 38, 44, 38, G - 26)} ${rect(a, 44, b - a + 6, 62)}`, x: (a + b) / 2 - 16, y: 38 };
   if (v.kind === 'tenement' || v.kind === 'rooms') return [
