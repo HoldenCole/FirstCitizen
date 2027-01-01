@@ -16,6 +16,7 @@ import { COURSES } from '../data/schools';
 import { feeOf } from '../engine/education';
 import { coins } from './coins';
 import { People } from './noti';
+import { Folk } from './alumnus';
 import { Modal, oddsClass, pct } from './common';
 import { Facts } from './factList';
 import { readResult } from './facts';
@@ -68,6 +69,7 @@ export function Street({ s }: { s: GameState }) {
       {v.said && <p class="vc-said" role="status">{readResult(v.said).prose} <Facts facts={readResult(v.said).facts} /></p>}
       {raid !== undefined && <div class="vc-ask"><button class="btn primary" onClick={() => go(raid)}>Go and stop them</button><button class="btn" onClick={() => { letThem(s); store.commit(); }}>Let them have it</button></div>}
       {v.offer && <Offer s={s} v={v} />}
+      <Folk s={s} />
       <People s={s} />
       <div class="vc-low">
         <p class="vc-band"><b>Your band</b> {v.band.map((m, i) => <span key={m.n} class={m.hurt ? 'hurt' : ''} data-tip={`${m.n} can help once in a game. In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`}>{i ? '; ' : ''}{mate(m)}{m.hurt ? ' (hurt)' : ''}</span>)}. <em>{v.foe.n} leads the others. {HABIT_SAYS[v.foe.gift]}</em></p>

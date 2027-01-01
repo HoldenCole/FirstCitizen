@@ -17,9 +17,9 @@ import { placePlate } from './vicusArt';
 
 const cap = (t: string): string => t.replace(/^./, (c) => c.toUpperCase());
 /** One who is only a name in his street has a face all the same: always the one that goes with the name, and as much older as he is. */
-function sitter(s: GameState, v: Vicus, r: Role): Person {
-  const n = nameOf(s, v, r), f = r === 'puella' || r === 'copa', born = player(s).birthYear;
-  return { id: `noti:${r}:${n}`, praenomen: n, nomen: '', gender: f ? 'f' : 'm', birthYear: born - (OLDER[r] ?? 0), birthMonth: 0, familyId: '', alive: true, stats: { oratory: 5, martial: 5, intrigue: 5, stewardship: 5, learning: 5 }, traits: [], faction: 'none', dignitas: 0, health: 80, childrenIds: [], opinion: bondOf(v, r) * 8, offices: [], senator: false, ambition: 0 } as unknown as Person;
+const sitter = (s: GameState, v: Vicus, r: Role): Person => stranger(s, `noti:${r}:${nameOf(s, v, r)}`, nameOf(s, v, r), OLDER[r] ?? 0, r === 'puella' || r === 'copa', bondOf(v, r) * 8);
+export function stranger(s: GameState, id: string, n: string, older: number, f = false, opinion = 20): Person {
+  return { id, praenomen: n, nomen: '', gender: f ? 'f' : 'm', birthYear: player(s).birthYear - older, birthMonth: 0, familyId: '', alive: true, stats: { oratory: 5, martial: 5, intrigue: 5, stewardship: 5, learning: 5 }, traits: [], faction: 'none', dignitas: 0, health: 80, childrenIds: [], opinion, offices: [], senator: false, ambition: 0 } as unknown as Person;
 }
 const SPOT: Partial<Record<Spot, string>> = { circus: 'By the Circus', bridge: 'At the river', steps: 'On the temple steps', shop: 'At the corner', lane: 'In the lane', stair: 'At your door', yard: 'In the yard', forum: 'In the Forum', fountain: 'At the fountain', store: 'At the old storehouse', fig: 'At the crossing', cook: 'By the cook-shop', hill: 'Over the roofs', bricks: 'At the new block', campus: 'On the Campus' };
 /** Who it is, in two or three words, as it is said of him here. */

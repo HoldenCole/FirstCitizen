@@ -187,6 +187,7 @@ import { boyhoodMonthly } from './boyhood';
 import { pueritiaMonthly } from './pueritia';
 import { monthGives, saved } from './puncta';
 import { vocatioMonthly } from './vocatio';
+import { alumnusMonthly } from './alumnus';
 import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
 import { jurorMonthly } from './juror';
@@ -753,6 +754,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
   gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
   tabMonthly(s); // a young man in a general's tent (R876): nothing for anybody else
+  alumnusMonthly(s); // the people who bring him up (R889): a wing, a house, and what they are to him as a man
   solusMonthly(s); // the life that began with nobody (R875): nothing for anybody else
   origoMonthly(s); // the town he was born in, and what his father left him (R870)
   vatesMonthly(s); // what a seer told him, come true or not (R861)

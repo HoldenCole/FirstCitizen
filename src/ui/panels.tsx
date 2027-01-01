@@ -1,4 +1,5 @@
 import { apOf, MOST_PUSH, nPoints, points, PUSH } from '../engine/puncta';
+import { Folk } from './alumnus';
 import { RoadBox, Takes } from './vocatio';
 import { pushedOdds } from '../engine/actions';
 import * as fx from '../engine/effects';
@@ -254,7 +255,7 @@ export function Overview({ s }: { s: GameState }) {
   return (
     <div>
       <PetitioBoard s={s} />
-      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} />{s.vicus?.off ? <People s={s} /> : null}</>}
+      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} /><Folk s={s} />{s.vicus?.off ? <People s={s} /> : null}</>}
       <div class="ov-under"><div>
       <HonosCount s={s} />
       <RoadBox s={s} />

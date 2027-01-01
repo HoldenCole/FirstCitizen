@@ -29,7 +29,7 @@ export const houseSees = (id: string): string | undefined => HOUSE.find(([r]) =>
 
 /** What can wait until he looks up again (R704): a story of the house, a letter, a day with the great man, a talk. It is told
  *  when the clock stops, not when it knocks. Anything with a date, a danger or a deadline is not here and stops the clock. */
-const WAITS = /^(voc_|tiro_(t_|pick$)|prim_|aevi_|inim_(mater|balneum)|tie_(letter|door|table|guest)$|youth_(love|case|surety)$|letter$|cotidie_magister$|orb_|propos_ask$|feud_dinner$|prodigy_noticed$|quoted$|acq_|hora_|familia_offer$|mores_|soror_|iter_viator$|sumptuary_lictor$|insula_cracks$|hospitium_(offer|visit)$|rival_terms$|decuma_offer$|near_asks$|canis_|praet_letter$|mater_name$|deus_hospitis$|defixio_offer$|day_told$|gr_again$|ripa_(stone|crafts|horse|ptolemy|interpreter)$|day_court_after$|kin_stands_result$|clients_adrift$|rival_funeral$|dr_|ubi_|adulescentia_)/;
+const WAITS = /^(al_|voc_|tiro_(t_|pick$)|prim_|aevi_|inim_(mater|balneum)|tie_(letter|door|table|guest)$|youth_(love|case|surety)$|letter$|cotidie_magister$|orb_|propos_ask$|feud_dinner$|prodigy_noticed$|quoted$|acq_|hora_|familia_offer$|mores_|soror_|iter_viator$|sumptuary_lictor$|insula_cracks$|hospitium_(offer|visit)$|rival_terms$|decuma_offer$|near_asks$|canis_|praet_letter$|mater_name$|deus_hospitis$|defixio_offer$|day_told$|gr_again$|ripa_(stone|crafts|horse|ptolemy|interpreter)$|day_court_after$|kin_stands_result$|clients_adrift$|rival_funeral$|dr_|ubi_|adulescentia_)/;
 export const canWait = (id: string): boolean => WAITS.test(id);
 /** So many wait for him; what comes after them is settled by the house, as he asked. A first step on a road (a great man to
  *  choose, a door that opens) is never settled without him. */
@@ -37,7 +37,7 @@ const MAX_WAITING = 3;
 /** The next step of a long matter with no day set for it (engine/lis.ts gives each ten months) lets half a year run before it
  *  stops the clock, where few windows are asked for: he asked for half a year. */
 const STEP = /^lis_[a-z]+_\d$/, STEP_AFTER = 6;
-const NEVER_ALONE = /^(voc_[a-z_]+|tiro_pick|tie_door|propos_ask|familia_offer|hospitium_offer)$/;
+const NEVER_ALONE = /^(al_[a-z]+|voc_[a-z_]+|tiro_pick|tie_door|propos_ask|familia_offer|hospitium_offer)$/;
 
 export interface PassSummary {
   /** how many scenes waited for him till the clock stopped */

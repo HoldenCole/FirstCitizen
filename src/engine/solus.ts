@@ -21,6 +21,7 @@ import { randInt } from './rng';
 import { told } from './scenae';
 import { lot, NAMES } from './origoState';
 import { andList } from './valetudoState';
+import { housed } from './alumnusState';
 import { orphan, orphanBoy, payerOf, takerOf, toMan, tookOf, whyOf } from './solusState';
 import type { GameState, Person, StatKey } from './types';
 import { femaleName } from '../data/names';
@@ -58,7 +59,7 @@ scene('intro_solus', (s) => ({ title: 'The Toga of Manhood', image: '🏛', beat
 scene('sol_domi', (s, c) => GROWING[tookOf(s)][Number(c.n) ? 1 : 0], hostOf, (s, k) => { if (k === 'gave') s.flags.solGave = 1; });
 
 /** The man who has asked: a senator of the city who is known for the thing himself. Rolls no dice. */
-function asker(s: GameState, k: StatKey): Person | undefined {
+export function asker(s: GameState, k: StatKey): Person | undefined {
   const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && !p.hist && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.id !== s.sflags.solFoe && p.id !== s.princepsId && age(s, p) >= 36 && age(s, p) <= 60)
     .sort((a, b) => b.stats[k] - a.stats[k] || a.id.localeCompare(b.id)).slice(0, 8);
   return men[lot(s.seed, 'asker') % Math.max(1, men.length)];
@@ -89,9 +90,9 @@ scene('sol_praemium', (s) => ONE_PLACE(palOf(s), !!s.player.schooling || studied
 /** Who has the right to stand there: the man who pays, or the one who had him. */
 const stands = (s: GameState): Person | undefined => payerOf(s) ?? (tookOf(s) === 'friend' ? guardianOf(s) ?? hostOf(s) : undefined);
 scene('sol_toga', (s) => {
-  const pay = payerOf(s), host = tookOf(s) === 'friend' ? guardianOf(s) ?? hostOf(s) : undefined, early = me(s) < 16;
+  const own = housed(s), pay = own ? undefined : payerOf(s), host = tookOf(s) === 'friend' ? guardianOf(s) ?? hostOf(s) : undefined, early = me(s) < 16;
   const spring = early ? 'You are young for it, but there is nobody to say so. On a lucky day' : isChristian(s) || ritesBanned(s) ? 'In March, when it was always done,' : 'At the Liberalia, in March,';
-  return { title: 'The Toga of Manhood', image: '👦', beat: { text: BOY_TOGA(tookOf(s), besideHim(s), pay && shortName(pay), host?.alive ? shortName(host) : undefined, spring), opts: BOY_TOGA_OPTS(besideHim(s), pay && shortName(pay), host?.alive ? shortName(host) : undefined) } };
+  return { title: 'The Toga of Manhood', image: '👦', beat: { text: BOY_TOGA(tookOf(s), besideHim(s), pay && shortName(pay), host?.alive ? shortName(host) : undefined, spring, own), opts: BOY_TOGA_OPTS(besideHim(s), pay && shortName(pay), host?.alive ? shortName(host) : undefined) } };
 }, stands, (s) => {
   endWardship(s);
   delete s.sflags.guardian; for (const k of ['guardianHonesty', 'guardianSkim', 'guardianFound']) delete s.flags[k];
@@ -104,14 +105,14 @@ const great = (s: GameState): boolean => s.families[s.playerFamilyId].prestige >
 scene('sol_causa', (s) => {
   const why = whyOf(s);
   if (why === 'fever') return WHY_BACK.fever(great(s));
-  if (why === 'sea') return WHY_BACK.sea(femaleName(s.families[s.playerFamilyId].nomen), 120);
+  if (why === 'sea') return WHY_BACK.sea(femaleName(s.sflags.alNomen ?? s.families[s.playerFamilyId].nomen), 120);
   const f = takerOf(s); if (!f) return WHY_BACK.fever(great(s));
   return WHY_BACK.taker(why, shortName(f), !!s.flags.solHeir, great(s) ? 6_000 : 1_500, fx.checkChance(s, 'oratory', 10), fx.checkChance(s, 'intrigue', 9));
 }, (s) => { const f = whyOf(s) === 'fire' || whyOf(s) === 'man' ? takerOf(s) : undefined; return f?.alive ? f : undefined; }, (s, k) => {
   if (k !== 'found') return;
   // the sister: she was in the house all along, among the dead, or was too young to be put in the list of them
   const pc = player(s), mother = s.people[pc.motherId ?? ''], lost = mother?.childrenIds.map((id) => s.people[id]).find((x) => x && x.id !== pc.id && x.gender === 'f' && !x.alive);
-  const she = lost ?? makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: pc.birthYear + 2, nomen: femaleName(pc.nomen), motherId: pc.motherId, opinion: 60 });
+  const she = lost ?? makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: pc.birthYear + 2, nomen: femaleName(s.sflags.alNomen ?? pc.nomen), motherId: pc.motherId, opinion: 60 });
   if (!lost) mother?.childrenIds.push(she.id);
   she.alive = true; delete she.deathYear; delete she.diedMonth; she.opinion = 85;
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;

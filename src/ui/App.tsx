@@ -1,6 +1,8 @@
 import { BANK, monthGives, nPoints, points, wouldLose } from '../engine/puncta';
 import { onStreet } from '../engine/vicusState';
 import './vocatio.css';
+import './alumnus.css';
+import { DayWindow, onDay } from './alumnus';
 import { coins } from './coins';
 import { Rail, nextFeast } from './rail';
 import { PageBand } from './pageBand';
@@ -158,8 +160,8 @@ function GameScreen({ s }: { s: GameState }) {
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
   const opus = !races && !spoken && !staged && !field && !plot && !st.lastResult && atOpus(s); // his great work (ui/opusGame.tsx)
-  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), seasons = seasonWord(s); // a game of his boyhood (ui/vicus.tsx)
-  useStreet(s, !!s.pending.length || !!st.lastResult || ludus);
+  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), dies = !races && !spoken && !staged && !field && !ludus && !st.lastResult && onDay(s), seasons = seasonWord(s); // a game of his boyhood (ui/vicus.tsx)
+  useStreet(s, !!s.pending.length || !!st.lastResult || ludus || dies);
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
@@ -169,7 +171,7 @@ function GameScreen({ s }: { s: GameState }) {
   const doEnd = (quiet?: true) => {
     const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
     if (s.pending.length || twice) return; // a double click is one press (R831)
-    if (seasonWord(s)) { if (!atStreet(s)) seasonOn(s); return; } // a boy lives by seasons (R886)
+    if (seasonWord(s)) { if (!atStreet(s) && !onDay(s)) seasonOn(s); return; } // a boy lives by seasons (R886)
     if (wouldLose(s) > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
@@ -292,6 +294,7 @@ function GameScreen({ s }: { s: GameState }) {
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {opus && <OpusWindow s={s} />}
       {ludus && <LudusWindow s={s} />}
+      {dies && <DayWindow s={s} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
       {talk && !told && <OratioWindow s={s} />}
       {voted && !told && <ComitiaWindow s={s} />}

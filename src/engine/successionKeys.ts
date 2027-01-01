@@ -66,6 +66,7 @@ export const HIS_FLAGS = [
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'vicusWas', // what he won and lost in the streets as a boy (vicus.ts, R886)
+  'alNomen', // the name he was born with, if a great house gave him its own (alumnus.ts, R889)
   'solWhy', 'solTook', 'solFoe', 'solHost', 'solPays', // (solus.ts, R875)
   'via', // the road that the head of the house was brought up on (via.ts, R872)
   'oriFather', 'oriBoy', 'oriLeft', // what his father was, what he was like as a boy, and what he was left (origo.ts, R870)
