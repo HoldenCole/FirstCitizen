@@ -9,4 +9,11 @@ const write = (x: Practised): void => { try { localStorage.setItem(KEY, JSON.str
 export function finished(k: Subject, right: number, of: number): void { const x = practised(); write({ ...x, done: { ...x.done, [k]: [right, of] } }); }
 /** Before the first real fight of a kind: may he be asked whether he would like to practise it? Once, and then never again. `before`: he has fought wars already. */
 export function offerOnce(k: Subject, before: boolean): boolean { const x = practised(); if (x.met.includes(k)) return false; write({ ...x, met: [...x.met, k] }); return !before && !x.done[k]; }
+const note = (w: string): void => { const x = practised(); if (!(x.met as string[]).includes(w)) write({ ...x, met: [...x.met, w as Subject] }); }, noted = (w: string): boolean => (practised().met as string[]).includes(w), named = (w: string, k: Subject): string => (k === 'field' ? w : `${w}:${k}`);
+/** He has been through the rules of it (R880, and the others since R883): the next time the lesson begins with the fight. */
+export const learnt = (k: Subject = 'field'): boolean => noted(named('rules', k));
+export const taught = (k: Subject = 'field'): void => note(named('rules', k));
+/** He has won one of these: from now on nobody tells him what to do, unless he asks (coach.tsx, R883). */
+export const wonOne = (k: Subject | 'single'): boolean => noted(`won:${k}`);
+export const hasWon = (k: Subject | 'single'): void => note(`won:${k}`);
 export const OFFER: Record<Subject, string> = { field: 'Never led a battle?', out: 'Never led a siege?', in: 'Never held a wall?', sea: 'Never fought at sea?', rank: 'Never stood in the line?' };

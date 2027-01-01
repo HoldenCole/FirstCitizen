@@ -1059,5 +1059,45 @@
    "too_dear": 38
   },
   "same_buyers_gave_it": 20.0
+ },
+ {
+  "build": "31 Dec",
+  "title": "the version of 31 December",
+  "what": "Religion, a birthplace and family questions, courtship, the orphan start, a general’s staff, childhood year by year, and a boyhood before Hannibal",
+  "before": "28 Dec",
+  "casual": {
+   "pay": 18,
+   "buy_at_10": 86,
+   "buy_at_15": 64,
+   "buy_at_20": 38,
+   "refund": 7,
+   "too_cheap": 6,
+   "bargain": 13,
+   "dear": 22,
+   "too_dear": 30
+  },
+  "rpg": {
+   "pay": 24,
+   "buy_at_10": 96,
+   "buy_at_15": 90,
+   "buy_at_20": 77,
+   "refund": 5,
+   "too_cheap": 8,
+   "bargain": 15,
+   "dear": 29,
+   "too_dear": 40
+  },
+  "history": {
+   "pay": 21,
+   "buy_at_10": 93,
+   "buy_at_15": 82,
+   "buy_at_20": 60,
+   "refund": 7,
+   "too_cheap": 6,
+   "bargain": 14,
+   "dear": 24,
+   "too_dear": 33
+  },
+  "same_buyers_gave_it": 18.0
  }
 ]

@@ -6,8 +6,8 @@
 import { ordersFor, ordersLeft, giveOrder, seesPlan, takeTurn as fieldTurn, turnsBack, type Acies, type Order } from '../acies';
 import { near } from '../mens';
 import { unknown } from '../consulta';
-import { access, BREACH, giveMove, OWN as WALLS, movesFor, movesLeft, seesMine, takeTurn as siegeTurn, watched, yieldOdds, type Move, type Obsidio } from '../obsidio';
-import { giveSignal, OWN as SEAS, signalsFor, signalsLeft, takeTurn as seaTurn, type Navalia, type Signal } from '../navalia';
+import { access, BREACH, giveMove, OWN as WALLS, STAFF as MASONS, movesFor, movesLeft, seesMine, takeTurn as siegeTurn, watched, yieldOdds, type Move, type Obsidio } from '../obsidio';
+import { giveSignal, OWN as SEAS, STAFF as CAPTAINS, signalsFor, signalsLeft, takeTurn as seaTurn, type Navalia, type Signal } from '../navalia';
 import { rand } from '../rng';
 import type { GameState } from '../types';
 import type { Level } from './state';
@@ -19,6 +19,8 @@ const top = <T>(l: Want<T>[]): T[] => l.sort((x, y) => y[0] - x[0]).map((x) => x
 /** What each order is worth to a man of plain sense, by what he can see of those opposite: ranks that close up are met standing or let run
  *  themselves out, men who stand easy are gone for, and gaps are left alone, for they may be a trick. */
 const SEEMS: Record<string, [press: number, hold: number, give: number]> = { close: [-1.5, 5.3, 5.6], stir: [1.6, 2.2, 0.6], gaps: [-2, -3.2, -3], still: [2.2, -2.6, -3], column: [4, 3, -4], loose: [2.6, -2.2, -3], '': [0.6, 0.9, -1.5] };
+/** ...but where a right answer counts for more (KEEN), men who shoot through the gaps are gone for: it pays oftener than it is a trick (R880). */
+const GAPS: [number, number, number] = [1.9, -3.2, -3];
 export function plainOrders(a: Acies, rough = false): Order[] {
   const want: Want<Order>[] = [], last = a.turn >= a.of, signs = a.foe.map((_e, i) => (a.mind && (seesPlan(a, i) || near(a, i)) ? a.mind.sign[i] : ''));
   a.mine.forEach((b, i) => {
@@ -27,7 +29,7 @@ export function plainOrders(a: Acies, rough = false): Order[] {
     if (!b.up) return;
     if (!e.up) { for (const to of [i - 1, i + 1]) if (a.foe[to]?.up) put(9 - a.foe[to].nerve / 50, 'wheel', to); return; }
     if (rough) { put(2 + (b.nerve - e.nerve) / 60 + b.q - e.q - b.tired / 60, b.tired > 60 ? 'hold' : 'press'); return; } // he looks at his own men only
-    const s = SEEMS[sign] ?? SEEMS[''], spent = e.tired > 45 ? 2.4 : 0, weak = e.nerve < 36 ? 3.5 : 0;
+    const s = a.keen && sign === 'gaps' ? GAPS : SEEMS[sign] ?? SEEMS[''], spent = e.tired > 45 ? 2.4 : 0, weak = e.nerve < 36 ? 3.5 : 0;
     put(s[0] + (b.q - e.q) * 5 + spent + weak - b.tired / 14 + (last ? 1.5 : 0) + (sign === 'gaps' && b.horse ? 3 : 0), 'press');
     put(s[1] + (b.nerve < 45 ? 1.5 : 0), 'hold'); if (b.pos > -1) put(s[2] + (near(a, i) ? 1.5 : 0) - (b.nerve < 30 ? 2 : 0), 'give');
     for (const to of [i - 1, i + 1]) { const x = a.foe[to]; if (x?.up) put(-0.6 + (sign === 'close' || sign === 'stir' ? -4 : 1.2) + (x.nerve < 36 ? 3.5 : 0) + (signs[to] === 'close' || signs[to] === 'stir' ? 1.8 : 0) + (b.horse ? 1 : 0) - b.tired / 25, 'wheel', to); }
@@ -41,7 +43,7 @@ export function plainOrders(a: Acies, rough = false): Order[] {
 /** what a thing that they may do looks like, to him */
 const LIKE: Record<string, string[]> = { sally: ['gate'], counter: ['hammers'], fire: ['torches'], storm: ['ladders'], guard: ['watch'], shoot: ['engines'] };
 /** ...and at a wall, from either side of it. */
-export function plainMoves(o: Obsidio, rough = false): Move[] {
+export function plainMoves(o: Obsidio, rough = false, /** of every place, and not only as many as he can order */ every = false): Move[] {
   const want: Want<Move>[] = [], sign = o.mind?.sign ?? [], his = (i: number, act: string) => (LIKE[act] ?? []).includes(sign[i]), all = [0, 1, 2], rule = o.rule ? WALLS[o.rule] : undefined, put = (v: number, at: number, act: string) => { const m = movesFor(o, at < 0 ? 1 : at).find((x) => x.act === act && (act !== 'own' || x.at === at)); if (m) want.push([v + (rule?.wants?.(o, m) ?? 0), m]); };
   if (rule?.wants) for (const i of [-1, ...all]) put(0, i, 'own'); // the one thing that a great siege has of its own: he knows of it as you do
   if (o.side === 'out') {
@@ -66,11 +68,12 @@ export function plainMoves(o: Obsidio, rough = false): Move[] {
     }
     if (o.food < 2) put(4.2, -1, 'ration');
   }
+  if (every) return top(want.filter(([v]) => v > 1.5));
   let out: Move[] = []; for (const m of top(want)) { if (movesLeft(out) <= 0) break; if (!out.some((x) => x.at === m.at && x.act === m.act)) out = giveMove(out, m); }
   return out;
 }
 /** ...and at sea. */
-export function plainSignals(n: Navalia, rough = false): Signal[] {
+export function plainSignals(n: Navalia, rough = false, every = false): Signal[] {
   const want: Want<Signal>[] = [], last = n.turn >= n.of;
   n.mine.forEach((b, i) => {
     const e = n.foe[i], sign = n.mind?.sign[i], can = signalsFor(n, i), put = (v: number, act: string, to?: number) => { const o = can.find((x) => x.act === act && (to === undefined || x.to === to)); if (o) want.push([v, o]); };
@@ -88,9 +91,12 @@ export function plainSignals(n: Navalia, rough = false): Signal[] {
     if (b.oars > 60 && e.oars > 45 && sign !== 'oars') put(b.kind === 'light' ? 3.2 : 2.2, 'shear');
     put(1.6 + (b.hull - e.hull) / 80, 'ram');
   });
+  if (every) { const all: Signal[] = []; for (const o of top(want)) if (o.act !== 'fire' && o.act !== 'reserve' && !all.some((x) => x.lane === o.lane)) all.push(o); return all; }
   let out: Signal[] = []; for (const o of top(want)) { if (signalsLeft(out) <= 0) break; if (!out.some((x) => x.lane === o.lane)) out = giveSignal(out, o); }
   return out;
 }
+
+MASONS.moves = (o) => plainMoves(o, false, true); CAPTAINS.signals = (n) => plainSignals(n, false, true); // what the officers of a life go by (R880)
 
 export type Kind = 'field' | 'siege' | 'sea';
 type Any = Acies | Obsidio | Navalia;
@@ -131,7 +137,7 @@ export const HEAD: Record<'field' | 'out' | 'in' | 'sea', number> = { field: 0.9
 const headOf = (kind: Kind, x: Any, hard: boolean): number => HEAD[kind === 'siege' ? (x as Obsidio).side : kind] * (hard ? 0.75 : 1);
 const hardOne = (x: Any): boolean => !!x.mind && x.mind.w > 1;
 /** On Easy they are modest: they say what their own rough man would do, so that whoever is still learning wins at least as often as they say. */
-const easyOne = (x: Any): boolean => !!x.mind && x.mind.w < 0.4;
+const easyOne = (x: Any): boolean => x.own !== undefined || (!!x.mind && x.mind.w < 0.4); // in a life's battle too, and in Practice, where a right answer counts for more than any fair general was ever measured with (R880)
 const better = (kind: Kind, x: Any): { level: number; slope: number } => {
   const b = BETTER[kind === 'siege' ? (x as Obsidio).side : kind], n = x as Navalia;
   return { level: (b.level[kind === 'field' ? (x as Acies).style : (x as Obsidio | Navalia).way] ?? b.else) + (kind === 'sea' ? (n.crow ? RAVEN.mine : n.foeCrow ? RAVEN.his : 0) : kind === 'field' ? morning(x as Acies) : 0), slope: b.slope };

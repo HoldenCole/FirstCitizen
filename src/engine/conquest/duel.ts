@@ -109,3 +109,13 @@ export function sane(x: unknown): boolean {
   const d = x as Certamen, n = (v: unknown, a: number, b: number): boolean => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b, f = (y: Fighter | undefined): boolean => !!y && n(y.hp, 0, 3) && n(y.breath, 0, 4);
   return !!d && typeof d === 'object' && n(d.turn, 1, 20) && n(d.of, 1, 20) && typeof d.name === 'string' && f(d.me) && f(d.he) && SIGNS.includes(d.sign) && HIS.includes(d.plan) && d.nature in WAS && n(d.edge, -1, 1) && n(d.room, 0, 3) && !!d.ways && typeof d.ways === 'object' && Array.isArray(d.says) && d.says.every((s) => typeof s === 'string') && !!d.hit && typeof d.hit === 'object' && (d.over === undefined || ['won', 'lost', 'drawn', 'fled'].includes(d.over));
 }
+/** What answers each sign, and why (R883): the words for what he shows stood there, and nobody said what to do about it. By the signs alone he wins about
+ *  two fights in three against an equal, and loses one in six; with his eyes shut he loses half of them. */
+export const ANSWER: Record<Sign, Mine> = { arm: 'guard', crouch: 'high', forward: 'back', hidden: 'shove', slack: 'high' };
+const SINCE: Record<Sign, string> = { arm: 'A raised arm is mostly a blow from above', crouch: 'He goes low, and his head is open', forward: 'He is about to run at you: let him run past', hidden: 'He waits behind his shield: push him over', slack: 'He draws breath, and his guard is down' };
+/** One good thing to do now, by what can be seen, and why. */
+export function tipFor(d: Certamen): { act: Mine; line: string } | undefined {
+  if (d.over) return undefined; if (d.he.off) return { act: 'high', line: 'He is off his feet: a blow from above wounds twice' };
+  if (d.me.breath <= 1) return { act: 'guard', line: 'You are out of breath, and it comes back behind the shield' };
+  return d.sign === 'forward' && d.room <= 0 ? { act: 'guard', line: 'He is about to run at you, and there is no room behind you' } : { act: ANSWER[d.sign], line: SINCE[d.sign] };
+}

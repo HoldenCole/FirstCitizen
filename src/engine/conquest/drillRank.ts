@@ -11,7 +11,7 @@ export type Moment = 'aimed' | 'aside' | 'open' | 'trick' | 'lean' | 'hole' | 'd
 export const MOMENTS: readonly Moment[] = ['aimed', 'open', 'aside', 'lean', 'trick', 'down', 'hole', 'breath'];
 export interface Stand { m: Moment; o: Ordo; worth: [Deed, number][] }
 const NAMES = ['Titus', 'Vibius', 'Gnaeus', 'Rufus', 'Marcus', 'Quintus', 'Sextus', 'Aulus', 'Decimus', 'Publius'];
-export function newRank(s: Dice): Ordo { const g = s as GameState, k = Math.floor(rand(g) * NAMES.length); return newOrdo(g, { sword: 0.5, pull: 0.5, health: 90, tide: rand(g) * 0.8 - 0.4, names: [...NAMES.slice(k), ...NAMES.slice(0, k)], standard: 0 }); }
+export function newRank(s: Dice): Ordo { const g = s as GameState, k = Math.floor(rand(g) * NAMES.length); return newOrdo(g, { sword: 0.75, pull: 0.75, health: 90, tide: rand(g) * 0.6, /* whoever looked before he did it still failed in his task every other time (R883) */ names: [...NAMES.slice(k), ...NAMES.slice(0, k)], standard: 0 }); }
 const up = (o: Ordo): Foe[] => o.foes.filter((f) => f.hp > 0 && f.look === 'raise'), most = (f: Foe): At => (['me', 'left', 'right'] as const).reduce((a, b) => (meant(f, b) > meant(f, a) ? b : a));
 /** Everything that is to be read in this turn, the most pressing first. */
 export function momentsOf(o: Ordo): Moment[] {
@@ -44,7 +44,7 @@ export const wiser = (m: Moment, o: Ordo, worth: [Deed, number][]): Deed => call
 /** Where the fight itself says otherwise (it is the last turn, or he is half dead), it is no example of it. */
 const teaches = (m: Moment, o: Ordo, worth: [Deed, number][]): boolean => (m === 'trick' ? called(m, o).includes(worth[0][0]) : called(m, o).some((d) => goodDeed(worth, d)));
 export function stand(s: Dice, m: Moment): Stand {
-  let last: Stand | undefined, tries = 0; for (let i = 0; i < 3000; i++) { const o = newRank(s), n = Math.floor(rand(s as GameState) * 5); for (let t = 0; t < n && !o.over; t++) doDeed(s as GameState, o, rand(s as GameState) < 0.5 ? wiseDeed(o) : rashDeed(s as GameState, o)); if (o.over || !fits(o, m)) continue; o.says = ['Read the turn, then act']; o.blows = []; last = { m, o, worth: weigh(o) }; if (teaches(m, o, last.worth) || ++tries > 7) return last; }
+  let last: Stand | undefined, tries = 0; for (let i = 0; i < 3000; i++) { const o = newRank(s), n = Math.floor(rand(s as GameState) * 5); for (let t = 0; t < n && !o.over; t++) doDeed(s as GameState, o, rand(s as GameState) < 0.5 ? wiseDeed(o) : rashDeed(s as GameState, o)); if (o.over || !fits(o, m)) continue; o.says = ['You are the one in the red ring. Choose one thing to do']; o.blows = []; last = { m, o, worth: weigh(o) }; if (teaches(m, o, last.worth) || ++tries > 7) return last; }
   if (last) return last; throw new Error(`no ${m}`);
 }
 /** all of them once, the first an easy one */
@@ -63,3 +63,12 @@ export function readingOf(m: Moment, o: Ordo): string {
   return `Out of breath you strike at ${pct(chanceOf(o, 'shove'))}, and not ${pct(chanceOf({ ...o, breath: 3 }, 'shove'))}.`;
 }
 export { wiseDeed as rankAdvice };
+/** One good deed now, and why, by what can be seen (R883). */
+export function rankTip(o: Ordo): { act: Deed; line: string } | undefined {
+  if (o.over) return undefined; const d = wiseDeed(o), l = momentsOf(o), down = fallen(o), i = d.startsWith('foe') ? Number(d[3]) : -1;
+  const line = i >= 0 ? (o.foes[i].look === 'open' ? 'His guard is open' : 'He is the easiest to hit now') : d === 'left' || d === 'right' ? `They may strike ${o[d].name}, and your shield stops it`
+    : d === 'shield' ? (o.breath <= 0 ? 'You are out of breath, and it comes back behind it' : l.includes('aimed') ? 'An arm is raised over you' : 'Nothing better is open now')
+    : d === 'shove' ? (o.press ? 'They lean on the rank, and this holds them' : o.aim === 'break' ? 'Your task is to push them back' : 'It pushes their line back')
+    : d === 'gap' ? 'There is a hole in their line, for this turn only' : d === 'drag' ? `${down ? o[down].name : 'He'} is down, and can still be saved` : d === 'standard' ? 'It is down, and everybody looks for it' : d === 'lead' ? 'Your men will follow you in' : 'You are badly hurt';
+  return { act: d, line };
+}

@@ -21,7 +21,7 @@ export type Land = 'open' | 'rise' | 'crag' | 'wood' | 'ford' | /** Conquest onl
 export type Style = 'punic' | 'host' | 'riders' | 'mailed' | 'pikes' | 'hillmen' | 'romans' | 'slaves';
 
 export interface Body { str: number; nerve: number; tired: number; /** steps forward (or back) from where it stood at dawn */ pos: number; up: boolean; q: number; horse?: boolean; /** who leads it, if he has a name */ who?: string; /** Conquest (R736): how its people fight, and how deep it stands beside a common line (1) */ kin?: Kin; deep?: number }
-export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose' | 'scout' | 'own' | /** Conquest: a move of the whole line, and its end (ductus.ts); their lane is -1 */ 'move' | 'recall'; /** wheel: the body it falls on */ to?: number; fig?: Figure }
+export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose' | 'scout' | 'own' | /** Conquest: a move of the whole line, and its end (ductus.ts); their lane is -1 */ 'move' | 'recall'; /** wheel: the body it falls on */ to?: number; fig?: Figure; /** an officer gave it, and not the general */ off?: true }
 export interface FoePlan { act: FoeAct; /** the horse ride round this body of ours */ to?: number }
 /** What a turn did, for the picture and its one line. */
 export interface Beat { mine: number[]; foe: number[]; says: string[]; /** what the officers did where no order came: the place, and the deed (R789) */ own?: [number, Act][] }
@@ -51,7 +51,8 @@ export interface Acies {
   /** Conquest (R736, engine/consilia.ts): his design for the day and where it falls, lines that come up late, where the slingers and
    *  the elephants stand, what is worth having on the field, help on the road, a night attack, and a day that must be won before dark */
   design?: { d: Design; at: number }; late?: number[]; shotAt?: number[]; tuskAt?: number[]; prize?: Prize; aid?: Aid; night?: boolean; must?: boolean;
-  /** the officers of a body that has no order do what is plainly called for, so many times in a hundred: on Easy and in the war that teaches (R789) */ own?: number;
+  /** the officers of a body that has no order do what is plainly called for, so many times in a hundred: on Easy and in the war that teaches (R789), in a life and in Practice (R880) */ own?: number;
+  /** the right answer of the general's own counts for more (KEEN): in a life and in Practice (R880) */ keen?: true;
   /** Conquest (R755): horse whose own opponents have run may ride round behind the line, and fall on any body of it, as Hasdrubal did at Cannae */
   sweep?: true;
   /** Conquest (R783, engine/ductus.ts): the move that the whole line is carrying out, and how many there were today */
@@ -77,7 +78,12 @@ export const OWN: Record<string, OwnRule> = {};
 const STR0 = 100;
 /** What only one order does against only one of theirs: a rush that breaks on men who stand firm, or runs itself out where they give
  *  way; arrows into a crowd that will not move; archers who are run down; and a charge that is taken in the side. */
-const FIRM = { hits: 2, tire: 10, heart: 7 }, YIELD = { takes: 0.45, tire: 18 }, CROWD = 1.8, RUN = { hits: 1.05, takes: 0.45, tire: 4 }, ASIDE = 1.5;
+const FIRM = { hits: 2, tire: 10, heart: 7 }, /** ...and men who only come on, and find them standing firm (R880): the button said that it was good, and it lost three for one */ STOOD = { hits: 2.2, tire: 5 }, YIELD = { takes: 0.45, tire: 18 }, CROWD = 1.8, RUN = { hits: 1.05, takes: 0.45, tire: 4 }, ASIDE = 1.5;
+/** What answers what, in the plain words of the buttons (R880): hold against men who come on, or who go round or only seem to run; press men who wait, rest or shoot; give ground before a charge. */
+export const ANSWERS: Record<'hold' | 'press' | 'give', readonly FoeAct[]> = { hold: ['press', 'feign', 'flank'], press: ['stand', 'rest', 'shoot'], give: ['charge', 'close', 'beasts'] };
+export const met = (act: string, his: FoeAct): boolean => (ANSWERS as Record<string, readonly FoeAct[]>)[act]?.includes(his) ?? false;
+/** ...and in a life and in Practice the general's own right answer does more than an officer's: what he reads decides the day, and not the dice. */
+export const KEEN = { hits: 1.4, takes: 0.65 };
 const comesOn = (x: FoeAct): boolean => x === 'charge' || x === 'press' || x === 'close' || x === 'beasts';
 export const alive = (l: readonly Body[]): number => l.filter((b) => b.up).length;
 /** How hard a body can strike now. */
@@ -156,6 +162,8 @@ export function clash(all: Acies, given: readonly Order[], knows: boolean, die: 
         if (my === 'give') { takes *= YIELD.takes; out.tiredFoe[i] += YIELD.tire; }
         if (my === 'hold') { hits *= FIRM.hits; out.tiredFoe[i] += FIRM.tire; }
         if (my === 'press') takes *= 1.35;
+      } else if (his === 'press') {
+        if (my === 'hold') { hits *= STOOD.hits; out.tiredFoe[i] += STOOD.tire; }
       } else if (his === 'shoot') {
         if (a.wet) takes *= 0.5;
         if (my === 'press') { if (o.horse) { hits *= 2.1; takes *= 0.6; } else { hits *= RUN.hits; takes *= RUN.takes; out.tiredMine[i] += RUN.tire; } }
@@ -168,6 +176,7 @@ export function clash(all: Acies, given: readonly Order[], knows: boolean, die: 
         else takes += my === 'hold' ? 17 : 15;
       }
       if (orders.some((q) => q.act === 'volley' && q.lane === i)) { hits += VOLLEY.hurt * (a.wet ? 0.5 : 1) * (l === 'wood' ? 0.5 : 1) * (his === 'charge' || his === 'press' || his === 'flank' || his === 'rest' ? 1.3 : 1); takes *= VOLLEY.rush; }
+      if (a.keen && knows && !act[i].off && met(my, his)) { hits *= KEEN.hits; takes *= KEEN.takes; }
       if (my === 'give' && his !== 'charge' && his !== 'beasts') takes += (2 + 2 * Math.max(0, -o.pos)) * backs(o); // a line walked back loses heart, and the more the longer
       out.mine[i] += takes * die(); out.foe[i] += hits * die();
       out.tiredMine[i] += m.tire + (a.hard && my !== 'hold' ? 3 : 0) + kinTire(o, my) + (l === 'marsh' && my === 'press' ? 3 : 0) + (a.heat && (my === 'press' || my === 'wheel') ? HEAT : 0); out.tiredFoe[i] += f.tire + kinTire(e, his) + (a.heat && comesOn(his) ? HEAT : 0);
@@ -340,7 +349,7 @@ export const OWN_SENSE = 0.85;
 /** What the officers do where no order came: they stand firm before men who come on, and go at men who wait, as far as their breath lasts. Nothing cleverer: the wheel, the step back and the reserve are the general's. */
 function officers(s: GameState, a: Acies, orders: readonly Order[]): Order[] {
   if (!a.own) return [];
-  return a.mine.flatMap((b, i): Order[] => { if (!b.up || !a.foe[i].up || orders.some((o) => o.lane === i && isAct(o))) return []; const heeds = rand(s) < a.own!, sign = a.mind?.sign[i] ?? '', waits = sign === 'still' || sign === 'loose' || sign === 'column'; return heeds ? [{ lane: i, act: waits && b.tired < 60 && b.nerve > 30 ? 'press' : 'hold' }] : []; });
+  return a.mine.flatMap((b, i): Order[] => { if (!b.up || !a.foe[i].up || orders.some((o) => o.lane === i && isAct(o))) return []; const heeds = rand(s) < a.own!, sign = a.mind?.sign[i] ?? '', waits = sign === 'still' || sign === 'loose' || sign === 'column' || (!!a.keen && sign === 'gaps'); return heeds ? [{ lane: i, act: waits && b.tired < 60 && b.nerve > 30 ? 'press' : 'hold', off: true }] : []; });
 }
 
 /** turns before a general who had nobody to send is asked again */
@@ -377,7 +386,7 @@ export function takeTurn(s: GameState, a: Acies, given: readonly Order[]): Beat 
   for (const o of orders) if (o.act in a.done) a.done[o.act as Act]++;
   const shot = orders.find((o) => o.act === 'volley'), loose = orders.find((o) => o.act === 'loose'), tusks = loose ? rand(s) >= turnsBack(a, loose.lane) : undefined;
   const own = officers(s, a, orders), all = own.length ? [...orders, ...own] : orders;
-  const x = clash(a, all, true, () => 0.7 + rand(s) * 0.6, tusks);
+  const x = clash(a, all, true, a.keen ? () => 0.85 + rand(s) * 0.3 : () => 0.7 + rand(s) * 0.6, tusks); // in a life and in Practice the dice weigh half as much (R880)
   if (shot && a.volleys) { a.volleys--; if (a.shotAt) { const at = [shot.lane, shot.lane - 1, shot.lane + 1][shotsAt(a, shot.lane) - 1]; if (at !== undefined) a.shotAt[at]--; } says.push(`The air is full, over ${laneName(a, shot.lane)}`); }
   if (loose && a.tusks) { a.tusks--; if (a.tuskAt) a.tuskAt[loose.lane]--; says.push(tusks ? `The elephants go in, at ${laneName(a, loose.lane)}` : 'The elephants turn, and run through your own men'); }
   delete a.busy;

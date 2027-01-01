@@ -24,7 +24,7 @@ export const points = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `\u2212$
 export const anyhow = (k?: Signed): string => (k === 'out' ? 'time' : 'the enemy');
 export function sumParts(s: Sum | undefined, k?: Signed): [say: string, n: number][] | undefined {
   if (!s || Math.max(Math.abs(s.orders), Math.abs(s.luck), Math.abs(s.rest)) < TELLS) return undefined;
-  const l: [string, number][] = [...(s.none ? [] : [['your orders', s.orders] as [string, number]]), [anyhow(k), s.rest], ['luck', s.luck]]; return l.filter(([say, n]) => n || say === 'your orders');
+  const l: [string, number][] = [...(s.none ? [] : [['your orders', s.orders] as [string, number]]), [anyhow(k), s.rest], [s.luck < 0 ? 'bad luck' : 'good luck', s.luck]]; return l.filter(([say, n]) => n || say === 'your orders');
 }
 /** The reckoning goes on a little at a time, while the lines move. */
 export function useSum(went: Went | undefined): Sum | undefined {
@@ -33,7 +33,7 @@ export function useSum(went: Went | undefined): Sum | undefined {
   return f && sumOf(f);
 }
 /** The line of the turn that is over, and "What they did" for whoever wants to know why (howWent.tsx). */
-export const SumLine = ({ sum, went, names, verb }: { sum?: Sum; went?: Went; names: readonly string[]; verb?: Verb }) => { const l = sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}<Missed went={went} names={names} verb={verb} /><HowWent went={went} names={names} verb={verb} /></small> : null; };
+export const SumLine = ({ sum, went, names, verb }: { sum?: Sum; went?: Went; names: readonly string[]; verb?: Verb }) => { const l = went?.plain ? undefined : sumParts(sum, went?.k); return went ? <small class="fg-reads">{l && l.map(([say, n], i) => <span key={say}>{i ? ', ' : ' '}{i ? say : `${say.charAt(0).toUpperCase()}${say.slice(1)}`} <b class={n >= TELLS ? 'up' : n <= -TELLS ? 'down' : undefined}>{points(n)}</b></span>)}{l && '. '}{!went.plain && <Missed went={went} names={names} verb={verb} />}<HowWent went={went} names={names} verb={verb} /></small> : null; };
 /** What would have done more, on the turn that is over, where it was much (R823). It stood only in the table, and two buyers of three never opened that. */
 const Missed = ({ went, names, verb }: { went: Went; names: readonly string[]; verb?: Verb }) => { const m = went.of && missOf(went.of); return m ? <span class="fg-missed">{cap(names[m[0]] ?? '')}: <b>{verb?.(m[1], m[0]) ?? verbFor(went.k, m[1])}</b> would have done <b class="up">+{m[2]}</b>. </span> : null; };
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);

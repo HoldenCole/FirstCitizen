@@ -30,10 +30,16 @@ import { before, useShow, type Before, moves } from './warPlay';
 import { gone, useBed, useHeard } from './warSound';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
-import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
+import { farShift, POSE, RANK, rankBack, rankFront, spot, STANDARD_AT, type Doing } from './rankArt';
 import { lastBy, typing } from './keys';
 import type { Went } from './howWent';
 import { Mark, SumLine, useSum } from './readMark';
+import { Counsel, spoken } from './askOfficers';
+import { fieldAt, marks, TipLine, useTip } from './coach';
+import type { Tip } from '../engine/conquest/school';
+import { goalOf } from '../engine/conquest/school';
+import { movedNow, playField, playSea, playWall, wentNow, type Teller } from '../engine/conquest/tale';
+import { trying } from '../engine/conquest/worth';
 import { play } from './sound';
 import { store } from './store';
 import { canMove, costs, FIGURES, whole as wholeLine } from '../engine/ductus';
@@ -135,7 +141,7 @@ function grabsOn(p: Plan, a: Acies, home: number): Grab[] {
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
 /** Another window lies over the battle: in a life the battle is in one itself, in Conquest it is not. */
 export const covered = (me?: Element | null): boolean => (me ? [...document.querySelectorAll('.modal, .pr-over')].some((m) => !m.contains(me) && !!(me.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) : document.querySelectorAll('.modal, .pr-over').length > (document.querySelector('.fg-play')?.closest('.modal, .pr-over') ? 1 : 0));
-export function Field({ a, look, send, done, down, far, bands, downs, own, him, lied, said, few, odds, open = told(), way = own?.line ?? WAY[a.style], went, moved, army }: { /** the whole line can be moved with one word (R783) */ army?: boolean; /** what was done on both sides in the turn that is over (howWent.tsx) */ went?: Went; /** how far the chance went in the turn that is over */ moved?: string; a: Acies; /** his next move is shown (engine/conquest/first.ts showsNext) */ open?: boolean; /** the name of the man on the other side */ him?: string; /** he has shown what was not so, and was caught at it */ lied?: string; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** the first battle of the first war: three orders, and what else there is something to do with (engine/conquest/firstDay.ts) */ few?: boolean; /** the chance that "Settle it" tells of */ odds?: number; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; /** how often he may still go down today */ downs?: number; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon; /** Conquest: the bands of both armies, as they stand */ bands?: [Ranked, Ranked]; own?: OwnWords }) {
+export function Field({ a, look, send, done, down, far, bands, downs, own, him, lied, said, few, odds, open = told(), way = own?.line ?? WAY[a.style], went, moved, army, tips }: { /** in Practice: one good order after another, and why (coach.tsx) */ tips?: readonly Tip[];  /** the whole line can be moved with one word (R783) */ army?: boolean; /** what was done on both sides in the turn that is over (howWent.tsx) */ went?: Went; /** how far the chance went in the turn that is over */ moved?: string; a: Acies; /** his next move is shown (engine/conquest/first.ts showsNext) */ open?: boolean; /** the name of the man on the other side */ him?: string; /** he has shown what was not so, and was caught at it */ lied?: string; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** the first battle of the first war: three orders, and what else there is something to do with (engine/conquest/firstDay.ts) */ few?: boolean; /** the chance that "Settle it" tells of */ odds?: number; look: Pugna['look']; /** what can be seen of him, where there is more to see than the way of his people */ way?: string; /** how often he may still go down today */ downs?: number; send: (o: Order[]) => void; done: () => void; down?: (lane: number) => void; /** the country round it, and a town on the horizon */ far?: Horizon; /** Conquest: the bands of both armies, as they stand */ bands?: [Ranked, Ranked]; own?: OwnWords }) {
   const sum = useSum(went);
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(own?.at ?? Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined), [plans, setPlans] = useState<Intent[]>([]), [list, setList] = useState(false);
@@ -149,6 +155,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   const order = (l: Order[], drawn?: Intent) => { setGiven(l); setPlans([...plans.filter((q) => (q.now ? l.some((x) => same(x, q.now!)) : !l.some((x) => x.lane === q.lane && LINES.includes(x.act))) && q.lane !== drawn?.lane), ...(drawn ? [drawn] : [])]); play('click'); };
   /** an order that another one put out, or that he took back himself with a second press: it used to go without a word (R788) */
   const [undone, setUndone] = useState<string>();
+  const tip = useTip(a.over ? undefined : tips, given, a.turn, left, setPick);
   const give = (o: Order) => { if (a.over) return; const l = given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o); while (l.length && ordersLeft(a, l) < 0) l.shift(); const out = given.find((x) => !l.some((y) => same(x, y)) && (same(x, o) || x.lane !== o.lane || x.act === 'loose')); setUndone(out && `${own?.verb?.(out.act, out.lane) ?? verbOf(a, out)}${out.lane >= 0 ? `, ${laneName(a, out.lane)}` : ''}`); order(l); if (o.act === 'move') { setPlans([]); setList(false); } };
   const draw = ({ now, then }: Read, line: Pt[]) => { if (a.over || !now) return; if (now.act === 'move') { if (!given.some((x) => same(x, now))) give(now); return; } setPick(now.lane); const l = giveOrder(a, given, now), on = l.some((x) => same(x, now)); order(l, on && then.length ? { lane: now.lane, line, done: legs(p, a, now.lane, line)[0].end, now, steps: then } : undefined); };
   // a new turn: the next thing that each line says is ordered, and can be changed before the trumpet
@@ -184,22 +191,24 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b><Mark sum={sum} at={i} />{state(i) && <em> {state(i)}</em>}{b.who && !tall && <small>{b.who}</small>}{bands && b.up && bands[0].lanes[i] > 0 && <small class="fg-bands">{tall ? `${bands[0].lanes[i]} ${bands[0].lanes[i] === 1 ? 'band' : 'bands'}` : shortly(bands[0].who[i]).map(([t, old]) => (old ? <em>{t}</em> : t))}</small>}</span></button>)}
         {a.prize && !a.over && <span class={`fg-tag fg-prize ${a.prize.k === 'camp' ? 'above' : ''}`} /* it stands over the men of its own part, and used to swallow the press (R789b) */ onClick={() => at(a.prize!.lane)} data-tip={PRIZE[a.prize.k][1]} style={place(...prizeAt(p, a.prize), p.W, p.H)}><b>{PRIZE[a.prize.k][0]}</b></span>}
         {great && !show.now && <p class="fg-great" aria-live="polite" key={`g${a.turn}`} style={place(p.core[0] + p.core[2] / 2, p.my - (p.my - p.fy) * 0.46, p.W, p.H)}>{said}</p>}
-        <Ink open={!!army && a.mine.length === 5} p={p} up={(i) => a.mine[i].up} over={!!a.over} grabs={grabsOn(p, a, home)} read={(from, line) => (army ? readMove(p, a, from, line, may) : undefined) ?? readLine(p, a, from, line, ways, !few && !own?.after && !own?.one && !own?.horn)} plans={plans} busy={!!show.now} high={!!a.prize} mid={(Math.min(...a.mine.map((_b, i) => y(i, false))) + Math.max(...a.foe.map((_b, i) => y(i, true)))) / 2} first={great ? '' : army && may ? 'Drag from your men, or draw across them all' : 'Drag from your men to draw an order'} start={(i) => { show.skip(); setPick(i); }} drawn={draw}
+        <Ink open={!!army && a.mine.length === 5} p={p} up={(i) => a.mine[i].up} over={!!a.over} grabs={grabsOn(p, a, home)} read={(from, line) => (army ? readMove(p, a, from, line, may) : undefined) ?? readLine(p, a, from, line, ways, !few && !own?.after && !own?.one && !own?.horn)} plans={plans} busy={!!show.now} high={!!a.prize} mid={(Math.min(...a.mine.map((_b, i) => y(i, false))) + Math.max(...a.foe.map((_b, i) => y(i, true)))) / 2} first={great || a.turn > 1 || few || own?.one || own?.after || (a.small && a.keen) ? '' : army && may ? 'Drag from your men, or draw across them all' : 'Drag from your men to draw an order'} start={(i) => { show.skip(); setPick(i); }} drawn={draw}
           words={(o: Order) => { const c = costOf(a, given, o).you; return <>{verb(o)}{c && <small> {c}</small>}</>; }} then={(o, r) => r.then.map((s, i) => <span key={i}>, then {low(verb({ lane: o.lane, act: s.act, ...(s.to === undefined ? {} : { to: s.to }) }))}</span>)} />
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over && !own?.after && !a.post && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.post ? way : a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : `${temperLine(a.mind, him)} ${way}`.trim() : great ? '' : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!a.over && <SumLine sum={sum} went={went} names={a.mine.map((_b, i) => laneName(a, i))} verb={own?.verb && ((act, at) => own.verb!(act as Order['act'], at))} />}</p>
+        <p class="fg-line" aria-live="polite">{a.over && !own?.after && !a.post && <b class="fg-won">{a.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{a.over ? own?.end ?? `${says.length && !/run|broken/.test(fieldEnd(a)) ? `${says[says.length - 1]}. ` : ''}${fieldEnd(a)}` : first ? a.post ? way : a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : <>{own?.one || a.mark || a.prize || a.rule ? '' : <b class="fg-goal">{goalOf(a)} </b>}{`${temperLine(a.mind, him)} ${way}`.trim()}</> : great ? '' : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands)}{a.over && whyLine(a.mind) && <small class="fg-why"> {whyLine(a.mind)}</small>}{moved && !a.over && <small class="fg-reads"> {moved}</small>}{!a.over && <SumLine sum={sum} went={went} names={a.mine.map((_b, i) => laneName(a, i))} verb={own?.verb && ((act, at) => own.verb!(act as Order['act'], at))} />}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
+          <TipLine on={!!tips && !a.over && !own?.one} tip={tip} say={tip ? verbOf(a, { lane: tip.at, act: tip.act, to: tip.to } as Order) : ''} place={fieldAt(a, tip)} horn="Sound the trumpet" />
           {own?.note && !a.over && <Notes own={own} />}{a.over && own?.after?.note}
           {list && may && <><div class="fg-whom"><b>The whole line</b><small> {costs(a) > 1 ? 'all your orders, every turn that it lasts' : 'one order, every turn that it lasts'}</small></div>{FIGURES.map((k, i) => { const o: Order = { lane: -1, act: 'move', fig: k }, on = given.some((x) => same(x, o)); return <button class={`fg-verb fg-fig ${on ? 'on' : ''}`} key={k} data-fig={k} aria-pressed={on} onClick={() => give(o)}><Shape k={k} /><span class="v"><kbd class="key">{i + 1}</kbd>{NAMES[k]}</span><span class="n">{LOOKS[k]}</span></button>; })}<button class="fg-line-all" onClick={() => setList(false)}><kbd class="key">M</kbd>Back to single orders</button></>}
           {!a.over && !(list && may) && <Whom name={cap(laneName(a, pick))} did={open ? '' : sawField(a, pick)} means={open ? '' : meansField(a, pick)} lied={lied} ask={<SignAsk k="field" sign={veiled(a, pick) ? undefined : a.mind?.sign[pick]} here={/elephants/.test(meansField(a, pick)) ? meansField(a, pick) : undefined} />} none={can.length ? undefined : own?.none?.(pick) ?? 'Nobody is left there, and there is no reserve.'} />}
-          {!a.over && !(list && may) && <Orders slots={slots} can={can} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane); return { v: own?.verb?.(o.act, o.lane) ?? verbOf(a, o), n: said ?? c.them, you: said ? undefined : c.you }; }}
+          {!a.over && !(list && may) && <Orders slots={slots} can={can} tip={(o) => marks(tip, o)} on={(o) => given.some((x) => same(x, o))} give={give} say={(o) => { const c = costOf(a, given, o), said = own?.cost?.(o.act, o.lane); return { v: own?.verb?.(o.act, o.lane) ?? verbOf(a, o), n: said ?? c.them, you: said ? undefined : c.you }; }}
             down={down && a.mine[pick].up && a.foe[pick].up && !own?.apart?.(pick) ? { v: 'Down into the line', n: downs === undefined ? <>it costs an order, <i>once a day</i></> : <>fight there, <i>{downs} left</i></>, go: () => down(pick) } : undefined} />}
           {may && !list && <button class="fg-line-all" data-army="list" onClick={() => setList(true)}>{begun ? <Shape k={begun.fig!} /> : null}<kbd class="key">M</kbd>{begun ? NAMES[begun.fig!] : 'Move the whole line'}</button>}
           {a.man && !a.over && <button class="fg-line-all" data-army="back" aria-pressed={given.some((x) => same(x, back))} onClick={() => give(back)}><Shape k={a.man.k} /><span>{NAMES[a.man.k]}{goes(a) && <em>, {goes(a)}</em>}</span><u>{given.some((x) => same(x, back)) ? 'It is called back' : 'Call it back'}</u></button>}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Sound the trumpet'}</button>
+          {!a.over && !own?.one && !own?.horn && <Counsel k="field" x={a} set={(l) => { order(l); setUndone(undefined); const o = l.find((q) => q.lane >= 0); if (o) setPick(o.lane); }} say={(o) => spoken(a, verb(o), o)} />}
           {!a.over && <span class="fg-left">{undone && <b class="fg-undone">Taken back: {undone}. </b>}{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : <>No orders left{given.length > 0 && <span class="fg-next">. One more undoes {own?.verb?.(given[0].act, given[0].lane) ?? verbOf(a, given[0])}{given[0].lane >= 0 && `, ${laneName(a, given[0].lane)}`}</span>}</>}{plans.length > 0 && !show.now && <span class="fg-then"> Next turn: {verbOf(a, { lane: plans[0].lane, ...plans[0].steps[0] } as Order).toLowerCase()}, {laneName(a, plans[0].lane)}</span>}</span>}
         </div>
       </div>
@@ -215,6 +224,10 @@ export const DEED: Record<Deed, (o: Ordo) => string> = {
 export const STANDING = ['the far one', 'the middle one', 'the near one'];
 const KIND_TIP = { plain: undefined, brute: 'He takes two blows, and shields hardly stop him.', feint: 'When he opens his guard it may be a trick.', wolf: 'He goes for whoever is hurt, and is easier to hit while he does.' } as const;
 const RIVAL: Record<RivalKind, [string, string]> = { champion: ['the champion', 'Three blows, fewer when he is open. Kill him, and they all see it.'], bearer: ['the bearer', 'Two blows, and their standard is yours.'], captain: ['their captain', 'Two blows, and nobody gives them orders.'], lancer: ['the lancer', 'Three blows, and he hits hard.'], elephant: ['the elephant', 'It cannot be pushed. Three blows turn it on its own men.'] };
+/** what he did, in so many words, before what came of it (R881) */
+const DID = (o: Ordo, d: Deed): string => (d.startsWith('foe') ? `You strike at ${STANDING[Number(d[3])]}.` : d === 'shield' ? 'You keep behind your shield.' : d === 'left' || d === 'right' ? `You cover ${o[d].name}.` : d === 'gap' ? 'You go for the gap.' : d === 'lead' ? 'You lead them in.' : '');
+const DOING = (o: Ordo, d: Deed): string => (d.startsWith('foe') ? 'You strike' : d === 'shield' ? 'You, shield up' : d === 'left' || d === 'right' ? `You cover ${o[d].name}` : d === 'drag' ? `You drag ${o.left.hp <= 0 ? o.left.name : o.right.name}` : d === 'shove' ? 'You shove' : d === 'standard' ? 'You take the standard' : d === 'back' ? 'You fall back' : 'You go in');
+const HOLDS = 1100;
 const AIM = { hold: 'give no ground', break: 'break them, or end two steps on', home: 'no man of yours falls' } as const;
 /** What can be done in the rank, each on its own key (R744); and on a phone each on its own spot, from the bottom up: what comes seldom stands on top, and moves nothing. */
 const DEEDS: Deed[] = ['shield', 'shove', 'left', 'right', 'foe0', 'foe1', 'foe2', 'gap', 'standard', 'drag', 'lead', 'back'];
@@ -222,22 +235,25 @@ const UNDER: Deed[][] = [['gap', 'lead'], ['standard', 'drag'], ['foe0', 'foe1']
 function where(o: Ordo, d: Deed): [number, number] {
   const low = (q: { x: number; y: number; k: number }, dy = 0): [number, number] => [q.x, q.y - 40 * q.k + dy];
   switch (d) {
-    case 'left': case 'right': case 'shield': { const q = spot(o, d === 'shield' ? 'me' : d); return [q.x - 48 * q.k, q.y - 46 * q.k]; }
+    case 'shield': { const q = spot(o, 'me'); return [q.x + 14, q.y + 34]; }
+    case 'left': case 'right': { const q = spot(o, d); return [q.x - 48 * q.k, q.y - 46 * q.k]; }
     case 'foe0': case 'foe1': case 'foe2': { const q = spot(o, Number(d[3])); return [q.x + 50 * q.k, q.y - 46 * q.k]; }
     case 'gap': { const i = o.foes.findIndex((f) => f.hp <= 0), q = spot(o, i < 0 ? 1 : i); return low(q, 6); }
     case 'standard': return [STANDARD_AT.x + 10, STANDARD_AT.y - 164];
     case 'drag': return low(spot(o, o.left.hp <= 0 ? 'left' : 'right'), 20);
-    case 'shove': return [806, 598];
+    case 'shove': { const q = spot(o, 'me'); return [q.x + 14, q.y + 76]; }
     case 'lead': return [800 + o.line * 16, 214];
-    default: return [600, 598];
+    default: return [560, 598];
   }
 }
-export function Rank({ o, v, send, done, stay, day, after, open = told() }: { o: Ordo; /** practice: what stands in the foot when it is over, and on the button */ after?: OwnWords['after']; /** whom they will strike is shown (settings, and the first battle of the first war) */ open?: boolean; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
+export function Rank({ o, v, send, done, stay, day, after, tip, open = told() }: { /** Practice: one good deed now, in words, and why */ tip?: { act: Deed; say: string; line: string }; o: Ordo; /** practice: what stands in the foot when it is over, and on the button */ after?: OwnWords['after']; /** whom they will strike is shown (settings, and the first battle of the first war) */ open?: boolean; v?: StageView; send: (d: Deed) => void; done: () => void; /** Conquest: he may stand there again when the second line is called */ stay?: () => void; /** how the part of the line where he stands is doing, his heart and theirs */ day?: [string, number, number] }) {
   const [, turn] = useState(0), tall = useTall('(max-aspect-ratio: 1/1), (max-height: 520px)'), box = useRef<HTMLDivElement>(null); // on a narrow screen, or a low one, what can be done stands under the picture
   const back = useMemo(() => (v ? rankBack(v, 'rk', o.war?.deck ? 'deck' : o.war?.open) : ''), [o]);
   const list = o.over ? [] : deeds(o); useBed('rank', 'romans', gone(o));
   const keys = o.over ? [] : DEEDS.slice(0, 9).map((d) => (list.includes(d) ? d : undefined));
-  const act = (d: Deed) => { if (o.over) return; send(d); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); };
+  /** for a moment the picture holds what he did, before it shows how they stand now */
+  const [beat, setBeat] = useState<{ was: Ordo; now: Doing }>(), wait = useRef<ReturnType<typeof setTimeout>>(undefined), did = useRef<{ o: Ordo; t: string }>(undefined); useEffect(() => () => clearTimeout(wait.current), []); useEffect(() => { clearTimeout(wait.current); setBeat(undefined); }, [o]);
+  const act = (d: Deed) => { if (o.over) return; const was = JSON.parse(JSON.stringify(o)) as Ordo, n0 = Number(d[3]); did.current = { o, t: DID(o, d) }; send(d); const blows = o.blows; setBeat({ was, now: { d, ok: d.startsWith('foe') ? blows.some((b) => b.on === n0 && b.hit) : true, blows } }); clearTimeout(wait.current); wait.current = setTimeout(() => setBeat(undefined), HOLDS); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); };
   const ref = useRef({ act, list: keys, done }); ref.current = { act, list: keys, done };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -248,29 +264,33 @@ export function Rank({ o, v, send, done, stay, day, after, open = told() }: { o:
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [o]);
   if (!v) return null;
-  const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={o.turn + (o.over ? 9 : 0)} dangerouslySetInnerHTML={{ __html: rankFront(v, o, 'rk', open) }} /></>;
+  const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={`${o.turn}${o.over ?? ''}${beat ? beat.now.d : ''}`} dangerouslySetInnerHTML={{ __html: beat ? rankFront(v, beat.was, 'rk', open, beat.now) : rankFront(v, o, 'rk', open) }} /></>;
   const button = (d: Deed) => { const k = DEEDS.indexOf(d);
     const p = chanceOf(o, d), h = hurtOf(o, d, open), x = deathOf(o, d, open), foe = d.startsWith('foe'), i = Number(d[3]), bare = foe && o.foes[i].look === 'open';
     const f = foe ? o.foes[i] : undefined, step = givesStep(o, d);
     const name = f ? `Strike ${f.rival ? o.rival?.name ?? RIVAL[f.rival][0] : f.kind === 'brute' && o.foes.filter((x) => x.hp > 0 && x.kind === 'brute' && !x.rival).length === 1 ? 'the big one' : STANDING[i]}` : DEED[d](o), state = f && bare ? f.lure === 1 ? 'a trick' : f.lure ? 'open, or a trick' : 'he is open' : '';
     return (
-      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-act={d} data-tip={f?.rival ? RIVAL[f.rival][1] : f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
+      <button class={`${tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} ${tip?.act === d && !beat ? 'tip' : ''}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-act={d} data-tip={f?.rival ? RIVAL[f.rival][1] : f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
         <span class="v">{k < 9 && <kbd class="key">{k + 1}</kbd>}{name}{state && !tall && `: ${state}`}{p < 1 && <b> {pct(p)}</b>}</span>
         {d === 'back' && day && midTurn(o) && <span class="n">it has cost you an order</span>}
         {d !== 'back' && <span class="n">{state && tall && `${state}; `}{h < 0.005 ? 'nobody strikes at you' : `you are hit ${pct(h)}`}{x >= 0.005 ? `, killed ${pct(x)}` : ''}{step ? `; the line gives ${step >= 1 ? 'a step' : pct(step)}` : ''}</span>}
       </button>);
   };
   const health = Math.max(0, Math.round(o.health - o.hurt));
+  /** who is who: he is called You, and the two beside him by their names; and while it is done, what he does and how it goes with each */
+  const shown = beat?.was ?? o, went = (on: 'me' | 'left' | 'right'): string => { const l = (beat?.now.blows ?? []).filter((b) => b.on === on); return l.some((b) => b.hit) ? 'hit' : l.length ? 'blow stopped' : ''; };
+  const names = <>{(['left', 'right', 'me'] as const).filter((k) => k === 'me' ? o.over !== 'dead' || beat : shown[k].hp > 0 && beat?.now.d !== k).map((k) => { const q0 = spot(shown, k), st = k === 'me' && beat ? POSE(beat.was, beat.now.d) : undefined, /* it goes with him, and with his head */ q = st ? { k: q0.k, x: st.x + st.lean * 2 * q0.k, y: st.y } : q0, on = went(k); return <b key={k} class={`fg-who ${k === 'me' ? 'you' : ''}`} style={place(q.x - (k === 'me' ? 0 : 6) * q.k, q.y - 126 * q.k, RANK.W, RANK.H)}>{k === 'me' ? (beat ? DOING(beat.was, beat.now.d) : 'You') : shown[k].name}{on && <i class={on === 'hit' ? 'bad' : ''}>{on === 'hit' && k === 'me' ? 'and are hit' : on}</i>}</b>; })}
+    {beat?.now.d.startsWith('foe') && (() => { const q = spot(beat.was, Number(beat.now.d[3])); return <b class="fg-who" style={place(q.x + 24, q.y - 66 * q.k, RANK.W, RANK.H)}><i class={beat.now.ok ? 'good' : ''}>{beat.now.ok ? 'you hit him' : 'into his shield'}</i></b>; })()}</>;
   return (
-    <div class="fg-play fg-rank" ref={box}>
+    <div class="fg-play fg-rank" ref={box} data-beat={beat ? 'yes' : undefined}>
       <Board w={RANK.W} h={RANK.H} core={RANK.core} art={art} label="Your place in the line">
-        {!tall && list.map(button)}
+        {names}{!tall && list.map(button)}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{o.says.length ? lastOf(o.says.slice(-3), tall ? 118 : 150) : o.turn > 1 ? 'Nobody is hit.' : open ? 'The red marks show whom they are about to strike.' : 'A dotted line goes to each man he may strike.'}{o.press && !o.over ? <b> {o.says.some((x) => x.startsWith('They lean on the rank')) ? 'They lean on it again.' : 'They lean on the rank.'}</b> : null}</p>
+        <p class="fg-line" aria-live="polite">{did.current?.o === o && did.current.t ? `${did.current.t} ` : ''}{o.says.length ? lastOf(o.says.slice(-3), tall ? 96 : 124) : o.turn > 1 ? 'Nobody is hit.' : `You are the one in the red ring. Each turn you do one thing. ${open ? 'The red marks show whom they are about to strike.' : 'A dotted line goes to each man he may strike.'}`}{o.press && !o.over ? <b> {o.says.some((x) => x.startsWith('They lean on the rank')) ? 'They lean on it again.' : 'They lean on the rank.'}</b> : null}{tip && !o.over && !beat && <span class="fg-tip" role="status"><b>Do this now: {tip.say}.</b> {tip.line}.</span>}</p>
         {tall && !o.over && <div class="fg-verbs" role="group" aria-label="What you can do">{UNDER.map((l) => (o.war || l.some((d) => list.includes(d)) || l.includes('back')) && l.map((d) => (list.includes(d) ? button(d) : <span class="fg-gap" key={d} aria-hidden="true" />)))}</div>}
         <div class="fg-me">
-          {o.aim && !o.war && <span>Wanted today <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
+          {o.aim && !o.war && <span>Your task <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
           {(['left', 'right'] as const).map((k) => o[k].gift && o[k].hp > 0 && <span key={k}>{cap(k)} <b>{o[k].name}</b> {GIFT[o[k].gift!].line}</span>)}
           <span>Health <b class={health < 35 ? 'bad' : ''}>{health}</b></span><span>Shield <b>{['gone', 'split', 'cracked', 'whole'][o.shield]}</b></span><span>Breath <b class={o.breath ? '' : 'bad'}>{['none', 'short', 'good', 'full'][o.breath]}</b></span>
           {day && <span>{day[0]} <b class={day[1] < day[2] ? 'bad' : ''}>{Math.round(day[1])}</b>, theirs <b>{Math.round(day[2])}</b></span>}
@@ -322,6 +342,11 @@ export function FieldWindow({ s }: { s: GameState }) {
   }
   /** the field as it was left stays over what it cost */
   const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = store.toldHere(s, () => endPugna(s)); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
+  /** how the day went, turn by turn, as Practice and Conquest tell it (R880); it is not kept with the save */
+  const tell = useRef<{ key: string; f: Teller; turn: number; p: number }>({ key: '', f: {}, turn: 0, p: 0 }).current, day = g ? `${g.ev}${g.on}` : ''; if (tell.key !== day) { tell.key = day; tell.f = {}; tell.turn = 0; }
+  const fought = g && !g.post && g.kind !== 'post' ? g.a ?? g.b ?? g.n : undefined;
+  const chance = (): number => { const x = fought!; if (x.over) return x.over === 'won' ? 1 : 0; if (trying()) return restOdds(s) ?? g!.p ?? 0.5; if (tell.turn !== x.turn) { tell.turn = x.turn; tell.p = restOdds(s) ?? g!.p ?? 0.5; } return tell.p; };
+  const told1 = fought && !(fought as Acies).fate ? { odds: chance(), went: wentNow(tell.f, fought), moved: movedNow(tell.f, fought) } : {};
   const a = g?.a, o = g?.o, turn = a ?? o ?? g?.b ?? g?.n ?? g?.d, look = stageView(s, pe!), rest = g && !pugnaOver(g) ? restOdds(s) : undefined;
   return (
     <Modal size="stage">
@@ -331,7 +356,7 @@ export function FieldWindow({ s }: { s: GameState }) {
           {turn && <span class="fg-turns" aria-label={`${g?.b ? 'Round' : 'Turn'} ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? `last ${g?.b ? 'round' : 'turn'}` : `${g?.b ? 'round' : 'turn'} ${turn.turn} of ${turn.of}`}</span></span>}
           {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => { if (g?.kind === 'post' && !begunPost(g)) { leavePost(s); store.commit(); } else settle(false); }}>{g && (g.post || g.kind === 'post') && begunPost(g) ? 'Leave the rest' : g?.kind === 'post' ? 'Go back to the answers' : rest === undefined ? (begunPugna(s) ? 'Leave the rest' : 'Settle it quickly') : `Settle it, ${pct(rest)}`}</button>}
         </div>
-        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} own={ownPost(g)} send={(l) => { orderPugna(s, l); store.commit(); }} done={done} /> : g?.d ? <Duel d={g.d} v={look!} send={(m) => { singlePugna(s, m); store.commit(); }} end={<button class="btn primary" data-first onClick={done}>What it came to</button>} /> : g?.n ? <Sea n={g.n} turn={(q) => { signalPugna(s, q); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} turn={(m) => { movePugna(s, m); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, g.kind === 'post' ? { ...look, look: { ...look.look, ground: g.look.ground } } : look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
+        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field key={g.ev + g.on} a={g.a} look={g.look} own={ownPost(g)} {...told1} send={(l) => { if (fought) playField(tell.f, s, g.a!, l, chance, () => orderPugna(s, l)); else orderPugna(s, l); store.commit(); }} done={done} /> : g?.d ? <Duel d={g.d} v={look!} send={(m) => { singlePugna(s, m); store.commit(); }} end={<button class="btn primary" data-first onClick={done}>What it came to</button>} /> : g?.n ? <Sea n={g.n} {...told1} turn={(q) => { playSea(tell.f, s, g.n!, q, chance, () => signalPugna(s, q)); store.commit(); }} done={done} /> : g?.b ? <Siege o={g.b} look={g.look} {...told1} turn={(m) => { playWall(tell.f, s, g.b!, m, chance, () => movePugna(s, m)); store.commit(); }} done={done} /> : g?.o ? <Rank o={g.o} v={look && withMe(s, g.kind === 'post' ? { ...look, look: { ...look.look, ground: g.look.ground } } : look)} send={(d) => { deedPugna(s, d); store.commit(); }} done={done} /> : null}
       </div>
     </Modal>
   );

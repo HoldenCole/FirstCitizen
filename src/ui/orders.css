@@ -64,4 +64,14 @@ html[data-theme="dark"] .fg-mark.good { fill: #9db57c; stroke: #cfe0b2; }
 .fg-way { display: grid; gap: 3px; margin-top: 5px; align-content: start; min-width: 0; } .fg-way > p { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 0 8px; font: 400 1rem/1.25 var(--head); white-space: nowrap; color: var(--ink); } .fg-way small { font: 400 .88rem/1.2 var(--body); color: var(--ink-2); font-variant-numeric: lining-nums; }
 @media (max-width: 720px) { .fg-way { gap: 0; margin-top: 0; } .fg-way > p { font-size: .92rem; padding-top: 3px; } .fg-way small { font-size: .78rem; } }
 @media (min-width: 901px) { .fg-siege .fg-whom.fg-whom { min-height: 1.6em; } .fg-siege .fg-verbs > .fg-me:has(+ .fg-notes > span:only-child) { grid-column: 1 / 4; } .fg-siege .fg-verbs > .fg-me + .fg-notes:has(> span:only-child) { grid-column: 4 / -1; } }
-@media (max-width: 720px) { .fg-play.fg-siege .fg-at.ours .fg-tag:has(small) { width: 98px; } .fg-siege .fg-at.ours .fg-tag { line-height: 1.02; } .fg-play.fg-siege .fg-at.ours .fg-tag:has(small) em { display: inline; } .fg-siege .fg-at.ours .fg-tag:has(small) { margin-top: 0; } }
+@media (max-width: 720px) { .fg-play.fg-siege .fg-at.ours .fg-tag:has(small) { width: 82px; } .fg-siege .fg-at.ours .fg-tag { line-height: 1.02; } .fg-play.fg-siege .fg-at.ours .fg-tag:has(small) em { display: inline; } .fg-siege .fg-at.ours .fg-tag:has(small) { margin-top: 0; } }
+/* "Ask your officers" (R880): a line of words over the trumpet, and then what they say */
+.fg-go .fg-counsel { order: -2; font-size: .95rem; line-height: 1.25; text-align: left; } .fg-line .fg-goal { font-weight: 600; }
+@media (max-width: 720px) { .fg-play:not(.fg-rank) .fg-go > .fg-counsel { order: 0; font-size: .88rem; line-height: 1.15; flex: 0 1 auto; } .fg-play:not(.fg-rank) .fg-go > span.fg-counsel { flex: 1; font-size: .82rem; } .fg-play:not(.fg-rank) .fg-go > .fg-left { order: 1; } }
+.fg-play:not(.fg-rank) .fg-go:has(> span.fg-counsel) > .fg-left { display: none; }
+
+/* Practice says what to do now, and the button that does it is marked until it is pressed (coach.tsx, R883) */
+.fg-tip { grid-column: 1 / -1; flex: 1 0 100%; margin: 0 0 2px; font-size: 1.12rem; line-height: 1.3; } .fg-tip b { font-weight: 600; color: var(--rubric); } .vv .fg-tip { grid-column: 2; }
+.fg-verbs .fg-verb.tip:not(.on) { border-color: var(--rubric); box-shadow: 0 2px 0 var(--rubric); background: color-mix(in srgb, var(--rubric) 9%, transparent); }
+.fg-line .fg-tip { display: block; } .fg-deed.tip { border-color: var(--rubric); box-shadow: 0 2px 0 var(--rubric); background: color-mix(in srgb, var(--rubric) 16%, var(--paper-hi)); }
+@media (max-width: 720px) { .fg-tip { font-size: 1rem; } .vv .fg-tip { grid-column: 1; min-height: 2.6em; } }

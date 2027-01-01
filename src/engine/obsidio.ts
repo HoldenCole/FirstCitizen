@@ -30,6 +30,7 @@ export interface Beat { /** what each place on the wall lost, in men and in ston
 
 export interface Obsidio {
   turn: number; of: number; side: Side; site: Site; way: Way;
+  /** how often the officers see to a place that has no order (R880) */ own?: number;
   posts: Post[]; out: Host; in: Host;
   /** turns of corn left in the town, and how far the ring round it is closed */
   food: number; ring: number;
@@ -311,10 +312,17 @@ export function officers(o: Obsidio, given: readonly Move[]): Move | undefined {
   const low = [0, 1, 2].sort((x, y) => o.posts[x].wall - o.posts[y].wall)[0], at = [0, 1, 2].filter((i) => o.posts[i].work && seesMine(o, i)).sort((x, y) => o.posts[y].work!.done - o.posts[x].work!.done)[0]; // of a mine that nobody has seen they know nothing either
   return (o.posts[low].wall < 60 ? get('mend', low) ?? get('man', low) : undefined) ?? (at !== undefined ? get('fire', at) ?? get('counter', at) ?? get('man', at) : undefined) ?? get('man', low);
 }
+/** In a life and in Practice (R880) the officers see to one place more, where no order came, and do there what is plainly called for. Who knows what that is stands above this file
+ *  (conquest/augur.ts), and hands it in. */
+export const STAFF: { moves?: (o: Obsidio) => Move[] } = {};
+function staffed(s: Dice, o: Obsidio, given: readonly Move[]): Move[] {
+  if (!o.own || !STAFF.moves || rand(s) >= o.own) return [];
+  const l = STAFF.moves(o).find((m) => m.at >= 0 && m.act !== 'own' && !given.some((x) => x.at === m.at)); return l ? [l] : [];
+}
 export function takeTurn(s: Dice, o: Obsidio, moves: readonly Move[]): Beat {
   if (o.over && o.last) return o.last; // it is over: nobody takes orders any more
   const m0 = o.mind; if (m0) noted(o, m0, moves);
-  const more = officers(o, moves), given = [...moves.slice(0, ORDERS), ...(more ? [more] : [])], die = () => 0.72 + rand(s) * 0.56, first: string[] = [];
+  const more = officers(o, moves), mind = staffed(s, o, moves), given = [...moves.slice(0, ORDERS), ...(more ? [more] : []), ...mind], die = () => 0.72 + rand(s) * 0.56, first: string[] = [];
   for (const m of given) o.done[m.act] = (o.done[m.act] ?? 0) + 1;
   if (given.some((m) => m.act === 'treat') && !o.treated) { o.treated = true; o.truce = rand(s) < treatOdds(o); if (!o.truce) first.push('He sends your envoys back unheard'); }
   const p = yieldOdds(o), asked = given.some((m) => m.act === 'herald');

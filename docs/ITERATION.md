@@ -225,6 +225,14 @@ Twelve lives were played month by month and every line read: orphans of seven in
 
 `tests/young878.test.ts`.
 
+## Battles that can be understood and won (1 January, R880)
+
+The user lost every battle in Practice and could not see how to win. See "Practice" and "Who fights well wins what he was told" in `docs/CONQUEST.md`. In short: three rules taught before anything is asked, the way to win stated on the first turn, officers to ask, an honest chance, and less luck. The same holds for the battles, sieges and sea fights of a life.
+
+**The front rank (R881).** "It should be obvious which person you are and what you're doing." He stands a step before the two beside him, larger, in a cloak, in a red ring, and is called You; the other two have their names over them. For a second after each choice the picture shows him doing it (`POSE` in `ui/rankArt.ts`), with who was hit, and the line under it begins with what he did. `tests/r881.test.ts`.
+
+**The other lessons (R883).** "We need to fix the other practice sections as well." Towns, walls, the sea and single combat had the same faults: no word on how it is won, hints that lost more than they won, and two men with no sign of which one was the player. See "Practice" in `docs/CONQUEST.md`. Two great battles played from the losing side (Cynoscephalae and the Milvian Bridge) had become too easy through R880 and were weighed anew.
+
 ## Nine years before Hannibal (31 December, R879)
 
 A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years to grow up in before the war finds him at sixteen. He may still begin at seven in 218 BC. It is for boys only, orphans too: grown men begin in 218 BC as they did.

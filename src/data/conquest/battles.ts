@@ -88,7 +88,7 @@ export const BATTLES: Battle[] = [
       { ...romans, chief: 'Quinctius Flamininus', men: 'about 26,000 men', line: [h('Aetolian horse', 'the Aetolian horse', 1.08), b('Left', 'the left', 1), b('Middle', 'the middle', 1), b('Right', 'the right', 1.05), h('Right horse', 'the horse on the right', 1)], say: 'A rough ridge, and his left is still climbing it.', did: 'A tribune took twenty maniples into the backs of the pikes.', lost: 700, army: 26_000, cost: 'Rome lost about 700 men.' },
       { name: 'Macedon', ...OCHRE, look: 'pikes', style: 'pikes', chief: 'Philip the Fifth', men: 'about 25,000 men', line: [h('Left horse', 'the horse on the left', 0.95), b('Left pikes', 'the pikes on the left', 0.95, 'Nicanor'), b('Middle pikes', 'the pikes in the middle', 1), b('Right pikes', 'the pikes on the right', 1.36, 'Philip'), h('Right horse', 'the horse on the right', 1)], say: 'Your right has formed. Your left is still climbing.', did: 'Philip charged with the right before the left had formed.', lost: 8000, cost: 'Philip lost about 8,000 men.' },
     ],
-    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.125], odds: [0.62, 0.34], wear: [0.31, 0.54] },
+    then: 'Philip gave up Greece. Nobody wrote down which tribune had won it.', edge: [1.1206, 1.17], odds: [0.62, 0.34], wear: [0.31, 0.54] },
   {
     id: 'aquae', name: 'Aquae Sextiae', year: -102, place: 'in the south of Gaul', kind: 'field', ground: 'hills', lands: ['open', 'rise', 'rise', 'rise', 'open'], age: 'cohort', winner: 0, unit: 'men', from: 'Plutarch, Marius',
     hosts: [
@@ -151,7 +151,7 @@ export const BATTLES: Battle[] = [
       { ...romans, name: 'Constantine', chief: 'Constantine', men: 'under 40,000 men', line: [h('Left horse', 'the horse on the left', 1.08), b('Left', 'the left', 1.03), b('Middle', 'the middle', 1.03), b('Right', 'the right', 1.03), h('Right horse', 'the horse on the right', 1.12, 'Constantine')], say: 'The river runs close behind their line.', did: 'Constantine led his own horse at theirs, and broke it.', cost: 'What it cost Constantine is not known.', voice: 15 },
       { name: 'Maxentius', ...BLUE, look: 'romans', style: 'romans', chief: 'Maxentius', men: 'many more than that', line: [h('Left horse', 'the horse on the left', 0.96), b('Left', 'the left', 0.98), b('Praetorians', 'the Praetorians', 1.25), b('Right', 'the right', 0.98), h('Right horse', 'the horse on the right', 0.96, 'Maxentius')], say: 'The river runs close behind you, with one bridge of boats.', did: 'Maxentius fought with the river at his back, and drowned in it.', cost: 'What it cost Maxentius is not known.' },
     ],
-    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 0.964], odds: [0.62, 0.34], wear: [0.28, 0.49] },
+    then: 'Maxentius was drowned with his men, by the bridge of boats.', edge: [1.019, 1.005], odds: [0.62, 0.34], wear: [0.28, 0.49] },
 ];
 /** The days of a life: set out like the others, and not on Conquest's page. The edge is set for an officer with one body, whose day is settled. */
 export const LIFE_DAYS: Battle[] = [

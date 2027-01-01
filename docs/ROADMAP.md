@@ -274,6 +274,9 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **What is done at each age (R877):** other things to do at seven, at twelve and from fifty-five; a young man's list that opens by what he does (`data/gradus.ts`, `engine/gradus.ts`, `engine/gradusState.ts`)
 - [x] **The young ages and the orphan start, played through (R878):** a landless boy's purse, an orphan's words, school scenes only at school, four new scenes from thirteen, reasons for what is shut
 - [x] **Nine years before Hannibal (R879):** a boy of the Hannibal start may begin at seven in 227 BC and is sixteen when the war comes; the news of those years, eight dated days, two of them remembered (`data/anteBellum.ts`, `tests/early879.test.ts`)
+- [x] **Battles that can be understood and won (R880):** three rules first, how it is won, officers to ask, odds that a plain player reaches (`engine/conquest/school.ts`, `ui/askOfficers.tsx`, `tests/r880.test.ts`)
+- [x] **The front rank: who you are, and what you are doing (R881)** (`ui/rankArt.ts`, `tests/r881.test.ts`)
+- [x] **The other lessons of Practice (R883):** rules first for towns, walls and the sea, "Do this now" in the first fight of each kind, single combat where you can tell who you are (`ui/coach.tsx`, `tests/r883.test.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

@@ -69,6 +69,6 @@ describe('what the turn was worth', () => {
   }, 120000);
   it('is said shortly', () => {
     const line = (l: ReturnType<typeof sumParts>): string => (l ?? []).map(([say, n]) => `${say} ${n}`).join(', '); expect(sumParts(undefined)).toBeUndefined(); expect(sumParts({ orders: 1, luck: -2, rest: 2, each: [] })).toBeUndefined();
-    expect(line(sumParts({ orders: 16, luck: 0, rest: -22, each: [] }))).toBe('your orders 16, the enemy -22'); expect(line(sumParts({ orders: 0, luck: -5, rest: 3, each: [] }))).toBe('your orders 0, the enemy 3, luck -5'); expect(line(sumParts({ orders: 0, luck: -1, rest: -4, none: true, each: [] }))).toBe('the enemy -4, luck -1');
+    expect(line(sumParts({ orders: 16, luck: 0, rest: -22, each: [] }))).toBe('your orders 16, the enemy -22'); expect(line(sumParts({ orders: 0, luck: -5, rest: 3, each: [] }))).toBe('your orders 0, the enemy 3, bad luck -5'); expect(line(sumParts({ orders: 0, luck: -1, rest: -4, none: true, each: [] }))).toBe('the enemy -4, bad luck -1');
   });
 });

@@ -25,6 +25,7 @@ export interface Signal { lane: number; act: ShipAct | 'reserve' | 'scout'; /** 
 export interface Beat { mine: number[]; foe: number[]; /** oars broken */ mineOars: number[]; foeOars: number[]; says: string[] }
 export interface Navalia {
   turn: number; of: number; way: Way; mine: Squad[]; foe: Squad[];
+  /** how often the captains who had no signal do what is called for (R880) */ own?: number;
   /** the lanes where the two are grappled together */
   locked: boolean[];
   /** the squadron nearest the land has rocks under it */
@@ -237,6 +238,13 @@ function join(n: Navalia, side: 0 | 1, i: number): void {
 /** a bank of their oars goes: not told in the same words turn after turn */
 export const SNAP = ['Their oars snap like straw', 'Their rowers are thrown from the benches', 'You go down their side, and the oars go with you', 'They have oars on one side only'];
 /** One turn: the signals are obeyed, the enemy does what he showed, and what comes of it is written into the game. */
+/** In a life and in Practice (R880) the captains of two squadrons that had no signal do what is plainly called for; what that is, conquest/augur.ts hands in. */
+export const STAFF: { signals?: (n: Navalia) => Signal[] } = {};
+const HEEDED = 2;
+function staffed(s: Dice, n: Navalia, given: readonly Signal[]): Signal[] {
+  if (!n.own || !STAFF.signals) return [];
+  return STAFF.signals(n).filter((o) => !['reserve', 'scout', 'own', 'fire'].includes(o.act) && !given.some((x) => x.lane === o.lane)).slice(0, HEEDED).filter(() => rand(s) < n.own!);
+}
 export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat {
   if (n.over && n.last) return n.last; // it is over: nobody answers a signal any more
   const m0 = n.mind; if (m0) noted(n, m0, signals);
@@ -244,7 +252,7 @@ export function takeTurn(s: Dice, n: Navalia, signals: readonly Signal[]): Beat 
   const once = (t: string): void => { if (!says.includes(t)) says.push(t); };
   for (const o of given) n.done[o.act] = (n.done[o.act] ?? 0) + 1;
   if (send && n.reserve) { const was = n.mine[send.lane].up; join(n, 0, send.lane); n.reserve = false; says.push(was ? `The second line comes up to ${laneName(n, send.lane)}` : 'The second line closes the gap'); }
-  const x = clash(n, given, () => 0.72 + rand(s) * 0.56);
+  const x = clash(n, [...given, ...staffed(s, n, given)], () => 0.72 + rand(s) * 0.56);
   n.pots = Math.max(0, n.pots - given.filter((o) => o.act === 'fire').length); n.foePots = Math.max(0, n.foePots - n.plan.filter((o) => o.act === 'fire').length);
   const lost = apply(n, x), many = (i: number): boolean => n.shallows && (i === 0 || i === 4);
   for (let i = 0; i < LANES; i++) {

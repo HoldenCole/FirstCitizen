@@ -7,6 +7,9 @@ import { BREACH, cornFor, FEW, giveMove, isReady, movesFor, movesLeft, nameOf, r
 import type { Pugna } from '../engine/pugna';
 import type { Went } from './howWent';
 import { Mark, SumLine, useSum } from './readMark';
+import { Counsel } from './askOfficers';
+import { marks, TipLine, useTip } from './coach';
+import type { Tip } from '../engine/conquest/school';
 import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
 import { readWall } from './drawnOrder';
@@ -73,7 +76,7 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done, down, name, far, own, him, lied, said, waits, odds, open = told(), went, moved }: { /** what was done on both sides in the turn that is over (howWent.tsx) */ went?: Went; /** how far the chance went in the turn that is over */ moved?: string; /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: string; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** one press waits on until something happens (engine/conquest/abide.ts) */ waits?: boolean; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
+export function Siege({ o, look, turn, done, down, name, far, own, him, lied, said, waits, odds, open = told(), went, moved, tips }: { /** in Practice: one good order after another, and why (coach.tsx) */ tips?: readonly Tip[];  /** what was done on both sides in the turn that is over (howWent.tsx) */ went?: Went; /** how far the chance went in the turn that is over */ moved?: string; /** the chance that "Settle it" tells of */ odds?: number; /** he has shown what was not so, and was caught at it */ lied?: string; /** the line of the last turn, where it has a cause worth saying (engine/conquest/tale.ts) */ said?: string; /** one press waits on until something happens (engine/conquest/abide.ts) */ waits?: boolean; /** their next move is shown */ open?: boolean; /** the name of the man on the other side */ him?: string; /** Conquest: the general goes there himself, where he can */ down?: (at: number) => (() => void) | undefined; o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon; own?: OwnWords }) {
   const sum = useSum(went);
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
@@ -84,6 +87,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const can = movesFor(o, pick), slots = wallSlots(o, !!own?.verb, !!down), left = movesLeft(given) - (own?.one ? 1 : 0);
   /** an order that another one put out, or that he took back himself with a second press: it used to go without a word (R788) */
   const [undone, setUndone] = useState<string>();
+  const tip = useTip(o.over ? undefined : tips, given, o.turn, left, setPick);
   const give = (m: Move) => { if (o.over) return; const l = given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : own?.one ? [m] : giveMove(given, m), out = given.find((x) => !l.some((y) => same(x, y))); setUndone(out && orderName(out)); setGiven(l); play('click'); };
   const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(whole(o), given); turn(given); setGiven([]); setUndone(undefined); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const [waited, setWaited] = useState<{ on: number; t: string }>(), waitOn = () => { if (show.skip()) return; let was = siegeBefore(whole(o), []); const x = abide(o, (m) => { was = siegeBefore(whole(o), m); turn(m); }); setWaited({ on: o.turn, t: abideSays(x) }); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
@@ -105,7 +109,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
   const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} own={own} open={open} />;
   const orderName = (m: Move) => `${own?.verb?.(m.act, m.at) ?? VERB[m.act]}${m.at >= 0 ? `, ${nameOf(o, m.at)}` : ''}`;
   const stands = useNews(o.turn, standing(o, odds), odds !== undefined && !o.over && !!beat && said === undefined && !b?.says.length && waited?.on !== o.turn);
-  const says = b?.says ?? [], /** a work of yours that is gone is told before anything else (R744) */ burnt = out ? says.filter((x) => / is burnt$|and flooded$/.test(x)) : [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : waited?.on === o.turn ? waited.t : burnt.length ? `${[...burnt, ...says.filter((x) => !burnt.includes(x))].slice(0, 2).join('. ')}.` : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands);
+  const says = b?.says ?? [], /** a work of yours that is gone is told before anything else (R744) */ burnt = out ? says.filter((x) => / is burnt$|and flooded$/.test(x)) : [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${own?.end ?? endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : `${own || o.rule ? '' : out ? `To win: break the wall with a ram, and storm it. You have ${o.of} rounds. ` : `To win: keep them off the wall for ${o.of} rounds, until help comes. `}${temperLine(o.mind, him)} ${own?.line ?? WAY[o.way]}`.trim() : waited?.on === o.turn ? waited.t : burnt.length ? `${[...burnt, ...says.filter((x) => !burnt.includes(x))].slice(0, 2).join('. ')}.` : said ?? (says.length ? `${says.slice(0, 2).join('. ')}.` : stands);
   return (
     <div class="fg-play fg-siege" ref={box}>
       <Board w={p.W} h={p.H} core={L.core} art={art} label="The town">
@@ -115,20 +119,22 @@ export function Siege({ o, look, turn, done, down, name, far, own, him, lied, sa
             <span class="fg-tag up">{out && men(x.men)}{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
             <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b><Mark sum={sum} at={i} /> <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
           </button>); })}
-        <Ink p={p} up={() => true} over={!!o.over} grabs={[]} read={(_from, l) => readWall(p, o, L, l, (at) => movesFor(o, at))} busy={!!show.now} first={out ? 'Drag from your men to draw an order' : 'Drag from the wall to draw an order'} start={(i) => { show.skip(); setPick(i); }}
+        <Ink p={p} up={() => true} over={!!o.over} grabs={[]} read={(_from, l) => readWall(p, o, L, l, (at) => movesFor(o, at))} busy={!!show.now} first={o.turn > 1 ? '' : out ? 'Drag from your men to draw an order' : 'Drag from the wall to draw an order'} start={(i) => { show.skip(); setPick(i); }}
           drawn={({ now }) => { if (o.over || !now) return; const { lane, m } = now; setPick(lane); setGiven(own?.one ? [m] : given.some((x) => same(x, m)) ? given : giveMove(given, m)); play('click'); }} words={({ lane, m }) => { const c = own?.cost?.(m.act, m.at) ?? costOf(o, m); return <>{own?.verb?.(m.act, m.at) ?? VERB[m.act]}{m.at >= 0 && <>, {(own?.names?.[lane] ?? nameOf(o, lane)).toLowerCase()}</>}{c && !tall && <small> {c}</small>}</>; }} />
       </Board>
       <div class="fg-foot">
         <p class="fg-line" aria-live="polite">{o.over && !own?.after && <b class="fg-won">{o.over === 'won' ? 'Victory.' : 'Defeat.'} </b>}{line}{o.over && whyLine(o.mind) && <small class="fg-why"> {whyLine(o.mind)}</small>}{moved && !o.over && <small class="fg-reads"> {moved}</small>}{!o.over && <SumLine sum={sum} went={went} names={names} />}{all && !o.over ? <small> They are {all}.</small> : null}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${nameOf(o, pick)}`}>
           <div class="fg-me"><span>{out ? 'Your army' : 'Their army'} <b class={out && o.out.men < 55 ? 'bad' : ''}>{Math.round(o.out.men)}</b>, heart <b class={out && o.out.heart < 35 ? 'bad' : ''}>{Math.round(o.out.heart)}</b></span><span>{out ? 'The town\'s heart' : 'Your heart'} <b class={!out && o.in.heart < 35 ? 'bad' : ''}>{Math.round(o.in.heart)}</b></span>{!own?.bare && !(o.over && o.from) && <><span>{out ? 'Their' : 'Your'} corn <b class={!out && cornFor(o) < 3 ? 'bad' : ''}>{o.food <= 0 ? 'gone' : rounds(cornFor(o))}</b></span>{(!out || o.of - o.turn < 3) && <span>{out ? 'Your corn is gone' : 'Help comes'} in <b>{rounds(o.of - o.turn + 1)}</b></span>}{waits && canAbide(o) && !given.length && <button class="linkish fg-wait" onClick={waitOn}>{out ? 'Wait until it is gone' : 'Hold on until then'}</button>}</>}{o.ring > 0 && <span>The ring <b>{o.ring >= ringFull(o) ? 'closed' : 'half dug'}</b></span>}</div>
+          <TipLine on={!!tips && !o.over && !own?.one} tip={tip} say={tip ? VERB[tip.act as Move['act']] : ''} place={tip ? nameOf(o, tip.at) : ''} horn="Give the word" />
           {own?.note && !o.over && <Notes own={own} />}{o.over && own?.after?.note}
           {!o.over && <Whom name={cap(nameOf(o, pick))} did={open ? '' : sawWall(o, pick)} means={open ? '' : meansWall(o, pick)} lied={lied} ask={<SignAsk k={o.side} sign={o.mind?.sign[pick]} />} />}
-          {!o.over && <Orders slots={slots} can={can} ways={out ? waysIn(o, pick) : undefined} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}
+          {!o.over && <Orders slots={slots} can={can} tip={(m) => marks(tip, m)} bare={!!own?.one} ways={out ? waysIn(o, pick) : undefined} on={(m) => given.some((x) => same(x, m))} give={give} say={(m) => ({ v: own?.verb?.(m.act, m.at) ?? VERB[m.act], n: own?.cost?.(m.act, m.at) ?? costOf(o, m) })}
             down={down?.(pick) ? { v: out ? 'Go in yourself' : 'Stand there yourself', n: <>fight there, <i>and be hurt</i></>, go: down(pick)! } : undefined} />}
         </div>
         <div class="fg-go">
           <button class="btn primary fg-trumpet" onClick={sound}>{o.over ? own?.after?.next ?? 'See what it cost' : own?.horn ?? 'Give the word'}</button>
+          {!o.over && !own?.one && !own?.horn && <Counsel k="siege" x={o} set={(l) => { setGiven(l); setUndone(undefined); const m = l.find((q) => q.at >= 0); if (m) setPick(m.at); play('click'); }} say={orderName} />}
           {!o.over && <span class="fg-left">{undone && <b class="fg-undone">Taken back: {undone}. </b>}{left > 0 ? `${left} order${left > 1 ? 's' : ''} left${left === 1 && !o.fate ? '. Or the officers give it' : ''}` : <>No orders left<span class="fg-next">. One more undoes {orderName(given[0])}</span></>}</span>}
         </div>
       </div>

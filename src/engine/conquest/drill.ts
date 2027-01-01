@@ -207,16 +207,18 @@ export function answer(s: Dice, p: Problem, given: readonly Answer[]): Outcome {
 export const wordsIn = words;
 
 // —— one whole fight ——
+const led = (a: Acies): Acies => { a.own = Field.OWN_SENSE; a.keen = true; return a; }, staffed = <T extends Obsidio | Navalia>(x: T): T => { x.own = 1; return x; };
 /** A small one with the ordinary rules, a new enemy each time. `large`: the whole line, or a stronger town. */
 export function smallFight(s: Dice, k: Signed, large = false): Any {
-  const p = large ? 0.5 : 0.6;
-  if (k === 'field') return Field.newAcies(s as GameState, { p, style: one(s, STYLES), ground: one(s, ['plain', 'hills', 'river', 'forest'] as const), voice: 14, ...(large ? {} : { small: true }) });
-  if (k === 'sea') { const n = Sea.newNavalia(s, { p, way: one(s, FLEETS), wind: one(s, ['ours', 'theirs', 'still'] as const) }); if (!large) n.of = 6; return n; }
-  return k === 'out' ? Wall.newObsidio(s, { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'rock', 'harbour'] as const), food: large ? 6 : 4, of: large ? 10 : 7, ...(large ? {} : { wall: 80, foeMen: 85 }) }) : Wall.newObsidio(s, { p: large ? 0.42 : 0.48, side: 'in', way: one(s, BESIEGERS), site: one(s, ['plain', 'rock'] as const), food: large ? 6 : 7, of: large ? 9 : 6 });
+  const p = large ? 0.66 : 0.86;
+  // his first battle is one that a man wins who does what the signs call for, and his officers mind the places that he does not (R880)
+  if (k === 'field') return led(Field.newAcies(s as GameState, { p: large ? 0.84 : 0.78, style: one(s, STYLES), ground: one(s, ['plain', 'hills', 'river', 'forest'] as const), voice: 14, ...(large ? {} : { small: true }) }));
+  if (k === 'sea') { const n = Sea.newNavalia(s, { p: large ? p : 0.9, way: one(s, FLEETS), wind: one(s, ['ours', 'theirs', 'still'] as const) }); if (!large) n.of = 6; return staffed(n); }
+  return staffed(k === 'out' ? Wall.newObsidio(s, { p, side: 'out', way: one(s, WAYS), site: one(s, ['plain', 'plain', 'rock', 'harbour'] as const), food: large ? 6 : 4, of: large ? 10 : 7, ...(large ? {} : { wall: 80, foeMen: 85 }) }) : Wall.newObsidio(s, { p: large ? 0.55 : 0.66, side: 'in', way: one(s, BESIEGERS), site: one(s, ['plain', 'rock'] as const), food: large ? 6 : 7, of: large ? 9 : 6 }));
 }
 /** ...and one that can be won and can be lost: neither a gift nor a grave for him who is still learning. */
 export function fairFight(s: Dice, k: Signed, large = false): Any {
-  let best = smallFight(s, k, large), off = 9; for (let i = 0; i < 8 && off > 0.14; i++) { const x = i ? smallFight(s, k, large) : best, d = Math.abs(foretold(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', x, 16) - 0.62); if (d < off) { off = d; best = x; } } return best;
+  const want = k === 'field' || large ? 0.75 : 0.86; let best = smallFight(s, k, large), off = 9; for (let i = 0; i < 8 && off > 0.14; i++) { const x = i ? smallFight(s, k, large) : best, d = Math.abs(foretold(k === 'field' ? 'field' : k === 'sea' ? 'sea' : 'siege', x, 16) - want); if (d < off) { off = d; best = x; } } return best;
 }
 /** What one turn of it had to read: each place where he gave an order against a sign, and whether it was well read. Asked before the turn is played. */
 export interface Reading1 { at: number; sign: string; act: string; good: boolean; /** ...and nothing was worth much more */ best?: true; /** it is what the table of signs names, and this time it was not that: nobody misread anything (R769) */ usual?: true; /** the order that was worth most there, if his was not as good */ better?: string }

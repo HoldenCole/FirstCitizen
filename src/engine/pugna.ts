@@ -26,7 +26,7 @@ import { aimMet, deathOf, doDeed, fightOn, newOrdo, talkOf, wiseDeed, type Deed,
 import { foretold, playPlain } from './conquest/augur';
 import { sound, strike, type Certamen, type Mine } from './conquest/duel';
 import { beginSingle, endSingle, singleOdds } from './provocatio';
-import { alive, layOf, newAcies, takeTurn, tide, type Acies, type Land, type Order, type Setup, type Style } from './acies';
+import { alive, layOf, newAcies, OWN_SENSE, takeTurn, tide, type Acies, type Land, type Order, type Setup, type Style } from './acies';
 import { GROUNDS, type Ground } from '../data/warfare';
 import { HIST_BY_ID } from '../data/histwars';
 import { neededByHistory } from './historyLock';
@@ -113,6 +113,12 @@ const wits = (s: GameState, kind: 'field' | 'siege' | 'sea'): Wits => { const wa
 const STYLE: Record<FoeLook, Style> = { tribes: 'host', dacians: 'host', riders: 'riders', mailed: 'mailed', pikes: 'pikes', punic: 'punic', romans: 'romans', hillmen: 'hillmen', slaves: 'slaves' };
 const PLAY: Partial<Record<BattleGround, Setup['ground']>> = { plain: 'plain', desert: 'plain', hills: 'hills', pass: 'hills', river: 'river', marsh: 'river', forest: 'forest', lake: 'hills' };
 const LANDS: Partial<Record<BattleGround, Land[]>> = { lake: ['ford', 'ford', 'open', 'rise', 'crag'], pass: ['crag', 'open', 'open', 'open', 'rise'] };
+/** How a life's battles are led (R880). The officers of the places that have no order do what is plainly called for, so often; and the enemy is set a little off what the staff
+ *  say, in log odds, so that a man who reads the signs by hand does at least as well as the staff would. Until then whoever tried this and that won three in ten of the days
+ *  that were called eight in ten, and the places without an order stood and were cut down. */
+const LED: Record<'easy' | 'normal' | 'hard', { own: number; line: number; few: number }> = { easy: { own: 1, line: 0.8, few: 0.5 }, normal: { own: OWN_SENSE, line: 0.2, few: -0.2 }, hard: { own: 0.6, line: 0, few: -0.5 } };
+const eased = (p: number, by: number): number => 1 / (1 + Math.exp(-(Math.log(p / (1 - p)) + by)));
+const led = (s: GameState, a: Acies): Acies => { a.own = LED[s.difficulty].own; a.keen = true; return a; };
 /** No day is so sure that it plays itself. */
 const SUREST = 0.88;
 
@@ -131,12 +137,12 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
   const out: Pugna = { ev: id, on: absMonth(s), ...(c.war !== undefined ? { war: String(c.war) } : {}), kind, look: { ground: g, foe, year: s.year, ...(look?.winter ? { winter: true } : {}), ...(look?.dry ? { dry: true } : {}) }, ...(b?.ground ? { ground: b.ground } : {}) };
   if (kind === 'ranks') out.o = rankSetup(s, id, c);
   else if (kind === 'single') out.d = beginSingle(s, c);
-  else if (kind === 'sea') { const u = seaSetup(s, c, id === 'classis_pugna' ? classisOdds(s) : bestTactic(s, b?.ground as Ground | undefined)[1]); out.p = u.p; out.n = Sea.newNavalia(s, { ...u, mind: wits(s, 'sea') }); }
-  else if (kind === 'siege') { const u = siegeSetup(s, id, g, foe); out.p = u.p; out.b = newObsidio(s, { ...u, mind: wits(s, 'siege') }); }
+  else if (kind === 'sea') { const u = seaSetup(s, c, id === 'classis_pugna' ? classisOdds(s) : bestTactic(s, b?.ground as Ground | undefined)[1]); out.p = u.p; out.n = Sea.newNavalia(s, { ...u, mind: wits(s, 'sea') }); out.n.own = LED[s.difficulty].own; }
+  else if (kind === 'siege') { const u = siegeSetup(s, id, g, foe); out.p = u.p; out.b = newObsidio(s, { ...u, mind: wits(s, 'siege') }); out.b.own = LED[s.difficulty].own; }
   else {
     const weather = { ...(sky === 'sleet' || sky === 'storm' ? { wet: true } : {}), ...(sky === 'snow' || look?.dry || look?.winter ? { hard: true } : {}), ...(sky === 'fog' || sky === 'dust' || sky === 'night' ? { blind: true } : {}) };
     const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}), mind: wits(s, 'field'), lay: layOf(STYLE[foe], g === 'pass' || g === 'lake' ? g : PLAY[g] ?? 'plain', kind === 'cohorts') };
-    if (kind === 'cohorts') { out.p = staffOdds(s, 8); out.a = newAcies(s, { ...base, p: out.p, small: true }); }
+    if (kind === 'cohorts') { out.p = staffOdds(s, 8); out.a = led(s, newAcies(s, { ...base, p: eased(out.p, LED[s.difficulty].few), small: true })); }
     else {
       const legate = flankLegate(s), young = id === 'battle' || id === 'battle_deploy' ? priceMan(s) : undefined, at = chapterOf(id);
       let p = 0.5, fate: 'lost' | undefined;
@@ -149,7 +155,7 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
       if (young && young.id !== legate?.id) out.young = young.id;
       if (legate) out.legate = legate.id;
       out.p = Math.min(SUREST, p);
-      out.a = newAcies(s, { ...base, p: Math.min(SUREST, p), ...(lands ? { lands } : {}), ...(fate ? { fate } : {}), horse: legate ? clamp(0.9 + stat(legate, 'martial') * 0.014, 0.9, 1.2) : 1, who: [undefined, out.young ? lead(young) : undefined, undefined, undefined, lead(legate)] });
+      out.a = led(s, newAcies(s, { ...base, p: fate ? Math.min(SUREST, p) : eased(Math.max(0.02, out.p), LED[s.difficulty].line), ...(lands ? { lands } : {}), ...(fate ? { fate } : {}), horse: legate ? clamp(0.9 + stat(legate, 'martial') * 0.014, 0.9, 1.2) : 1, who: [undefined, out.young ? lead(young) : undefined, undefined, undefined, lead(legate)] }));
     }
   }
   const day = chapterOf(id); if (day && (out.a || out.b) && lostThen(day[0], day[1])) out.cast = true;

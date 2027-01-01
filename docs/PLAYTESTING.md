@@ -3437,3 +3437,19 @@ Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/
 
 ### After R879 (nine years before Hannibal)
 Quaestor/praetor/consul: careerist 100/96/58, demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 75/46/8, all the same as after R878 (24 games each). Those games begin in other ages, so twelve careers of seventy years from 218 BC were run on the old version and the new: the same offices, battles and money in every one. The new start was read month by month in six lives from 227 BC (three households, three orphans), to between 218 and 210 BC, without a crash; each of the eight dated days came once.
+
+## After R880 and R881 (battles a new player can win; the front rank)
+
+156 games, the same as after R879: careerist 100/96/58 (quaestor/praetor/consul, %), demagogue 100/96/67, merchant 100/62/42, warlord 92/58/50, random 75/46/8. The bots settle their battles by the dice, so what changed for a hand-fought battle does not show here; `tests/r880.test.ts` has that.
+
+## Can a man be overpowered? (R882)
+
+Asked by the user: by the cheats, and by good skills when young and the right ones developed. Six boys each, played from seven; the figures are the average at sixteen.
+
+| His boyhood | Oratory | Martial | Intrigue | Stewardship | Learning |
+|---|---|---|---|---|---|
+| every month wasted | 8 | 8 | 6 | 6 | 6 |
+| used, for a soldier | 20 | 18 | 22 | 7 | 14 |
+| used, for a speaker | 20 | 19 | 20 | 7 | 13 |
+
+Skills stop at 25 and traits go on top. In twelve lives begun at seven and played to forty or later nobody lost an election, and a trained general's battles stand at 90 to 95%. With the cheats every skill is 25 at once. What skill alone does not do is set aside the lawful ages (the doors in `engine/prodigy.ts` can), or carry a new man to the consulship without money or friends: one of four cheated lives, a new man's, lost four consular elections with a full purse that he never opened. `tests/r882.test.ts`.
