@@ -2,14 +2,14 @@
 import { expect, it, describe } from 'vitest';
 import { ACTIONS, actionBlocked, performAction, pushedOdds } from '../src/engine/actions';
 import { ROADS, ROAD_KEYS, TURNS, OFFERS } from '../src/data/vocatio';
-import { apOf, BANK, MONTH, points, PUSH, wouldLose } from '../src/engine/puncta';
+import { apOf, BANK, BOY_MONTH, MONTH, points, PUSH, wouldLose } from '../src/engine/puncta';
 import { leans, leaveRoad, roadSteps, takeRoad, vocatioMonthly } from '../src/engine/vocatio';
 import { vocOf } from '../src/engine/vocatioState';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { createNewGame } from '../src/engine/newgame';
 import { runFocus } from '../src/engine/focus';
 import { endMonth } from '../src/engine/turn';
-import { passSeason, openStreet } from '../src/engine/vicus';
+import { passMonth, openStreet } from '../src/engine/vicus';
 import { onStreet } from '../src/engine/vicusState';
 import { answerDay, dayOf, dealDays, wayShut } from '../src/engine/noti';
 import { player } from '../src/engine/util';
@@ -58,19 +58,19 @@ describe('the road', () => {
   });
 });
 
-it('a boyhood on the street: he saves from season to season, is turned, and is asked at fifteen', () => {
+it('a boyhood on the street: he saves from month to month, is turned, and is asked at fifteen', () => {
   const s = createNewGame({ seed: 11, praenomen: 'Gaius', nomen: 'Gavius', background: 'plebs', scenario: 'hannibal', startAge: 8 } as never); s.pending = [];
   openStreet(s); expect(onStreet(s)).toBeTruthy(); s.player.actionsLeft = 2; s.player.focus = 'boy_school';
   const seen: string[] = []; let n = 0, first = true;
   while (player(s).alive && s.year - player(s).birthYear < 16 && n++ < 200) {
     while (s.pending.length) { seen.push(s.pending[0].eventId); const e = EVENTS[s.pending[0].eventId]; const i = e.options.findIndex((o) => !o.blocked?.(s, s.pending[0].ctx)); resolveEvent(s, Math.max(0, i)); }
-    if (!onStreet(s)) break; const was = s.player.actionsLeft, r = passSeason(s); if (first && r.months === 3) { expect(s.player.actionsLeft).toBe(Math.min(BANK, was + 3)); first = false; } expect(s.player.actionsLeft).toBeLessThanOrEqual(BANK + 6);
+    if (!onStreet(s)) break; const was = s.player.actionsLeft, r = passMonth(s); if (first && r.months) { expect(s.player.actionsLeft).toBe(Math.min(BANK, was + BOY_MONTH)); first = false; } expect(s.player.actionsLeft).toBeLessThanOrEqual(BANK + 6);
   }
   const voc = seen.filter((x) => x.startsWith('voc_')); expect(voc.filter((x) => !x.startsWith('voc_offer')).length).toBeGreaterThanOrEqual(2); expect(voc.some((x) => x.startsWith('voc_offer')), voc.join()).toBe(true); expect(vocOf(s)?.road).toBeTruthy(); expect(leans(s).length).toBeGreaterThan(0);
 });
 
 it('a boy can try harder at what may go wrong in his street, for points', () => {
   const s = createNewGame({ seed: 5, praenomen: 'Gaius', nomen: 'Gavius', background: 'plebs', scenario: 'hannibal', startAge: 8 } as never); s.pending = []; const v = openStreet(s)!; let n = 0;
-  for (let k = 0; k < 20 && !n; k++) { dealDays(s); for (const a of v.noti?.now ?? []) { const i = dayOf(a.id).ways.findIndex((w) => w.p !== undefined && !wayShut(s, w)); if (a.r || i < 0) continue; s.player.actionsLeft = 3; answerDay(s, a.id, i, 2); expect(s.player.actionsLeft).toBe(1); n++; break; } s.pending = []; passSeason(s); s.pending = []; }
+  for (let k = 0; k < 20 && !n; k++) { dealDays(s); for (const a of v.noti?.now ?? []) { const i = dayOf(a.id).ways.findIndex((w) => w.p !== undefined && !wayShut(s, w)); if (a.r || i < 0) continue; s.player.actionsLeft = 3; answerDay(s, a.id, i, 2); expect(s.player.actionsLeft).toBe(1); n++; break; } s.pending = []; passMonth(s); s.pending = []; }
   expect(n).toBe(1);
 });

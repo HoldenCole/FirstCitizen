@@ -49,7 +49,7 @@ export function Folk({ s }: { s: GameState }) {
     {here.length > 0 && <div class="vn-row">{here.map(row)}</div>}
     <div class="al-more">
       {a.pick && <div class="al-pick"><b>Whom will you have?</b><div class="vn-ways">{teachers().map((k: TutorKind) => <button key={k} onClick={() => { takeTutor(s, k); done(); }}>{TUTORS[k].say}<b>{cap(TUTORS[k].k)}</b></button>)}</div></div>}
-      {room && <p><b>A boy of your own age.</b> <button class="linkish" aria-disabled={!!shut} data-tip={shut ?? 'Somebody from one of the houses. 1 point.'} onClick={() => { if (shut) return; if (!meetBoy(s)) store.toast('There is nobody of your age about this season.'); done(); }}>Go and find one</button></p>}
+      {room && <p><b>A boy of your own age.</b> <button class="linkish" aria-disabled={!!shut} data-tip={shut ?? 'Somebody from one of the houses. 1 point.'} onClick={() => { if (shut) return; if (!meetBoy(s)) store.toast('There is nobody of your age about just now.'); done(); }}>Go and find one</button></p>}
       {hires && <p><b>A teacher of your own.</b> {hires.work ? <button class="linkish" data-tip="It costs no money. Each lesson takes a point more." onClick={() => { hire(s, 'work'); done(); }}>Sweep for your lessons</button> : null}<button class="linkish" aria-disabled={!!hires.self} data-tip={hires.self ?? `${WAGE} denarii a month.`} onClick={() => { if (hires.self) return; hire(s, 'self'); done(); }}>Pay him yourself</button></p>}
       {!a.b.w && <p><b>A man to take you under his wing.</b> <span>{a.not ? 'Somebody will ask again.' : 'Somebody is watching you. He will say so.'}</span></p>}
       {near && <p><b>A great house may take you in.</b> <span>{cap(near.says)}.</span></p>}

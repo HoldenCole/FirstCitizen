@@ -1,21 +1,23 @@
 // The boy's own page (R886; the rules are engine/vicus.ts and engine/ludi.ts): his street in six pieces at the top of the Overview,
 // each to be gone to; how he spends his days; and, over the whole window, the game itself.
-import { nPoints } from '../engine/puncta';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { BANK, MOST_PUSH, nPoints, points, wouldLose } from '../engine/puncta';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CALLS, CALL_WORTH, GIFT_SAYS, HOW, HURDLES, KIND_SAYS, REGIONS, TO_DEN, type Prize } from '../data/vicus';
-import { canLeave, closeGame, goOut, holds, kingOf, letThem, MOST_MATES, nextSeason, openStreet, passSeason, region, seasonNow, settleGame, shutWhy, streetEnds, streetOpen, takeIn } from '../engine/vicus';
+import { canLeave, closeGame, goOut, holds, kingOf, letThem, MOST_MATES, MOST_OUT, nextAt, openStreet, OUT, passMonth, region, settleGame, shutWhy, streetEnds, streetOpen, takeIn } from '../engine/vicus';
 import { beats, BLOWS, breathOf, breathWord, callOn, callsOf, canCall, climbOdds, countOf, GOES, goDare, goFight, goRace, HABIT_SAYS, handOf, HOLDS, isVenus, keepBone, letStand, ROUNDS, shortOdds, SIGN_SAYS, signTruth, STRETCHES, throwAgain, type Pace } from '../engine/ludi';
 import { dealDays } from '../engine/noti';
+import { dealWorks } from '../engine/incepta';
+import { monthsFor } from '../data/world';
 import { onStreet, type Blow, type Ludus, type Mate, type Vicus } from '../engine/vicusState';
 import { FOCUS_BY_ID, fociOf, focusDesc } from '../engine/focus';
-import { passBlocked } from '../engine/passtime';
 import type { GameState } from '../engine/types';
 import { age, player, signed, STAT_NAMES } from '../engine/util';
 import { COURSES } from '../data/schools';
 import { feeOf } from '../engine/education';
 import { coins } from './coins';
-import { People } from './noti';
+import { About, Known, risky, Trying } from './noti';
+import { Works } from './incepta';
 import { Folk } from './alumnus';
 import { Modal, oddsClass, pct } from './common';
 import { Facts } from './factList';
@@ -25,41 +27,39 @@ import { play } from './sound';
 import { store } from './store';
 import { boneArt, boy, cliff, gang, GW, HOLD, HURDLE_ART, placePlate, plate, THEIRS, TURF, wide, YOU, type Pose } from './vicusArt';
 
-const cap = (t: string): string => t.replace(/^./, (c) => c.toUpperCase());
 export const atStreet = (s: GameState): boolean => !!onStreet(s)?.game && !s.pending.length;
-/** What the seasons bring: the button in the bar says where it leads, and a scene that stops them is answered and then they go on. */
-export const seasonWord = (s: GameState): string | undefined => (onStreet(s) ? `On to ${nextSeason(s.month)}` : undefined);
-export function seasonOn(s: GameState): void {
-  const again = store.seasonOn; store.toasts = []; const r = passSeason(s);
-  const sum = again ? { ...store.seasonGot } : {}; for (const [k, d] of Object.entries(r.got)) sum[k] = (sum[k] ?? 0) + d; store.seasonGot = sum; store.seasonOn = !!r.stopped; if (!r.stopped) store.tab = 'overview';
-  play(s.gameOver ? 'death' : 'turn'); store.commit();
+/** The button in the bar says which month comes next (R891). */
+export const monthWord = (s: GameState): string | undefined => (onStreet(s) ? `On to ${monthsFor(s.year)[(s.month + 1) % 12]}` : undefined);
+export function monthOn(s: GameState): void {
+  store.toasts = []; store.monthGot = passMonth(s).got; store.tab = 'overview'; play(s.gameOver ? 'death' : 'turn'); store.commit();
 }
-/** Called with every draw of the page: the street is there when it can be, goes on when he has answered, and is over when he is a man. */
+/** Called with every draw of the page: the street is there when it can be, and is over when he is a man. */
 export function useStreet(s: GameState, busy: boolean): void {
   useEffect(() => {
     if (busy || s.gameOver) return;
-    if (s.vicus && !onStreet(s) && !s.vicus.off && !streetOpen(s)) { store.seasonOn = false; const t = streetEnds(s); if (t) { store.report('The streets are behind you', t); store.commit(); } return; }
-    if (store.seasonOn) { if (!onStreet(s) || passBlocked(s)) store.seasonOn = false; else seasonOn(s); return; }
-    if (!s.vicus && streetOpen(s) && openStreet(s)) { dealDays(s); store.commit(); return; }
-    if (!s.pending.length && dealDays(s)) store.commit();
+    if (s.vicus && !onStreet(s) && !streetOpen(s)) { const t = streetEnds(s); if (t) { store.report('The streets are behind you', t); store.commit(); } return; }
+    if ((!s.vicus || s.vicus.off) && streetOpen(s) && openStreet(s)) { dealDays(s); dealWorks(s); store.commit(); return; }
+    if (!s.pending.length) { const days = dealDays(s), works = dealWorks(s); if (days || works) store.commit(); }
   });
 }
 const prizeSays = (p: Prize): string => [p.up && `+1 ${STAT_NAMES[p.up]}`, p.money && `+${p.money} denarii`, p.health && `+${p.health} health`, p.popularity && `+${p.popularity} popularity`, p.dignitas && `+${p.dignitas} dignitas`].filter(Boolean).join(', ');
 const Art = ({ html, cls }: { html: string; cls: string }) => <span class={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
+const TIMES = ['', 'once', 'twice', 'three times', 'four times'];
 const mate = (m: Mate): string => `${m.n}, ${GIFT_SAYS[m.gift]}`;
 
 /** The street, at the head of his page. */
 export function Street({ s }: { s: GameState }) {
-  const v = onStreet(s); if (!v) return null;
-  const r = region(v), have = holds(v), king = kingOf(v), raid = v.raid, cur = s.player.focus ?? '', got = Object.entries(store.seasonGot).filter(([, d]) => d).map(([k, d]) => `${signed(d)} ${k}`), years = age(s, player(s));
+  const v = onStreet(s), [push, setPush] = useState(0); if (!v) return null;
+  const most = Math.min(MOST_PUSH, Math.floor(s.player.actionsLeft)), by = Math.min(push, most), tried = () => setPush(0), left = MOST_OUT - (v.gone ?? 0), next = nextAt(v), lost = Math.round(points(wouldLose(s)));
+  const r = region(v), have = holds(v), king = kingOf(v), raid = v.raid, cur = s.player.focus ?? '', got = Object.entries(store.monthGot).filter(([, d]) => d).map(([k, d]) => `${signed(d)} ${k}`), years = age(s, player(s));
   const at = s.player.schooling, c = at && COURSES[at.course], fee = c ? feeOf(s, c) : 0, lesson = at && c && `${c.name}: ${at.months} of ${c.months} months done${fee ? `, ${coins(fee)} a month` : ''}.`; // what the lessons cost, and how far he is
   const go = (at: number) => { if (goOut(s, at)) { play('choose'); store.commit(); } };
   return (
     <section class="vc" aria-label={r.name}>
-      <div class="vc-top"><h2>{r.name}</h2><span class="vc-when">{cap(seasonNow(s.month))}. You are {years}</span>
-        <p class="vc-goal">{king ? <>You are <b>{r.crown}</b>. {v.region < 2 ? 'Next season there is a bigger one.' : 'Keep it.'}</> : have >= TO_DEN ? <>You hold {have} of 5. <b>Now go to where {v.foe.n} lives.</b></> : <>You hold <b>{have}</b> of 5. Hold {TO_DEN}, and you can take the last one from {v.foe.n}.</>}</p></div>
+      <div class="vc-top"><h2>{r.name}</h2><span class="vc-when">{monthsFor(s.year)[s.month]}. You are {years}</span>
+        <p class="vc-goal">{king ? <>You are <b>{r.crown}</b>. {next === undefined ? 'Keep it.' : years >= next ? 'Next month there is a bigger one.' : `When you are ${next}, there is a bigger one.`}</> : have >= TO_DEN ? <>You hold {have} of 5. <b>Now go to where {v.foe.n} lives.</b></> : <>You hold <b>{have}</b> of 5. Hold {TO_DEN}, and you can take the last one from {v.foe.n}.</>}</p></div>
       <div class="vc-row">{r.places.map((p, i) => {
-        const why = raid === i ? undefined : shutWhy(v, i), mine = v.own[i] === 1, had = v.had.includes(v.region * 10 + i), prize = prizeSays(p.prize);
+        const why = raid === i ? undefined : shutWhy(s, v, i), mine = v.own[i] === 1, had = v.had.includes(v.region * 10 + i), prize = prizeSays(p.prize);
         return (
           <button key={`${v.region}${i}`} class={`vc-place${mine ? ' mine' : v.own[i] < 0 ? ' his' : ''}${raid === i ? ' raid' : ''}`} aria-disabled={!!why} data-tip={why} onClick={() => { if (!why) go(i); }}>
             <Art cls="vc-pic" html={placePlate({ spot: p.id, own: v.own[i], raid: raid === i, me: i === v.own.indexOf(1), ours: v.band.filter((m) => !m.hurt).length + 1 })} />
@@ -68,25 +68,23 @@ export function Street({ s }: { s: GameState }) {
           </button>); })}</div>
       {v.said && <p class="vc-said" role="status">{readResult(v.said).prose} <Facts facts={readResult(v.said).facts} /></p>}
       {raid !== undefined && <div class="vc-ask"><button class="btn primary" onClick={() => go(raid)}>Go and stop them</button><button class="btn" onClick={() => { letThem(s); store.commit(); }}>Let them have it</button></div>}
+      {raid === undefined && !king && <p class="vc-out">{v.more ? `You can go out ${TIMES[Math.min(4, v.more)]}, and it costs nothing.` : left > 0 ? `You can go out ${TIMES[left]}${left < MOST_OUT ? ' more' : ''} this month. It takes ${nPoints(OUT)} each time.` : 'You have been out enough for this month.'}</p>}
       {v.offer && <Offer s={s} v={v} />}
+      {most > 0 && risky(s) && <Trying by={by} most={most} set={setPush} />}
+      <About s={s} by={by} done={tried} />
+      <Works s={s} by={by} done={tried} />
       <Folk s={s} />
-      <People s={s} />
+      <Known s={s} />
       <div class="vc-low">
         <p class="vc-band"><b>Your band</b> {v.band.map((m, i) => <span key={m.n} class={m.hurt ? 'hurt' : ''} data-tip={`${m.n} can help once in a game. In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`}>{i ? '; ' : ''}{mate(m)}{m.hurt ? ' (hurt)' : ''}</span>)}. <em>{v.foe.n} leads the others. {HABIT_SAYS[v.foe.gift]}</em></p>
         <div class="vc-days" role="group" aria-label="How you spend your days"><b>Your days</b>{fociOf(s).map((f) => <button key={f.id} aria-pressed={cur === f.id} class={cur === f.id ? 'on' : ''} onClick={() => { s.player.focus = f.id; store.commit(); }}>{f.name}</button>)}<span>{cur === 'boy_school' && lesson ? lesson : FOCUS_BY_ID[cur] ? focusDesc(s, FOCUS_BY_ID[cur]) : 'Choose one.'}</span></div>
-        {got.length > 0 && <p class="vc-got"><b>Last season</b> {got.join(', ')}</p>}
+        {got.length > 0 && <p class="vc-got"><b>Last month</b> {got.join(', ')}</p>}
       </div>
-      <div class="vc-foot"><button class="btn primary" disabled={!!s.pending.length} onClick={() => seasonOn(s)}>On to {nextSeason(s.month)}</button>
-        <span>{raid !== undefined ? 'They are at one of yours.' : v.gone || king ? '' : v.more ? 'You can go out twice this season.' : 'You can go out once this season.'}</span>
-        {s.player.actionsLeft >= 0.5 && <button class="linkish vc-spend" onClick={() => store.setTab('actions')}>Spend your {nPoints(s.player.actionsLeft)}</button>}
-        <button class="linkish" onClick={() => { closeGame(s); v.off = 1; store.seasonOn = false; store.commit(); }} data-tip="No street and no games: every month by itself, with its actions, as it is for a man.">Live it month by month</button></div>
+      <div class="vc-foot"><button class="btn primary" disabled={!!s.pending.length} onClick={() => monthOn(s)}>{monthWord(s)}</button>
+        <span>{raid !== undefined ? 'They are at one of yours.' : lost > 0 ? `You can keep ${points(BANK)}: ${lost} will be lost.` : ''}</span>
+        {s.player.actionsLeft >= 0.5 && <button class="linkish vc-spend" onClick={() => store.setTab('actions')}>More to do with your {nPoints(s.player.actionsLeft)}</button>}</div>
     </section>
   );
-}
-/** For a boy who lives by the month: the way back. */
-export function StreetBack({ s }: { s: GameState }) {
-  if (!s.vicus?.off || !streetOpen(s)) return null;
-  return <p class="vc-back"><button class="linkish" onClick={() => { delete s.vicus!.off; store.commit(); }}>Back to the street: play, and live by seasons</button></p>;
 }
 function Offer({ s, v }: { s: GameState; v: Vicus }) {
   const full = v.band.length >= MOST_MATES, at = store.newMate, set = (i?: number) => { store.newMate = i; store.commit(); }, take = (i?: number, out?: number) => { takeIn(s, i, out); store.newMate = undefined; play('choose'); store.commit(); };

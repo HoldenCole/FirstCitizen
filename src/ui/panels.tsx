@@ -93,8 +93,7 @@ import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
-import { Street, StreetBack, streetGoal } from './vicus';
-import { People } from './noti';
+import { Street, streetGoal } from './vicus';
 import { onStreet } from '../engine/vicusState';
 import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
@@ -255,7 +254,7 @@ export function Overview({ s }: { s: GameState }) {
   return (
     <div>
       <PetitioBoard s={s} />
-      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} /><Folk s={s} />{s.vicus?.off ? <People s={s} /> : null}</>}
+      {onStreet(s) ? <Street s={s} /> : <><Hall s={s} /><Folk s={s} /></>}
       <div class="ov-under"><div>
       <HonosCount s={s} />
       <RoadBox s={s} />

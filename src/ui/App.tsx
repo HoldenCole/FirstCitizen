@@ -1,5 +1,4 @@
 import { BANK, monthGives, nPoints, points, wouldLose } from '../engine/puncta';
-import { onStreet } from '../engine/vicusState';
 import './vocatio.css';
 import './alumnus.css';
 import { DayWindow, onDay } from './alumnus';
@@ -49,7 +48,7 @@ import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { atPlot, PlotWindow } from './plotGame';
 import { atOpus, OpusWindow } from './opusGame';
-import { atStreet, LudusWindow, seasonOn, seasonWord, useStreet } from './vicus';
+import { atStreet, LudusWindow, monthOn, monthWord, useStreet } from './vicus';
 import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
@@ -160,7 +159,7 @@ function GameScreen({ s }: { s: GameState }) {
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
   const opus = !races && !spoken && !staged && !field && !plot && !st.lastResult && atOpus(s); // his great work (ui/opusGame.tsx)
-  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), dies = !races && !spoken && !staged && !field && !ludus && !st.lastResult && onDay(s), seasons = seasonWord(s); // a game of his boyhood (ui/vicus.tsx)
+  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), dies = !races && !spoken && !staged && !field && !ludus && !st.lastResult && onDay(s), boyMonth = monthWord(s); // a game of his boyhood (ui/vicus.tsx)
   useStreet(s, !!s.pending.length || !!st.lastResult || ludus || dies);
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
@@ -171,7 +170,7 @@ function GameScreen({ s }: { s: GameState }) {
   const doEnd = (quiet?: true) => {
     const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
     if (s.pending.length || twice) return; // a double click is one press (R831)
-    if (seasonWord(s)) { if (!atStreet(s) && !onDay(s)) seasonOn(s); return; } // a boy lives by seasons (R886)
+    if (monthWord(s)) { if (!atStreet(s) && !onDay(s)) monthOn(s); return; } // a boy's month (R891): what it came to is on his page, and no window is laid over it
     if (wouldLose(s) > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
@@ -251,9 +250,9 @@ function GameScreen({ s }: { s: GameState }) {
           <Res k="health" lbl="Health" n={Math.round(pc.health)} val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
           <Res k="stress" lbl="Stress" n={Math.round(p.stress)} worse val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
-        <div class="ap" tabIndex={0} data-tip={`What you can do now. ${onStreet(s) ? 'A season brings 6 more' : `Next month brings ${points(monthGives(s, s.flags.lostActions ?? 0))} more`}. What you do not use is kept, up to ${points(BANK)}. Small things take 1 point, a day's work 2, great ones up to 6.`}><b>{points(p.actionsLeft)}<i> of {points(BANK)}</i></b><span>action points</span></div>
+        <div class="ap" tabIndex={0} data-tip={`What you can do now. Next month brings ${points(monthGives(s, s.flags.lostActions ?? 0))} more. What you do not use is kept, up to ${points(BANK)}. Small things take 1 point, a day's work 2, great ones up to 6.`}><b>{points(p.actionsLeft)}<i> of {points(BANK)}</i></b><span>action points</span></div>
         <SoundToggle />
-        <button class={`end-btn ${armed && losing ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && losing}>{seasons ?? 'End Month'}</span><span aria-hidden={!armed || !losing}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        <button class={`end-btn ${armed && losing ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && losing}>{boyMonth ?? 'End Month'}</span><span aria-hidden={!armed || !losing}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
         {armed && losing && <span class="end-ask" role="status">You can keep {points(BANK)}: {nPoints(wouldLose(s))} will be lost</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>

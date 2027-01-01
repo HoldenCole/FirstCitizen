@@ -2,6 +2,7 @@
 // first, then the ones for a boy of ten or so, then a big boy's. `after` is a thing that comes back to him. Names in braces are
 // filled in by engine/noti.ts: {me}, {foe}, {pal} (one of his band), {boy} (the friend of good house), {g} (his guardian), {copa}, {miles} and the rest.
 import type { Dies } from './noti';
+import { MENSES } from './notiMenses';
 
 const COPA: Dies[] = [
   { id: 'c_pie', who: 'copa', ages: [7, 9], text: 'She turns her back to stir the lentils. There is a pie on the counter, by itself, and it is looking at you.', ways: [
@@ -443,4 +444,4 @@ const VIA: Dies[] = [
     { say: 'Hold the money', then: 'Everyone trusts a boy. You take a copper out of every bet, and say so, and no one minds.', g: { money: 15, up: 'stewardship' } } ] },
 ];
 
-export const DIES: readonly Dies[] = [...COPA, ...MILES, ...PUELLA, ...MAGISTER, ...FABER, ...HOSPES, ...MATER, ...TUTOR, ...HOSTIS, ...COMES, ...PUER, ...VIA];
+export const DIES: readonly Dies[] = [...COPA, ...MILES, ...PUELLA, ...MAGISTER, ...FABER, ...HOSPES, ...MATER, ...TUTOR, ...HOSTIS, ...COMES, ...PUER, ...VIA, ...MENSES];

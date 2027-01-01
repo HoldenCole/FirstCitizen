@@ -5,7 +5,7 @@ import type { GameState, StatKey } from './types';
 /** His guardian or the master of the house he lives in, his teacher, the man whose wing he is under, and two boys. */
 export type Slot = 'g' | 't' | 'w' | 'p0' | 'p1';
 export const SLOTS: readonly Slot[] = ['g', 't', 'w', 'p0', 'p1'];
-export interface Bond { n: string; /** a person of the game, if he is one */ id?: string; k: Kind; /** 0 to 100 */ b: number; /** how many of 30, 60 and 90 he has reached */ step: number; /** the season of their last day, and of the last thing asked */ at?: number; asked?: number; /** how it went, for his line on the page */ said?: string; f?: string[] }
+export interface Bond { n: string; /** a person of the game, if he is one */ id?: string; k: Kind; /** 0 to 100 */ b: number; /** how many of 30, 60 and 90 he has reached */ step: number; /** the month of their last day, and of the last thing asked */ at?: number; asked?: number; /** how it went, for his line on the page */ said?: string; f?: string[] }
 /** A day with one of them, while it is being played. */
 export interface Play { slot: Slot; id: string; i: number; score: number; /** what came of each of the moments */ went: number[]; best?: Manner; said?: string; good?: boolean; over?: 1; f?: string[] }
 export interface Alumnus {

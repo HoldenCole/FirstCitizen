@@ -5,12 +5,15 @@
 import type { GameState } from './types';
 import type { ActionDef } from './actions';
 import { roadCheaper } from './vocatioState';
+import { onStreet } from './vicusState';
 
 /** Points in a day's work. */
 export const PER = 2;
 export const points = (days: number): number => Math.round(days * PER);
 /** A month's, and the most that can be kept, in days' work. */
 export const MONTH = 3, BANK = 12;
+/** A boy with his street has nobody's business but his own: ten points a month (R891). */
+export const BOY_MONTH = 5;
 export const nPoints = (days: number): string => { const n = points(days); return `${n} point${n === 1 ? '' : 's'}`; };
 /** What is not a day's work (two points) is here, in points. */
 const PRICE: Record<string, number> = Object.fromEntries(([
@@ -31,7 +34,7 @@ export function apOf(s: GameState, a: Pick<ActionDef, 'id' | 'ap'>): number {
 }
 export const noPoints = (s: GameState, days: number): string => `Not enough action points: it takes ${points(days)}, and you have ${points(s.player.actionsLeft)}.`;
 /** What the new month brings on top of what was kept. */
-export const monthGives = (s: GameState, lost: number): number => Math.max(lost >= 3 ? 0 : 1, Math.min(s.player.stress > 90 ? 2 : 9, MONTH - lost + (s.difficulty === 'easy' ? 1 : 0)));
+export const monthGives = (s: GameState, lost: number): number => onStreet(s) ? BOY_MONTH : Math.max(lost >= 3 ? 0 : 1, Math.min(s.player.stress > 90 ? 2 : 9, MONTH - lost + (s.difficulty === 'easy' ? 1 : 0)));
 /** What he has after it: a month's share stops at what can be kept, and takes nothing from him who was given more. */
 export const saved = (had: number, gives: number): number => Math.max(had, Math.min(BANK, had + gives));
 /** What of it would be lost if the month ended now: there is no room for it. */

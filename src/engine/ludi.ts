@@ -6,9 +6,9 @@ import type { GameState } from './types';
 import { clamp, pick, rand, randInt } from './rng';
 import { player, stat } from './util';
 
-/** What the boy is good at, and how good the other one is: he is harder in each part of the city, and a little with each season. */
+/** What the boy is good at, and how good the other one is: he is harder in each part of the city, and a little with each month. */
 export interface Hand { martial: number; intrigue: number; health: number; foe: number }
-export const handOf = (s: GameState, v: Vicus): Hand => { const pc = player(s); return { martial: stat(pc, 'martial'), intrigue: stat(pc, 'intrigue'), health: pc.health, foe: v.region + Math.min(1, v.turn / 10) }; };
+export const handOf = (s: GameState, v: Vicus): Hand => { const pc = player(s); return { martial: stat(pc, 'martial'), intrigue: stat(pc, 'intrigue'), health: pc.health, foe: v.region + Math.min(1, v.turn / 30) + Math.min(1.5, (v.rivals ?? 0) * 0.5) }; };
 
 // ————— the race —————
 export const STRETCHES = 5;

@@ -1,5 +1,5 @@
 // The people of a boyhood (R887): who is about in his street, what they are to him, and what they will do for a boy they like. What
-// each of them is up to, season by season, is in data/notiDies.ts; the rules are engine/noti.ts. Everybody here is invented but his
+// each of them is up to, month by month, is in data/notiDies.ts; the rules are engine/noti.ts. Everybody here is invented but his
 // mother, his guardian and the boy of a good house, who are people of the game.
 import type { StatKey } from '../engine/types';
 
@@ -27,9 +27,9 @@ export const OLDER: Partial<Record<Role, number>> = { puella: 1, miles: 46, copa
 /** What they think of him, from the worst up. */
 export const BOND_SAYS: readonly [number, string][] = [[8, 'would do anything for you'], [4, 'likes you'], [1, 'knows you'], [0, 'hardly knows you'], [-2, 'has an eye on you'], [-99, 'does not want to see you']];
 /** From here on they will do something for him, once in a while; each asking costs a little of it. */
-export const WARM = 4, DEAR = 8, REST = 3;
+export const WARM = 4, DEAR = 8, REST = 6;
 /** How often one skill can come of the street in a boyhood. */
-export const MOST_UPS = 4;
+export const MOST_UPS = 3;
 export interface Favour { name: string; /** told in turn */ then: readonly string[]; g: Gain; /** the chance of a skill coming of it */ p?: number; bad?: string }
 export const FAVOURS: Partial<Record<Role, Favour>> = {
   mater: { name: 'Ask her for a coin', then: ['She looks for it longer than she needs to, and then there are two.', '"For what?" she says, and has her hand in the jar before you have thought of anything.', 'She tells you what she could have bought with it, all of it, and gives it to you.'], g: { money: 12 } },
@@ -54,5 +54,5 @@ export const PARTING: Partial<Record<Role, { then: string; g: Gain }>> = {
 };
 /** What a boon is, in the words of the page. */
 export const BOON_SAYS: Record<Boon, string> = {
-  heal: 'nobody in your band is hurt', mate: 'somebody new wants to run with you', out: 'you can go out again this season', luck: 'one more call in your next game', calm: 'nobody comes for your places next season', place: 'a place in the street is yours',
+  heal: 'nobody in your band is hurt', mate: 'somebody new wants to run with you', out: 'one more outing, and it costs nothing', luck: 'one more call in your next game', calm: 'nobody comes for your places next month', place: 'a place in the street is yours',
 };

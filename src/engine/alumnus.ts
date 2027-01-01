@@ -21,13 +21,16 @@ import { onThrone } from './whoNow';
 import type { GameState, Person, StatKey } from './types';
 import { addOpinion, addRelation, age, fullName, log, player, shortName } from './util';
 import { andList } from './valetudoState';
+import { monthsFor } from '../data/world';
 import { leanTo } from './vocatio';
 import { ROADS } from '../data/vocatio';
 
 const me = (s: GameState): number => age(s, player(s));
 const now = (s: GameState): number => s.year * 12 + s.month;
-/** Spring, summer and winter: once in each with every one of them. */
-export const seasonOf = (s: GameState): number => Math.floor((now(s) + 2) / 4);
+/** A day with the same man comes round every fourth month, and so does asking him for something (R891: each counts from its own last time). */
+export const GAP = 4;
+const since = (s: GameState, at: number | undefined): number => (at === undefined || now(s) < at ? GAP : now(s) - at); // what a save from before R891 has here is no month, and long ago
+const again = (s: GameState, at: number | undefined): string | undefined => { const left = GAP - since(s, at); return left <= 0 ? undefined : left === 1 ? 'next month' : `in ${monthsFor(s.year)[(s.month + left) % 12]}`; };
 export const STEPS = [30, 60, 90] as const;
 /** What a day costs, in days' work (one is two points); a boy who sweeps for his lessons gives a point more. */
 export const DAY = 1, MEET = 0.5, ASK = 0.5;
@@ -123,7 +126,7 @@ const BY_ID = new Map(DAYS.map((d) => [d.id, d]));
 export const dayOf = (p: Play): Day => BY_ID.get(p.id)!;
 export function dayShut(s: GameState, k: Slot): string | undefined {
   const b = bondOf(s, k), c = dayCost(s, k); if (!b || !among(s)) return 'Not now.';
-  return s.pending.length ? 'Something waits for your answer first.' : b.at === seasonOf(s) ? 'You have had your day with him this season.' : s.player.actionsLeft < c ? `It takes ${points(c)} points, and you have ${points(s.player.actionsLeft)}.` : undefined;
+  return s.pending.length ? 'Something waits for your answer first.' : again(s, b.at) ? `You have had a day with him. The next is ${again(s, b.at)}.` : s.player.actionsLeft < c ? `It takes ${points(c)} points, and you have ${points(s.player.actionsLeft)}.` : undefined;
 }
 /** One that they have not had, or else the one that is longest ago. */
 function choose(s: GameState, b: Bond): Day {
@@ -132,7 +135,7 @@ function choose(s: GameState, b: Bond): Day {
 }
 export function goWith(s: GameState, k: Slot): Play | undefined {
   if (dayShut(s, k)) return undefined;
-  const a = ready(s), b = a.b[k]!, d = choose(s, b); s.player.actionsLeft -= dayCost(s, k); b.at = seasonOf(s); delete b.said; delete b.f;
+  const a = ready(s), b = a.b[k]!, d = choose(s, b); s.player.actionsLeft -= dayCost(s, k); b.at = now(s); delete b.said; delete b.f;
   a.seen = [...a.seen.filter((x) => x !== d.id), d.id]; return (a.day = { slot: k, id: d.id, i: 0, score: 0, went: [] });
 }
 export const momentOf = (p: Play) => dayOf(p).moments[Math.min(2, p.i)];
@@ -162,11 +165,11 @@ export function asksOf(s: GameState): Ask[] {
   if (g.b >= 60 && (a.leave === undefined || now(s) - a.leave >= 12)) out.push({ id: 'leave', say: 'Ask for some days to yourself', gives: '+4 action points, once a year' });
   return out;
 }
-export const askShut = (s: GameState, x: Ask): string | undefined => { const g = bondOf(s, 'g'); return s.pending.length ? 'Something waits for your answer first.' : g?.asked === seasonOf(s) ? 'You have asked him for something this season.' : doubted(s) ? `He thinks that you took the cup. Win ${doubted(s)!.n} over, and he will own up.` : x.id !== 'leave' && s.player.actionsLeft < ASK ? 'It takes 1 point, and you have none.' : undefined; };
+export const askShut = (s: GameState, x: Ask): string | undefined => { const g = bondOf(s, 'g'); return s.pending.length ? 'Something waits for your answer first.' : again(s, g?.asked) ? `You have asked him for something. You can again ${again(s, g?.asked)}.` : doubted(s) ? `He thinks that you took the cup. Win ${doubted(s)!.n} over, and he will own up.` : x.id !== 'leave' && s.player.actionsLeft < ASK ? 'It takes 1 point, and you have none.' : undefined; };
 export function askHim(s: GameState, id: Ask['id'], by = 0): void {
   const x = asksOf(s).find((q) => q.id === id), a = alOf(s), g = a?.b.g; if (!x || !a || !g || askShut(s, x)) return;
   if (id !== 'leave') s.player.actionsLeft -= ASK;
-  by = Math.min(by, Math.floor(s.player.actionsLeft)); s.player.actionsLeft -= by; g.asked = seasonOf(s); delete g.f;
+  by = Math.min(by, Math.floor(s.player.actionsLeft)); s.player.actionsLeft -= by; g.asked = now(s); delete g.f;
   const ok = x.p === undefined || fx.roll(s, Math.min(0.95, x.p + by * PUSH));
   if (!ok) { g.said = { coin: 'He asks what you did with the last of it.', tutor: 'He says that the school was good enough for him.', books: 'He says that they are with the clerk. He is very busy with a pen.', leave: '' }[id]; g.f = nearer(s, 'g', -2); return; }
   if (id === 'coin') { g.said = 'He finds it in his sleeve, as if it were a surprise to him.'; g.f = [fx.money(s, 20 + Math.round(g.b / 2))]; }
@@ -188,11 +191,11 @@ export function takeTutor(s: GameState, k: TutorKind): void {
 /** He may have another, when he has done with this one. */
 export function leaveTutor(s: GameState): void { const a = alOf(s); if (a) { delete a.b.t; delete a.pays; } }
 
-export const meetShut = (s: GameState): string | undefined => { const a = alOf(s); return !a || !among(s) ? 'Not now.' : s.pending.length ? 'Something waits for your answer first.' : a.met === seasonOf(s) ? 'You have looked for somebody this season.' : s.player.actionsLeft < MEET ? 'It takes 1 point, and you have none.' : undefined; };
+export const meetShut = (s: GameState): string | undefined => { const a = alOf(s); return !a || !among(s) ? 'Not now.' : s.pending.length ? 'Something waits for your answer first.' : again(s, a.met) ? `You have looked for somebody. You can again ${again(s, a.met)}.` : s.player.actionsLeft < MEET ? 'It takes 1 point, and you have none.' : undefined; };
 export const roomFor = (s: GameState): 'p0' | 'p1' | undefined => { const a = alOf(s); return !a ? undefined : !a.b.p0 ? 'p0' : !a.b.p1 ? 'p1' : undefined; };
 export function meetBoy(s: GameState): Bond | undefined {
   const a = alOf(s), k = roomFor(s); if (!a || !k || meetShut(s)) return undefined;
-  const had = [a.b.p0?.id, a.b.p1?.id, a.b.g?.id], boys = playmates(s).filter((p) => !had.includes(p.id) && !p.exiled).slice(0, 8); a.met = seasonOf(s);
+  const had = [a.b.p0?.id, a.b.p1?.id, a.b.g?.id], boys = playmates(s).filter((p) => !had.includes(p.id) && !p.exiled).slice(0, 8); a.met = now(s);
   if (!boys.length) return undefined;
   s.player.actionsLeft -= MEET; const p = pick(s, boys), b: Bond = { n: Object.values(a.b).some((x) => x?.n === nameFor(p)) ? p.praenomen : nameFor(p), id: p.id, k: 'peer', b: 12, step: 0 };
   b.said = put(pick(s, MET), b); addOpinion(p, 4, 'How you met'); return (a.b[k] = b);

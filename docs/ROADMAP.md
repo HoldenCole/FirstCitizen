@@ -283,6 +283,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **The people of a boyhood (R887):** four short situations a season answered in one press on his own page, twelve people who remember it and repay it, and a boy's actions done in one press (`data/noti.ts`, `data/notiDies.ts`, `engine/noti.ts`, `ui/noti.tsx`).
 - [x] **Action points and the road of a life (R888):** points that are kept from month to month, a price for every action, more put into what can fail; five roads with the days that turn him, an offer at fifteen and three paid steps (`engine/puncta.ts`, `engine/vocatio.ts`, `data/vocatio.ts`, `ui/vocatio.tsx`).
 - [x] **The people who bring you up (R889):** days played with a guardian, a teacher, a mentor and boys of other houses, whose tastes are found out by trying; an orphan taken under a wing, and into a great house, with its name at the toga.
+- [x] **Boyhood by the month (R891):** one month a turn again, ten action points in each, two outings, 24 undertakings of five goes to work at, 60 new small scenes, and new leaders who come against the king of the street.
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

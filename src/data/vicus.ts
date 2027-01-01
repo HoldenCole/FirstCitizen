@@ -42,7 +42,7 @@ export const REGIONS: readonly Region[] = [
 export const TO_DEN = 4;
 
 /** The boys who lead the other band; the last is the son of a house, when there is one of his age. */
-export const LEADERS: readonly (readonly string[])[] = [['Bucco', 'Taurus', 'Crassicius'], ['Scaeva', 'Lurco', 'Rufio'], ['Varenus', 'Dento', 'Capito']];
+export const LEADERS: readonly (readonly string[])[] = [['Bucco', 'Taurus', 'Crassicius', 'Silo', 'Bestia'], ['Scaeva', 'Lurco', 'Rufio', 'Barba', 'Gurges'], ['Varenus', 'Dento', 'Capito', 'Naso', 'Strabo']];
 export const BOYS: readonly string[] = ['Mus', 'Talus', 'Cicer', 'Gryllus', 'Felix', 'Hilarus', 'Tiro', 'Pansa', 'Faustus', 'Scurra', 'Nothus', 'Celer', 'Ursus', 'Lupus', 'Merula', 'Corvus'];
 export const GIFT_SAYS: Record<Gift, string> = { quick: 'quick', strong: 'strong', sly: 'sly', loud: 'loud' };
 /** What each can do for him, once in a game. */

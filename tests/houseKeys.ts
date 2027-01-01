@@ -81,6 +81,7 @@ hn_cicero_exile sb_cinna inimAt inimN causaN capToldIn libKinEndAt libKinFree li
 `);
 export const KEPT_SFLAGS = list(`
   notiTold
+  inceptaTold
 patria patriaGave
 dom_* dom_sui_*
 vernaBoy vernaNext

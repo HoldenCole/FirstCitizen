@@ -16,7 +16,7 @@ export function roadCheaper(s: GameState, id: string): 'free' | boolean {
   const v = vocOf(s), r = v?.road && ROADS[v.road]; if (!v || !r) return false;
   return v.way && r.way.includes(id) ? 'free' : r.acts.includes(id);
 }
-/** While a boy's season goes by, his savings lie aside (engine/vicus.ts passSeason): points he is given meanwhile are counted here. */
+/** While a boy's month goes by, his savings lie aside (engine/vicus.ts passMonth): points he is given meanwhile are counted here. */
 export const ASIDE: { got?: number } = {};
 /** Filled by engine/vocatio.ts, which reads the table of actions' neighbours and so cannot be read by it. */
 export const DRAW: { by?: (s: GameState, id: string) => void; /** his routine is at work, not he */ off?: boolean } = {};

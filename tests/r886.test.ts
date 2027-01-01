@@ -6,7 +6,6 @@ import * as L from '../src/engine/ludi';
 import { REGIONS } from '../src/data/vicus';
 import { isWard } from '../src/engine/childState';
 import { fociOf } from '../src/engine/focus';
-import { monthsToNext } from '../src/engine/vicus';
 import type { GameState } from '../src/engine/types';
 import type { Vicus } from '../src/engine/vicusState';
 
@@ -28,7 +27,7 @@ function playOut(s: GameState, v: Vicus, r?: () => number): string {
 }
 const shareWon = (at: number, region: number, random: boolean): number => {
   let won = 0; const N = 160, made = [0, 1, 2, 3].map((i) => JSON.stringify(boyOf7(500 + i)));
-  for (let i = 0; i < N; i++) { const s = JSON.parse(made[i % 4]) as GameState, v = V.openStreet(s)!; s.rng = 1000 + i * 77; v.region = region; v.own = [1, 0, 0, 0, 0, 0]; V.goOut(s, at); if (playOut(s, v, random ? dice(i + 3) : undefined) === 'won') won++; }
+  for (let i = 0; i < N; i++) { const s = JSON.parse(made[i % 4]) as GameState, v = V.openStreet(s)!; s.rng = 1000 + i * 77; v.region = region; v.own = [1, 0, 0, 0, 0, 0]; s.player.actionsLeft = 5; V.goOut(s, at); if (playOut(s, v, random ? dice(i + 3) : undefined) === 'won') won++; }
   return won / N;
 };
 function answer(s: GameState): void { for (let k = 0; s.pending.length && k < 60; k++) { const pe = s.pending[0], d = EVENTS[pe.eventId]; if (d && (!d.valid || d.valid(s, pe.ctx))) resolveEvent(s, Math.max(0, d.options.findIndex((o) => !o.hidden?.(s, pe.ctx) && !o.blocked?.(s, pe.ctx)))); if (s.pending[0] === pe) s.pending.shift(); } }
@@ -39,13 +38,15 @@ describe('the street', () => {
   });
   it('a sign is right more often than not, and the next move is never certain', () => {
     const s = boyOf7(5), v = V.openStreet(s)!; let right = 0, n = 0;
-    for (let i = 0; i < 400; i++) { delete v.game; delete v.gone; v.own[4] = 0; V.goOut(s, 4); n++; if (v.game!.sign === v.game!.means) right++; }
+    for (let i = 0; i < 400; i++) { delete v.game; delete v.gone; s.player.actionsLeft = 5; v.own[4] = 0; V.goOut(s, 4); n++; if (v.game!.sign === v.game!.means) right++; }
     expect(right / n).toBeGreaterThan(0.45); expect(right / n).toBeLessThan(0.75);
   });
-  it('he goes out once a season, and to the last place only with four', () => {
-    const s = boyOf7(9), v = V.openStreet(s)!; expect(V.shutWhy(v, 5)).toMatch(/Hold 4/); expect(V.goOut(s, 0)).toBeUndefined(); // his own
-    V.goOut(s, 1); expect(V.canLeave(v.game!)).toBe(true); playOut(s, v); V.closeGame(s); expect(v.game).toBeUndefined(); expect(V.shutWhy(v, 2)).toMatch(/been out/);
-    answer(s); delete v.raid; V.passSeason(s); answer(s); while (v.gone && monthsToNext(s.month) < 4) { V.passSeason(s); answer(s); } expect(v.gone).toBeUndefined();
+  it('he goes out twice a month for two points each time, and to the last place only with four', () => {
+    const s = boyOf7(9), v = V.openStreet(s)!; s.player.actionsLeft = 5; expect(V.shutWhy(s, v, 5)).toMatch(/Hold 4/); expect(V.goOut(s, 0)).toBeUndefined(); // his own
+    V.goOut(s, 1); expect(V.canLeave(v.game!)).toBe(true); playOut(s, v); V.closeGame(s); expect(v.game).toBeUndefined(); expect(s.player.actionsLeft).toBe(4); delete v.offer; expect(V.shutWhy(s, v, 3)).toBeUndefined();
+    V.goOut(s, 3); playOut(s, v); V.closeGame(s); expect(s.player.actionsLeft).toBe(3); v.own[4] = -1; expect(V.shutWhy(s, v, 4)).toMatch(/been out twice/);
+    answer(s); delete v.raid; const was = s.month; V.passMonth(s); answer(s); expect((s.month - was + 12) % 12).toBe(1); expect(v.gone).toBeUndefined(); expect(s.player.actionsLeft).toBe(8);
+    delete v.raid; v.own[4] = -1; s.player.actionsLeft = 0.5; expect(V.shutWhy(s, v, 4)).toMatch(/takes 2 points, and you have 1/);
   });
   it('a band has five at most: with it full, one makes room', () => {
     const s = boyOf7(3), v = V.openStreet(s)!; v.band = ['a', 'b', 'c', 'd', 'e'].map((n) => ({ n, gift: 'sly' as const })); v.offer = [{ n: 'f', gift: 'loud' }, { n: 'g', gift: 'quick' }];
@@ -54,22 +55,22 @@ describe('the street', () => {
   it('the days are a boy\'s days, and a grown man\'s are not his', () => {
     const s = boyOf7(4); V.openStreet(s); expect(fociOf(s).every((f) => f.id.startsWith('boy_'))).toBe(true); expect(s.player.focus).toBe('boy_school');
   });
-  it('a boyhood is about twenty seasons, goes through the three parts of the city, is saved at any point, and ends with the toga', () => {
+  it('a boyhood is some hundred months, goes through the three parts of the city, is saved at any point, and ends with the toga', () => {
     for (const [seed, o] of [[1, {}], [2, { background: 'patrician' }], [3, { orphan: true }]] as const) {
       let s = boyOf7(seed, o), turns = 0, seen = new Set<number>();
-      for (let k = 0; k < 200 && !s.gameOver; k++) {
+      for (let k = 0; k < 400 && !s.gameOver; k++) {
         answer(s); if (!isWard(s)) break;
         const v = V.openStreet(s); if (!v) break; seen.add(v.region);
-        for (let q = 0; q < 2 && V.canGoOut(v); q++) { const at = v.raid ?? [5, 4, 1, 2, 3, 0].find((i) => !V.shutWhy(v, i)); if (at === undefined) break; V.goOut(s, at); s = JSON.parse(JSON.stringify(s)); const w = s.vicus!; playOut(s, w); expect(V.settleGame(s)).not.toMatch(/undefined|NaN/); V.closeGame(s); if (w.offer) V.takeIn(s, 0, 0); break; }
-        if (!V.passSeason(s).stopped) turns++;
+        for (let q = 0; q < 2 && V.canGoOut(s, v); q++) { const at = v.raid ?? [5, 4, 1, 2, 3, 0].find((i) => !V.shutWhy(s, v, i)); if (at === undefined) break; V.goOut(s, at); s = JSON.parse(JSON.stringify(s)); const w = s.vicus!; playOut(s, w); expect(V.settleGame(s)).not.toMatch(/undefined|NaN/); V.closeGame(s); if (w.offer) V.takeIn(s, 0, 0); break; }
+        if (V.passMonth(s).months) turns++;
       }
       if (s.gameOver) continue;
-      expect(isWard(s)).toBe(false); expect(turns).toBeGreaterThan(10); expect(turns).toBeLessThan(32); expect(seen.size).toBe(3); expect(s.player.focus ?? '').not.toMatch(/^boy_/);
+      expect(isWard(s)).toBe(false); expect(turns).toBeGreaterThan(95); expect(turns).toBeLessThan(115); expect(seen.size).toBe(3); expect(s.player.focus ?? '').not.toMatch(/^boy_/);
       const t = V.streetEnds(s)!; expect(t).toMatch(/won and/); expect(t).not.toMatch(/undefined|NaN/); expect(s.vicus).toBeUndefined();
     }
   });
-  it('nobody has a street before he asks for it, nor a boy who lives by the month', () => {
-    const s = boyOf7(8); expect(V.onStreet(s)).toBeUndefined(); V.openStreet(s); s.vicus!.off = 1; expect(V.onStreet(s)).toBeUndefined(); expect(V.openStreet(s)).toBeUndefined();
+  it('nobody has a street before he asks for it, and who once lived by the month without it has it again', () => {
+    const s = boyOf7(8); expect(V.onStreet(s)).toBeUndefined(); V.openStreet(s); s.vicus!.off = 1; expect(V.onStreet(s)).toBeUndefined(); expect(V.openStreet(s)).toBe(s.vicus); expect(V.onStreet(s)).toBeTruthy();
     const man = createNewGame({ praenomen: 'Marcus', nomen: 'Gavius', background: 'plebs', scenario: 'hannibal', seed: 8, startAge: 20 } as never); expect(V.openStreet(man)).toBeUndefined();
   });
 });

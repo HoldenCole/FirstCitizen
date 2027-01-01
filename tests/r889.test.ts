@@ -24,9 +24,9 @@ describe('the days', () => {
     for (const k of ['guardian', 'house', 'peer', ...Object.keys(TUTORS), ...Object.keys(WINGS)] as Kind[]) expect(DAYS.filter((d) => d.who.includes(k)).length, k).toBeGreaterThan(1);
     for (const m of MANNERS) expect(DAYS.filter((d) => d.moments.some((x) => x.ways.some((w) => w.m === m))).length).toBeGreaterThan(15);
   });
-  it('cost two points, come once a season with each, and bring him nearer', () => {
+  it('cost two points, come every fourth month with each, and bring him nearer', () => {
     const s = boy(3); expect(A.bondOf(s, 'g')?.id).toBe(guardianOf(s)!.id); s.player.actionsLeft = 6;
-    const was = A.bondOf(s, 'g')!.b; expect(spend(s, 'g')).toBe(true); expect(s.player.actionsLeft).toBe(5); expect(A.bondOf(s, 'g')!.b).not.toBe(was); expect(A.dayShut(s, 'g')).toMatch(/this season/); expect(A.goWith(s, 'g')).toBeUndefined();
+    const was = A.bondOf(s, 'g')!.b; expect(spend(s, 'g')).toBe(true); expect(s.player.actionsLeft).toBe(5); expect(A.bondOf(s, 'g')!.b).not.toBe(was); expect(A.dayShut(s, 'g')).toMatch(/The next is in/); expect(A.goWith(s, 'g')).toBeUndefined();
   });
   it('a guess is a guess until it has been tried, and then the odds are true', () => {
     const s = boy(5), b = A.bondOf(s, 'g')!, t = A.tasteOf(s, b); expect(new Set([...t.likes, t.not]).size).toBe(3);

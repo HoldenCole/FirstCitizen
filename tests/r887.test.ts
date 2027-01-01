@@ -11,11 +11,11 @@ import * as N from '../src/engine/noti';
 import type { GameState } from '../src/engine/types';
 import * as V from '../src/engine/vicus';
 
-// The people of a boyhood (R887): four things a season answered in one press, remembered, and repaid
+// The people of a boyhood (R887, by the month since R891): two or three things a month answered in one press, remembered, and repaid
 const boyOf7 = (seed: number, o = {}) => createNewGame({ praenomen: 'Marcus', nomen: 'Gavius', background: 'plebs', scenario: 'hannibal', seed, startAge: 7, ...o } as never) as GameState;
 const answer = (s: GameState) => { for (let k = 0; s.pending.length && k < 60; k++) { const pe = s.pending[0], d = EVENTS[pe.eventId]; if (d && (!d.valid || d.valid(s, pe.ctx))) resolveEvent(s, Math.max(0, d.options.findIndex((o) => !o.hidden?.(s, pe.ctx) && !o.blocked?.(s, pe.ctx)))); else s.pending.shift(); } };
 function live(s: GameState, each: (v: NonNullable<GameState['vicus']>) => void) {
-  for (let k = 0; k < 90 && !s.gameOver; k++) { answer(s); if (!isWard(s)) break; const v = V.openStreet(s); if (!v) break; N.dealDays(s); each(v); V.letThem(s); V.takeIn(s, undefined); V.passSeason(s); }
+  for (let k = 0; k < 130 && !s.gameOver; k++) { answer(s); if (!isWard(s)) break; const v = V.openStreet(s); if (!v) break; N.dealDays(s); each(v); V.letThem(s); V.takeIn(s, undefined); V.passMonth(s); }
 }
 
 describe('what they are up to', () => {
@@ -29,10 +29,10 @@ describe('what they are up to', () => {
       if (d.after) { const [id, k] = d.after.split(':'), b = DIES.find((x) => x.id === id); expect(b, d.id).toBeTruthy(); if (k) expect(b!.ways.some((w) => w.k === k || w.kBad === k), d.id).toBe(true); }
     }
   });
-  it('gives him four of them a season, never one twice, with every name filled in', () => {
+  it('gives him one to four of them a month to the end, never one twice, with every name filled in', () => {
     for (const o of [{}, { background: 'patrician' }, { origin: { alone: true } }]) { const s = boyOf7(41, o), seen = new Set<string>(); let n = 0, few = 0, last = 0;
-      live(s, (v) => { if (v.noti!.n === last) return; last = v.noti!.n; n++; if (v.noti!.now.length < 3) few++; for (const a of v.noti!.now) { expect(seen.has(a.id)).toBe(false); seen.add(a.id); const d = N.dayOf(a.id); expect(N.fill(s, v, [d.text, ...d.ways.map((w) => w.say + w.then + (w.bad ?? ''))].join(' '))).not.toMatch(/[{}]|undefined/); if (d.who !== 'via') expect(N.nameOf(s, v, d.who)).toBeTruthy(); } const w = v.noti!.now.map((x) => x.id).join(); expect(N.dealDays(s)).toBe(false); expect(v.noti!.now.map((x) => x.id).join()).toBe(w); });
-      expect(n).toBeGreaterThan(20); expect(few).toBeLessThan(4); }
+      live(s, (v) => { if (v.noti!.n === last) return; last = v.noti!.n; n++; if (!v.noti!.now.length) few++; expect(v.noti!.now.length).toBeLessThan(5); for (const a of v.noti!.now) { expect(seen.has(a.id)).toBe(false); seen.add(a.id); const d = N.dayOf(a.id); expect(N.fill(s, v, [d.text, ...d.ways.map((w) => w.say + w.then + (w.bad ?? ''))].join(' '))).not.toMatch(/[{}]|undefined/); if (d.who !== 'via') expect(N.nameOf(s, v, d.who)).toBeTruthy(); } const w = v.noti!.now.map((x) => x.id).join(); expect(N.dealDays(s)).toBe(false); expect(v.noti!.now.map((x) => x.id).join()).toBe(w); });
+      expect(n).toBeGreaterThan(95); expect(seen.size / n).toBeGreaterThan(1.3); expect(few).toBeLessThan(16); }
   });
   it('is answered once, costs none of his actions, and is remembered', () => {
     const s = boyOf7(5); answer(s); const v = V.openStreet(s)!; N.dealDays(s); const left = s.player.actionsLeft, a = v.noti!.now[0], got = N.answerDay(s, a.id, 0);
@@ -46,7 +46,7 @@ describe('what they think of him', () => {
     const s = boyOf7(6); answer(s); const v = V.openStreet(s)!; N.dealDays(s); const n = v.noti!;
     expect(N.askFavour(s, 'copa')).toBeUndefined(); n.bond.copa = WARM; n.bond.comes = WARM; v.band[0].hurt = 1;
     expect(N.askFavour(s, 'copa')).toBeTruthy(); expect(v.band[0].hurt).toBeUndefined(); expect(n.bond.copa).toBe(WARM - 1); n.bond.copa = 9; expect(N.askFavour(s, 'copa')).toBeUndefined();
-    expect(N.askFavour(s, 'comes')).toBeUndefined(); v.gone = 1; expect(N.askFavour(s, 'comes')).toBeTruthy(); expect(v.gone).toBeUndefined();
+    expect(N.askFavour(s, 'comes')).toBeUndefined(); v.gone = 1; expect(N.askFavour(s, 'comes')).toBeTruthy(); expect(v.more).toBe(1);
     for (const r of Object.keys({ ...FAVOURS, ...PARTING, ...NAMES }) as Role[]) expect(N.nameOf(s, v, r) || r === 'tutor' || r === 'puer').toBeTruthy();
   });
   it('teaches him a good deal and not everything', () => {

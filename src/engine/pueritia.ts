@@ -177,8 +177,8 @@ function next(s: GameState): Day | undefined {
 }
 /** Scenes of any kind in a year of his life, from six on. */
 export const A_YEAR = 6.5;
-/** And for a boy who has his street to play on (engine/vicus.ts, R886): one a season. */
-const ON_STREET = 3;
+/** And for a boy who has his street to play on (engine/vicus.ts, R886): four in a year, and the people about him besides. */
+const ON_STREET = 4;
 
 function begin(s: GameState): void {
   s.sflags.pue_who = s.playerId;

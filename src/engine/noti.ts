@@ -1,10 +1,10 @@
-// The people of a boyhood (R887): every season three of them and the street itself are up to something (data/notiDies.ts), and he
+// The people of a boyhood (R887): every month two or three of them, or the street itself, are up to something (data/notiDies.ts), and he
 // answers each where it stands, with one press. None of it takes one of his actions. They remember what he did: who likes him does
 // something for him now and then, in the street or out of it, and who would do anything for him leaves him something when he is a man.
 // Who has been told of in a house is kept in s.sflags.notiTold, so that a grandson hears others first.
 import { BOON_SAYS, BOND_SAYS, DEAR, FAVOURS, NAMES, MOST_UPS, PARTING, REST, WARM, type Boon, type Dies, type Favour, type Gain, type Role, type Way } from '../data/noti';
 import { DIES } from '../data/notiDies';
-import { friendsOf, guardianOf } from './childState';
+import { friendsOf, guardianOf, TOGA_AGE } from './childState';
 import { friendForLife, playmates } from './childhood';
 import * as fx from './effects';
 import { hasAtrium } from './house';
@@ -21,8 +21,8 @@ import type { Agenda, Noti, Vicus } from './vicusState';
 const BY_ID = new Map(DIES.map((d) => [d.id, d]));
 const ROLES: readonly Role[] = ['mater', 'tutor', 'puer', 'puella', 'miles', 'copa', 'magister', 'faber', 'hospes', 'hostis', 'comes'];
 const seasonOf = (month: number): number => (month >= 10 || month < 2 ? 2 : month >= 6 ? 1 : 0);
-const keyOf = (s: GameState): number => Math.floor((s.year * 12 + s.month - 2) / 4);
-const MOST = 9, AT_ONCE = 4;
+const keyOf = (s: GameState): number => s.year * 12 + s.month;
+const MOST = 9;
 export const dayOf = (id: string): Dies => BY_ID.get(id)!;
 
 /** His street, whether he lives by it or by the month. */
@@ -54,7 +54,7 @@ function begin(s: GameState, v: Vicus): Noti {
  *  each part of the city, and owes him nothing. */
 function settle(s: GameState, v: Vicus, n: Noti): void {
   if (!v.band.some((m) => m.n === n.names.comes)) { const m = v.band.find((x) => !x.id) ?? v.band[0]; if (n.names.comes) delete n.bond.comes; n.names.comes = m?.n; }
-  if (n.names.hostis !== v.foe.n) { n.names.hostis = v.foe.n; delete n.bond.hostis; }
+  if (n.names.hostis !== v.foe.n) { n.names.hostis = v.foe.n; delete n.bond.hostis; for (const k of Object.keys(n.did)) if (BY_ID.get(k)?.who === 'hostis') delete n.did[k]; } // what was between him and the last one is not this one's
   const b = s.people[n.boy ?? ''];
   if (!b?.alive || b.exiled || b.id === v.foe.id) { const a = age(s, player(s)), f = friendsOf(s).filter((p) => !p.exiled && p.id !== v.foe.id && p.gender === 'm' && Math.abs(age(s, p) - a) <= 4), old = n.boy; n.boy = (f[0] ?? playmates(s).find((p) => p.id !== v.foe.id))?.id; if (old) delete n.bond.puer; if (f[0]) n.bond.puer = Math.max(n.bond.puer ?? 0, WARM); }
 }
@@ -69,22 +69,28 @@ function open(s: GameState, v: Vicus, n: Noti, d: Dies): boolean {
   if (d.after) { const [id, k] = d.after.split(':'); if (!(id in n.did) || (k && n.did[id] !== k)) return false; }
   return there(s, v, d.who) && named(d).every((r) => there(s, v, r));
 }
-/** What this season has for him: one thing in the street, and one each from three of them. Asked again, it is the same. */
+/** How many this month: so many that they last him until he is a man, two or three for a boy who begins at seven. */
+function aMonth(s: GameState, n: Noti, a: number): number {
+  const left = (TOGA_AGE - a) * 12 - 6, still = DIES.filter((d) => d.ages[1] >= a && !n.told.includes(d.id) && (!d.after || d.after.split(':')[0] in n.did)).length * 0.85;
+  return Math.floor(Math.max(1, Math.min(3, still / Math.max(1, left))) + rand(s));
+}
+/** What this month has for him: one each from so many of them, and the street itself now and then. Asked again, it is the same. */
 export function dealDays(s: GameState): boolean {
   const v = hisStreet(s); if (!v || v.noti?.key === keyOf(s)) return false;
-  const n = (v.noti ??= begin(s, v)); settle(s, v, n); n.key = keyOf(s); n.n++; n.now = [];
+  const n = (v.noti ??= begin(s, v)); settle(s, v, n); n.key = keyOf(s); n.n++;
   const heard = toldHere(s), a = age(s, player(s)), all = DIES.filter((d) => open(s, v, n, d)), fresh = all.filter((d) => !heard.includes(d.id)), last = new Set<Role>();
   const draw = (from: Dies[]): Dies | undefined => {
     // what comes back to him comes first, then what he will soon be too old for
     const w = from.map((d) => (d.after ? 6 : 1) / (d.ages[1] - a + 1)), sum = w.reduce((x, y) => x + y, 0); let r = rand(s) * sum;
     return from.find((_, i) => (r -= w[i]) < 0) ?? from[from.length - 1];
   };
-  for (let i = 0; i < AT_ONCE; i++) {
-    const pool = (l: Dies[]) => l.filter((d) => (i ? d.who !== 'via' : d.who === 'via') && !last.has(d.who));
+  const before = new Set(n.now.map((x) => dayOf(x.id)?.who)); n.now = [];
+  for (let i = aMonth(s, n, a); i > 0; i--) {
+    const pool = (l: Dies[]) => { const o = l.filter((d) => !last.has(d.who)), p = o.filter((d) => !before.has(d.who)); return p.length ? p : o; }; // not the same man two months running
     const d = draw(pool(fresh)) ?? draw(pool(all)); if (!d) continue;
     last.add(d.who); n.now.push({ id: d.id }); n.told.push(d.id);
   }
-  if (n.now.length > 1) n.now.push(n.now.shift()!); // the street itself comes last
+  n.now.sort((x, y) => +(dayOf(x.id).who === 'via') - +(dayOf(y.id).who === 'via')); // the street itself comes last
   return true;
 }
 
@@ -103,7 +109,7 @@ function bonded(s: GameState, v: Vicus, r: Role, d: number): string {
 function boon(s: GameState, v: Vicus, x: Boon): string {
   if (x === 'heal') for (const m of v.band) delete m.hurt;
   else if (x === 'mate') v.offer ??= [newBoy(s, v)];
-  else if (x === 'out') { if (v.gone) delete v.gone; else v.more = 1; }
+  else if (x === 'out') v.more = (v.more ?? 0) + 1;
   else if (x === 'luck') v.luck = 1;
   else if (x === 'calm') { v.calm = 1; }
   else { const at = [1, 2, 3, 4].find((i) => v.own[i] === 0) ?? [1, 2, 3, 4].find((i) => v.own[i] < 0); if (at === undefined) return fx.popularity(s, 2); v.own[at] = 1; if (v.raid === at) delete v.raid; const g = gain(s, v, at); return `${region(v).places[at].name} is yours${g ? `; ${g}` : ''}`; }
@@ -111,13 +117,14 @@ function boon(s: GameState, v: Vicus, x: Boon): string {
 }
 /** A skill comes of the street only so often in a boyhood; after that it is only good fun. */
 export const worthNow = (v: Vicus, g: Gain | undefined): Gain | undefined => { if (!g?.up || (v.noti?.ups?.[g.up] ?? 0) < MOST_UPS) return g; const { up: _, ...x } = g; return { ...x, stress: (x.stress ?? 0) - 2 }; };
-function give(s: GameState, v: Vicus, r: Role | undefined, g0: Gain | undefined): string[] {
-  const out: string[] = [], g = worthNow(v, g0); if (!g) return out;
+/** `whole`: what he worked for is his, however often the skill has come of the street before (R891). */
+export function give(s: GameState, v: Vicus, r: Role | undefined, g0: Gain | undefined, whole = false): string[] {
+  const out: string[] = [], g = whole ? g0 : worthNow(v, g0); if (!g) return out;
   if (g.gone) { const at = v.band.findIndex((m) => m.n === v.noti!.names.comes); if (at >= 0) out.push(`${v.band.splice(at, 1)[0].n} has left your band`); }
   if (r && g.b) out.push(bonded(s, v, r, g.b));
   for (const [k, d] of Object.entries(g.o ?? {}) as [Role, number][]) if (there(s, v, k)) out.push(bonded(s, v, k, d));
   const to = g.up && UP_ROAD[g.up]; if (to) leanTo(s, to, 0.5);
-  if (g.up) { const u = (v.noti!.ups ??= {}); u[g.up] = (u[g.up] ?? 0) + 1; out.push(fx.improve(s, g.up)); }
+  if (g.up) { const u = (v.noti!.ups ??= {}); if (!whole) u[g.up] = (u[g.up] ?? 0) + 1; out.push(fx.improve(s, g.up)); }
   if (g.money) { const m = Math.max(g.money, -Math.max(0, Math.floor(s.player.money))); if (m) out.push(fx.money(s, m)); }
   for (const k of ['health', 'popularity', 'dignitas', 'influence', 'stress'] as const) if (g[k]) out.push(fx[k](s, g[k]!));
   if (g.x) out.push(boon(s, v, g.x));
@@ -146,7 +153,7 @@ export const known = (s: GameState, v: Vicus): Role[] => ROLES.filter((r) => the
 export const favourOf = (v: Vicus, r: Role): Favour | undefined => (bondOf(v, r) >= WARM ? FAVOURS[r] : undefined);
 export function favourShut(s: GameState, v: Vicus, r: Role): string | undefined {
   const left = REST - ((v.noti?.n ?? 0) - (v.noti?.rest[r] ?? -REST));
-  return s.pending.length ? 'Something waits for your answer first.' : left > 0 ? (left === 1 ? 'Not before next season.' : 'Not for a while: you have just asked.') : r === 'comes' && !v.gone ? 'You have not been out yet this season.' : undefined;
+  return s.pending.length ? 'Something waits for your answer first.' : left > 0 ? (left === 1 ? 'Not before next month.' : 'Not for a while: you have just asked.') : r === 'comes' && !v.gone ? 'You have not been out yet this month.' : undefined;
 }
 export function askFavour(s: GameState, r: Role): string | undefined {
   const v = hisStreet(s), f = v && favourOf(v, r); if (!v || !f || favourShut(s, v, r)) return undefined;
