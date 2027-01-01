@@ -67,7 +67,7 @@ export function usesOf(s: GameState, p: Person): UseChoice[] {
   out.push({ k: 'back', name: 'Nothing. Give it back', say: `His opinion ${sgn(8 * dirtW(s, p) + 6)}, dignitas +1` });
   return out;
 }
-export const useBar = (s: GameState): string | null => (s.player.actionsLeft < 1 ? 'No actions left this month.' : null);
+export const useBar = (s: GameState): string | null => (s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : null);
 /** The letter goes, or you call on him with it. */
 export function useHold(s: GameState, p: Person, k: Use): string {
   const u = usesOf(s, p).find((x) => x.k === k), n = shortName(p), what = holdName(s, p), w = dirtW(s, p); if (!u || useBar(s)) return '';

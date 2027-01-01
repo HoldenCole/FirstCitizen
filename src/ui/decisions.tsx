@@ -98,7 +98,7 @@ export function Decisions({ s }: { s: GameState }) {
   const decide = (d: DecisionDef) => { setSel(null); if (d.arg) setPicking(d); else run(s, d); };
   return (
     <div>
-      <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no actions</span>}>
+      <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no action points</span>}>
         <Intro s={s} tab="decisions" />
         <div class="decision-filter">
           <span class="seg">{KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} aria-pressed={kind === k} key={k} onClick={() => setKind(k)}>{name}</button>)}</span>

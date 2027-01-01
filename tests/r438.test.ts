@@ -112,7 +112,7 @@ describe('Round 438: a cast you can act on', () => {
     const text = performAction(s, 'ext_letter', key);
     expect(x.wait?.ok).toBe(willGo ? 1 : 0);
     expect(s.player.money).toBe(m0 - cost);
-    expect(s.player.actionsLeft).toBe(ap - 1);
+    expect(s.player.actionsLeft).toBe(ap - 0.5);
     expect(text).toContain(`−${cost} denarii`);
     expect(text).toContain(`${answerMonths('numidia')} months`);
     expect(x.regard).toBe(r0); // fixed from the record at the first letter

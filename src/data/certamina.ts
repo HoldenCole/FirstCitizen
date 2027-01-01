@@ -91,7 +91,7 @@ export const MONTH_TURNS: Record<MonthTurn, string[]> = {
   ill: ['{f} is in bed with a fever, and does nothing this month.', '{f} is burying an uncle, and does nothing this month.', 'A roof has come in at {f}’s farm. He is there, and does nothing this month.'],
   fair: ['It is a month of feasts, and people are in a good temper: each try +15.', 'Bread is cheap this month, and people have time to listen: each try +15.'],
   cheap: ['Money is short this month, and men come cheap: whatever you buy is half price.', 'Everybody owes somebody this month: whatever you buy is half price.'],
-  friend: ['A man who owes you a kindness offers his help: your first try costs no action.', 'A neighbour of {f} has been talking to you: your first try costs no action.'],
+  friend: ['A man who owes you a kindness offers his help: your first try costs no points.', 'A neighbour of {f} has been talking to you: your first try costs no points.'],
   haste: ['{f} is in a hurry: whatever he means to do this month, he does twice.', '{f} has borrowed money for this: whatever he means to do this month, he does twice.'],
 };
 /** Which of them mean anything on which board. */

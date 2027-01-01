@@ -1,6 +1,8 @@
 // The ring of deeds: a person or a place is pressed, and round him stand the few things that can be done with him now, each
 // with its cost and its odds. Pressed, it is done there: his face answers, a line of a dozen words stands under it, and what
 // changed goes up to its place in the bar. Which deeds they are is said in one place (engine/ring.ts).
+import { MOST_PUSH, nPoints, points } from '../engine/puncta';
+import { pushedOdds } from '../engine/actions';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ACTIONS } from '../engine/actions';
 import { playWith } from '../engine/childhood';
@@ -50,7 +52,7 @@ export function plateIn(s: GameState, place: PlaceId): string {
 }
 /** The small line under a deed: what it takes, and how likely it is. */
 function Terms({ cost, influence = 0, ap, odds }: { cost: number; influence?: number; ap?: number; odds?: number }) {
-  const bits = [ap === 0 ? 'no action' : ap ? `${ap} action${ap > 1 ? 's' : ''}` : '', cost > 0 ? `${coins(cost)} den.` : '', influence > 0 ? `${influence} influence` : ''].filter(Boolean);
+  const bits = [ap === 0 ? 'no points' : ap ? nPoints(ap) : '', cost > 0 ? `${coins(cost)} den.` : '', influence > 0 ? `${influence} influence` : ''].filter(Boolean);
   return <span class="ring-terms">{bits.join(', ')}{odds !== undefined && <>{bits.length ? ', ' : ''}<b class={oddsClass(odds)}>{pct(odds)}</b></>}</span>;
 }
 
@@ -58,7 +60,7 @@ function Terms({ cost, influence = 0, ap, odds }: { cost: number; influence?: nu
 function risings(s: GameState): Deed[] {
   const m = s.senate.motion;
   if (!m || !plays('senate') || isFar(s) || cannotRise(s)) return [];
-  const why = s.player.actionsLeft < 1 ? 'No actions left this month.' : null;
+  const why = s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : null;
   return (['for', 'against'] as const).map((x) => ({ kind: 'own', id: `rise_${x}`, name: `Speak ${x} ${/^(Lex|Leges|Senatus|Repeal of)\b/.test(m.title) ? `the ${m.title}` : `“${m.title}”`}`, why, cost: 0, influence: 0, ap: 1, about: 'Win the House, bench by bench.' }));
 }
 
@@ -72,7 +74,7 @@ export function RingLayer({ s }: { s: GameState }) {
 
 function Ring({ s }: { s: GameState }) {
   const r = store.ring!, p: Person | undefined = r.who ? s.people[r.who] : undefined, spot = r.spot ?? 'self';
-  const box = useRef<HTMLDivElement>(null), [from, setFrom] = useState(0), [deed, setDeed] = useState<Deed>(), [armed, setArmed] = useState<{ d: Deed; arg?: string }>(), [told, setTold] = useState<Told>(), [closed, setClosed] = useState(false), [hint, setHint] = useState('');
+  const box = useRef<HTMLDivElement>(null), [from, setFrom] = useState(0), [deed, setDeed] = useState<Deed>(), [armed, setArmed] = useState<{ d: Deed; arg?: string }>(), [told, setTold] = useState<Told>(), [closed, setClosed] = useState(false), [hint, setHint] = useState(''), [push, setPush] = useState(0);
   const key = `${s.stats.monthsPlayed}|${s.player.actionsLeft}|${told?.n ?? 0}`;
   const order = useRef<string[]>([]);
   // what stood somewhere stays there: after a deed the others do not change places under the hand
@@ -94,7 +96,7 @@ function Ring({ s }: { s: GameState }) {
       if (plays('plot')) { close(); store.plot = true; store.commit(); return; }
       if (!settlePlot(s)) { close(); store.commit(); return; }
       const e = plotNow(s)!.end!; putAway(s); store.answerIn({ id: d.id, title: d.name, text: `${e.line} ${e.text}.`, list: 'ring', at: 0 }); store.commit(); text = ' ';
-    } else if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }); }
+    } else if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }, pushOf(d, arg)); setPush(0); }
     else { text = d.kind === 'dec' ? takeDecision(s, d.id, arg) : takeOwn(s, d, arg); if (!s.pending.length || d.kind !== 'dec') store.answerIn({ id: d.id, title, text, list: 'ring', at: 0 }); else store.after(title, text); store.commit(); }
     if (s.oratio || s.circus?.day) { close(); return; } // he is on the Rostra now
     const got = store.deed; title = got?.title ?? title; text = got?.text ?? text;
@@ -109,7 +111,7 @@ function Ring({ s }: { s: GameState }) {
     if (d.why) return;
     setTold(undefined);
     if (d.id === 'child_play') { const w = playWith(s); if (w) { doIt(d, w.value); return; } } // one press (R887); somebody else is chosen on the Actions page
-    if (d.pick) { setDeed(d); setFrom(0); setHint(''); setArmed(undefined); return; }
+    if (d.pick) { setPush(0); setDeed(d); setFrom(0); setHint(''); setArmed(undefined); return; }
     if (d.grave && armed?.d.id !== d.id) { setArmed({ d }); setHint(shortened(d.about, 30) || d.about); return; }
     doIt(d);
   };
@@ -151,10 +153,16 @@ function Ring({ s }: { s: GameState }) {
   // after a press the hand stays in the ring
   useEffect(() => { const el = box.current; if (el && !el.contains(document.activeElement) && lastBy() !== 'pointer') (el.querySelector<HTMLElement>('.ring-do') ?? el).focus({ preventScroll: true }); });
 
+  /** more put into it than it asks, where that helps (engine/puncta.ts, R888) */
+  const actOf = (d: Deed) => (d.kind === 'act' && !(d.id === 'speech_rostra' && plays('speech')) ? ACTIONS.find((x) => x.id === d.id) : undefined);
+  const better = (d: Deed, arg?: string, by = push): number | undefined => { const a = actOf(d); return a && s.player.actionsLeft >= d.ap + by ? pushedOdds(s, a, arg, by) : undefined; };
+  const pushOf = (d: Deed, arg?: string): number => (push && better(d, arg) ? push : 0);
+  const canPush = !told && (deed ? choices.some((c) => !c.why && better(deed, c.value, 1)) : deeds.some((d) => !d.why && !d.pick && better(d, undefined, 1)));
+  const mostPush = Math.min(MOST_PUSH, Math.floor(s.player.actionsLeft - (deed?.ap ?? 1)));
   const left = s.player.actionsLeft, open = deeds.filter((d) => !d.why), late = deeds.filter((d) => d.why), list: (Deed | Choice)[] = deed ? choices.filter((c) => !c.why) : open, lateNow = deed ? choices.filter((c) => c.why) : late;
   const many = list.length > AT_ONCE, step = AT_ONCE - 1, page = many ? list.slice(from, from + step) : list, rest = list.length - from - page.length;
   const bare = !deed && !open.length && late.length > 0; // nothing open: why not, at once
-  const spent = left <= 0 && late.some((d) => /^No actions left/.test(d.why ?? ''));
+  const spent = left < 1 && late.some((d) => /^Not enough action points/.test(d.why ?? ''));
   const news = !p && !told ? cityNews(s).find((x) => x.spot === spot)?.line : undefined;
   const name = p ? (p.id === s.playerId ? 'You' : shortName(p)) : spotName(s, spot), tie = p ? circle(s, 12).find((x) => x.p.id === p.id)?.tie : undefined;
   const under = p ? (p.id === s.playerId ? `${age(s, p)} years old` : [tie ?? '', `${age(s, p)}`, age(s, p) >= 7 ? warmth(p.opinion) : ''].filter(Boolean).join(', ')) : news ?? '';
@@ -182,16 +190,16 @@ function Ring({ s }: { s: GameState }) {
             <button class={`ring-do ${sure ? 'sure' : ''}`} key={d ? d.id : c!.value} onClick={() => (d ? press(d) : choose(c!))} onMouseEnter={show} onFocus={() => { if (lastBy() !== 'pointer') show(); }}>
               {c?.who && s.people[c.who] && facesShown() && <span class="ring-small" aria-hidden="true"><Face p={s.people[c.who]} s={s} w={38} close /></span>}
               <span class="ring-name">{sure ? 'Yes, do it' : d ? d.name : label}</span>
-              {d ? <Terms cost={d.cost} influence={d.influence} ap={d.kind === 'dec' ? undefined : d.ap} odds={d.odds} /> : <><Terms cost={c!.cost ?? 0} odds={c!.odds} />{(note || (c!.odds === undefined && c!.detail)) && <span class="ring-terms">{note || shortened(c!.detail, 9)}</span>}</>}
+              {d ? <Terms cost={d.cost} influence={d.influence} ap={d.kind === 'dec' ? undefined : d.ap + pushOf(d)} odds={(pushOf(d) && better(d)) || d.odds} /> : <><Terms cost={c!.cost ?? 0} odds={(deed && push && better(deed, c!.value)) || c!.odds} />{(note || (c!.odds === undefined && c!.detail)) && <span class="ring-terms">{note || shortened(c!.detail, 9)}</span>}</>}
             </button>
           );
         })}
         {many && <button class="ring-do ring-more" onClick={() => { setFrom(rest > 0 ? from + step : 0); setTold(undefined); }}><span class="ring-name">{rest > 0 ? 'Show others' : 'Back to the first'}</span><span class="ring-terms">{rest > 0 ? `${rest} not shown yet` : ''}</span></button>}
-        {!page.length && <p class="ring-none">{spent ? 'Your month is spent.' : s.pending.length ? '' : p ? 'Nothing to ask of them this month.' : bare ? 'Not yet:' : 'Nobody wants anything of you here this month.'}</p>}
+        {!page.length && <p class="ring-none">{spent ? 'Your action points are spent.' : s.pending.length ? '' : p ? 'Nothing to ask of them this month.' : bare ? 'Not yet:' : 'Nobody wants anything of you here this month.'}</p>}
       </div>
       {(closed || (bare && !spent)) && lateNow.length > 0 && <ul class="ring-late">{(closed ? lateNow : lateNow.slice(0, 3)).map((x) => <li key={'kind' in x ? x.id : x.value}>{'kind' in x ? x.name : x.label}<span>{x.why}</span></li>)}</ul>}
       <div class="ring-foot">
-        <span class="ring-left">{deed ? '' : left > 0 ? `${left} action${left === 1 ? '' : 's'} left` : ''}</span>
+        <span class="ring-left">{canPush ? <button class="linkish" aria-pressed={push > 0} onClick={() => setPush(push >= mostPush ? 0 : push + 1)}>{push >= mostPush ? `Take the ${points(push)} extra points out` : push ? `${points(push)} extra points in it. Put 2 more` : 'Put 2 more points into it'}</button> : deed ? '' : `You have ${nPoints(left)}`}</span>
         {deed && <button class="linkish" onClick={() => goBack.current()}>Back</button>}
         {!deed && spent && <button class="linkish ring-end" onClick={() => { close(); store.onEnd?.(); }}>End the month</button>}
         {lateNow.length > (bare && !closed ? 3 : 0) && !(spent && !deed) && <button class="linkish" aria-expanded={closed} onClick={() => setClosed(!closed)}>{closed ? 'Only what is open' : `${lateNow.length} not open now`}</button>}

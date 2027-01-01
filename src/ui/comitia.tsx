@@ -1,6 +1,7 @@
 // The election that is played (engine/comitia.ts, R722). For the months before it, a board on your page: the men round the last
 // place, and the twelve parts of the voters, where you go round and see where they are going. On the day, the vote itself: the
 // parts are called one after another, go up over the bridges, and the points rise on the tablets.
+import { nPoints } from '../engine/puncta';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { dirtW, holdName } from '../engine/indicia';
@@ -65,8 +66,8 @@ export function PetitioBoard({ s }: { s: GameState }) {
         const under = <><b>{r.me ? 'You' : shortName(r.person!)}</b><small>{g.ally === r.id ? 'with you' : g.down[r.id] ? 'blackened' : inn ? `${nth(i + 1)}, in` : `${nth(i + 1)}, out`}</small></>;
         return r.me ? <div key={r.id} class={`pt-man me${last ? ' last' : ''}`}>{face}{under}</div> : <button key={r.id} type="button" class={`pt-man${last ? ' last' : ''}${who === r.id ? ' on' : ''}`} aria-pressed={who === r.id} onClick={() => { setWho(who === r.id ? '' : r.id); setAt(-1); }}>{face}{under}</button>; })}</div>
       {man && <div class="hc-sel" ref={ways}><div class="hc-ways">
-        <button type="button" class="hc-way" disabled={!!pactBar(s, who) || left <= 0} onClick={() => done(askPact(s, who))}><b>Join your votes to his</b><span class="hc-p">{pactBar(s, who) ? '' : pct(pactChance(s, who))}</span><span class="hc-cost">{pactBar(s, who) ?? 'an action; his men name you too, and yours him'}</span></button>
-        <button type="button" class="hc-way" disabled={!!blackenBar(s, who) || left <= 0} onClick={() => done(blacken(s, who))}><b>{dirtW(s, man) ? `Tell them of ${holdName(s, man)}` : 'Tell a story about him'}</b><span class="hc-p">{blackenBar(s, who) ? '' : pct(blackenChance(s, who))}</span><span class="hc-cost">{blackenBar(s, who) ?? (dirtW(s, man) ? 'an action; he sinks twice as far, and it is spent' : 'an action; he sinks everywhere, or you lose 3 popularity')}</span></button>
+        <button type="button" class="hc-way" disabled={!!pactBar(s, who) || left < 1} onClick={() => done(askPact(s, who))}><b>Join your votes to his</b><span class="hc-p">{pactBar(s, who) ? '' : pct(pactChance(s, who))}</span><span class="hc-cost">{pactBar(s, who) ?? 'an action; his men name you too, and yours him'}</span></button>
+        <button type="button" class="hc-way" disabled={!!blackenBar(s, who) || left < 1} onClick={() => done(blacken(s, who))}><b>{dirtW(s, man) ? `Tell them of ${holdName(s, man)}` : 'Tell a story about him'}</b><span class="hc-p">{blackenBar(s, who) ? '' : pct(blackenChance(s, who))}</span><span class="hc-cost">{blackenBar(s, who) ?? (dirtW(s, man) ? 'an action; he sinks twice as far, and it is spent' : 'an action; he sinks everywhere, or you lose 3 popularity')}</span></button>
         <button type="button" class="linkish" onClick={() => store.showPerson(who)}>Who is he?</button></div></div>}
       <div class="hc-parts">{list.map((p, i) => {
         const x = st[i], marks = g.marks.filter((m) => m.at === i && !g.went.includes(i)).map((m) => bare(shortName(s.people[m.id]), true)), been = g.went.includes(i), first = g.asm === 'centuries' && !i;
@@ -74,7 +75,7 @@ export function PetitioBoard({ s }: { s: GameState }) {
         return <button key={p.name} type="button" class={`hc-part${at === i ? ' on' : ''}${marks.length ? ' coming' : ''}`} aria-pressed={at === i} disabled={first} onClick={() => { setAt(at === i ? -1 : i); setWho(''); }} aria-label={`${p.name}, ${x.like} of ${p.n} would name you${marks.length ? `, ${marks.join(' and ')} will come` : ''}`}>
           <Men n={p.n} yes={x.like} /><span>{p.name}</span><small>{says}</small></button>;
       })}</div>
-      <p class="hc-left">{left > 0 ? `${cap(num(left))} ${left > 1 ? 'actions' : 'action'} left this month. ` : 'No actions left this month. '}<span class="hc-last" aria-live="polite">{g.last || (sel ? '' : 'Choose where to go. Where you go yourself, a rival wins nothing.')}</span></p>
+      <p class="hc-left">{left >= 1 ? `You have ${nPoints(left)}; each step takes 2. ` : 'Your action points are spent. '}<span class="hc-last" aria-live="polite">{g.last || (sel ? '' : 'Choose where to go. Where you go yourself, a rival wins nothing.')}</span></p>
       {sel && <div class="hc-sel" ref={ways}><h4>{sel.name}: {st[at].like} of {sel.n} would name you</h4><p>{LIKES[g.like[at]]} {st[at].who && (st[at].by >= 0 ? `You are ${Math.round(st[at].by)} ahead of ${st[at].who!.person ? shortName(st[at].who!.person!) : 'the next man'} here.` : `You are ${Math.round(-st[at].by)} behind ${st[at].who!.person ? shortName(st[at].who!.person!) : 'the last man in'} here.`)}</p>
         <div class="hc-ways">{(['hand', 'purse', 'favour'] as Way[]).map((w) => { const e = errand(s, w, at); return <button key={w} type="button" class="hc-way" disabled={!!e.why} onClick={() => done(goRound(s, w, at))}><b>{WAYS[w][room]}</b><span class="hc-p">{e.p >= 1 ? 'certain' : pct(e.p)}</span><span class="hc-cost">{e.why ?? `+${e.gain} here${g.seen[at] ? '' : `, +${ROUND} everywhere`}${e.money ? `; ${den(e.money)}, bribery risk +${pursesRisk(s, e.money)}` : e.influence ? `; ${e.influence} influence` : '; stress +4'}`}</span></button>; })}</div></div>}
       <div class="hc-foot"><button type="button" class="linkish" onClick={() => { leavePetitio(s); store.commit(); }}>Leave it to your friends: settle it quickly</button></div>

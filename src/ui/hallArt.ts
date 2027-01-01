@@ -80,7 +80,7 @@ function great(v: HallView): string {
 export interface HallDoor { go: 'actions' | 'decisions' | 'career' | 'family' | 'estates' | 'world' | 'gods' | 'people' | 'door'; word: string; d: string; x: number; y: number }
 export function hallDoors(v: HallView): HallDoor[] {
   const [a, b] = DOOR, count = (k: number | undefined, one: string, more: string): string => (k ? `, ${k} ${k === 1 ? one : more}` : '');
-  const actions = `The street: Actions${count(v.actions, 'left', 'left')}`, decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
+  const actions = `The street: Actions`, decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
   const men: HallDoor[] = v.callers ? [{ go: 'door', word: 'The morning callers', d: rect(1168, 196, 78, 112), x: 1206, y: 188 }] : [];
   const out: HallDoor = { go: 'actions', word: actions, d: `${rect(a - 38, 44, 38, G - 26)} ${rect(a, 44, b - a + 6, 62)}`, x: (a + b) / 2 - 16, y: 38 };
   if (v.kind === 'tenement' || v.kind === 'rooms') return [

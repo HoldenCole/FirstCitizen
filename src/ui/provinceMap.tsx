@@ -1,4 +1,5 @@
 // The province maps: a province (or your estates) at real detail, opened from the world map.
+import { nPoints } from '../engine/puncta';
 import { coins } from './coins';
 import { termEnd } from '../engine/romanYear';
 import { createContext, type ComponentChildren } from 'preact';
@@ -509,7 +510,7 @@ function Orders({ s, ids }: { s: GameState; ids: string[] }) {
   if (!list.length) return null;
   return (
     <div class="pm-orders">
-      <div class="pm-orders-h small">Orders <span class="muted">· {s.player.actionsLeft} action{s.player.actionsLeft === 1 ? '' : 's'} left this month</span></div>
+      <div class="pm-orders-h small">Orders <span class="muted">· you have {nPoints(s.player.actionsLeft)}</span></div>
       {list.map((a) => {
         const why = uiBlocked(s, a);
         const cost = a.cost?.(s) ?? 0;

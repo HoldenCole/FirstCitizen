@@ -4,6 +4,8 @@ import { useState } from 'preact/hooks';
 import { BOON_SAYS, OLDER, WHO, type Gain, type Role } from '../data/noti';
 import type { Spot } from '../data/vicus';
 import { answerDay, askFavour, bondOf, bondSays, dayOf, favourOf, favourShut, fill, hisStreet, known, nameOf, personOf, waysOdds, wayShut, worthNow } from '../engine/noti';
+import * as fx from '../engine/effects';
+import { MOST_PUSH, nPoints, PUSH } from '../engine/puncta';
 import { hasAtrium } from '../engine/house';
 import { age, player, STAT_NAMES } from '../engine/util';
 import type { GameState, Person } from '../engine/types';
@@ -34,11 +36,13 @@ function worth(s: GameState, v: Vicus, r: Role, g0: Gain | undefined): string {
 }
 
 export function People({ s }: { s: GameState }) {
-  const v = hisStreet(s), [told, setTold] = useState<{ r: Role; t: string; n: number }>(); if (!v?.noti?.now.length) return null;
+  const [push, setPush] = useState(0), v = hisStreet(s), [told, setTold] = useState<{ r: Role; t: string; n: number }>(); if (!v?.noti?.now.length) return null;
   const n = v.noti, folk = known(s, v), said = told?.n === n.n ? told : undefined;
+  const most = Math.min(MOST_PUSH, Math.floor(s.player.actionsLeft)), by = Math.min(push, most), risky = most > 0 && n.now.some((a) => !a.r && dayOf(a.id).ways.some((w) => w.p !== undefined && !wayShut(s, w)));
   return <>
     <section class="vn" aria-label="Who is about">
       <h3>Who is about</h3>
+      {risky && <p class="act-push vn-push" role="group" aria-label="How hard you try"><span>How hard you try:</span>{Array.from({ length: most + 1 }, (_, i) => <button key={i} aria-pressed={by === i} class={by === i ? 'on' : ''} data-tip={i ? 'For the next thing that can go wrong: it costs the points, and is likelier.' : undefined} onClick={() => setPush(i)}>{i ? nPoints(i) : 'as you are'}</button>)}</p>}
       <div class="vn-row">{n.now.map((a) => {
         const d = dayOf(a.id), via = d.who === 'via';
         return <article key={a.id} class={`vn-one${a.r ? ' done' : ''}`}>
@@ -47,8 +51,8 @@ export function People({ s }: { s: GameState }) {
             <h4>{via ? SPOT[d.at as Spot] : cap(nameOf(s, v, d.who))}{!via && <span>{whoIs(s, v, d.who)}{personOf(s, v, d.who) && d.who === 'puer' ? `, ${age(s, personOf(s, v, d.who)!)}` : ''}</span>}</h4>
             {a.r ? <p class="vn-came" role="status">{a.r}{a.f?.length ? <span class="vn-got">{a.f.map((f) => <i key={f}>{cap(f)}</i>)}</span> : null}</p>
               : <><p>{fill(s, v, d.text)}</p><div class="vn-ways">{d.ways.map((w, i) => {
-                const p = waysOdds(s, w), why = wayShut(s, w), tip = why ?? (p === undefined ? cap(worth(s, v, d.who, w.g)) : `If it goes well: ${worth(s, v, d.who, w.g)}. If not: ${worth(s, v, d.who, w.bg)}.`);
-                return <button key={i} aria-disabled={!!why} data-tip={tip} onClick={() => { if (why) return; if (answerDay(s, a.id, i)) { play('choose'); store.commit(); } }}>{fill(s, v, w.say)}{p !== undefined && <b class={oddsClass(p)}>{pct(p)}</b>}</button>; })}</div></>}
+                const p = fx.withPush(by * PUSH, () => waysOdds(s, w)), why = wayShut(s, w), tip = why ?? (p === undefined ? cap(worth(s, v, d.who, w.g)) : `If it goes well: ${worth(s, v, d.who, w.g)}. If not: ${worth(s, v, d.who, w.bg)}.`);
+                return <button key={i} aria-disabled={!!why} data-tip={tip} onClick={() => { if (why) return; if (answerDay(s, a.id, i, by)) { if (p !== undefined) setPush(0); play('choose'); store.commit(); } }}>{fill(s, v, w.say)}{p !== undefined && <b class={oddsClass(p)}>{pct(p)}</b>}</button>; })}</div></>}
           </div>
         </article>; })}</div>
     </section>

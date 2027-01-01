@@ -185,7 +185,7 @@ Object.assign(EVENTS, { ambition_done: done });
 
 ACTIONS.push({
   id: 'choose_ambition', name: 'Set Your Heart on Something', category: 'self', ap: 0,
-  desc: 'Choose a personal ambition: a goal of your own, with its progress shown on your character page, a reward at each third of the way and a greater one at the end. Costs no action. Choosing anew abandons the old one.',
+  desc: 'Choose a personal ambition: a goal of your own, with its progress shown on your character page, a reward at each third of the way and a greater one at the end. Costs no points. Choosing anew abandons the old one.',
   visible: (s) => !isWard(s) && !s.player.soldier && !(s.quies && vowOf(s)), // a man who is played has said what he wants, and wants one thing (R724)
   gain: (s) => {
     const a = s.player.ambition;

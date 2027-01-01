@@ -185,6 +185,8 @@ import { censusMonthly } from './census';
 import { legatesMonthly } from './legates';
 import { boyhoodMonthly } from './boyhood';
 import { pueritiaMonthly } from './pueritia';
+import { monthGives, saved } from './puncta';
+import { vocatioMonthly } from './vocatio';
 import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
 import { jurorMonthly } from './juror';
@@ -901,6 +903,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   ubiMonthly(s); // somebody asks him where he had been (R620)
   moresMonthly(s); // what he has come to be called, when it comes back to him (R618)
   primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
+  vocatioMonthly(s); // the road of his life: the days that turn him, and its steps (engine/vocatio.ts, R888): no dice
   pueritiaMonthly(s); // a boy's year brought up to its scenes, and what comes back of them to the man (R609): no dice
 
   // —— The feasts with a day of their own ——
@@ -960,11 +963,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     }
   }
   const lost = s.flags.lostActions ?? 0;
-  p.actionsLeft = 3 - lost + (s.difficulty === 'easy' ? 1 : 0);
   delete s.flags.lostActions;
-  if (p.stress > 90) p.actionsLeft = Math.min(p.actionsLeft, 2);
   // a month away (at sea, say) can take every action; otherwise there is always one
-  p.actionsLeft = Math.max(lost >= 3 ? 0 : 1, p.actionsLeft);
+  // and what he did not use of the last is his still, up to what can be kept (engine/puncta.ts, R888)
+  p.actionsLeft = saved(Math.max(0, p.actionsLeft), monthGives(s, lost));
 
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));

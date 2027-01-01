@@ -29,7 +29,7 @@ const END_AT: Record<Aim, PlaceId> = { client: 'morning', tie: 'portico', stand:
 
 export function PlotWindow({ s }: { s: GameState }) {
   const m = plotNow(s)!, p = s.people[m.who], start = useRef({ grip: m.grip, eye: m.eye }), [chosen, setChosen] = useState<Open>(), [sure, setSure] = useState(false);
-  const over = !!m.end, done = doneNow(s, m), last = lastMonth(m), acts = s.player.actionsLeft, foe = m.aim !== 'friend', ways = over || done || last || m.found ? [] : waysNow(s, m), so = strikeOdds(s, m), none = acts < 1 ? 'No actions left this month' : null;
+  const over = !!m.end, done = doneNow(s, m), last = lastMonth(m), acts = s.player.actionsLeft, foe = m.aim !== 'friend', ways = over || done || last || m.found ? [] : waysNow(s, m), so = strikeOdds(s, m), none = acts < 1 ? 'Not enough action points' : null;
   const mark = () => { start.current = { grip: m.grip, eye: m.eye }; setSure(false); };
   const tell = () => { play(m.end ? (m.end.ok ? 'victory' : 'defeat') : m.says?.yes ? 'good' : 'choose'); store.commit(); };
   const go = (o: Open) => { if (o.why || none) return; mark(); if (workOn(s, o.id)) { setChosen(o); tell(); } };
@@ -103,7 +103,7 @@ export function PlotWindow({ s }: { s: GameState }) {
           {over ? <><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Go home'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</> : <>
             {rows.map((r, i) => r === big ? null : <button class="pl-do" key={r.id} disabled={!!r.why} onClick={r.go}><span><kbd class="key">{ways.length + i + 1}</kbd>{r.name}{r.odds !== undefined && <b class={oddsClass(r.odds)}>{pct(r.odds)}</b>}</span><small>{r.why ?? r.terms}</small></button>)}
             {!m.found && <button class="btn pl-leave" onClick={leave}>{done ? store.sample ? 'The next month' : 'Wait for next month' : store.sample ? 'Back to the title' : 'Later'}</button>}</>}
-          {!over && !m.found && !done && !last && <span class="pl-left">{none ?? `${left} month${left > 1 ? 's' : ''} left; a deed takes one action`}</span>}
+          {!over && !m.found && !done && !last && <span class="pl-left">{none ?? `${left} month${left > 1 ? 's' : ''} left; a deed takes 2 action points`}</span>}
         </div>
       </div>
     </Modal>

@@ -5,8 +5,8 @@ import type { Tab } from './store';
 
 const MONTHS_SHOWN = 6;
 export const INTROS: Partial<Record<Tab, { page: string; text: string }>> = {
-  actions: { page: 'Actions', text: 'Each month you have a few actions. The page puts first what matters now, with the reason; everything else you can do is under the headings below. Choose a line to see what it does, what it costs and its odds. Actions you leave unused go to your focus, if you set one.' },
-  decisions: { page: 'Decisions', text: 'The rare and weighty choices of a Roman life. They use no actions; choose one to see what it needs. What you can do now stands first; the rest says what it waits for. What you see depends on your career, rank, family and faith.' },
+  actions: { page: 'Actions', text: 'Each month brings you six action points, and what you do not use is kept, up to 24. Small things take one, great ones up to six. The page puts first what matters now, with the reason; everything else you can do is under the headings below. Choose a line to see what it does, what it costs and its odds. A focus spends them for you, down to what you tell it to leave.' },
+  decisions: { page: 'Decisions', text: 'The rare and weighty choices of a Roman life. They use no action points; choose one to see what it needs. What you can do now stands first; the rest says what it waits for. What you see depends on your career, rank, family and faith.' },
   annals: { page: 'Annals', text: 'As the chief priest wrote up each year on a whitened board before the Regia, so the house keeps its own annals: when a year ends, its milestones and turning points are written here for good, under the names of the year’s consuls.' },
 };
 /** the first months of play: afterwards the page says nothing of itself */

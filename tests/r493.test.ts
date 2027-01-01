@@ -176,7 +176,7 @@ describe('who may go', () => {
     expect(away.player.inRome).toBe(true);
     expect(actionBlocked(away, go)).toMatch(/wait \d+ more month/);
     away.flags['merc:last'] = now(away) - TRIP.gap;
-    away.player.ventures = [];
+    away.player.ventures = []; away.player.actionsLeft = 3;
     expect(actionBlocked(away, go)).toBeNull();
     const full = setup(100);
     full.player.ventures = Array.from({ length: MAX_VENTURES }, () => ({ kind: 'grain_egypt', stake: 1000, due: now(full) + 5, odds: 0.5 }));
@@ -426,7 +426,7 @@ describe('the homecoming and the partner\'s letter', () => {
     for (let i = 0; i < 16; i++) tick(s);
     expect(s.pending.some((p) => p.eventId === 'merc_epistula')).toBe(false);
     s.flags['merc:last'] = now(s) - TRIP.gap;
-    s.player.ventures = [];
+    s.player.ventures = []; s.player.actionsLeft = 3;
     expect(actionBlocked(s, go)).toBeNull();
     expect(performAction(s, 'mercator_go', 'amber')).toContain(`${partner} will be waiting for you`);
     const pe = until(s, 'merc_merx');

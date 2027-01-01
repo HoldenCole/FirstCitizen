@@ -152,7 +152,7 @@ export const learn = (s: GameState, _t: Tent, k: StatKey, by = growthChance(s, k
 
 // ——— what he can do ———
 export interface Way { id: string; name: string; /** 1 is certain */ p: number; gives: string; cost: string; why?: string; /** his skill for it */ stat?: StatKey; n?: number }
-const left = (s: GameState): string | undefined => (s.pending.length ? 'Something is waiting for you' : s.player.actionsLeft <= 0 ? 'No time left this month' : undefined);
+const left = (s: GameState): string | undefined => (s.pending.length ? 'Something is waiting for you' : s.player.actionsLeft < 1 ? 'No time left this month' : undefined);
 const costText = (c: { health?: number; stress?: number; money?: number }): string => [c.health && `health −${c.health}`, c.stress && `stress +${c.stress}`, c.money && `${c.money} denarii`].filter(Boolean).join(', ');
 export function dutyOdds(s: GameState, id: string): number {
   const c = tentOf(s)!.c!, d = dutyOf(id), his = c.plans.some((p) => p.what === 'duty' && p.at === id && !p.off);
@@ -330,7 +330,7 @@ export function tentMonthly(s: GameState): void {
 export function tentAuto(s: GameState): string[] {
   const out: string[] = [];
   for (let k = 0; k < 6; k++) {
-    const t = tentOf(s), c = t?.c; if (!t || !c || s.player.actionsLeft <= 0 || s.pending.length) break;
+    const t = tentOf(s), c = t?.c; if (!t || !c || s.player.actionsLeft < 1 || s.pending.length) break;
     const hurt = player(s).health < 45 || s.player.stress > 65;
     if (t.care === 'self' || hurt) { s.player.actionsLeft--; fx.stress(s, -4); fx.health(s, 1); continue; }
     const men = t.men.map((m, i) => ({ m, i, w: waysWith(s, i) })).filter((x) => x.w.some((w) => !w.why && w.id !== 'gift')), cheap = (x: typeof men[number]) => x.w.find((w) => w.id === 'want' && !w.why && x.m.want !== 'word');

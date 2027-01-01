@@ -1,3 +1,6 @@
+import { BANK, monthGives, nPoints, points, wouldLose } from '../engine/puncta';
+import { onStreet } from '../engine/vicusState';
+import './vocatio.css';
 import { coins } from './coins';
 import { Rail, nextFeast } from './rail';
 import { PageBand } from './pageBand';
@@ -162,16 +165,16 @@ function GameScreen({ s }: { s: GameState }) {
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
-  const [armed, setArmed] = useState(false), lean = useRef(false), pressed = useRef(0);
+  const losing = wouldLose(s) > 0, [armed, setArmed] = useState(false), lean = useRef(false), pressed = useRef(0);
   const doEnd = (quiet?: true) => {
     const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
     if (s.pending.length || twice) return; // a double click is one press (R831)
     if (seasonWord(s)) { if (!atStreet(s)) seasonOn(s); return; } // a boy lives by seasons (R886)
-    if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
+    if (wouldLose(s) > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
     st.toasts = []; // last month's notes are last month's
-    const focusName = p.focus && p.actionsLeft > 0 ? focusAction(s, p.focus) : undefined;
+    const focusName = p.focus && p.actionsLeft > (p.reserve ?? 0) ? focusAction(s, p.focus) : undefined;
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
@@ -229,7 +232,6 @@ function GameScreen({ s }: { s: GameState }) {
   }, []);
   const badges: Partial<Record<Tab, number>> = {
     senate: s.senate.motion && pc.senator && p.inRome && !s.senate.motion.playerSpoke ? 1 : 0,
-    actions: p.actionsLeft,
     decisions: newDecisions(s),
   };
   const asks = [st.tab, ...(['senate', 'decisions'] as const).filter((t) => badges[t])], pages = pagesShown(s, st.prefs, asks), calls = calledFor(s, st.prefs, asks).join(' ');
@@ -247,10 +249,10 @@ function GameScreen({ s }: { s: GameState }) {
           <Res k="health" lbl="Health" n={Math.round(pc.health)} val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
           <Res k="stress" lbl="Stress" n={Math.round(p.stress)} worse val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
-        <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
+        <div class="ap" tabIndex={0} data-tip={`What you can do now. ${onStreet(s) ? 'A season brings 6 more' : `Next month brings ${points(monthGives(s, s.flags.lostActions ?? 0))} more`}. What you do not use is kept, up to ${points(BANK)}. Small things take 1 point, a day's work 2, great ones up to 6.`}><b>{points(p.actionsLeft)}<i> of {points(BANK)}</i></b><span>action points</span></div>
         <SoundToggle />
-        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>{seasons ?? 'End Month'}</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
-        {armed && p.actionsLeft > 0 && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
+        <button class={`end-btn ${armed && losing ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && losing}>{seasons ?? 'End Month'}</span><span aria-hidden={!armed || !losing}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        {armed && losing && <span class="end-ask" role="status">You can keep {points(BANK)}: {nPoints(wouldLose(s))} will be lost</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
         <nav class="nav">

@@ -57,7 +57,7 @@ import { shownRuler } from '../engine/throneNews';
 import { heirAuctoritas, isPrinceps, prefect, reigningPrinceps, successionChance } from '../engine/court';
 
 function useAction(s: GameState): [boolean, () => void] {
-  const ok = s.player.actionsLeft > 0 && !s.pending.length;
+  const ok = s.player.actionsLeft >= 1 && !s.pending.length;
   return [ok, () => { s.player.actionsLeft--; }];
 }
 
@@ -313,7 +313,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
                 {who.gender === 'm' && <div><dt>Dowry</dt><dd>{coins(m.dowry)}</dd></div>}
                 <div data-tip={m.why}><dt>Chance of a yes</dt><dd class={oddsClass(m.acceptChance)}>{pct(m.acceptChance)}</dd></div>
               </dl>
-              <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
+              <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : undefined)} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, p.id, forId === s.playerId ? (x) => betroth(s, x) : undefined); // his own is a ring first, and a wedding in some months (R874)
                 store.report(r.open ? 'They say yes' : r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text.replace(/^Agreed! /, ''), 'result', true);

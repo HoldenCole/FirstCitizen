@@ -495,7 +495,7 @@ describe('R465: a season abroad', () => {
     expect(king?.notes.some((n) => /received you at (his|her) court for a season/.test(n.t))).toBe(true);
     // and a while at home before the next
     expect(actionBlocked(s, season)).toMatch(/You came home from abroad .*wait \d+ more months/);
-    s.stats.monthsPlayed += SEASON.gap; s.month = 4;
+    s.stats.monthsPlayed += SEASON.gap; s.month = 4; s.player.actionsLeft = 3;
     expect(actionBlocked(s, season)).toBeNull();
   });
 

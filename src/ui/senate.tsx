@@ -153,7 +153,7 @@ export function Senate({ s }: { s: GameState }) {
                 <span class="small muted">Rank {rankOf(s, pc)}. Senior men are asked sooner, and carry more weight.</span>
               </div>
               {plays('senate') && (() => {
-                const why = cannotRise(s) ?? (s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : null);
+                const why = cannotRise(s) ?? (s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : s.pending.length ? 'Resolve the pending event first.' : null);
                 return <p class="row"><button class="btn primary" disabled={!!why} onClick={() => { if (!openCuria(s, stance)) return; s.player.actionsLeft--; store.vote = stance; store.commit(); }}>{stance === 'for' ? 'Rise and speak for it' : 'Rise and speak against it'}</button><span class="small muted">{why ?? '1 action'}</span></p>;
               })()}
               <details open={!plays('senate')}>
@@ -161,7 +161,7 @@ export function Senate({ s }: { s: GameState }) {
               <div class="grid2">
                 {(Object.keys(ARGUMENTS) as Argument[]).map((a) => {
                   const ch = speechChance(s, a, stance);
-                  const blocked = m.playerSpoke ? 'You have already spoken.' : s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : !canAttend ? 'Only senators may speak in the Senate.' : notAsked(s, m);
+                  const blocked = m.playerSpoke ? 'You have already spoken.' : s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : s.pending.length ? 'Resolve the pending event first.' : !canAttend ? 'Only senators may speak in the Senate.' : notAsked(s, m);
                   return (
                     <button class="btn action" disabled={!!blocked} key={a} onClick={() => {
                       s.player.actionsLeft--;
@@ -196,7 +196,7 @@ export function Senate({ s }: { s: GameState }) {
                     {bargainPartners(s).map((p) => {
                       const ch = bargainChance(s, p);
                       const due = s.player.favours.some((f) => f.personId === p.id && f.dir === 'due');
-                      const blocked = m.bargained ? 'One bargain per motion.' : s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : null;
+                      const blocked = m.bargained ? 'One bargain per motion.' : s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : s.pending.length ? 'Resolve the pending event first.' : null;
                       return (
                         <button class="btn action" key={p.id} disabled={!!blocked} onClick={() => {
                           const r = bargain(s, p.id, stance);

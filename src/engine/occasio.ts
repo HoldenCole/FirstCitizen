@@ -126,7 +126,7 @@ export const occasionOdds = (s: GameState, o: Occasion): number => o.odds(s);
 export function takeOccasion(s: GameState): string {
   const o = occasionNow(s), cost = o?.cost?.(s) ?? 0;
   if (!o) return 'It is over.';
-  if (s.pending.length || s.player.actionsLeft < 1) return 'No actions left this month.';
+  if (s.pending.length || s.player.actionsLeft < 1) return 'Not enough action points: it takes 2.';
   if (s.player.money < cost) return `Costs ${cost.toLocaleString('en-US')} denarii.`;
   const p = o.odds(s), name = o.name(s);
   s.player.actionsLeft--; s.player.money -= cost;

@@ -59,7 +59,7 @@ export const STEPS: Step[] = [
   {
     title: 'Open the Actions tab',
     target: 'nav [data-tab="actions"]',
-    text: () => 'You can do three things a month. Open Actions.',
+    text: () => 'You get six action points a month, and what you do not use is kept. Open Actions.',
     done: tabIs('actions'),
   },
   {

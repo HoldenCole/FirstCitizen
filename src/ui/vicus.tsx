@@ -1,5 +1,6 @@
 // The boy's own page (R886; the rules are engine/vicus.ts and engine/ludi.ts): his street in six pieces at the top of the Overview,
 // each to be gone to; how he spends his days; and, over the whole window, the game itself.
+import { nPoints } from '../engine/puncta';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CALLS, CALL_WORTH, GIFT_SAYS, HOW, HURDLES, KIND_SAYS, REGIONS, TO_DEN, type Prize } from '../data/vicus';
@@ -75,6 +76,7 @@ export function Street({ s }: { s: GameState }) {
       </div>
       <div class="vc-foot"><button class="btn primary" disabled={!!s.pending.length} onClick={() => seasonOn(s)}>On to {nextSeason(s.month)}</button>
         <span>{raid !== undefined ? 'They are at one of yours.' : v.gone || king ? '' : v.more ? 'You can go out twice this season.' : 'You can go out once this season.'}</span>
+        {s.player.actionsLeft >= 0.5 && <button class="linkish vc-spend" onClick={() => store.setTab('actions')}>Spend your {nPoints(s.player.actionsLeft)}</button>}
         <button class="linkish" onClick={() => { closeGame(s); v.off = 1; store.seasonOn = false; store.commit(); }} data-tip="No street and no games: every month by itself, with its actions, as it is for a man.">Live it month by month</button></div>
     </section>
   );

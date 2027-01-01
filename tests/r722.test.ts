@@ -90,7 +90,7 @@ describe('the canvass', () => {
     goRound(s, 'hand', 1); goRound(s, 'hand', 2); askPact(s, foremost(s)[0].id);
     expect(s.player.actionsLeft).toBe(0);
     expect(goRound(s, 'hand', 3)).toBe(false);
-    expect(errand(s, 'hand', 3).why).toMatch(/No actions/);
+    expect(errand(s, 'hand', 3).why).toMatch(/Not enough action points/);
   });
 });
 

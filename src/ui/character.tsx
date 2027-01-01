@@ -1,6 +1,7 @@
 // The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
 // people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
 // is between you, each memory once.
+import { nPoints } from '../engine/puncta';
 import { creedLine } from '../engine/conversio';
 import { dirtW, holdName } from '../engine/indicia';
 import { BENT_TIP, bentWord, calledWords } from '../engine/moresState';
@@ -104,7 +105,7 @@ function WhatYouCanDo({ s, p }: { s: GameState; p: Person }) {
   return (
     <section class="who-do">
       <h3>What you can do</h3>
-      <p class="small muted">{left ? `${left} action${left === 1 ? '' : 's'} left this month` : 'No actions left this month'}</p>
+      <p class="small muted">You have {nPoints(left)}; each of these takes 2</p>
       {open.map((x) => <button class="who-act" key={x.name} onClick={x.run}><span>{x.name}</span>{x.odds !== undefined && <b class={oddsClass(x.odds)}>{pct(x.odds)}</b>}</button>)}
       {!acts.length && <p class="small muted">{p.gender === 'f' ? 'Nothing you can do with her now. What concerns the women of your house is on the Family page.' : 'Nothing you can do with him now. Pay a call, a banquet or a favour in the Senate open when he is someone you can reach.'}</p>}
       {shut.length > 0 && <details class="who-shut" open={!open.length}><summary>{shut.length} not open now</summary>{shut.map((x) => <p key={x.name}>{x.name}<span>{x.why}</span></p>)}</details>}
@@ -252,7 +253,7 @@ function Wish({ s }: { s: GameState }) {
           <div style={{ margin: '6px 0 2px' }}><Bar value={prog} max={def.goal} /></div>
           <p class="small muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {ambitionWords(s, def).unit}. A small reward at each third of the way; at the end: {def.rewardText}.</p>
         </>
-      ) : <p class="muted">No ambition yet. Choose one with “Set Your Heart on Something” (Self &amp; Household actions): it costs no action.</p>}
+      ) : <p class="muted">No ambition yet. Choose one with “Set Your Heart on Something” (Self &amp; Household actions): it costs no points.</p>}
       {done.length > 0 && <p class="small">Achieved: {done.join(', ')}.</p>}
     </section>
   );

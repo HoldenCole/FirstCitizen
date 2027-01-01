@@ -4,6 +4,7 @@
 // of its own is small: a greeting in the street, a match, a child's schooling, the choice of an heir (family.ts does the
 // work), and what the city has this month and not the next (engine/occasio.ts).
 // Pure: reading it throws no dice.
+import { apOf } from './puncta';
 import { ruinBar, ruinHim } from './certamen';
 import { certamenOf } from './certamenState';
 import { doorOf, goIn } from './ianuae';
@@ -150,7 +151,7 @@ const played = (s: GameState, a: ActionDef): boolean => a.id === 'go_races' && !
 function deedOf(s: GameState, x: Def): Deed {
   if (x.kind === 'act') {
     const a = x.a, why = actionBlocked(s, a), opts = why || !a.arg ? [] : optionsOf(s, a.arg);
-    return { kind: 'act', id: a.id, name: actionName(s, a), why: why ?? (a.arg && !opts.some((o) => !o.disabled) ? opts[0]?.disabled ?? 'Nothing to choose from now.' : null), cost: a.cost?.(s) ?? 0, influence: 0, ap: a.ap ?? 1, odds: why || a.arg ? undefined : a.odds?.(s), about: played(s, a) ? 'Seven laps, a few men you come to know, and your money. Once a month.' : a.gain?.(s) ?? actionDesc(s, a), pick: !!a.arg && !played(s, a), grave: GRAVE.has(a.id) };
+    return { kind: 'act', id: a.id, name: actionName(s, a), why: why ?? (a.arg && !opts.some((o) => !o.disabled) ? opts[0]?.disabled ?? 'Nothing to choose from now.' : null), cost: a.cost?.(s) ?? 0, influence: 0, ap: apOf(s, a), odds: why || a.arg ? undefined : a.odds?.(s), about: played(s, a) ? 'Seven laps, a few men you come to know, and your money. Once a month.' : a.gain?.(s) ?? actionDesc(s, a), pick: !!a.arg && !played(s, a), grave: GRAVE.has(a.id) };
   }
   const d = x.a, why = decisionBlocked(s, d), c = d.cost?.(s) ?? {}, odds = why ? undefined : d.odds?.(s);
   return { kind: 'dec', id: d.id, name: decisionName(s, d), why, cost: c.money ?? 0, influence: c.influence ?? 0, ap: 0, odds: odds !== undefined && odds >= 0 ? odds : undefined, about: decisionDesc(s, d), pick: !!d.arg, grave: d.group !== 'regular' || !!d.once };
@@ -174,12 +175,12 @@ export function liveSpots(s: GameState, house: House = myHouse(s)): Set<Spot> {
 
 /** Is there anything to do there this month, were there actions left for it, and no scene waiting for an answer? A scene shuts every
  *  place while it stands open, and the city drawn behind it said for the whole month that there was nothing to do (R809). */
-export const openHere = (s: GameState, spot: Spot): boolean => deedsAt(s.pending.length ? { ...s, pending: [] } : s, spot).some((d) => !d.why || /^No actions left/.test(d.why));
+export const openHere = (s: GameState, spot: Spot): boolean => deedsAt(s.pending.length ? { ...s, pending: [] } : s, spot).some((d) => !d.why || /^Not enough action points/.test(d.why));
 
 /** Deeds that change a life, and are not done with one press. The great decisions are all of them such. */
 const GRAVE = new Set(ids('purple_bid proscribe lay_down_command enlist_ranks abroad_season mercator_go prosecute contubernium donative serve_legions sell_familia sell_partes'));
 const none = { cost: 0, influence: 0, ap: 0 };
-const busy = (s: GameState, ap: number): string | null => (s.pending.length ? 'Something waits for your answer first.' : s.player.actionsLeft < ap ? 'No actions left this month.' : null);
+const busy = (s: GameState, ap: number): string | null => (s.pending.length ? 'Something waits for your answer first.' : s.player.actionsLeft < ap ? 'Not enough action points: it takes 2.' : null);
 const occasionDeed = (s: GameState, o: Occasion): Deed => {
   const cost = o.cost?.(s) ?? 0;
   return { ...none, kind: 'own', id: 'occasion', name: o.name(s), why: busy(s, 1) ?? (s.player.money < cost ? `Costs ${cost.toLocaleString('en-US')} denarii.` : null), cost, ap: 1, odds: occasionOdds(s, o), about: `${o.line(s)}. This month only.` };
@@ -219,7 +220,7 @@ const ofHouse = (s: GameState, p: Person): boolean => p.familyId === s.playerFam
 /** What the house itself does with its own, and what may be said in the street. */
 function ownDeeds(s: GameState, p: Person): Deed[] {
   const out: Deed[] = [], a = age(s, p), own = (id: string, name: string, x: Partial<Deed>): void => { out.push({ ...none, kind: 'own', id, name, why: null, about: '', of: p.id, ...x }); };
-  if (canGreet(s, p)) own('greet', 'Greet him by name', { odds: greetOdds(s, p), about: 'His opinion +3. One man a month, and it costs no action.', why: s.pending.length ? busy(s, 0) : null, arg: p.id });
+  if (canGreet(s, p)) own('greet', 'Greet him by name', { odds: greetOdds(s, p), about: 'His opinion +3. One man a month, and it costs no points.', why: s.pending.length ? busy(s, 0) : null, arg: p.id });
   if (!ofHouse(s, p) && !isWard(s)) {
     for (const o of doorOf(s, p.id)) own('door', o.door.name, { ap: 1, arg: o.door.id, about: `${o.door.news}. ${o.left === 1 ? 'The last month for it' : `${o.left} months left`}.`, why: o.why ?? busy(s, 1) }); // (ianuae.ts)
     // his own plot, and what he holds against him (machinae.ts, indicia.ts, R729)

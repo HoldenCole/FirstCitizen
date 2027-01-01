@@ -215,7 +215,7 @@ describe('R402: war by the vote of the Roman people', () => {
       s.rng = (base.rng + i * 7919) | 0;
       const dig = player(s).dignitas;
       const text = performAction(s, WAR_ID, def.id);
-      expect(s.player.actionsLeft).toBe(2);
+      expect(s.player.actionsLeft).toBe(1);
       expect(s.flags.bellumYear).toBe(s.year);
       if (s.world.wars.some((w) => w.name === def.warName)) {
         carried++;
@@ -228,7 +228,7 @@ describe('R402: war by the vote of the Roman people', () => {
       // once a year: closed until next January, and trying again costs nothing
       expect(act(WAR_ID).blocked!(s)).toContain('once this year');
       expect(performAction(s, WAR_ID, def.id)).toContain('once this year');
-      expect(s.player.actionsLeft).toBe(2);
+      expect(s.player.actionsLeft).toBe(1);
       s.year = addYears(s.year, 1);
       expect(act(WAR_ID).blocked!(s)).toBeNull();
     }

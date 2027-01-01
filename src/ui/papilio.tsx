@@ -1,5 +1,6 @@
 // The season of a man in the ranks (R725), on his own page: the road to the standard with the two of them on it, the seven of
 // the tent beside one or the other, and what can be done with three free days of the month. All the rules are engine/papilio.ts.
+import { nPoints } from '../engine/puncta';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { giftOf, tentOf, type Tent } from '../engine/papilioState';
@@ -87,7 +88,7 @@ export function TentBoard({ s }: { s: GameState }) {
           {faces && <Face p={faceOf(s, m.n, m.k)} s={s} w={46} close />}<span>{cap(nick)}</span><i class="pp-trust"><u style={{ width: `${m.k}%` }} /></i>
           <small class={goes(m.n) ? 'pp-goes' : ''}>{hurt ? 'wounded' : goes(m.n) ? 'he goes to him' : m.want ? 'wants something' : by}</small></button>; })}</div>
       {!quiet && <div class="pp-sides" aria-hidden="true"><span>with you: {mine.length}</span><span>by the fire: {open.length}</span><span>with him: {his.length}</span></div>}
-      <p class="pp-left" aria-live="polite"><b>{cap(count(s.player.actionsLeft, 'thing'))} left to do this month.</b> {t.last && <span class={t.ok === 0 ? 'bad' : ''}>{t.last}.</span>}</p>
+      <p class="pp-left" aria-live="polite"><b>You have {nPoints(s.player.actionsLeft)}; each thing takes 2.</b> {t.last && <span class={t.ok === 0 ? 'bad' : ''}>{t.last}.</span>}</p>
       {news}
       {sel && typeof at === 'number' && <div class="pp-sel" ref={ways}><h4>{sel.n}, {GIFT[giftOf(sel.n)].is}. In the rank he {GIFT[giftOf(sel.n)].line}.</h4>
         <Ways list={waysWith(s, at)} run={(w) => done(() => withMan(s, at, w.id))} />

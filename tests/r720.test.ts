@@ -47,7 +47,7 @@ describe('what is asked of a man is about him', () => {
     expect(d.pick).toBeFalsy(); expect(d.arg).toBe(who.id);
     const before = who.opinion, left = s.player.actionsLeft;
     performAction(s, d.id, d.arg);
-    expect(s.player.actionsLeft).toBe(left - 1); expect(who.opinion).not.toBe(before);
+    expect(s.player.actionsLeft).toBe(left - d.ap); expect(who.opinion).not.toBe(before);
   });
   it('gives only his part of a longer list', () => {
     const s = game(), h = house(s);

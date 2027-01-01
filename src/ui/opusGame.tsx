@@ -1,6 +1,7 @@
 // The great work he has in hand, played (engine/opus.ts, R844): the site in a picture, and under it its four parts from the roof
 // down, each with the gangs on it, how much of it has not set, and the chance that it gives way; beside them what he may do
 // himself this month, and the man across the street. The month can be ended from here, so that a work may be followed through.
+import { nPoints } from '../engine/puncta';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { KINDS, SIGNS, SITES, type OpusSite } from '../data/opera';
@@ -102,7 +103,7 @@ export function OpusWindow({ s }: { s: GameState }) {
       <div class="op-foot">
         <button class={`btn${ready && partDone(o, 3) ? '' : ' primary'}`} disabled={o.crack !== undefined && !o.auto} onClick={month}>{s.player.money < cost ? 'End the month: no pay for the gangs' : <>End the month: {coins(cost)}</>}</button>
         <button class={`btn op-open${ready && partDone(o, 3) ? ' primary' : ''}`} disabled={!ready} title={ready ? undefined : o.crack !== undefined ? 'When the crack is seen to' : `When the ${names[2][0].toLowerCase()} ${/s$/.test(names[2][0]) ? 'are' : 'is'} up`} onClick={() => { setNaming(true); setFeast(false); }}>Open it</button>
-        <span class="op-left">{away ?? `${s.player.actionsLeft} action${s.player.actionsLeft === 1 ? '' : 's'} left. `}</span>
+        <span class="op-left">{away ?? `You have ${nPoints(s.player.actionsLeft)}; each of these takes 2. `}</span>
         <button class="btn op-home" onClick={home}>{store.sample ? 'Back to the title' : 'Go home'}</button>
       </div></>}
   </div></Modal>;

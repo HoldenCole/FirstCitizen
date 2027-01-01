@@ -5,6 +5,8 @@ import { onThrone } from './whoNow';
 import { hasFreedmen } from './house';
 import type { GameState } from './types';
 import { ACTIONS, actionBlocked, actionShown, courtsCost, performAction } from './actions';
+import { apOf } from './puncta';
+import { byRoutine } from './vocatioState';
 import { log } from './util';
 import { isWard } from './childState';
 import { tiredWhy } from './valetudoState';
@@ -65,22 +67,24 @@ export function runFocus(s: GameState): number {
   const id = s.player.focus;
   if (!id || s.gameOver || s.pending.length) return 0;
   let n = 0;
+  const keep = s.player.reserve ?? 0; // what he puts by is not for the routine (R888)
   const why = focusPaused(s);
-  if (why && s.player.actionsLeft > 0) {
+  if (why && s.player.actionsLeft > keep) {
     const name = FOCUS_BY_ID[id]?.name.replace(/^The /, 'the ').replace(/^Your /, 'your ') ?? 'your routine';
-    log(s, `Your household will not let ${name} have the month: ${why}. ${focusAction(s, id) ? 'You go to the country to rest instead.' : 'The unused actions are left unspent.'}`, 'info');
+    log(s, `Your household will not let ${name} have the month: ${why}. ${focusAction(s, id) ? 'You go to the country to rest instead.' : 'Your action points are kept.'}`, 'info');
   }
   // a routine that loses as often as it wins eats a man's name: say so once a year, before it does
-  if (!why && s.player.actionsLeft > 0 && id === 'courts' && !onThrone(s) && !s.player.soldier && courtsCost(s) && s.flags.courtsWarn !== s.year) {
+  if (!why && s.player.actionsLeft > keep && id === 'courts' && !onThrone(s) && !s.player.soldier && courtsCost(s) && s.flags.courtsWarn !== s.year) {
     s.flags.courtsWarn = s.year;
     log(s, `${hasFreedmen(s) ? 'Your freedman, who keeps the list, says' : 'The clerk of the court, who keeps the list, says'} you lose too many cases: each defeat costs dignitas and stress, and at these odds the courts take more than they give. Study rhetoric for a season, or set another routine.`, 'info');
   }
-  for (let guard = 0; guard < 6 && s.player.actionsLeft > 0; guard++) {
+  for (let guard = 0; guard < 6 && s.player.actionsLeft > keep; guard++) {
     // a month begun worn out is a month of rest, all of it: the routine does not go back to the courts at the first relief
     const act = why ? (open(s, 'rest') ? 'rest' : undefined) : focusAction(s, id);
     if (!act) break;
-    const before = s.player.actionsLeft;
-    performAction(s, act);
+    const before = s.player.actionsLeft, a = ACTIONS.find((x) => x.id === act)!;
+    if (before - apOf(s, a) < keep) break;
+    byRoutine(() => performAction(s, act));
     if (s.player.actionsLeft >= before) break;
     n++;
     if (s.pending.length) break;

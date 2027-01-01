@@ -14,6 +14,8 @@ import { orphanBoy } from './solusState';
 import type { GameState, Person } from './types';
 import { addOpinion, age, log, player, shortName } from './util';
 import { gain, newBoy, region, streetOpen } from './vicus';
+import { MOST_PUSH, PUSH } from './puncta';
+import { leanTo } from './vocatio';
 import type { Agenda, Noti, Vicus } from './vicusState';
 
 const BY_ID = new Map(DIES.map((d) => [d.id, d]));
@@ -87,7 +89,9 @@ export function dealDays(s: GameState): boolean {
 }
 
 // ——— what he does about it ———
-export const waysOdds = (s: GameState, w: Way): number | undefined => (w.p === undefined ? undefined : typeof w.p === 'number' ? w.p : fx.checkChance(s, w.p[0], w.p[1]));
+export const waysOdds = (s: GameState, w: Way): number | undefined => (w.p === undefined ? undefined : typeof w.p === 'number' ? Math.min(0.95, w.p + fx.pushed()) : fx.checkChance(s, w.p[0], w.p[1]));
+/** What a skill draws him to (engine/vocatio.ts). */
+const UP_ROAD = { martial: 'arms', oratory: 'forum', stewardship: 'trade', learning: 'gods', intrigue: 'people' } as const;
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
 function bonded(s: GameState, v: Vicus, r: Role, d: number): string {
   const n = v.noti!, was = n.bond[r] ?? 0, now = Math.max(-5, Math.min(MOST, was + d)); n.bond[r] = now;
@@ -112,6 +116,7 @@ function give(s: GameState, v: Vicus, r: Role | undefined, g0: Gain | undefined)
   if (g.gone) { const at = v.band.findIndex((m) => m.n === v.noti!.names.comes); if (at >= 0) out.push(`${v.band.splice(at, 1)[0].n} has left your band`); }
   if (r && g.b) out.push(bonded(s, v, r, g.b));
   for (const [k, d] of Object.entries(g.o ?? {}) as [Role, number][]) if (there(s, v, k)) out.push(bonded(s, v, k, d));
+  const to = g.up && UP_ROAD[g.up]; if (to) leanTo(s, to, 0.5);
   if (g.up) { const u = (v.noti!.ups ??= {}); u[g.up] = (u[g.up] ?? 0) + 1; out.push(fx.improve(s, g.up)); }
   if (g.money) { const m = Math.max(g.money, -Math.max(0, Math.floor(s.player.money))); if (m) out.push(fx.money(s, m)); }
   for (const k of ['health', 'popularity', 'dignitas', 'influence', 'stress'] as const) if (g[k]) out.push(fx[k](s, g[k]!));
@@ -120,9 +125,11 @@ function give(s: GameState, v: Vicus, r: Role | undefined, g0: Gain | undefined)
 }
 /** Why he cannot choose it, or nothing. */
 export const wayShut = (s: GameState, w: Way): string | undefined => (s.pending.length ? 'Something waits for your answer first.' : (w.g?.money ?? 0) < 0 && s.player.money < -w.g!.money! ? `You need ${-w.g!.money!} coins for it.` : undefined);
-export function answerDay(s: GameState, id: string, i: number): Agenda | undefined {
+/** `by`: how many times two action points are put into a thing that can go wrong (engine/puncta.ts, R888). */
+export function answerDay(s: GameState, id: string, i: number, by = 0): Agenda | undefined {
   const v = hisStreet(s), a = v?.noti?.now.find((x) => x.id === id), d = BY_ID.get(id), w = d?.ways[i]; if (!v || !a || a.r || !d || !w || wayShut(s, w)) return undefined;
-  const p = waysOdds(s, w), ok = p === undefined || rand(s) < p, name = d.who === 'via' ? '' : nameOf(s, v, d.who);
+  const push = w.p === undefined ? 0 : Math.max(0, Math.min(by, MOST_PUSH, Math.floor(s.player.actionsLeft))); s.player.actionsLeft -= push;
+  const p = fx.withPush(push * PUSH, () => waysOdds(s, w)), ok = p === undefined || rand(s) < p, name = d.who === 'via' ? '' : nameOf(s, v, d.who);
   a.r = fill(s, v, ok ? w.then : w.bad ?? w.then); if (!ok) a.bad = 1;
   v.noti!.did[id] = (ok ? w.k : w.kBad ?? w.k) ?? String(i);
   s.sflags.notiTold = [...new Set([...toldHere(s), id])].join(' ');

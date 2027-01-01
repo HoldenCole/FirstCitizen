@@ -139,7 +139,7 @@ function what(s: GameState, c: Ctx): string {
   if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and ${afar(s) ? 'the men about you' : 'men in the Forum'} have begun to count your cups.`;
   if (kind === 'stress') return t >= 2
     ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday${afar(s) ? '' : ' in the Forum'} you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
-    : `You lie awake counting debts, cases and votes, and rise grey. ${nums} Above 85 your stress eats 2 health every month; above 90 it costs you an action every month. ${risk}`;
+    : `You lie awake counting debts, cases and votes, and rise grey. ${nums} Above 85 your stress eats 2 health every month; above 90 it costs you 2 action points every month. ${risk}`;
   return t >= 3
     ? `It is a fever that comes back every third day, and each time it leaves less of you. You cannot climb the stairs of the house without stopping. ${nums} ${risk} Without rest and care this is how men die.`
     : t >= 2

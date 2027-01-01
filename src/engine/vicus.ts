@@ -2,12 +2,14 @@
 // season and takes one in a game (engine/ludi.ts), and the other boy comes for his. Whoever holds four may go to where the other
 // lives, and is king of it; then there is a bigger one. Time goes by in seasons, and he says how he spends his days. What he won
 // there goes with him when he puts on the toga.
+import { ASIDE, byRoutine } from './vocatioState';
 import { BOYS, GIFTS, LEADERS, REGIONS, TO_DEN, type Gift, type Prize } from '../data/vicus';
 import { friendsOf, isWard } from './childState';
 import { courseBlocked, studied } from './education';
 import { performAction } from './actions';
 import * as fx from './effects';
 import { newLudus } from './ludi';
+import { saved } from './puncta';
 import { dealDays, partings } from './noti';
 import { passTime, passBlocked } from './passtime';
 import { boyOf } from './pueritia';
@@ -136,11 +138,13 @@ export const nextSeason = (month: number): string => NAMES[month >= 10 || month 
 export const monthsToNext = (month: number): number => Math.min(...STARTS.map((m) => ((m - month + 11) % 12) + 1));
 /** What is left of a month for lessons and the rest, when he has been out: so many of its three actions. */
 const DAYS = 1;
+/** And what he has for himself of every month that goes by: two points, six in a season. */
+const A_MONTH = 1;
 const COURSE_ROAD = ['letters', 'grammar', 'rhetoric'];
 /** A boy whose days are for school is sent there: the next step of the ladder, as soon as it is open to him and can be paid for. */
 function toSchool(s: GameState): void {
   if (s.player.focus !== 'boy_school' || s.player.schooling || s.player.actionsLeft < 1) return;
-  const id = COURSE_ROAD.find((c) => !studied(s, c)); if (id && !courseBlocked(s, id)) performAction(s, 'enrol_course', id);
+  const id = COURSE_ROAD.find((c) => !studied(s, c)); if (id && !courseBlocked(s, id)) byRoutine(() => performAction(s, 'enrol_course', id));
 }
 export interface SeasonPassed { months: number; /** what opened, and waits for an answer */ stopped?: string; /** what his days came to, in the words of the book */ got: Record<string, number> }
 const sums = (s: GameState) => { const pc = player(s); return { ...pc.stats, Health: pc.health, denarii: s.player.money } as Record<string, number>; };
@@ -150,12 +154,14 @@ export function passSeason(s: GameState): SeasonPassed {
   const v = onStreet(s), out: SeasonPassed = { months: 0, got: {} }; if (!v || passBlocked(s)) return out;
   if (v.raid !== undefined) letThem(s);
   closeGame(s); const was = sums(s);
+  let kept = s.player.actionsLeft; const line = s.player.reserve; delete s.player.reserve; // a month of his days is its own; what he has saved is not spent on it (R888)
+  const back = () => { s.player.actionsLeft = kept; if (line !== undefined) s.player.reserve = line; };
   for (let left = monthsToNext(s.month); left > 0; left--) {
-    toSchool(s); s.player.actionsLeft = Math.min(s.player.actionsLeft, DAYS); const sum = passTime(s, 1); out.months += sum.months;
-    if (!sum.months || s.gameOver || !onStreet(s)) return out;
+    s.player.actionsLeft = DAYS; toSchool(s); ASIDE.got = 0; const sum = passTime(s, 1); kept = saved(kept, sum.months ? A_MONTH : 0) + ASIDE.got; delete ASIDE.got; out.months += sum.months;
+    if (!sum.months || s.gameOver || !onStreet(s)) { back(); return out; }
     if (s.pending.length) { out.stopped = s.pending[0].eventId; break; }
   }
-  out.got = came(was, sums(s));
+  back(); out.got = came(was, sums(s));
   if (STARTS.includes(s.month) && s.flags.vicusAt !== s.year * 12 + s.month) { s.flags.vicusAt = s.year * 12 + s.month; foeMoves(s, v); }
   dealDays(s); return out;
 }

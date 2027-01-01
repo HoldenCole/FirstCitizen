@@ -1,6 +1,7 @@
 // A day at the Circus, played (engine/quadrigae.ts, R723). Above, the track from your seat: between two laps the teams stand
 // before you in their order, and in a lap they really go round. Under it a line for each team, with what can be seen of it
 // and what the crowd pays; under that, what you can do with the team you have chosen. One thing a lap.
+import { apOf } from '../engine/puncta';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { ACTIONS, actionBlocked } from '../engine/actions';
@@ -33,7 +34,7 @@ export function atCircus(s: GameState): boolean {
 export function toCircus(s: GameState): boolean {
   const a = ACTIONS.find((x) => x.id === 'go_races')!;
   if (!plays('race') || s.circus?.day || actionBlocked(s, a)) return false;
-  s.player.actionsLeft -= a.ap ?? 1; openCircus(s); play('horn'); store.commit(); return true;
+  s.player.actionsLeft -= apOf(s, a); openCircus(s); play('horn'); store.commit(); return true;
 }
 
 function useTall(): boolean { const q = '(max-width: 720px)', [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; }

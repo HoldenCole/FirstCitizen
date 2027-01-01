@@ -662,7 +662,10 @@ export interface PlayerState {
   influence: number;
   popularity: number; // 0-100 favour of the people
   stress: number; // 0-100
+  /** what he has to spend, in days' work: one is two action points, and what is not used is kept (engine/puncta.ts, R888) */
   actionsLeft: number;
+  /** how much of it his routine leaves alone at the month's end */
+  reserve?: number;
   /** a year on one of the lesser boards (engine/boards.ts); absolute months */
   board?: { id: string; since: number; until: number; caseDone?: boolean };
   /** small men met along the way, who come back (engine/acquaintances.ts) */
@@ -990,6 +993,8 @@ export interface GameState {
   circus?: import('./quadrigae').Stable;
   /** the street of his boyhood (engine/vicus.ts, R886) */
   vicus?: import('./vicusState').Vicus;
+  /** the road he has chosen, and what draws him (engine/vocatio.ts, R888) */
+  voc?: import('./vocatioState').Vocation;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */
   plays?: 1;
   /** a debate, a trial or a speech being played (engine/oratio.ts) */

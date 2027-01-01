@@ -1,3 +1,7 @@
+import { apOf, MOST_PUSH, nPoints, points, PUSH } from '../engine/puncta';
+import { RoadBox, Takes } from './vocatio';
+import { pushedOdds } from '../engine/actions';
+import * as fx from '../engine/effects';
 import { Schooling } from './province';
 import { namesOf, tallyOf } from '../engine/manus';
 import { doorsNow } from '../engine/ianuae';
@@ -253,6 +257,7 @@ export function Overview({ s }: { s: GameState }) {
       {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} />{s.vicus?.off ? <People s={s} /> : null}</>}
       <div class="ov-under"><div>
       <HonosCount s={s} />
+      <RoadBox s={s} />
       <Certamen s={s} />
       <TentBoard s={s} />
       <div class="ov-head">
@@ -279,7 +284,7 @@ export function Overview({ s }: { s: GameState }) {
           <dl>
             {STAT_KEYS.map((k) => <Said key={k} name={STAT_NAMES[k]} latin={STAT_LATIN[k]} word={giftWord(k, stat(pc, k))} n={`${stat(pc, k)}`} tip={statTip(k)} />)}
             <Said name="Health" word={healthWord(pc.health)} n={`${Math.round(pc.health)}`} ill={pc.health < 35} tip={`Low health weakens you and can kill you. Rest restores it.${years >= 60 ? ` At ${years} it cannot rise above ${healthCeiling(s)}: the limit falls every year, and with each lasting infirmity.` : ''}`} />
-            <Said name="Stress" word={stressWord(p.stress)} n={`${Math.round(p.stress)}`} ill={p.stress > 70} tip="Too much stress harms health, causes vices and costs actions. Rest, philosophy, banquets reduce it." />
+            <Said name="Stress" word={stressWord(p.stress)} n={`${Math.round(p.stress)}`} ill={p.stress > 70} tip="Too much stress harms health, causes vices and costs action points. Rest, philosophy, banquets reduce it." />
           </dl>
         </section>
         <section>
@@ -511,12 +516,12 @@ const monthKey = (s: GameState, back = 0) => { const m = s.year * 12 + s.month -
 const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 
 /** `from`: the row it was taken from, on the page of actions; the answer is then read there. */
-export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }) {
+export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }, push = 0) {
   // a candidate's one great speech from the Rostra is given, bench by bench, unless he wants it settled (ui/oratio.tsx)
-  if (a.id === 'speech_rostra' && plays('speech') && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= a.ap ?? 1; store.commit(); return; }
+  if (a.id === 'speech_rostra' && plays('speech') && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= apOf(s, a); store.commit(); return; }
   if (a.id === 'go_races' && toCircus(s)) return; // the races are played (ui/circusGame.tsx)
   const before = s.player.actionsLeft;
-  let text = performAction(s, a.id, arg);
+  let text = performAction(s, a.id, arg, push);
   if (a.id === 'go_races') text = [settleTold(s), text].filter(Boolean).join(' '); // ...or told out at once
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
   if (a.id === 'great_work' && s.player.opus && !s.player.opus.site) { store.opus = true; store.commit(); return; } // the page is the answer (ui/opusGame.tsx)
@@ -560,21 +565,28 @@ export function uiBlocked(s: GameState, a: ActionDef): string | null {
   return opts.some((o) => !o.disabled) ? null : opts[0]?.disabled ?? 'Nothing to choose from now.';
 }
 
+/** The odds with 2, 4 and 6 points more in it, as far as he has them and they help (engine/puncta.ts, R888). */
+function pushWays(s: GameState, a: ActionDef): number[] {
+  if (!a.odds || (a.id === 'speech_rostra' && plays('speech'))) return [];
+  const out: number[] = []; for (let i = 1; i <= MOST_PUSH && s.player.actionsLeft >= apOf(s, a) + i; i++) { const p = pushedOdds(s, a, undefined, i); if (p === undefined || p <= (out[i - 2] ?? 0)) break; out.push(p); } return out;
+}
 /** The details of an action, in a popover when its row is clicked. */
-function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () => void }) {
+function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: (push: number) => void }) {
+  const [push, setPush] = useState(0), ap = apOf(s, a), ways = pushWays(s, a);
   const why = uiBlocked(s, a);
   const cost = a.cost?.(s) ?? 0;
-  const odds = a.odds?.(s);
+  const odds = (push && ways[push - 1]) || a.odds?.(s);
   return (
     <div class="decision-detail">
-      <div class="decision-head"><b>{actionName(s, a)}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
+      <div class="decision-head"><b>{actionName(s, a)}</b><span class="act-takes">{ap + push ? nPoints(ap + push) : 'no points'}</span></div>
       <p class="small">{actionDesc(s, a)}</p>
       {!!a.gain?.(s) && <p class="small muted">{a.gain(s)}</p>}
       {why && <p class="small bad">✗ {why}</p>}
+      {!why && ways.length > 0 && <div class="act-push" role="group" aria-label="How much you put into it">{[a.odds!(s) ?? 0, ...ways].map((p, i) => <button key={i} aria-pressed={push === i} class={push === i ? 'on' : ''} onClick={() => setPush(i)}>{nPoints(ap + i)}: {pct(p)}</button>)}</div>}
       <div class="decision-foot">
         {cost > 0 && <span class="tag gold">{coins(cost)} den.</span>}
         {odds !== undefined && !why && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
-        <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg && !(a.id === 'go_races' && s.plays) ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
+        <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={() => onAct(push)}>{a.arg && !(a.id === 'go_races' && s.plays) ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
       </div>
     </div>
   );
@@ -596,6 +608,7 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
       {why && <span class="act-why">{why}</span>}
       <span class="act-cost">{cost > 0 ? <>{coins(cost)}<i>{coins(cost) === '1\u2060' ? ' solidus' : ' den.'}</i></> : ''}</span>
       <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
+      <Takes days={apOf(s, a)} />
     </button>
   );
 }
@@ -621,7 +634,7 @@ const LIST = 'first-citizen-action-list';
 const listOpen = (): boolean => { try { return localStorage.getItem(LIST) === '1'; } catch { return false; } };
 const keepList = (on: boolean): void => { try { localStorage.setItem(LIST, on ? '1' : '0'); } catch { /* no storage: it folds again */ } };
 export function Actions({ s }: { s: GameState }) {
-  const [picking, setPicking] = useState<ActionDef | null>(null);
+  const [picking, setPicking] = useState<ActionDef | null>(null), pushing = useRef(0);
   const [openLocked, setOpenLocked] = useState<Record<string, boolean>>({});
   const [opened, setOpened] = useState(loadOpen);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null), from = useRef({ list: 'best', at: 0 });
@@ -632,14 +645,14 @@ export function Actions({ s }: { s: GameState }) {
   const staged = stagesLeft(s), visible = staged.length ? every.filter((a) => !laterOn(s, a.id)) : ready || inStages(s) ? every : every.filter((a) => !waitFor(s, a));
   const ids = visible.map((a) => a.id).join();
   const seen = useMemo(() => markSeen(loadSeen(), ids.split(','), month), [ids, month]);
-  const spent = s.player.actionsLeft <= 0;
+  const spent = s.player.actionsLeft < 0.5;
   const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
   /** One press plays with the nearest of them; this is for the others (R887). */
-  const other = (a: ActionDef) => atOnce(s, a)?.who ? <button class="linkish act-else" onClick={(e) => { const row = e.currentTarget.previousElementSibling, l = e.currentTarget.closest<HTMLElement>('.act-list'); from.current = { list: l?.dataset.list ?? a.category, at: Math.max(0, [...(l?.querySelectorAll('.act-row') ?? [])].indexOf(row!)) }; setPicking(a); }}>With somebody else</button> : null;
-  const act = (a: ActionDef, el = sel?.el) => {
-    setSel(null); const once = atOnce(s, a);
+  const other = (a: ActionDef) => atOnce(s, a)?.who ? <button class="linkish act-else" onClick={(e) => { pushing.current = 0; const row = e.currentTarget.previousElementSibling, l = e.currentTarget.closest<HTMLElement>('.act-list'); from.current = { list: l?.dataset.list ?? a.category, at: Math.max(0, [...(l?.querySelectorAll('.act-row') ?? [])].indexOf(row!)) }; setPicking(a); }}>With somebody else</button> : null;
+  const act = (a: ActionDef, el = sel?.el, push = 0) => {
+    setSel(null); pushing.current = push; const once = atOnce(s, a);
     from.current = { list: el?.closest<HTMLElement>('.act-list')?.dataset.list ?? a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
-    if (once) runAction(s, a, once.arg, from.current); else if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current);
+    if (once) runAction(s, a, once.arg, from.current); else if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current, push);
   };
   const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s), foundTold = store.deed?.list === 'found' && store.deed.mk === deedMonth(s);
   const pick = (a: ActionDef) => (el: HTMLElement) => atOnce(s, a) || (isWard(s) && a.arg && !uiBlocked(s, a)) ? act(a, el) : setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
@@ -659,13 +672,13 @@ export function Actions({ s }: { s: GameState }) {
       <div class="ov-under"><div>
       <FocusBar s={s} />
       <ProvincePanel s={s} />
-      <button class="act-head" aria-expanded={listed} onClick={() => { setListed(!listed); keepList(!listed); setSel(null); }}><span class="act-sign" aria-hidden="true" /><span class="act-cat">Everything as a list</span><span class="act-count">{s.player.actionsLeft} left</span></button>
+      <button class="act-head" aria-expanded={listed} onClick={() => { setListed(!listed); keepList(!listed); setSel(null); }}><span class="act-sign" aria-hidden="true" /><span class="act-cat">Everything as a list</span><span class="act-count">{nPoints(s.player.actionsLeft)}</span></button>
       {listed && <>
-      <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
+      <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Action points: <b>{points(s.player.actionsLeft)}</b></span>}>
         <Intro s={s} tab="actions" />
         {shutIn(s) && <p class="act-none" data-tip={WHY_SHORT[shutIn(s)!.kind]}>{sentences(WHY_SHORT[shutIn(s)!.kind])[0]}</p>}
         {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <><ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />{other(a)}</>} />}
-        {!best.length && <p class="act-none">{spent ? 'Your actions are spent. End the month.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month.'}</p>}
+        {!best.length && <p class="act-none">{spent ? 'Your action points are spent. End the month.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month.'}</p>}
       </Section>
       {s.player.soldier && <p class="small muted">In the ranks only camp life is open to you.</p>}
       <input class="act-find" type="search" value={find} placeholder="Search by name" aria-label="Search the actions" onInput={(e) => { setFind(e.currentTarget.value); setSel(null); }} />
@@ -698,11 +711,11 @@ export function Actions({ s }: { s: GameState }) {
       </div><aside class="ov-side"><Rail s={s} /></aside></div>
       {sel && (
         <Popover anchor={sel.el} onClose={close} label={actionName(s, sel.a)}>
-          <ActionDetail s={s} a={sel.a} onAct={() => act(sel.a)} />
+          <ActionDetail s={s} a={sel.a} onAct={(push) => act(sel.a, sel.el, push)} />
         </Popover>
       )}
       {picking && picking.arg && (
-        <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v, from.current); }} />
+        <Picker spec={pushing.current ? { ...picking.arg, options: (g) => fx.withPush(pushing.current * PUSH, () => picking.arg!.options(g)) } : picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v, from.current, pushing.current); }} />
       )}
     </div>
   );

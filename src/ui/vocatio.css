@@ -1,0 +1,18 @@
+/* action points in the bar and in the lists, and the road of his life (R888) */
+.ap { display: flex; flex-direction: column; align-items: center; line-height: 1.15; white-space: nowrap; }
+.ap b { font-family: var(--body); font-weight: 600; font-size: 1.3rem; font-variant-numeric: lining-nums tabular-nums; color: var(--bar-ink); } .ap b i { font-style: normal; font-weight: 400; font-size: 0.82rem; color: var(--bar-dim); }
+.ap span { font-size: 0.74rem; font-style: italic; color: var(--bar-dim); }
+.act-ap { text-align: right; font-size: 0.95rem; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); white-space: nowrap; grid-column: 5; } .act-ap i { font-style: normal; color: var(--ink-2); }
+.act-row, .act-group .act-row { grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr) 6rem 3.4rem 4.2rem; } .act-group .act-row { grid-template-columns: minmax(11rem, 1fr) 0 6rem 3.4rem 4.2rem; }
+.act-push { margin: 8px 0 2px; display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; } .act-push button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); font: 400 1rem var(--body); padding: 6px 0; min-height: 36px; cursor: pointer; } .act-push button.on { border-bottom-color: var(--rubric); } .act-push button:hover { color: var(--rubric); }
+.rd { border-bottom: 1px solid var(--line); padding: 0 0 12px; margin: 4px 0 18px; } .rd :is(h3, p) { margin: 0 0 4px; } .rd h3 { font-size: 1.25rem; } .rd-news { color: var(--good); }
+.rd-turn { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+@media (max-width: 720px) {
+  .act-row, .act-group .act-row { grid-template-columns: minmax(0, 1fr) auto auto 2.1rem; } .act-ap { grid-column: 4; grid-row: 1; } .act-ap i { display: none; }
+  .act-row:not(:has(.act-cost > i, .act-odds:not(:empty))) .act-name { grid-column: 1 / 4; }
+  .act-row:has(.act-odds:empty) .act-cost { grid-column: 2 / 4; }
+  .ap b { font-size: 1.1rem; }
+}
+.act-takes { margin-left: auto; color: var(--ink-2); }
+.vn-push { margin: 0 0 8px; } .vn-push span { color: var(--ink-2); }
+.vc-spend { white-space: nowrap; }

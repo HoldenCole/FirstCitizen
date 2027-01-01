@@ -1,3 +1,5 @@
+import { apOf, MOST_PUSH, noPoints, PUSH } from './puncta';
+import { drawnHook as drawn } from './vocatioState';
 import { LAST_MUNUS } from './util';
 import { stillDone } from './malaTempora';
 import { honosMine, honosOf } from './honosState';
@@ -107,7 +109,7 @@ export function growthChance(s: GameState, k: StatKey): number {
   // diminishing returns for studying the same thing every month
   const last = s.player.lastStudy[k];
   if (last !== undefined && s.stats.monthsPlayed - last < 2) p -= 0.15;
-  return clamp(p, 0.05, 0.9);
+  return clamp(p + fx.pushed(), 0.05, 0.9);
 }
 
 /** A master has nothing left to learn by practice: skill 15 or more, and the odds of growth at their floor. */
@@ -885,7 +887,6 @@ export function actionShown(s: GameState, a: ActionDef): boolean {
 }
 
 export function actionBlocked(s: GameState, a: ActionDef): string | null {
-  if (s.player.actionsLeft < (a.ap ?? 1)) return 'No actions left this month.';
   if (s.pending.length) return 'Resolve the pending event first.';
   const c = a.cost?.(s) ?? 0;
   if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
@@ -908,12 +909,18 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   const not = notYours(s, a.id) ?? riteBar(s, a.id);
   if (not) return not;
   if (s.player.command && !abroadLetter && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
-  return a.blocked?.(s) ?? null;
+  // what bars it for good comes before what bars it today (R888)
+  return a.blocked?.(s) ?? (s.player.actionsLeft < apOf(s, a) ? noPoints(s, apOf(s, a)) : null);
 }
 
 /** Filled by engine/certamen.ts, which reads this table and so cannot be read by it. */
 export const CONTEST: { deed?: (s: GameState, id: string) => string } = {};
-export function performAction(s: GameState, id: string, arg?: string): string {
+/** The odds with so much more put into it, if that helps at all. */
+export function pushedOdds(s: GameState, a: ActionDef, arg: string | undefined, by: number): number | undefined {
+  const was = a.odds?.(s, arg), p = was === undefined ? undefined : fx.withPush(by * PUSH, () => a.odds!(s, arg)); return p !== undefined && p > was! + 0.005 ? p : undefined;
+}
+/** `by`: how many times two more points are put into it than it asks (engine/puncta.ts). */
+export function performAction(s: GameState, id: string, arg?: string, by = 0): string {
   forget();
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new Error(`Unknown action ${id}`);
@@ -925,8 +932,11 @@ export function performAction(s: GameState, id: string, arg?: string): string {
     if (!opt) return 'That choice is not open to you now.';
     if (opt.disabled) return opt.disabled;
   }
-  s.player.actionsLeft -= a.ap ?? 1;
-  const text = eraFactionWords(s, fx.answer(withCause(actionName(s, a), () => a.run(s, arg))));
+  const ap = apOf(s, a), push = Math.max(0, Math.min(by, MOST_PUSH, Math.floor(s.player.actionsLeft - ap)));
+  s.player.actionsLeft -= ap + push;
+  if (!ap && s.voc?.way) delete s.voc.way; // the first step on his road is made
+  drawn(s, id);
+  const text = eraFactionWords(s, fx.withPush(push * PUSH, () => fx.answer(withCause(actionName(s, a), () => a.run(s, arg)))));
   // an evening that is played writes itself down, with what it was worth, when it is over (engine/sessions.ts)
   if (!(id === 'near_talk' && s.pending[0]?.eventId === 'sessio')) log(s, `${actionName(s, a)}: ${text}`, 'info');
   const moved = id === 'feud_dirt' && !/^You hold /.test(text) ? '' : CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)

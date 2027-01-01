@@ -104,7 +104,7 @@ export interface Errand { p: number; gain: number; money?: number; influence?: n
 const bySize = (g: Petitio, at: number): number => Math.sqrt(unitsOf(g) / partsOf(g).length / partsOf(g)[at].n);
 /** a good speaker, or a man people like, wins more where he goes himself */
 const handGain = (s: GameState): number => (stat(pcOf(s), 'oratory') >= 10 ? 2 : 0) + (pcOf(s).traits.includes('charismatic') ? 2 : 0);
-const barredNow = (s: GameState): string | undefined => (!s.player.inRome ? 'You are not in Rome.' : s.player.actionsLeft <= 0 ? 'No actions left this month.' : undefined);
+const barredNow = (s: GameState): string | undefined => (!s.player.inRome ? 'You are not in Rome.' : s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : undefined);
 /** What an errand to one part promises: its chance, what it wins there, what it costs. */
 export function errand(s: GameState, way: Way, at: number): Errand {
   const g = petitio(s)!, fits = g.like[at] === way, k = bySize(g, at) / 2 ** Math.min(3, g.seen[at]), why = barredNow(s) ?? (g.went.includes(at) ? 'You have been there this month.' : undefined);

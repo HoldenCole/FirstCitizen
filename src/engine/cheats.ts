@@ -1,5 +1,6 @@
 // Cheats: a sandbox menu for testing and for players who want to see the late game.
 // Every cheat marks the save (flags.cheats counts them) so a cheated legacy is never mistaken for an earned one.
+import { BANK, points } from './puncta';
 import type { GameState } from './types';
 import { clamp } from './rng';
 import { log, player, shortName, yearLabel, addYears } from './util';
@@ -30,8 +31,6 @@ function mark(s: GameState): void {
 }
 
 const noGame = (s: GameState) => (s.gameOver ? 'The game is over.' : null);
-/** A fresh month's actions, as endMonth gives them. */
-const fullActions = (s: GameState) => { const n = 3 + (s.difficulty === 'easy' ? 1 : 0); return s.player.stress > 90 ? Math.min(n, 2) : n; };
 
 export const CHEATS: Cheat[] = [
   { id: 'money_small', group: 'Purse and name', name: '+100,000 denarii', desc: 'A windfall from a forgotten uncle.', run: (s) => fx.money(s, 100_000) },
@@ -44,7 +43,7 @@ export const CHEATS: Cheat[] = [
   { id: 'standing', group: 'Purse and name', name: 'Every faction warms to you', desc: '+20 standing with the Optimates, Populares and Silent Benches.', run: (s) => { for (const f of ['optimates', 'populares', 'moderates'] as const) s.player.standing[f] = clamp(s.player.standing[f] + 20, -100, 100); return '+20 standing with every faction'; } },
 
   { id: 'heal', group: 'Body and mind', name: 'Full health, no stress', desc: 'A month at Baiae in a single moment.', blocked: (s) => (player(s).health >= 100 && s.player.stress <= 0 ? 'You are already hale and calm.' : null), run: (s) => { const p = player(s); p.health = 100; s.player.stress = 0; return 'Health 100, stress 0'; } },
-  { id: 'actions', group: 'Body and mind', name: 'Refill this month’s actions', desc: 'Back to a fresh month’s actions (two while stress is above 90).', blocked: (s) => noGame(s) ?? (s.player.actionsLeft >= fullActions(s) ? 'Your actions are already full.' : null), run: (s) => { s.player.actionsLeft = fullActions(s); return `${s.player.actionsLeft} actions this month`; } },
+  { id: 'actions', group: 'Body and mind', name: 'Fill your action points', desc: 'As many as can be kept: 24.', blocked: (s) => noGame(s) ?? (s.player.actionsLeft >= BANK ? 'You have as many as can be kept.' : null), run: (s) => { s.player.actionsLeft = BANK; return `${points(s.player.actionsLeft)} action points`; } },
   { id: 'skills', group: 'Body and mind', name: '+5 to every skill', desc: 'Oratory, martial, intrigue, stewardship and learning (at most 25).', blocked: (s) => (STAT_KEYS.every((k) => player(s).stats[k] >= 25) ? 'Every skill is already 25.' : null), run: (s) => { const p = player(s); for (const k of STAT_KEYS) p.stats[k] = clamp(p.stats[k] + 5, 0, 25); return STAT_KEYS.map((k) => `${k} ${p.stats[k]}`).join(', '); } },
   { id: 'younger', group: 'Body and mind', name: 'Ten years younger', desc: 'Your birth year moves ten years later (no younger than 16).', blocked: (s) => (s.year - player(s).birthYear <= 16 ? 'You cannot be younger than 16.' : null), run: (s) => { const p = player(s); const age = s.year - p.birthYear; const shift = Math.min(10, Math.max(0, age - 16)); p.birthYear = addYears(p.birthYear, shift); return shift ? `You are ${shift} years younger` : 'You cannot be younger than 16'; } },
 
@@ -70,7 +69,7 @@ export const CHEATS: Cheat[] = [
     return `${n} war${n > 1 ? 's' : ''} ended`;
   } },
 
-  { id: 'skip_year', group: 'Time', name: 'Skip ahead up to a year', desc: 'Months pass until something needs your decision, or a year has gone by. Unused actions are lost.', blocked: (s) => (s.gameOver ? 'The game is over.' : s.pending.length ? 'Answer the events waiting for you first.' : null), run: (s) => {
+  { id: 'skip_year', group: 'Time', name: 'Skip ahead up to a year', desc: 'Months pass until something needs your decision, or a year has gone by. What you do not use is kept, up to 24 points.', blocked: (s) => (s.gameOver ? 'The game is over.' : s.pending.length ? 'Answer the events waiting for you first.' : null), run: (s) => {
     let n = 0;
     while (n < 12 && !s.pending.length && !s.gameOver) { endMonth(s); cleanPending(s); n++; }
     return `${n} month${n === 1 ? '' : 's'} passed. It is now ${yearLabel(s.year)}`;

@@ -194,7 +194,7 @@ function heldStroke(s: GameState, i: number): Stroke[] {
   if (!p || !w || b.t === 'market' || b.t === 'doors' || (b.t === 'props' && i < 0)) return [];
   const does = b.t === 'props' ? `${['one crack', 'two cracks', 'three cracks'][w - 1]}` : b.t === 'stair' ? `he goes back ${w === 1 ? 'one step' : `${w} steps`}` : b.t === 'scales' ? (w === 1 ? 'his heaviest stone goes' : `his ${w} heaviest stones go`) : `${2 * w} of his voices go`;
   const none = b.t === 'props' ? !b.hp[i] : b.t === 'stair' ? b.him <= 0 : b.t === 'scales' ? !b.his.length : b.his <= 0;
-  return [{ id: 'held', name: `Bring out ${holdName(s, p)}`, p: 1, does: `${does}; it is spent`, why: b.t === 'crowd' && b.night ? 'Bring them home first.' : none ? 'It would change nothing here.' : s.player.actionsLeft <= 0 ? 'No actions left this month.' : undefined }];
+  return [{ id: 'held', name: `Bring out ${holdName(s, p)}`, p: 1, does: `${does}; it is spent`, why: b.t === 'crowd' && b.night ? 'Bring them home first.' : none ? 'It would change nothing here.' : s.player.actionsLeft <= 0 ? 'Not enough action points: it takes 2.' : undefined }];
 }
 /** Whether this man can be ruined now, from his own card; and why not. */
 export function ruinBar(s: GameState, p: Person): string | null {
@@ -217,7 +217,7 @@ export const strokes = (s: GameState, i = -1): Stroke[] => (certamenOf(s) ? [...
 function ways(s: GameState, i = -1): Stroke[] {
   const c = certamenOf(s);
   if (!c) return [];
-  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 && c.turn !== 'friend' ? 'No actions left this month.' : undefined, idle = c.turn === 'ill' ? 'He does nothing this month.' : undefined;
+  const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft < 1 && c.turn !== 'friend' ? 'Not enough action points: it takes 2.' : undefined, idle = c.turn === 'ill' ? 'He does nothing this month.' : undefined;
   const cash = (n: number) => none ?? (s.player.money < n ? `It costs ${(n).toLocaleString('en-US')} denarii, and you have not that much.` : undefined), inf = (n: number) => none ?? (s.player.influence < n ? `It takes ${n} influence.` : undefined);
   switch (b.t) {
     case 'props': {
