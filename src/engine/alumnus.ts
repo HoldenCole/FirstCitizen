@@ -255,6 +255,8 @@ scene('al_domus', '🚪', (s, c) => {
 const host = (s: GameState): Person | undefined => personIn(s, bondOf(s, 'g'));
 /** The son of the house, as one of the two boys. */
 const heirSlot = (s: GameState): 'p0' | 'p1' | undefined => { const a = alOf(s), h = host(s); return a && h && housed(s) ? (['p0', 'p1'] as const).find((k) => personIn(s, a.b[k])?.fatherId === h.id) : undefined; };
+/** Will the son of this house try to be rid of him? Settled by the life, so that loading it again does not change it. */
+export const jealous = (s: GameState): boolean => lot(s.seed, 'heir') % 3 === 0;
 /** While the master thinks him a thief: the boy who knows better. Nothing is asked of the master then, and he does not give his name. */
 export const doubted = (s: GameState): Bond | undefined => { const d = alOf(s)?.doubt, k = d && heirSlot(s), b = k && bondOf(s, k); return b && b.id === d!.id ? b : undefined; };
 scene('al_culpa', '🏺', (s) => {
@@ -327,7 +329,8 @@ export function alumnusMonthly(s: GameState): void {
   if (!a.b.w && (a.not === undefined || at >= a.not) && me(s) >= (orphanBoy(s) ? 8 : 10) && n >= 3 + lot(s.seed, 'wing') % 4) { const [x, y] = wingsFor(s); say('al_ala', y ? { a: x, b: y } : { a: x }); return; }
   const d = doubted(s), heir = heirSlot(s);
   if (d && d.b >= STEPS[0] && at - a.doubt!.at >= 4) { say('al_verum', {}); return; }
-  if (heir && a.b[heir]!.b < STEPS[0] && !a.blamed && at - a.home! >= 7 + lot(s.seed, 'cup') % 6) { a.blamed = 1; say('al_culpa'); }
+  // not in every life: one boy in three is jealous enough, and never one who has been won over by then
+  if (heir && jealous(s) && a.b[heir]!.b < STEPS[0] && !a.blamed && at - a.home! >= 7 + lot(s.seed, 'cup') % 6) { a.blamed = 1; say('al_culpa'); }
 }
 /** The teachers from whom he may choose, as they are on offer. */
 export const teachers = (): TutorKind[] => TUTOR_KEYS;

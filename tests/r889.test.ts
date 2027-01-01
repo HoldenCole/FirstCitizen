@@ -80,4 +80,7 @@ describe('a boy with nobody', () => {
     alOf(s)!.doubt!.at -= 6; alOf(s)!.last = undefined; delete s.flags.solAt; s.pending = []; A.alumnusMonthly(s); expect(s.pending[0]?.eventId).toBe('al_verum'); answer(s); expect(A.doubted(s)).toBeUndefined(); expect(alOf(s)!.b.g!.b).toBe(45); expect(A.askShut(s, A.asksOf(s)[0]) ?? '').not.toContain('cup');
     const ends = new Set<string>(); for (let i = 0; i < 40 && ends.size < 2; i++) { s = inHouse(); s.rng = (s.rng + i * 7919) >>> 0; answer(s); ends.add(A.doubted(s) ? 'thief' : 'believed'); } expect(ends.size).toBe(2);
   });
+  it('the cup goes missing in about one life in three, not in every one', () => {
+    const s = orphan(51); let n = 0; for (let i = 1; i <= 300; i++) { s.seed = i * 7919; if (A.jealous(s)) n++; } expect(n).toBeGreaterThan(70); expect(n).toBeLessThan(130);
+  });
 });
