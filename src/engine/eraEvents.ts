@@ -8,6 +8,7 @@ import type { GameState, Person } from './types';
 import { tooYoung, tooYoungWhy } from './heirAge';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, rand } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { minus, player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer, sentenceWords } from './courts';
@@ -115,9 +116,10 @@ export function cwFought(s: GameState, t: Tactic, won: boolean, loyalty = 0): st
   const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);
   s.flags.cwProgress = (s.flags.cwProgress ?? 0) + swing;
   if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (won ? 2 : -8) + loyalty, 0, 100);
-  return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})` : `A bloody check. Your men fall back. (War ${swing})`;
+  const step = noteFight(s, won), more = step && ` ${step}`;
+  return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})${more}` : `A bloody check. Your men fall back. (War ${swing})${more}`;
 }
-export const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s), 0.05, 0.95);
+export const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s) + edge(s), 0.05, 0.95);
 
 // ————— a new First Citizen, and a rising in your own province (R526) —————
 

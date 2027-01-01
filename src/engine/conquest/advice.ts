@@ -80,6 +80,7 @@ function ofArmies(c: Conquest, w: Why, x: Reason | undefined, won: boolean, /** 
     case 'trick': return `Your trick was worth ${n}%`;
     case 'light': return `Your volleys were worth ${n}%`;
     case 'officer': return `${x.who ?? 'Your officer'} was worth ${n}% today`;
+    case 'usus': return `What you have learned was worth ${n}%`;
     case 'proved': return `Your old bands were worth ${n}%. Keep them alive`;
     case 'line': return `Your line was drawn up well against his: ${n}%`;
     case 'road': return `Those on the road behind you were worth ${n}%`;

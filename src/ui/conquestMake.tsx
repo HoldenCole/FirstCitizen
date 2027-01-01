@@ -1,6 +1,8 @@
 // Conquest: the page where a war of one's own is made (R741). Dice first: one press deals all of it. Then the ages in a row, the
 // countries in a row, the two who fight, and the rest in four lines of plain words, of which any that is underlined can be
 // pressed for another. The map follows every press. Under it lies the code, by which a friend has the same war.
+import { atPace } from '../engine/conquest/usus';
+import { GROWTHS, type Growth } from '../engine/usus';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { warOf } from '../data/conquest';
 import { beginMade, change, codeOf, dealOne, idOf, isReal, pairsOf, readCode, titleOf, type Factum } from '../engine/conquest/factum';
@@ -17,8 +19,10 @@ import { moveFocus, typing } from './keys';
 import { play } from './sound';
 import './conquestMake.css';
 
+/** how fast you learn from them, in the order of GROWTHS */
+const TEACH = ['nothing', 'slowly (×½)', 'at the usual pace (×1)', 'fast (×2)', 'very fast (×3)'];
 /** the war on the table: it is still there when one comes back to the page */
-let table: { f: Factum; me: Who; level: Level } | undefined;
+let table: { f: Factum; me: Who; level: Level; pace?: Growth } | undefined;
 const fresh = (): number => Math.floor(Math.random() * 2 ** 31);
 const PIPS: Record<number, [number, number][]> = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
 /** Two dice of bone, with rings for eyes, as the Romans had them. */
@@ -28,7 +32,7 @@ function Dice({ n }: { n: number }) {
 }
 
 export function Make({ back, go, two, open }: { back: () => void; go: (c: Conquest) => void; /** the same war for two on this screen (ui/conquestDuo.tsx) */ two?: (f: Factum, me: Who, letter?: boolean) => void; /** a letter: a whole war, as a friend has sent it */ open?: (c: Conquest) => string | undefined }) {
-  const [now, setNow] = useState(() => (table ??= { f: dealOne(fresh()), me: 0, level: 'even' })), { f, me, level } = now, [cast, setCast] = useState(() => f.seed), [typed, setTyped] = useState(''), [said, setSaid] = useState('');
+  const [now, setNow] = useState(() => (table ??= { f: dealOne(fresh()), me: 0, level: 'even' })), { f, me, level, pace = 1 } = now, [cast, setCast] = useState(() => f.seed), [typed, setTyped] = useState(''), [said, setSaid] = useState('');
   const put = (x: Partial<typeof now>) => { table = { ...now, ...x }; setNow(table); setSaid(''); play('click'); }, turn = (x: Partial<Factum>) => put({ f: change(f, { ...x, seed: Math.floor(Math.random() * 2 ** 18) }) });
   const w = warOf(idOf(f)), sample = useMemo(() => newConquest(w.id, me, 'even', 1), [w.id, me]), top = useRef<HTMLDivElement>(null), real = isReal(f) && !f.dealt, code = codeOf(f), own = twistOf(sample)?.say;
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
@@ -53,10 +57,10 @@ export function Make({ back, go, two, open }: { back: () => void; go: (c: Conque
         <p><W name="Who begins" of={[sideOf(sample, 0).name, sideOf(sample, 1).name]} t={f.first} x={(n) => turn({ first: n })} /> {many ? 'move' : 'moves'} first. The chests are <W name="The silver" of={['thin', 'fair', 'full']} t={f.silver} x={(n) => turn({ silver: n })} />.</p>
         <p>The towns are <W name="The towns" of={['poor', 'sound', 'rich']} t={f.towns} x={(n) => turn({ towns: n })} />, and <W name="How they stand" of={[LANDS[f.land].real === f.age && !f.flip && !f.pair ? 'stand as they stood' : 'fairly halved', 'dealt by chance']} t={f.dealt} x={(n) => turn({ dealt: n })} />.</p>
         <p><W name="How long" of={['Twelve', 'Eighteen', 'Twenty-four']} t={f.long} x={(n) => turn({ long: n })} /> turns. To win: <W name="What wins" of={[`take ${goal}`, `take ${goal}, and hold ${toWin(sample)} of the ${Object.keys(sample.towns).length} places`, 'take every town']} t={f.win} x={(n) => turn({ win: n })} />.</p>
-        <p>You see <W name="What is seen" of={['only what is near', 'everything']} t={f.clear} x={(n) => turn({ clear: n })} />. {he.name} {/^The /.test(he.name) ? 'play' : 'plays'} a <W name="The enemy" of={['weak', 'fair', 'hard']} t={['easy', 'even', 'hard'].indexOf(level)} x={(n) => put({ level: (['easy', 'even', 'hard'] as const)[n] })} /> game.</p>
+        <p>You see <W name="What is seen" of={['only what is near', 'everything']} t={f.clear} x={(n) => turn({ clear: n })} />. {he.name} {/^The /.test(he.name) ? 'play' : 'plays'} a <W name="The enemy" of={['weak', 'fair', 'hard']} t={['easy', 'even', 'hard'].indexOf(level)} x={(n) => put({ level: (['easy', 'even', 'hard'] as const)[n] })} /> game. Your battles teach you <W name="Battle experience" of={TEACH} t={Math.max(0, GROWTHS.indexOf(pace))} x={(n) => put({ pace: GROWTHS[n] })} />.</p>
         {own && <p class="mk-own">{own}</p>}
       </div>
-      <div class="mk-go"><button class="btn primary cq-go" onClick={() => go(beginMade(f, me, level))}>To war</button>{two && <span class="mk-two"><button class="btn" onClick={() => two(f, me)}>Two on this screen</button><button class="btn" onClick={() => two(f, me, true)}>Two by letter</button></span>}
+      <div class="mk-go"><button class="btn primary cq-go" onClick={() => go(atPace(beginMade(f, me, level), pace))}>To war</button>{two && <span class="mk-two"><button class="btn" onClick={() => two(f, me)}>Two on this screen</button><button class="btn" onClick={() => two(f, me, true)}>Two by letter</button></span>}
         <p class="mk-code"><span>Code</span><b>{code}</b><button class="linkish" onClick={copy}>Copy</button></p>
         <label class="mk-in"><span>From a friend</span><input value={typed} autocomplete="off" spellcheck={false} onInput={(e) => read((e.target as HTMLInputElement).value)} /></label>
         <p class="mk-said" role="status">{said}</p></div>

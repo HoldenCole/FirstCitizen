@@ -5,6 +5,7 @@ import { BY_GIFT, MANNERS, type Manner } from '../../data/conquest/manners';
 import type { Acies } from '../acies';
 import type { Mind, Temper, Wits } from '../mens';
 import { taught } from '../consuetudo';
+import { clearer } from './usus';
 import type { Navalia } from '../navalia';
 import type { Obsidio } from '../obsidio';
 import type { Shape } from './line';
@@ -22,7 +23,7 @@ export const plainWits = (c: Conquest, f: Fight): Wits => { const t = temperOf(c
 /** The man himself, when the odds have been weighed: he is as good a reader as the level makes him, and he has heard of you. */
 export function wake(c: Conquest, f: Fight, x: Acies | Obsidio | Navalia, kind: 'field' | 'siege' | 'sea'): void {
   const m: Mind | undefined = x.mind; if (!m) return; const r = READS[c.level], ways = c.level === 'easy' || (f.foe === undefined && kind === 'field') ? undefined : c.ways?.[kind];
-  m.w = r.w; m.lie = Math.max(0, m.lie - READS.even.lie + r.lie); if (ways) m.ways = ways;
+  m.w = r.w; m.lie = Math.max(0, m.lie - READS.even.lie + r.lie) * clearer(c); if (ways) m.ways = ways;
   // on Hard the men behind a wall, or before it, are better too: there is less to read in a siege than on a field
   if (kind === 'siege' && c.level === 'hard') { const o = x as Obsidio; o[o.side === 'out' ? 'in' : 'out'].q *= 1.12; }
 }

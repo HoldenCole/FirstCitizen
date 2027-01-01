@@ -10,6 +10,8 @@ import { clamp, rand } from '../rng';
 import { mayBe, soundOrders } from '../consulta';
 import { comeUp, foeOf, RANK } from './proelium';
 import { chanceNow } from './rules';
+import { clearer, skilled } from './usus';
+import { PER } from '../usus';
 import { backLine, hourOf } from './tale';
 import { duxOut, stiff, unfit, whoStands } from './duxWar';
 import { dice, sideOf, type Army, type Conquest, type Fight } from './state';
@@ -39,7 +41,7 @@ export function join(c: Conquest, f: Fight, at: number): Ordo | undefined {
   f.went = chanceNow(c); const s = dice(c), me = chief(c, f)!, l = RANK[sideOf(c, c.me).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length), names = [...l.slice(i), ...l.slice(0, i)];
   const how = f.a ? (f.a.mine[at].nerve - f.a.foe[at].nerve) / 60 : f.kind === 'siege' ? 0 : ((f.x as Navalia).mine[at].men - (f.x as Navalia).foe[at].men) / 60;
   f.downs = (f.downs ?? 0) + 1; f.lane = at; if (f.a) { f.a.busy = true; f.a.lead = -1; f.a.rode++; }
-  f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}), ...(f.kind === 'siege' && (f.x as Obsidio).posts[at].wall <= BREACH ? { open: at === 1 ? 'gate' as const : 'breach' as const } : {}) } });
+  f.o = newOrdo(s, { clear: clearer(c), sword: (me.chief.general ? 0.6 : 0.54) + skilled(c) * PER.odds, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp(how, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack, of: f.kind === 'field' ? STANDS : 6, rival: { k: rivalOf(c, f, at), on: 2 + Math.floor(rand(s) * 2) }, war: { paid: { foe: 0, mine: 0 }, told: 1, ...(f.kind === 'sea' ? { deck: true as const } : {}), ...(f.kind === 'siege' && (f.x as Obsidio).posts[at].wall <= BREACH ? { open: at === 1 ? 'gate' as const : 'breach' as const } : {}) } });
   return stiff(c, f);
 }
 /** What he has done since it was last counted goes into the part of the battle where he stands. */
@@ -93,7 +95,7 @@ export function stay(c: Conquest, f: Fight): Ordo | undefined {
   if (!canStay(c, f)) return undefined;
   const o = f.o!, s = dice(c), me = chief(c, f)!, lane = f.lane!; tell(f, o); keepHand(f, o); me.chief.health = Math.max(1, me.chief.health - o.hurt);
   const names = [o.left.name, o.right.name, ...o.names], hurt = [o.left, o.right].filter((m) => m.hp === 1).map((m) => m.name), l = names.filter((n) => !o.gone.includes(n));
-  f.o = newOrdo(s, { sword: o.sword, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp((f.a!.mine[lane].nerve - f.a!.foe[lane].nerve) / 60, -1, 1), names: l, hurt, aim: 'break', eyes: true, of: STANDS, ...(o.rival?.down ? {} : { rival: { k: rivalOf(c, f, lane), on: 2 } }), war: { paid: { foe: 0, mine: 0 }, told: 1 }, standard: 0.3 });
+  f.o = newOrdo(s, { clear: clearer(c), sword: o.sword, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp((f.a!.mine[lane].nerve - f.a!.foe[lane].nerve) / 60, -1, 1), names: l, hurt, aim: 'break', eyes: true, of: STANDS, ...(o.rival?.down ? {} : { rival: { k: rivalOf(c, f, lane), on: 2 } }), war: { paid: { foe: 0, mine: 0 }, told: 1 }, standard: 0.3 });
   return f.o;
 }
 /** He is out of it: what is left to tell goes into the day, and his wounds are his own. */

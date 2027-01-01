@@ -4,6 +4,7 @@
 // make war, and how hard rival houses press their plans. A save keeps its rules for life (and for its heirs); the pace
 // alone can be changed later, in Settings (ui/settings.tsx, R532).
 import type { GameRules, GameState, RuleLevel } from './types';
+import type { Growth } from './usus';
 
 export const RULE_KEYS = ['pace', 'mortality', 'frontiers', 'rivals', 'chance'] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
@@ -26,3 +27,5 @@ export const RULE_SCALE: Record<RuleKey, Record<RuleLevel, number>> = {
 export const rulesOf = (s: GameState): GameRules => s.rules ?? DEFAULT_RULES;
 /** The factor a dial puts on what it moves, for this game. */
 export const ruleScale = (s: GameState, k: RuleKey): number => RULE_SCALE[k][rulesOf(s)[k] ?? 'normal'];
+/** How fast war teaches the player in this game (engine/usus.ts, R885). */
+export const growthOf = (s: GameState): Growth => rulesOf(s).usus ?? 1;

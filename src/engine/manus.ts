@@ -5,9 +5,11 @@
 import type { GameState } from './types';
 import * as fx from './effects';
 import { clamp } from './rng';
-import { player, shortName, yearLabel } from './util';
+import { growthOf } from './rules';
+import { KNOWS_TRAPS, PER, SEES_FAR, clearOf, nameOf, nextStep, pointsOf, stepAt, worthOf } from './usus';
+import { player, shortName, STAT_NAMES, yearLabel } from './util';
 
-export interface Deeds { kills: number; saved: number; /** men with a name, and champions between the armies */ champions?: number }
+export interface Deeds { kills: number; saved: number; /** men with a name, and champions between the armies */ champions?: number; /** every fight, and those that went well; and how many steps of it he has been paid for in skill (R885) */ fights?: number; won?: number; taught?: number }
 interface Name { at: number; name: string }
 /** what they call him, from the first step to the last */
 export const SLAYER: readonly Name[] = [{ at: 5, name: 'a good man with a sword' }, { at: 12, name: 'a killer' }, { at: 25, name: 'the Roman Achilles' }];
@@ -45,4 +47,25 @@ export function noteDeeds(s: GameState, add: Partial<Deeds>): string {
   if (slayer(s) > a) named(SLAYER[slayer(s) - 1].name, slayer(s), 'kill');
   if (saver(s) > b) named(SAVER[saver(s) - 1].name, saver(s), 'save');
   return out.join(' ');
+}
+
+// —— what fighting teaches (engine/usus.ts, R885) ——
+export const grown = (s: GameState): number => stepAt(pointsOf(s.player.deeds?.fights ?? 0, s.player.deeds?.won ?? 0, growthOf(s)));
+/** What it adds to the chance of anything that he does in a fight. */
+export const edge = (s: GameState): number => grown(s) * PER.odds;
+/** What is left of the enemy's false signs for him, and what he knows at sight. */
+export const clearer = (s: GameState): number => clearOf(grown(s));
+export const knowsTraps = (s: GameState): boolean => grown(s) >= KNOWS_TRAPS;
+export const seesFar = (s: GameState): boolean => grown(s) >= SEES_FAR;
+/** One fight more, and how it went. The words say only what is new: a step, and what it gives. */
+export function noteFight(s: GameState, won: boolean): string {
+  const d = (s.player.deeds ??= { kills: 0, saved: 0 }); d.fights = (d.fights ?? 0) + 1; if (won) d.won = (d.won ?? 0) + 1;
+  const n = grown(s), up = n - (d.taught ?? 0); if (up <= 0) return '';
+  d.taught = n; return `War has made you ${nameOf(n)}: ${[fx.improve(s, 'martial', up), worthOf(n)].filter(Boolean).join(', ')}.`;
+}
+/** What war has made of him so far, and how far it is to the next step: for the page of his life. */
+export function schooling(s: GameState): { name: string; tally: string; worth: string; next: string } | undefined {
+  const d = s.player.deeds, f = d?.fights ?? 0, w = d?.won ?? 0, by = growthOf(s); if (!f || !by) return undefined;
+  const n = grown(s), up = nextStep(f, w, by);
+  return { name: nameOf(n), tally: `${men(f, 'fight', 'fights')}, ${w} won`, worth: n ? `${STAT_NAMES.martial} +${d?.taught ?? 0}, ${worthOf(n)}.` : '', next: up ? `${men(up.wins, 'victory', 'victories')} more and you are ${up.name}.` : '' };
 }

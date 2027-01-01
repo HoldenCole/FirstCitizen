@@ -187,7 +187,7 @@ export const alsoLost = (w: Why, p: number): string | undefined => {
   if (p >= 0.75) return undefined; const bad = w.l.filter((q) => q.pts <= -2).sort((a, b) => a.pts - b.pts)[1], good = w.l.filter((q) => q.pts >= 2).sort((a, b) => b.pts - a.pts)[0];
   return bad || good ? [bad && `Next came ${bad.what === 'wrong' ? NAME.wrong : NAME[bad.what].replace(/^the leader$/, 'their leader')}.`, good && `Best for you: ${good.what === 'ranks' || good.what === 'hunger' ? `their ${NAME[good.what]}` : NAME[good.what].replace(/^the leader$/, 'your leader')}.`].filter(Boolean).join(' ') : undefined;
 };
-const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others', crews: 'the crews', line: 'the two lines', road: 'help nearby', sharp: 'a hard enemy', post: 'rest and works' };
+const NAME: Record<Reason['what'], string> = { foot: 'foot', horse: 'horse', light: 'volleys', beasts: 'elephants', ranks: 'thin ranks', proved: 'old hands', officer: 'the leader', hunger: 'hunger', wall: 'the wall', trick: 'a trick', ships: 'ships', lands: 'lands', fame: 'battles won', wrong: 'your attack on others', crews: 'the crews', line: 'the two lines', road: 'help nearby', sharp: 'a hard enemy', usus: 'what you have learned', post: 'rest and works' };
 const ink = 'stroke="var(--ink)" stroke-linejoin="round" stroke-linecap="round"';
 /** What a share is drawn as: sixty units tall, its feet on 0,0. */
 function shareArt(c: Conquest, x: Reason): string {
@@ -195,7 +195,7 @@ function shareArt(c: Conquest, x: Reason): string {
   switch (x.what) {
     case 'foot': return k(0.55, manArt(c, side, 'foot')); case 'proved': return k(0.55, manArt(c, side, 'guard')); case 'horse': return k(0.44, manArt(c, side, 'horse')); case 'light': return k(0.55, manArt(c, side, 'light')); case 'beasts': return k(0.42, manArt(c, side, 'beasts')); case 'officer': return k(0.42, chiefArt(c, side));
     case 'wall': return k(1.35, townArt('walls', side === c.me ? 'mine' : 'his', 3)); case 'lands': return k(1.35, townArt('open', side === c.me ? 'mine' : 'his', 0));
-    case 'line': case 'sharp': return k(0.55, manArt(c, side, 'foot')); case 'road': return k(0.44, manArt(c, side, 'horse'));
+    case 'line': case 'sharp': case 'usus': return k(0.55, manArt(c, side, 'foot')); case 'road': return k(0.44, manArt(c, side, 'horse'));
     // stakes of a camp
     case 'post': return [-20, -7, 7, 20].map((q, i) => `<path d="M${q - 5} 0V-${32 + (i % 2) * 5}L${q} -${42 + (i % 2) * 5}L${q + 5} -${32 + (i % 2) * 5}V0Z" fill="var(--cq-${side === c.me ? 'mine' : 'his'})" ${ink} stroke-width="2"/>`).join('') + `<path d="M-28 -16H28" ${ink} stroke-width="3"/>`;
     case 'crews': case 'ships': return `<path d="M-30 -12C-24 -3 -14 0 0 0H16C24 0 29 -6 31 -16L24 -12H-22Z" fill="var(--cq-roof)" ${ink} stroke-width="2"/><path d="M0 -12V-52" ${ink} stroke-width="2.4"/><path d="M-15 -48H15C18 -38 18 -30 13 -22H-13C-18 -30 -18 -38 -15 -48Z" fill="var(--cq-${side === c.me ? 'mine' : 'his'})" ${ink} stroke-width="2"/>`;

@@ -9,6 +9,7 @@ import { autosaveDamaged, autosaveText, createNewGame, describeSave, loadFromSto
 import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
 import { birthChristianChance } from '../engine/faithState';
 import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
+import { Pace } from './pace';
 import type { GameRules, Look, Person } from '../engine/types';
 import { fmtMoney, yearLabel } from '../engine/util';
 import { COGNOMINA_NEW, PLAYER_NOMINA, PRAENOMINA_M } from '../data/names';
@@ -185,7 +186,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
   const pickScen = (id: string) => { const x = scenarioOf(id); setScen(id); settle(x.year, x.backgrounds.includes(bg) ? bg : 'nobilis'); };
   const town = PATRIA_BY_ID[from.patria!];
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
-  const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES });
+  const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES, usus: 1 });
   const [traits, setTraits] = useState<string[]>([]);
   const [pointed, setPointed] = useState<string>(); // the nature whose words are being read
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
@@ -377,6 +378,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
                     </div>
                   </div>
                 ))}
+                <Pace by={rules.usus ?? 1} pick={(usus) => setRules((r) => ({ ...r, usus }))} />
               </div>
             </div>
             <p class="small muted">The great families are history's; the men and women of your house are not.</p>

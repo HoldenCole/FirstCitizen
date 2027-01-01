@@ -29,7 +29,7 @@ import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
 import { aimMet, renownOf, talkOf, type Ordo } from './ordo';
-import { followed, helped, noteDeeds, tallyOf } from './manus'; // what he has done with his own hands (R884)
+import { edge, followed, helped, noteDeeds, noteFight, tallyOf } from './manus'; // what he has done with his own hands (R884)
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
 import { cladesMonthly } from './clades'; // the great defeats lived from the line, and the end of his wars (R529)
 
@@ -284,10 +284,10 @@ export function isWall(c: Record<string, string | number>): boolean {
 
 export function forwardOdds(s: GameState): number {
   const sol = s.player.soldier!;
-  return fx.checkChance(s, 'martial', 7 + sol.rank);
+  return clamp(fx.checkChance(s, 'martial', 7 + sol.rank) + edge(s), 0.05, 0.95);
 }
 export function leadOdds(s: GameState): number {
-  return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500 + followed(s), 0.05, 0.95);
+  return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500 + followed(s) + edge(s), 0.05, 0.95);
 }
 
 function after(s: GameState, c: Record<string, string | number>, sol: Soldier, ok: boolean, push: number, mourned = false): string {
@@ -312,7 +312,7 @@ export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
 /** Going back for a fallen man: harder than holding the line, and it takes you out of it. */
 /** the chance the man you failed to drag out of the press was one of your tentmates */
 export const TENTMATE_FALLEN = 0.3;
-export const comradeOdds = (s: GameState) => clamp(fx.checkChance(s, 'martial', 8) + helped(s), 0.05, 0.95);
+export const comradeOdds = (s: GameState) => clamp(fx.checkChance(s, 'martial', 8) + helped(s) + edge(s), 0.05, 0.95);
 /** a fight that was not played is counted too: one of them for a man who went in, one of ours for a man who went back */
 function tolled(s: GameState, add: { kills?: number; saved?: number }): string { const name = noteDeeds(s, add); return `${add.kills ? `You kill ${add.kills === 1 ? 'a man' : 'two'}` : 'You save a man'} (${tallyOf(s.player.deeds!)} in all).${name ? ` ${name}` : ''}`; }
 const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
@@ -383,7 +383,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       parts.push(`${tell(s, 'centuryStopped', CENTURY_STOPPED)} ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
     }
   }
-  counted(s, sol, ok, renown0, wounds0);
+  parts.push(counted(s, sol, ok, renown0, wounds0));
   if (seen) seen.ok = ok;
   return fx.join(...parts, after(s, c, sol, ok, push));
 }
@@ -406,7 +406,7 @@ export function fightPlayed(s: GameState, c: Record<string, string | number>, o:
   else if (o.saved && chance(s, (s.player.decorations ?? []).includes('civica') ? 0.03 : 0.12)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
   else if (talk >= 45 && chance(s, 0.2)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
   if (fell) { const d = comradeMid(loseComrade(s, 'battle', fell)); parts.push(`${d.charAt(0).toUpperCase()}${d.slice(1)} is dead`); };
-  counted(s, sol, ok, renown0, wounds0);
+  parts.push(counted(s, sol, ok, renown0, wounds0));
   if (dayOf(c)) { // a dated day is remembered of him, by what he did in it
     const i = !ok ? 3 : o.saved ? 2 : o.went || o.led || o.standard === 'mine' ? 1 : 0, y = HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.year ?? s.year;
     if (i < 3) s.player.houseHistory.splice(h0, 0, `${yearLabel(y)}: ${shortName(player(s))} ${wayOf(c, i)!.mark}.`);
@@ -414,13 +414,14 @@ export function fightPlayed(s: GameState, c: Record<string, string | number>, o:
   }
   return fx.join(...parts, after(s, c, sol, ok, ok ? 2 : 1, !!fell || !!sol.tent));
 }
-function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wounds0: number): void {
-  const season = sol.season;
-  if (!season || season.year !== s.year) return;
+function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wounds0: number): string {
+  const season = sol.season, step = noteFight(s, ok);
+  if (!season || season.year !== s.year) return step;
   season.fights++;
   if (ok) season.won++;
   season.renown += sol.renown - renown0;
   season.wounds += sol.wounds - wounds0;
+  return step;
 }
 
 // —— a dated day, with choices of its own (data/dayChoices.ts, R555) ——

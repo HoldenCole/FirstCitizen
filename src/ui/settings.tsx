@@ -6,10 +6,11 @@ import { castReady } from './castArt';
 import { useEffect, useState } from 'preact/hooks';
 import { getMusic, onSoundChange, play, setMusic } from './sound';
 import { SCENE_KEYS, SCENE_LEVELS, sceneLevel, setSceneLevel } from '../engine/sceneRules';
-import { DEFAULT_RULES, rulesOf } from '../engine/rules';
+import { DEFAULT_RULES, growthOf, rulesOf } from '../engine/rules';
+import { GROWTHS, GROWTH_SAY, growthTip, type Growth } from '../engine/usus';
 import type { GameState, RuleLevel } from '../engine/types';
 import { SCENE_TEXT } from './sceneText';
-import { RULE_TEXT } from './rulesText';
+import { GROWTH_NAME, RULE_TEXT } from './rulesText';
 import { PlayTable } from './playTable';
 
 const MODES: { v: ShowMode; label: string; desc: string }[] = [
@@ -211,6 +212,10 @@ function SceneSettings() {
           <tr>
             <th>Chance<div class="small muted">{RULE_TEXT.chance.desc(luck)}</div></th>
             <td><Seg value={luck} opts={[{ v: 'low' as RuleLevel, label: 'Few' }, { v: 'normal' as RuleLevel, label: 'Usual' }, { v: 'high' as RuleLevel, label: 'Many' }]} onPick={(v) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), chance: v }; store.commit(); }} /></td>
+          </tr>
+          <tr>
+            <th>{GROWTH_NAME}<div class="small muted">{growthTip(growthOf(g))}</div></th>
+            <td><Seg value={String(growthOf(g))} opts={GROWTHS.map((x) => ({ v: String(x), label: GROWTH_SAY[x] }))} onPick={(v) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), usus: Number(v) as Growth }; store.commit(); }} /></td>
           </tr>
           <tr>
             <th>When you are young<div class="small muted">{g.flags.stagesOn ? 'From sixteen to twenty the list opens a few things at a time, as you meet the people for them.' : 'Everything that a grown man can do is on the list from sixteen.'}</div></th>

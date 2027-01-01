@@ -5,6 +5,7 @@ import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
 import { OWN_SENSE, type Acies } from '../acies';
 import { foretold, weighFoe } from './augur';
+import { taughtSea } from './usus';
 import { standIn, manyGates, bleed, chanceFor, COST, costOfField, rollDay, setField, SHARP, usable, type Cost } from './proelium';
 import { aidEdge, aidFor, arrange, drawUp, lineEdge, menOf as menInLine, remember } from './line';
 import { told, wake as wakeFoe } from './wits';
@@ -159,7 +160,7 @@ export function wayTo(c: Conquest, a: Army, to: string): Way | undefined {
 }
 /** The side with more ships holds the sea, and lets nobody land who has fewer; between two ports of your own you slip through, and while his ships are out burning a coast nobody watches his. */
 export const watched = (c: Conquest, side: Who, to: string): boolean => c.towns[to].owner !== side && (TWISTS[c.war]?.watched?.(c, side) ?? c.ships[side] < c.ships[other(side)]) && !c.sailed?.[other(side)];
-export const seaChance = (c: Conquest, side: Who): number => clamp(0.5 + (c.ships[side] - c.ships[other(side)]) * 0.11 + (TWISTS[c.war]?.sea?.(c, side) ?? 0) + seaSharp(c, side), 0.08, 0.92);
+export const seaChance = (c: Conquest, side: Who): number => clamp(0.5 + (c.ships[side] - c.ships[other(side)]) * 0.11 + (TWISTS[c.war]?.sea?.(c, side) ?? 0) + seaSharp(c, side) + taughtSea(c, side), 0.08, 0.92);
 /** the same on the water as on land: on Hard his captains are the better (proelium.ts SHARP) */
 export function seaSharp(c: Conquest, side: Who): number { return c.level !== 'hard' ? 0 : side === c.me ? -SHARP.sea : SHARP.sea; }
 export const canGo = (c: Conquest, a: Army): { to: string; way: Way }[] => (a.steps <= 0 ? [] : near(c, a.at).map((n) => ({ to: n.to, way: wayTo(c, a, n.to)! })).filter((x) => x.way));

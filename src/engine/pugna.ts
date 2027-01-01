@@ -22,7 +22,8 @@ import { dayFor, staffOdds, staffPlayed, stormDone, stormOdds } from './province
 import { nickOf } from './soldierState';
 import { isBattleChapter, stageView, type BattleGround, type FoeLook } from './stage';
 import { inTheRank, tentFallen, tentHurt } from './papilio';
-import { noteDeeds } from './manus';
+import { nameOf } from './usus';
+import { noteDeeds, clearer, edge, grown, knowsTraps, noteFight, seesFar } from './manus';
 import { aimMet, deathOf, doDeed, fightOn, newOrdo, talkOf, wiseDeed, type Deed, type Ordo } from './ordo';
 import { foretold, playPlain } from './conquest/augur';
 import { sound, strike, type Certamen, type Mine } from './conquest/duel';
@@ -110,7 +111,7 @@ export function groundsNow(s: GameState): { id: Ground; name: string; p: number 
 }
 
 /** What the man on the other side has heard of this commander. */
-const wits = (s: GameState, kind: 'field' | 'siege' | 'sea'): Wits => { const ways = famed(s.sflags.ways, s.playerId)?.[kind]; return { w: 0.6, lie: 0.04, ...(ways ? { ways } : {}) }; };
+const wits = (s: GameState, kind: 'field' | 'siege' | 'sea'): Wits => { const ways = famed(s.sflags.ways, s.playerId)?.[kind]; return { w: 0.6, lie: 0.04, clear: clearer(s), ...(ways ? { ways } : {}) }; };
 const STYLE: Record<FoeLook, Style> = { tribes: 'host', dacians: 'host', riders: 'riders', mailed: 'mailed', pikes: 'pikes', punic: 'punic', romans: 'romans', hillmen: 'hillmen', slaves: 'slaves' };
 const PLAY: Partial<Record<BattleGround, Setup['ground']>> = { plain: 'plain', desert: 'plain', hills: 'hills', pass: 'hills', river: 'river', marsh: 'river', forest: 'forest', lake: 'hills' };
 const LANDS: Partial<Record<BattleGround, Land[]>> = { lake: ['ford', 'ford', 'open', 'rise', 'crag'], pass: ['crag', 'open', 'open', 'open', 'rise'] };
@@ -142,7 +143,7 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
   else if (kind === 'siege') { const u = siegeSetup(s, id, g, foe); out.p = u.p; out.b = newObsidio(s, { ...u, mind: wits(s, 'siege') }); out.b.own = LED[s.difficulty].own; }
   else {
     const weather = { ...(sky === 'sleet' || sky === 'storm' ? { wet: true } : {}), ...(sky === 'snow' || look?.dry || look?.winter ? { hard: true } : {}), ...(sky === 'fog' || sky === 'dust' || sky === 'night' ? { blind: true } : {}) };
-    const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}), mind: wits(s, 'field'), lay: layOf(STYLE[foe], g === 'pass' || g === 'lake' ? g : PLAY[g] ?? 'plain', kind === 'cohorts') };
+    const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: (Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12 || seesFar(s)), voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}), mind: wits(s, 'field'), lay: layOf(STYLE[foe], g === 'pass' || g === 'lake' ? g : PLAY[g] ?? 'plain', kind === 'cohorts') };
     if (kind === 'cohorts') { out.p = staffOdds(s, 8); out.a = led(s, newAcies(s, { ...base, p: eased(out.p, LED[s.difficulty].few), small: true })); }
     else {
       const legate = flankLegate(s), young = id === 'battle' || id === 'battle_deploy' ? priceMan(s) : undefined, at = chapterOf(id);
@@ -172,14 +173,14 @@ export function beginPost(s: GameState): Pugna | undefined {
   if (at.rank) {
     const r = at.rank, v = stageView(s, pe)?.look;
     s.pugna = { ev: pe.eventId, on: absMonth(s), kind: 'post', cast: true, look: { ground: r.ground ?? v?.ground ?? 'plain', foe: v?.foe ?? 'romans', ...(v?.winter ? { winter: true } : {}) } as Pugna['look'],
-      o: newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, health: player(s).health, tide: r.tide, names: [...r.names], ...(r.aim ? { aim: r.aim } : {}), ...(r.rival ? { rival: { ...r.rival } } : {}), eyes: stat(player(s), 'intrigue') >= 9 }) };
+      o: newOrdo(s, { sword: clamp(fx.checkChance(s, 'martial', 8) + edge(s), 0.05, 0.95), pull: 0.5, health: player(s).health, tide: r.tide, names: [...r.names], ...(r.aim ? { aim: r.aim } : {}), ...(r.rival ? { rival: { ...r.rival } } : {}), eyes: stat(player(s), 'intrigue') >= 9 || knowsTraps(s), clear: clearer(s) }) };
     s.flags.pugnaAt = absMonth(s); return s.pugna;
   }
   if (!x || !at.id) return undefined;
   const a = newGreat(at.id, at.me, 'even', randInt(s, 1, 1e9)).a!, look = x.hosts[at.me === 0 ? 1 : 0].look;
   a.fate = at.fate; a.post = { lane: at.lane, ask: askOdds(s), ...(at.does ? { does: at.does } : {}), ...(at.his ? { his: true as const } : {}) };
   delete a.mine[at.lane].who; // he has it now
-  a.voice = clamp(5 + stat(player(s), 'oratory') * 0.6, 6, 17); a.eye = Math.max(stat(player(s), 'martial'), stat(player(s), 'intrigue')) >= 12;
+  a.voice = clamp(5 + stat(player(s), 'oratory') * 0.6, 6, 17); a.eye = (Math.max(stat(player(s), 'martial'), stat(player(s), 'intrigue')) >= 12 || seesFar(s));
   s.pugna = { ev: pe.eventId, on: absMonth(s), ...(pe.ctx.war !== undefined ? { war: String(pe.ctx.war) } : {}), kind: pe.eventId === 'staff_battle' ? 'cohorts' : 'post', a, ...(pe.eventId === 'staff_battle' ? {} : { cast: true as const }), post: { id: at.id, me: at.me, lane: at.lane, line: at.line }, look: { ground: x.ground as BattleGround, foe: look, us: x.hosts[at.me].look, year: x.year, ...(x.dry ? { dry: x.dry } : {}) } };
   s.flags.pugnaAt = absMonth(s);
   return s.pugna;
@@ -201,18 +202,18 @@ export const COMES: Record<FoeLook, Way> = { tribes: 'host', dacians: 'host', ri
 const ROCKS = /servile_(tauromenium|enna)|jewish_masada|dacia_sarmizegetusa|numantia_(wall|fall)/, HARBOURS = /mithridates_athens|lucullus_chalcedon/;
 function siegeSetup(s: GameState, id: string, g: BattleGround, foe: FoeLook): SiegeSetup {
   const pc = player(s), at = chapterOf(id), inside = g === 'rampart', day = at ? chapterFate(s, at[0], at[1]) : { p: stormOdds(s) };
-  return { ...day, p: Math.min(SUREST, day.p), side: inside ? 'in' : 'out', way: inside ? COMES[foe] : HOLDS[foe], site: ROCKS.test(id) ? 'rock' : HARBOURS.test(id) ? 'harbour' : 'plain', ring: at ? 0 : 1, eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17) };
+  return { ...day, p: Math.min(SUREST, day.p), side: inside ? 'in' : 'out', way: inside ? COMES[foe] : HOLDS[foe], site: ROCKS.test(id) ? 'rock' : HARBOURS.test(id) ? 'harbour' : 'plain', ring: at ? 0 : 1, eye: (Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12 || seesFar(s)), voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17) };
 }
 /** His ships and theirs: big ones in the middle while the Republic lasted, and light Liburnians after Actium, as at it. */
 function seaSetup(s: GameState, c: Ctx, p: number): Sea.Setup {
-  const pc = player(s), actium = c.day === 'actium', light = actium || s.year > -31, eye = Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12;
+  const pc = player(s), actium = c.day === 'actium', light = actium || s.year > -31, eye = (Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12 || seesFar(s));
   return { p: Math.min(SUREST, p), way: actium ? 'tall' : 'raiders', ...(light ? { mine: ['light', 'light', actium ? 'light' : 'heavy', 'light', 'light'] as Sea.Kind[] } : {}), ...(actium ? { shallows: false } : {}), eye };
 }
 function rankSetup(s: GameState, id: string, c: Ctx): Ordo {
   const sol = s.player.soldier, health = player(s).health, good = c.good !== undefined ? (Number(c.good) ? 0.6 : -0.6) : c.odds !== undefined ? Number(c.odds) / 50 - 1 : 0.1;
-  if (id === 'staff_battle' || !sol) return newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, lead: staffOdds(s, 9), health, tide: good, wall: !!c.walls, names: ['your centurion', 'your trumpeter'] });
+  if (id === 'staff_battle' || !sol) return newOrdo(s, { eyes: knowsTraps(s), clear: clearer(s), sword: clamp(fx.checkChance(s, 'martial', 8) + edge(s), 0.05, 0.95), pull: 0.5, lead: staffOdds(s, 9), health, tide: good, wall: !!c.walls, names: ['your centurion', 'your trumpeter'] });
   const first = comrade(s), tent = [first, ...sol.comrades.filter((x) => x !== first)].map(nickOf), his = inTheRank(s);
-  return newOrdo(s, { eyes: stat(player(s), 'intrigue') >= 9, ...(his ? { gifts: his.gifts } : {}), sword: forwardOdds(s), pull: comradeOdds(s), ...(sol.rank >= 3 ? { lead: leadOdds(s) } : {}), health, tide: good, wall: isWall(c), names: his?.names ?? tent });
+  return newOrdo(s, { eyes: stat(player(s), 'intrigue') >= 9 || knowsTraps(s), clear: clearer(s), ...(his ? { gifts: his.gifts } : {}), sword: forwardOdds(s), pull: comradeOdds(s), ...(sol.rank >= 3 ? { lead: leadOdds(s) } : {}), health, tide: good, wall: isWall(c), names: his?.names ?? tent });
 }
 
 export const orderPugna = (s: GameState, orders: readonly Order[]): void => { const a = pugnaNow(s)?.a; if (a && !a.over) { if (a.rule === 'carrhae0') (a.mark ??= {}).chance = publius(a); takeTurn(s, a, orders); } };
@@ -256,8 +257,8 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
   const won = d ? (d.over === 'won' ? 'won' : d.over === 'drawn' ? 'over' : 'lost') : o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : (a?.over ?? g.b?.over ?? g.n!.over)!;
   const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; const done = d ? endSingle(st, c, d) : g.kind === 'post' ? endPost(st, pe.eventId, c, a, o) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!);
-    return st.playerId === was.me && st.people[was.me]?.alive ? fx.join(done, named = o ? noteDeeds(st, { kills: o.kills, saved: o.saved, ...(o.rival?.down ? { champions: 1 } : {}) }) : d?.over === 'won' ? noteDeeds(st, { kills: 1, champions: 1 }) : '') : done; } };
-  let named = '';
+    return st.playerId === was.me && st.people[was.me]?.alive ? fx.join(done, g.kind === 'post' ? noteFight(st, (o ? stoodIn(o) : stoodAt(a!)) !== 'thrown') : '', named = o ? noteDeeds(st, { kills: o.kills, saved: o.saved, ...(o.rival?.down ? { champions: 1 } : {}) }) : d?.over === 'won' ? noteDeeds(st, { kills: 1, champions: 1 }) : '') : done; } };
+  let named = ''; const step = s.player.deeds?.taught ?? 0;
   const tent = s.player.soldier?.tent ? [...s.player.soldier.comrades] : [], text = resolveEvent(s, deed), after = s.player.soldier?.comrades;
   delete s.pugna;
   const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : o.line < 0 ? 'You gave ground' : 'You held the line');
@@ -270,6 +271,7 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   const all = s.people[was.me]?.alive ? s.player.deeds : undefined, sum = (n: number, of: number): string => (of > n ? `${n}, ${of} in all` : String(n));
   if (all && o) counts.unshift({ label: 'Killed', value: sum(o.kills, all.kills), up: o.kills > 0 || undefined }, ...(o.saved ? [{ label: o.out?.length ? `You saved ${o.out.map(cap).join(' and ')}` : 'Comrades saved', value: all.saved > o.saved ? `${all.saved} in all` : '', up: true }] : []));
   const call = /The men call you (.+?) now/.exec(named)?.[1]; if (call) counts.unshift({ label: `The men call you ${call}`, up: true });
+  if (s.playerId === was.me && (s.player.deeds?.taught ?? 0) > step) counts.unshift({ label: `War has made you ${nameOf(grown(s))}`, value: `chances +${Math.round(edge(s) * 100)}%`, up: true });
   if (stood && a) counts.unshift({ label: whoseDay(g.post!, a!), up: a!.over === 'won' });
   return { title, ...(head ?? at ? { head: head ?? at } : {}), won: stood ? (stood === 'thrown' ? 'lost' : stood === 'long' ? 'over' : 'won') : won, text, ...(stood && s.people[was.me]?.alive && saidOf(pe.eventId, stood) ? { told: saidOf(pe.eventId, stood)! } : {}), counts };
 }

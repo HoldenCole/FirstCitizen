@@ -28,7 +28,7 @@ export interface Mind {
   /** why he did what he did, told when it is over */ why?: string; whyAt?: number;
 }
 /** What is known of him beforehand by the one who sets up the battle. */
-export interface Wits { t?: Temper; w?: number; lie?: number; ways?: Ways; /** the plan that his line was drawn up for */ plan?: string; at?: number }
+export interface Wits { t?: Temper; w?: number; lie?: number; /** what is left of his false signs for whoever has fought much (usus.ts) */ clear?: number; ways?: Ways; /** the plan that his line was drawn up for */ plan?: string; at?: number }
 
 // —— dice, and what weighs them ——
 export type Bag<T extends string = string> = Partial<Record<T, number>>;
@@ -64,7 +64,7 @@ export const TURNS: Record<Temper, { fail: number; whim: number }> = { bold: { f
 const LIES: Record<Temper, number> = { bold: 0.05, careful: 0.08, cunning: 0.22, stubborn: 0.04 };
 export function mindOf(s: Dice, u: Wits | undefined, by: Bag<Temper>): Mind {
   const t = u?.t ?? pick(s, by) ?? 'bold';
-  return { t, w: u?.w ?? 0.6, lie: clamp(LIES[t] + (u?.lie ?? 0.04), 0, 0.5), plan: u?.plan ?? '', at: u?.at ?? -1, on: 1, from: 0.5, was: [], ...(u?.ways ? { ways: u.ways } : {}), saw: {}, hist: [], sign: [] };
+  return { t, w: u?.w ?? 0.6, lie: clamp(LIES[t] + (u?.lie ?? 0.04), 0, 0.5) * (u?.clear ?? 1), plan: u?.plan ?? '', at: u?.at ?? -1, on: 1, from: 0.5, was: [], ...(u?.ways ? { ways: u.ways } : {}), saw: {}, hist: [], sign: [] };
 }
 /** He gives up a plan that fails: said in one of four ways, so that it is not the same line after every battle (R765). */
 export const GAVE_UP: readonly string[] = ['His first plan was failing, and he had another.', 'He saw it go wrong, and tried something else.', 'His plan was not working, so he gave it up.', 'He lost faith in his own plan, and changed it.'];

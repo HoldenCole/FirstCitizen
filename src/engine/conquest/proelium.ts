@@ -12,6 +12,8 @@ import { plainWits } from './wits';
 import { dawn, show } from '../mens';
 import { underSky } from './caelum';
 import { dress } from './line';
+import { clearer, skilled, taughtLean } from './usus';
+import { PER } from '../usus';
 import { dice, has, other, placeOf, sideOf, wintry, type Army, type Conquest, type Fight, type FightKind, type Strat, type Unit, type Who } from './state';
 
 /** what a band is worth in the line, and what it costs */
@@ -49,7 +51,7 @@ const sharpness = (c: Conquest, a: Army | undefined, foe: Army | undefined, at: 
 export function leanFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, bare = false, /** the lines, and help on the road (line.ts) */ more = 0, /** with what the level makes of him */ sharp = true): number {
   const gate = used.includes('gate'), m = might(force(a, garrA, kind)), f = might(force(foe, Math.max(0, garr - (gate && !manyGates(c, at) ? 1 : 0)), kind, true));
   const e = used.reduce((n, s) => n + EDGE[s], 0) - hisUsed.reduce((n, s) => n + EDGE[s], 0) + more;
-  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE + (sharp ? sharpness(c, a, foe, at) : 0);
+  return (m - f + e - (kind === 'siege' && !bare ? wallsOf(c, at, a, gate) : 0)) / SLOPE + (sharp ? sharpness(c, a, foe, at) + taughtLean(c, a, foe, at) : 0);
 }
 /** The chance of the one who comes on, `a`, against an army or a garrison. */
 export function chanceFor(c: Conquest, a: Army | undefined, foe: Army | undefined, garr: number, at: string, kind: FightKind, used: readonly Strat[] = [], hisUsed: readonly Strat[] = [], garrA = 0, /** the lines, and help on the road (line.ts) */ more = 0): number {
@@ -112,7 +114,7 @@ export function goDown(c: Conquest, f: Fight, lane: number): Ordo | undefined {
   const me = c.armies.find((a) => a.id === f.mine); if (!f.a || !me || !canGoDown(c, f) || !f.a.mine[lane]?.up || !f.a.foe[lane]?.up) return undefined;
   const s = dice(c), l = RANK[sideOf(c, c.me).look] ?? RANK.romans, i = Math.floor(rand(s) * l.length), names = [...l.slice(i), ...l.slice(0, i)];
   f.lane = lane; f.a.busy = true; f.a.lead = lane; f.a.rode++;
-  f.o = newOrdo(s, { sword: me.chief.general ? 0.6 : 0.54, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp((f.a.mine[lane].nerve - f.a.foe[lane].nerve) / 60, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack });
+  f.o = newOrdo(s, { clear: clearer(c), sword: (me.chief.general ? 0.6 : 0.54) + skilled(c) * PER.odds, pull: 0.5, lead: 0.5, health: me.chief.health, tide: clamp((f.a.mine[lane].nerve - f.a.foe[lane].nerve) / 60, -1, 1), names, aim: 'break', eyes: true, wall: f.kind === 'siege' && f.attack });
   return f.o;
 }
 /** What his hour in the line has done to it, in points of heart: to theirs, and to his own. */

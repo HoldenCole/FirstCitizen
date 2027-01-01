@@ -235,6 +235,8 @@ The user lost every battle in Practice and could not see how to win. See "Practi
 
 **What he did, not what he answered (R884).** "In an actual battle the outcome is what matters." The front rank lesson is now a whole fight first, then the hard moments; each is judged by who was killed, who was saved and what it cost, and "better" is a word at the side. Health stands over every man in the fight. Kills and men saved are kept for life (`engine/manus.ts`), earn names, and the names help him to lead and to save. `tests/r884.test.ts`.
 
+**He learns by fighting (R885).** "Skills, odds, and signals can get better the more you fight and the more victories you have." A fight is one point and a victory one more, times the pace chosen at the start (none, half, 1, 2, 3). At 3, 8, 15, 25 and 40 points he takes a step: martial +1, +2% in every fight, the enemy's false signs 15% rarer; from the second an open guard no longer fools him. His next move is still shown to nobody. It is this man's own: an heir begins again. A save from before has the pace of 1.
+
 ## Nine years before Hannibal (31 December, R879)
 
 A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years to grow up in before the war finds him at sixteen. He may still begin at seven in 218 BC. It is for boys only, orphans too: grown men begin in 218 BC as they did.

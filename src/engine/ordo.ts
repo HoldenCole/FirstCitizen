@@ -49,7 +49,7 @@ export interface Ordo {
   /** who of them fell this turn, by his place; and whom he brought out today, by name (R884) */ felled?: number[]; out?: string[];
   says: string[]; /** what was struck last turn, for the picture */ blows: { on: 'me' | Side | number; hit: boolean }[];
   /** what is wanted today; they lean on the rank this turn; whom he went for last */
-  aim?: Aim; press?: boolean; again?: number; /** he, or a man beside him, sees through a trick */ eyes?: true; /** the first wound was turned aside */ luck?: true;
+  aim?: Aim; press?: boolean; again?: number; /** he, or a man beside him, sees through a trick */ eyes?: true; /** how often a sly man still fools whoever has fought much, if it is less than it was (usus.ts) */ clear?: number; /** the first wound was turned aside */ luck?: true;
   /** those who came off the field on their feet or on a shield, and are hurt */
   hurtMen: string[]; /** every man who fell beside him */ fell: number; /** what he has done so far, as they have seen it: behind his shield, over a neighbour, with the sword */ ways?: Record<'shield' | 'cover' | 'sword', number>;
   last?: Deed; over?: 'held' | 'broke' | 'driven' | 'out' | 'dead';
@@ -80,7 +80,7 @@ const SQUINT = 0.3;
 /** He looks between two of them. The odds that are shown are made of this, and of what such a man would do: never of what he will do. */
 function looks(s: GameState, o: Ordo, f: Foe): void {
   const w = wants(o, f), can = ATS.filter((k) => w[k] > 0), r = rand(s), r2 = rand(s); let sum = 0; f.at = can.find((k) => (sum += w[k]) > r) ?? can[can.length - 1];
-  const q = can.length === 3 && f.kind === 'feint' && !gift(o, 'eyes') ? SQUINT : 0, pairs = can.length < 3 ? [can] : [['me', 'left'], ['me', 'right'], ['left', 'right']] as At[][];
+  const q = can.length === 3 && f.kind === 'feint' && !gift(o, 'eyes') ? SQUINT * (o.clear ?? 1) : 0, pairs = can.length < 3 ? [can] : [['me', 'left'], ['me', 'right'], ['left', 'right']] as At[][];
   const fits = (l: At[], k: At): number => (pairs.length < 2 ? 1 : l.includes(k) ? (1 - q) / 2 : q); let t = 0; const roll = r2 * pairs.reduce((n, l) => n + fits(l, f.at!), 0);
   f.eye = pairs.find((l) => (t += fits(l, f.at!)) > roll) ?? pairs[0];
   const b = ATS.map((k) => (can.includes(k) ? w[k] * fits(f.eye!, k) : 0)), all = b[0] + b[1] + b[2]; f.b = { me: b[0] / all, left: b[1] / all, right: b[2] / all };
@@ -103,14 +103,14 @@ function lift(s: GameState, o: Ordo): void {
 }
 export interface OrdoSetup { sword: number; pull: number; lead?: number; health: number; tide: number; names: string[]; wall?: boolean; /** the chance that the standard goes down beside him */ standard?: number;
   /** Conquest: how long it lasts, and who comes */ of?: number; rival?: Rival; war?: Ordo['war'];
-  aim?: Aim; eyes?: boolean; gifts?: Record<string, Gift>; /** those who stand there with a wound not yet closed */ hurt?: string[] }
+  aim?: Aim; eyes?: boolean; clear?: number; gifts?: Record<string, Gift>; /** those who stand there with a wound not yet closed */ hurt?: string[] }
 export function newOrdo(s: GameState, u: OrdoSetup): Ordo {
   const man = (i: number, or: string): Mate => { const name = u.names[i] ?? or, g = u.gifts?.[name]; return { name, hp: u.hurt?.includes(name) ? 1 : 2, ...(g ? { gift: g } : {}) }; }, a = rand(s);
   const o: Ordo = {
     turn: 1, of: u.of ?? 6, foes: [fresh(s), fresh(s), fresh(s)], left: man(0, 'the man on your left'), right: man(1, 'the man on your right'),
     aim: u.aim ?? (u.wall ? 'break' : a < 0.4 ? 'hold' : a < 0.7 ? 'break' : 'home'),
     shield: 3, breath: 3, line: 0, gap: false, standard: 'up', sword: u.sword, pull: u.pull, ...(u.lead !== undefined ? { lead: u.lead } : {}),
-    health: u.health, hurt: 0, wounds: 0, kills: 0, covered: 0, saved: 0, went: 0, led: 0, lostMen: 0, gone: [], hurtMen: [], fell: 0, tide: clamp(u.tide, -1, 1), ...(u.wall ? { wall: true as const } : {}), ...(u.eyes ? { eyes: true as const } : {}), ...(u.gifts ? { gifts: u.gifts } : {}), says: [], blows: [], names: u.names.slice(2),
+    health: u.health, hurt: 0, wounds: 0, kills: 0, covered: 0, saved: 0, went: 0, led: 0, lostMen: 0, gone: [], hurtMen: [], fell: 0, tide: clamp(u.tide, -1, 1), ...(u.wall ? { wall: true as const } : {}), ...(u.eyes ? { eyes: true as const } : {}), ...(u.clear !== undefined && u.clear < 1 ? { clear: u.clear } : {}), ...(u.gifts ? { gifts: u.gifts } : {}), says: [], blows: [], names: u.names.slice(2),
     ...(rand(s) < (u.standard ?? 0.5) ? { was: 3 + (rand(s) < 0.5 ? 1 : 0) } : {}), ...(u.rival ? { rival: u.rival } : {}), ...(u.war ? { war: u.war } : {}),
   };
   lift(s, o);

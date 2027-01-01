@@ -9,6 +9,7 @@ import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor, joinedToItaly, provinceNameIn } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
+import { grown, noteFight } from './manus'; // what fighting has taught him (R885)
 import { addOpinion, addYears, age, hasHeld, lawEnacted, log, newId, player, sgn, shortName, stat, namesApart } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
@@ -18,6 +19,7 @@ import { enemyKind, GROUNDS, warFace, type EnemyKind, type Ground } from '../dat
 import { followers } from './followingState';
 import { foeName } from './foeName';
 import { ruleScale } from './rules';
+import { PER } from './usus';
 import { foreignOf, powersNow, warOwner, warTemper } from './foreignState';
 import { endure } from './paxSenatus';
 import { apart, lateWest } from './galliae';
@@ -681,7 +683,7 @@ export function battleOdds(s: GameState, tactic: Tactic, ground?: Ground, extra 
   const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus + armyModifier(s, cmd).total + situational;
   const theirs = war.enemyStrength * 0.9 + 12;
   const raw = 0.5 + (mine - theirs) / (48 * TACTICS[tactic].spread) + battleReligion(s).total + battleBonus(s) + extra;
-  return clamp(1 / (1 + Math.exp(-(raw - 0.5) * 3.2)), 0.04, 0.95);
+  return clamp(1 / (1 + Math.exp(-(raw - 0.5) * 3.2 - grown(s) * PER.lean)), 0.04, 0.95);
 }
 
 /** A battle fought and decided. conduct is how the crisis of the day was met (engine/battle.ts): the men it spends or spares, the
@@ -700,6 +702,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
   const legions = [...ensureRoster(s, cmd)];
   const before = legions.map((l) => l.strength);
   if (conduct.spent) for (const l of legions) l.strength = clamp(l.strength - conduct.spent, 0, 100);
+  const taught = () => { const step = noteFight(s, won); return step && ` ${step}`; };
   const losses = () => {
     const n = Math.round(legions.reduce((a, l, i) => a + before[i] - l.strength, 0) / legions.length);
     return n > 0 ? ` Your legions lose ${n} ${n === 1 ? 'man' : 'men'} in a hundred on average (strength −${n}).` : '';
@@ -731,7 +734,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');
     const rx = rosterAfterBattle(s, cmd, true, scale, war.severity, lossMultFor(true, scale, conduct));
     log(s, `Victory in the war against ${war.name}! (+${st.glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
-    return { won, text: `Your share of the plunder: ${loot.toLocaleString()} denarii. +${st.glory} Dignitas, legion loyalty ${sgn(st.loyaltyWon)}, the war +${gain}, ${broken ? `the enemy's strength −${broken}` : 'the enemy\'s strength untouched'}.${extra}${losses()}${rx ? ' ' + rx : ''}` };
+    return { won, text: `Your share of the plunder: ${loot.toLocaleString()} denarii. +${st.glory} Dignitas, legion loyalty ${sgn(st.loyaltyWon)}, the war +${gain}, ${broken ? `the enemy's strength −${broken}` : 'the enemy\'s strength untouched'}.${extra}${losses()}${rx ? ' ' + rx : ''}${taught()}` };
   }
   const loss = Math.round((WAR_LOSS[0] + randInt(s, 0, WAR_LOSS[1] - WAR_LOSS[0])) * t.spread);
   war.progress -= loss;
@@ -747,7 +750,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
   }
   log(s, `Defeat against ${war.name}.`, 'bad');
   const blame = religionBattleLost(s);
-  return { won, text: `(Dignitas −${st.shame}, legion loyalty ${sgn(st.loyaltyLost)}, the war −${loss})${wound}${losses()}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
+  return { won, text: `(Dignitas −${st.shame}, legion loyalty ${sgn(st.loyaltyLost)}, the war −${loss})${wound}${losses()}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}${taught()}` };
 }
 
 export function extortAmount(s: GameState): number {

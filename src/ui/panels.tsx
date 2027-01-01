@@ -1,3 +1,4 @@
+import { Schooling } from './province';
 import { namesOf, tallyOf } from '../engine/manus';
 import { doorsNow } from '../engine/ianuae';
 import { dictatorNow } from '../engine/util';
@@ -259,6 +260,7 @@ export function Overview({ s }: { s: GameState }) {
           <div>{isWard(s) ? <>A boy <span class="latin">Puer</span></> : <>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}</>}, aged {years}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
           <div class="muted">{p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length ? 'Grandson of a consul. ' : ''}Generation {p.generation} of the house{isWard(s) && !heir ? '' : <>. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</>}</div>
           {p.deeds && tallyOf(p.deeds) && <div class="muted">In the line: {tallyOf(p.deeds)}{namesOf(s).length ? <>. The men call you <b>{namesOf(s).map((n) => n.name).join(' and ')}</b></> : null}</div>}
+          <Schooling s={s} brief />
           <Traits p={pc} />
           <RoundHim s={s} />
         </div>

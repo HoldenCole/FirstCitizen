@@ -808,6 +808,8 @@ export interface GameRules {
   rivals: RuleLevel;
   /** how often chance finds him (engine/fortuna.ts); not in older saves */
   chance?: RuleLevel;
+  /** how fast war teaches him (engine/usus.ts); an older save has the ordinary pace */
+  usus?: import('./usus').Growth;
 }
 
 /** A power beyond the frontier as it stands now (engine/foreignState.ts); what never changes is in data/powers.ts. */

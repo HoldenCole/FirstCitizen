@@ -15,6 +15,7 @@ import { FOREIGN } from './conquest/duxNames';
 import { loseComrade } from './contubernium';
 import { playerDies } from './family';
 import { chance, clamp } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { atWar, comrade, comradeOdds, noticed } from './soldier';
 import { comradeMid, enemyHere, nickOf } from './soldierState';
 import { addOpinion, player, shortName, yearLabel } from './util';
@@ -50,7 +51,7 @@ export const DEATH = 0.15, WOUND = 20, LATE = 8, GREEN = 24;
 /** Nobody loses the man that he has only just made to a fight that comes in his first spring: for two years his friends are in time (R798). */
 export const deathOdds = (s: GameState): number => (s.stats.monthsPlayed < GREEN ? 0 : DEATH);
 const downHint = (s: GameState, of: string): string => { const d = deathOdds(s); return `Health −${WOUND}${d ? `, and ${p100(d)} that you ${of}` : ''}`; };
-export const winOdds = (s: GameState): number => clamp(fx.checkChance(s, 'martial', 8) - (100 - player(s).health) / 250, 0.15, 0.85);
+export const winOdds = (s: GameState): number => clamp(fx.checkChance(s, 'martial', 8) + edge(s) - (100 - player(s).health) / 250, 0.15, 0.85);
 export const leaveOdds = (s: GameState): number => { const sol = s.player.soldier, g = s.people[s.player.staffPost?.governorId ?? '']; return clamp(sol ? 0.45 + sol.regard / 200 : 0.6 + (g?.opinion ?? 0) / 250, 0.3, 0.9); };
 const p100 = (p: number): string => `${Math.round(p * 100)}%`;
 const general = (s: GameState): string => { const g = s.people[s.player.staffPost?.governorId ?? '']; return g ? shortName(g) : 'the general'; };
@@ -91,6 +92,7 @@ function came(s: GameState, c: Ctx, how: NonNullable<Certamen['over']>, wounds: 
     parts.push('You are lying down, and he is standing over you, and then there are Roman legs all round you. They have run out and dragged you in', fx.stress(s, 4));
   }
   if (hurt) parts.push(fx.health(s, -hurt));
+  parts.push(noteFight(s, how === 'won'));
   return fx.join(...parts.filter(Boolean));
 }
 const single: EventDef = {

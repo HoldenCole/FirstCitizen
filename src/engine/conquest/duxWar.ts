@@ -16,7 +16,7 @@ export interface DuxIn {
   /** the house (its seed), and the man */ house: number; name: string; gift: Gift; face: [number, number]; people: string; born: number; role: Role;
   /** the body that he has while he leads no army: a legate's */ body: Leader; ways: Way[]; scars: ScarId[];
   /** the turn of his last order (duxWays.ts); he has sworn to stay in this battle */ gave?: number; sworn?: true;
-  took: string[]; fought: { at: string; won: boolean; /** at sea, or up a wall */ k?: 'sea' | 'wall' }[]; downs: number; won: number; lost: number; starved: number; stood: number; hungry?: number; duels?: number; gates?: number; /** where he was hurt so that it stays */ hurts: string[];
+  took: string[]; fought: { at: string; won: boolean; /** at sea, or up a wall */ k?: 'sea' | 'wall' }[]; downs: number; won: number; lost: number; /** the battles of his earlier wars, won and lost (usus.ts) */ battles?: [number, number]; starved: number; stood: number; hungry?: number; duels?: number; gates?: number; /** where he was hurt so that it stays */ hurts: string[];
   rival?: Rival; /** whom he has met on the other side, and how they parted */ met?: { name: string; gift: Gift; how: 'fled' | 'beat'; at: string }[]; /** those who were given back for silver */ freed?: string[];
   /** a promise to the great man: that place, until that turn; and what he thinks of him */ vow?: { at: string; until: number }; favour: number;
   /** a grown son: he may come, and can fall */ son?: { name: string; gift: Gift; born: number; here?: true; fell?: string };

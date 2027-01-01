@@ -11,6 +11,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { LAWS } from '../data/laws';
 import { clamp, rand } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { addOpinion, addRelation, applyWorldDeltas, fmtMoney, lawEnacted, log, player, shortName, stat, yearLabel, yearsBetween, ownTriumphs } from './util';
 import { killPerson, playerDies } from './family';
 import { absMonth, exilePlayer } from './courts';
@@ -197,7 +198,7 @@ function battleP(b: Bid, t: Tactic, f: Forces, m: BattleMods): number {
 }
 /** The chance of winning the battle that decides the throne with a tactic, as things stand. */
 export function battleOdds(s: GameState, t: Tactic): number {
-  return clamp(battleP(bidOf(s), t, forces(s), battleMods(s)) + stageEdge(s), 0.03, 0.95);
+  return clamp(battleP(bidOf(s), t, forces(s), battleMods(s)) + stageEdge(s) + edge(s), 0.03, 0.95);
 }
 CIVIL.purple = (s) => { const f = forces(s); return { legions: f.own + f.declared, odds: s.player.command ? battleOdds(s, 'steady') : undefined }; };
 /** The tactic (as an option index of purple_battle) with the best odds: for the bots. */
@@ -299,6 +300,7 @@ function standDown(s: GameState): void {
 /** The battle for the throne, won or lost. */
 export function purpleFought(s: GameState, won: boolean): string {
   const at = road(s).at;
+  noteFight(s, won);
   if (!won) return lose(s, `Your line breaks at ${at}. By evening your legions are surrendering by cohorts to ${foeName(s)}'s generals.`);
   takeThrone(s, 'battle');
   return `At nightfall his line breaks at ${at}. His legions throw down their standards and hail you emperor. ${THRONE_GAIN}`;

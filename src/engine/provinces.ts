@@ -9,6 +9,7 @@ import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { addOpinion, addYears, age, deathTold, designateBar, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
 import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
@@ -118,7 +119,7 @@ function dayToCome(s: GameState, war: War): boolean {
 /** An officer's battle that was played on the field (engine/pugna.ts): the same rewards that the scene's answers give. */
 export function staffPlayed(s: GameState, how: 'turned' | 'held' | 'long' | 'thrown', hurt: number): string {
   const sp = s.player.staffPost!, g = s.people[sp.governorId], war = s.world.wars.find((w) => w.province === sp.province);
-  const wound = hurt > 0 ? fx.health(s, -hurt) : '';
+  const wound = fx.join(hurt > 0 ? fx.health(s, -hurt) : '', noteFight(s, how === 'turned' || how === 'held'));
   if (how === 'turned') { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join('Your counter-attack catches them in the flank, and the line goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)', wound); }
   if (how === 'held') { if (g) addOpinion(g, 4, 'Your line held'); return fx.join('Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6), wound); }
   return how === 'long' ? fx.join('A long, bloody day of holding.', fx.dignitas(s, 2), fx.stress(s, 4), wound) : fx.join('Your part of the line is thrown back.', fx.dignitas(s, 1), fx.stress(s, 6), wound);
@@ -648,7 +649,7 @@ function nextCase(s: GameState): Case | undefined {
 /** A staff officer's check: his martial skill, and a little from the general's. */
 export function staffOdds(s: GameState, difficulty: number): number {
   const g = s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined;
-  return clamp(fx.checkChance(s, 'martial', difficulty) + (g ? (stat(g, 'martial') - 8) * 0.01 : 0), 0.05, 0.95);
+  return clamp(fx.checkChance(s, 'martial', difficulty) + edge(s) + (g ? (stat(g, 'martial') - 8) * 0.01 : 0), 0.05, 0.95);
 }
 
 /** A month's service on a governor's staff teaches you something this often. */
@@ -661,16 +662,17 @@ const siegeBase = (s: GameState) => 14 + stat(player(s), 'martial') * 1.5 + stat
 /** A storm before the works are done: from how far on, its chance, and what it costs when it fails. */
 export const STORM_FROM = 25;
 const STORM_WORKS = 30, STORM_MEN = 12;
-export const stormOdds = (s: GameState): number => clamp(0.12 + (s.player.command?.campaign?.siege?.progress ?? 0) * 0.006 + stat(player(s), 'martial') * 0.012, 0.1, 0.85);
+export const stormOdds = (s: GameState): number => clamp(0.12 + (s.player.command?.campaign?.siege?.progress ?? 0) * 0.006 + stat(player(s), 'martial') * 0.012 + edge(s), 0.1, 0.85);
 /** What came of it: rolled, or played out at the wall (engine/pugna.ts). `spent` is the share of the men that it cost, when it was played. */
 export function stormDone(s: GameState, won: boolean, spent?: number): string {
   const cmd = s.player.command, c = cmd?.campaign, sg = c?.siege;
   if (!cmd || !sg) return 'The siege is over.';
+  const step = noteFight(s, won);
   const men = Math.round(spent === undefined ? (won ? 6 : STORM_MEN) : clamp(spent * 30, 2, 18));
   for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength - men, 0, 100);
-  if (won) { s.pending.push({ eventId: 'town_falls', ctx: { town: sg.town } }); return `They are over the wall of ${sg.town}. (Every legion's strength −${men})`; }
+  if (won) { s.pending.push({ eventId: 'town_falls', ctx: { town: sg.town } }); return `They are over the wall of ${sg.town}. (Every legion's strength −${men})${step && ` ${step}`}`; }
   sg.progress = clamp(sg.progress - STORM_WORKS, 0, 100); cmd.loyalty = clamp(cmd.loyalty - 6, 0, 100);
-  return fx.join(`${upper(sg.town)} has thrown you back.`, fx.dignitas(s, -3), `(every legion's strength −${men}, loyalty −6, the works −${STORM_WORKS} → ${Math.round(sg.progress)})`);
+  return fx.join(`${upper(sg.town)} has thrown you back.`, fx.dignitas(s, -3), `(every legion's strength −${men}, loyalty −6, the works −${STORM_WORKS} → ${Math.round(sg.progress)})`, step);
 }
 
 // ————————————————— Actions —————————————————
@@ -1178,13 +1180,13 @@ const PROV_EVENTS: Record<string, EventDef> = {
       { label: 'Counter-attack before it spreads.', labelFn: (s, c) => dayFor(s, c)?.go ?? 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s, c) => {
         const g = s.people[s.player.staffPost!.governorId];
         const war = s.world.wars.find((w) => w.province === s.player.staffPost!.province);
-        if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join(dayLine(s, 'turned', c) ?? 'Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
-        return fx.join(dayLine(s, 'thrown', c) ?? 'The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
+        if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join(dayLine(s, 'turned', c) ?? 'Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)', noteFight(s, true)); }
+        return fx.join(dayLine(s, 'thrown', c) ?? 'The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3), noteFight(s, false));
       } },
       { label: 'Close up and hold, as ordered.', labelFn: (s, c) => dayFor(s, c)?.hold ?? 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s, c) => {
         const g = s.people[s.player.staffPost!.governorId];
-        if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join(dayLine(s, 'held', c) ?? 'Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
-        return fx.join(dayLine(s, 'long', c) ?? 'A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
+        if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join(dayLine(s, 'held', c) ?? 'Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6), noteFight(s, true)); }
+        return fx.join(dayLine(s, 'long', c) ?? 'A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4), noteFight(s, false));
       } },
       { label: 'Send to the general for orders, and wait.', labelFn: (s, c) => dayFor(s, c)?.wait ?? 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
     ],

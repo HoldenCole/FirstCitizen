@@ -1,6 +1,9 @@
 // Conquest (R731): a war by itself, from the title. The page of choosing, the map with its armies, the levy, and the end. The
 // rules are engine/conquest/, the battles are drawn by ui/conquestFight.tsx. What can be done is always a button that lies on
 // the map or under it, so that mouse, touch, keys and controller work the same ones.
+import { atPace } from '../engine/conquest/usus';
+import type { Growth } from '../engine/usus';
+import { WarPace } from './pace';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { FIRST, warOf, type War } from '../data/conquest';
@@ -71,7 +74,7 @@ const begin = (id: War['id'], me: Who, level: Level, seed: number): Conquest => 
 function giveUp(go: () => void): void { const old = keptWar(); if (old && old.phase !== 'over') store.ask({ title: 'Begin another war?', text: `The war you are fighting, ${war(old).name}, will be given up.${inEarnest(old) ? ` ${old.dux!.name} goes home beaten.` : ''}`, yes: 'Begin', run: () => { forsake(old); go(); } }); else go(); }
 function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; onLive: (w: War, home?: Partial<HomeDoor>) => void; go: (id?: BattleId) => void; /** the lessons (ui/practice.tsx) */ drill: () => void }) {
   const [c, setC] = useState<Conquest | undefined>(), [hall, setHall] = useState(false), [make, setMake] = useState(false), [road, setRoad] = useState(false), [world, setWorld] = useState(false), [glory, setGlory] = useState(false), [kept] = useState(() => { const k = keptWar(); if (k) writeDown(k); return k; });
-  const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' && !isMade(kept.war) ? kept.war : nextStep()?.war ?? (laurels().length ? 'hannibal' : FIRST.id)), [me, setMe] = useState<Who>(kept && kept.phase !== 'over' ? 0 : nextStep()?.me ?? 0), [level, setLevel] = useState<Level>('even');
+  const [id, setId] = useState<War['id']>(kept && kept.phase !== 'over' && !isMade(kept.war) ? kept.war : nextStep()?.war ?? (laurels().length ? 'hannibal' : FIRST.id)), [me, setMe] = useState<Who>(kept && kept.phase !== 'over' ? 0 : nextStep()?.me ?? 0), [level, setLevel] = useState<Level>('even'), [pace, setPace] = useState<Growth>(1);
   const w = warOf(id), first = id === FIRST.id, won = laurels(), [seed, reseed] = useState(() => Math.floor(Math.random() * 2 ** 31)), sample = useMemo(() => newConquest(id, me, 'even', seed), [id, me, seed]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!c) { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); } }, [c]);
   useEffect(() => { if (c || hall || make || road || world || glory) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [c, hall, make, road, world, glory]);
@@ -84,8 +87,8 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
   const mine = (n: Conquest) => giveUp(() => { if (n.phase === 'mine' && !n.plan.length && !n.two) foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); });
   if (make && !c) return <Make back={() => setMake(false)} go={mine} two={(f, k, letter) => mine(twoAt(f, k, letter))} open={(x) => { const n = fromFile(x), is = letterIs(n); if (is === 'old') return 'You have answered that letter already.'; if (is === 'same') setC(keptWar()); else if (n.two?.letter && keptWar()?.seed === n.seed) { keepWar(n); setC(n); } else mine(n); return undefined; }} />;
   if (c?.two) return <Duo key={c.seed} c={c} go={mine} leave={() => { setMake(true); setC(undefined); }} />;
-  if (c) return <Campaign key={c.seed} c={c} go={mine} road={(l, h) => { const n = follow(h, l, c.level, habits()); if (n) { foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); } }} world={() => { setC(undefined); setWorld(true); }} live={() => onLive(homeOf(war(c)), namesOf(c))} home={(d) => onLive(homeOf(war(c)), d)} leave={() => { if (isFirst(c) && c.won === c.me) { setId('hannibal'); setMe(0); } else if (isMade(c.war)) setMake(true); else if (c.phase === 'over') setId(nextWar(c).id); setC(undefined); }} again={() => { const n = isMade(c.war) ? beginMade(factumOf(c.war)!, c.me, c.level, Math.floor(Math.random() * 2 ** 31)) : joins(begin(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)), c); if (n.phase === 'mine') foretell(n); keepWar(n); setC(n); }} />;
-  const start = () => { const go = () => { if (first) unlearn(); const n = joins(begin(id, me, level, seed)); foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; giveUp(go); };
+  if (c) return <Campaign key={c.seed} c={c} go={mine} road={(l, h) => { const n = follow(h, l, c.level, habits()); if (n) { atPace(n, c.usus); foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); } }} world={() => { setC(undefined); setWorld(true); }} live={() => onLive(homeOf(war(c)), namesOf(c))} home={(d) => onLive(homeOf(war(c)), d)} leave={() => { if (isFirst(c) && c.won === c.me) { setId('hannibal'); setMe(0); } else if (isMade(c.war)) setMake(true); else if (c.phase === 'over') setId(nextWar(c).id); setC(undefined); }} again={() => { const n = isMade(c.war) ? beginMade(factumOf(c.war)!, c.me, c.level, Math.floor(Math.random() * 2 ** 31)) : joins(begin(c.war, c.me, c.level, Math.floor(Math.random() * 2 ** 31)), c); atPace(n, c.usus); if (n.phase === 'mine') foretell(n); keepWar(n); setC(n); }} />;
+  const start = () => { const go = () => { if (first) unlearn(); const n = atPace(joins(begin(id, me, level, seed)), first ? undefined : pace); foretell(n); keepWar(n); cue('theme', sideOf(n, n.me).look); setC(n); reseed(Math.floor(Math.random() * 2 ** 31)); }; giveUp(go); };
   const old = keptWar();
   return (
     <div class="cq cq-choose" style={colours(w, me)} ref={top}>
@@ -104,6 +107,7 @@ function WarPage({ onBack, onLive, go: battle, drill }: { onBack: () => void; on
           </div>
           <BattlesOf war={id} go={battle} />
           <DuxStrip w={w} me={me} hall={() => setHall(true)} pick={(x, k) => { setId(x); setMe(k); }} />
+          {!first && <WarPace by={pace} pick={setPace} />}
           <div class="cq-begin">
             {first ? <p class="cq-first">Six places, one army, a quarter of an hour. A hand shows the way.</p> : <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{LEVELS[l][0]}</b><span>{LEVELS[l][1]}</span></button>)}</div>}
             <button class="btn primary cq-go" onClick={start}>To war</button>

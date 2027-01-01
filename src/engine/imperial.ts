@@ -22,6 +22,7 @@ import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { designate, addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
 import { absMonth, underCharge } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
@@ -410,14 +411,15 @@ function putToSea(s: GameState, c: Ctx): string {
   s.pending.unshift({ eventId: 'classis_pugna', ctx: { n: Number(c.n ?? 0) } });
   return 'The galleys are run down the slips, and you are rowed out to the first of them.';
 }
-export const classisOdds = (s: GameState): number => sceneOdds(s, 'martial');
+export const classisOdds = (s: GameState): number => clamp(sceneOdds(s, 'martial') + edge(s), 0.3, 0.95);
 const PREY = (): Answer => MILITARY.find((x) => x.id === 'pirates')!.answers[0];
 /** What came of it: rolled, or played out on the water (engine/pugna.ts). */
 export function classisDone(s: GameState, c: Ctx, won: boolean, played = false): string {
   s.flags.classisWon = won ? 1 : 0;
-  if (c.day === 'actium') return won ? fx.join('The sea is yours from the gulf to the horizon.', fx.dignitas(s, 10)) : fx.join('The sea is his.', fx.dignitas(s, -6));
+  const step = noteFight(s, won);
+  if (c.day === 'actium') return won ? fx.join('The sea is yours from the gulf to the horizon.', fx.dignitas(s, 10), step) : fx.join('The sea is his.', fx.dignitas(s, -6), step);
   const [well, badly] = played ? ['You tow four of them home by the nose.', 'They are among the islands before you can turn.'] : POST_SAID['military/pirates'][0];
-  return won ? fx.join(well, applyDelta(s, PREY().win ?? {})) : fx.join(badly, applyDelta(s, PREY().lose ?? {}));
+  return won ? fx.join(well, applyDelta(s, PREY().win ?? {}), step) : fx.join(badly, applyDelta(s, PREY().lose ?? {}), step);
 }
 function answerBlocked(s: GameState, a: Answer): string | null {
   const cost = -(a.d?.money ?? 0);

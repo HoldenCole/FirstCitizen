@@ -1,6 +1,7 @@
 // The words for the rules of the world (engine/rules.ts): the four dials on the new-game screen and the line in the
 // menu. Every number is worked out from RULE_SCALE, so a change to a factor changes the words with it.
-import { RULE_KEYS, RULE_SCALE, rulesOf, type RuleKey } from '../engine/rules';
+import { RULE_KEYS, RULE_SCALE, growthOf, rulesOf, type RuleKey } from '../engine/rules';
+import { GROWTH_SAY, growthTip } from '../engine/usus';
 import type { GameState, RuleLevel } from '../engine/types';
 
 /** The chance of a chance scene in a month at the ordinary pace, and its share in a month after one with a scene:
@@ -51,11 +52,14 @@ export const RULE_TEXT: Record<RuleKey, RuleText> = {
   },
 };
 
+/** The dial that is a number and not a word (engine/usus.ts, R885). */
+export const GROWTH_NAME = 'Battle experience';
+
 /** A setting's name inside a sentence: "busy", but "Roman". */
 const word = (label: string): string => (label === 'Roman' ? label : label.toLowerCase());
 
 /** "Pace of life busy · Mortality Roman · Frontiers quiet · Rivals ordinary": this game's rules, for the menu. */
-export const rulesLine = (s: GameState): string => RULE_KEYS.filter((k) => k !== 'chance' || rulesOf(s).chance).map((k) => `${RULE_TEXT[k].name} ${word(RULE_TEXT[k].label[rulesOf(s)[k] ?? 'normal'])}`).join(' · ');
+export const rulesLine = (s: GameState): string => RULE_KEYS.filter((k) => k !== 'chance' || rulesOf(s).chance).map((k) => `${RULE_TEXT[k].name} ${word(RULE_TEXT[k].label[rulesOf(s)[k] ?? 'normal'])}`).concat(rulesOf(s).usus === undefined ? [] : [`${GROWTH_NAME} ${GROWTH_SAY[growthOf(s)].toLowerCase()}`]).join(' · ');
 
 /** Each of this game's rules with the number it changes, one to a line (the menu line's tooltip). */
-export const rulesTip = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name}: ${RULE_TEXT[k].desc(rulesOf(s)[k] ?? 'normal')}`).join('\n');
+export const rulesTip = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name}: ${RULE_TEXT[k].desc(rulesOf(s)[k] ?? 'normal')}`).concat(`${GROWTH_NAME}: ${growthTip(growthOf(s))}`).join('\n');

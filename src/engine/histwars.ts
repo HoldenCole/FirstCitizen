@@ -43,6 +43,7 @@ import { HANNIBAL_BEGINS, HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
+import { edge, noteFight } from './manus'; // what fighting has taught him (R885)
 import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearLabel, yearsBetween, isPrinceps } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
@@ -700,7 +701,7 @@ const begins: EventDef = {
 const chapterEvents: Record<string, EventDef> = {};
 /** The commander's chance in a chapter: his check, moved by a king's counsel he took before it. */
 const chapterCheck = (s: GameState, hw: string, ch: string, k: Parameters<typeof fx.checkChance>[1], diff: number): number =>
-  clamp(fx.checkChance(s, k, diff) + counselShift(s, hw, ch), 0.05, 0.95);
+  clamp(fx.checkChance(s, k, diff) + edge(s) + counselShift(s, hw, ch), 0.05, 0.95);
 
 /** What a chapter's day comes to for the man who commanded in it, won or lost by the answer `oi`. */
 export function chapterPlayed(s: GameState, c: Record<string, string | number>, hw: string, chId: string, oi: number, good: boolean): string {
@@ -726,6 +727,7 @@ export function chapterPlayed(s: GameState, c: Record<string, string | number>, 
     cmd.loyalty = clamp(l0 + (good ? 4 : -4), 0, 100);
     if (Math.round(cmd.loyalty - l0)) parts.push(`the legions' loyalty ${sgn(Math.round(cmd.loyalty - l0))}`);
   }
+  parts.push(noteFight(s, good));
   return fx.join(...parts);
 }
 /** The answer with the best chance, and the chance (the one played for when the day is fought on the field). A bribe is no way to fight. */

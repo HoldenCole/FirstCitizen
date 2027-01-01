@@ -55,6 +55,7 @@ export interface Conquest { /** the last battle that was offered was called off 
   /** the turn on which he last won a battle or took a place, if he has not been beaten since: peace is asked of a victor (R777) */ fresh?: number;
   bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
+  /** how fast the war teaches whoever leads in it (usus.ts); a war without it teaches nothing (R885) */ usus?: import('../usus').Growth;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
   /** a general's first war in a life has a small fight before it as well (R811): the open place where the raiders are */ first?: string;
   /** he leads one column of a greater army, and orders no other (R801, legatus.ts); and who he is, for the day when it is gone */ column?: import('./legatus').Column; captain?: Leader;
