@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'vicusAt', // the season in which the other boys last came out against him (vicus.ts, R886)
   'solus', 'solMan', 'solAt', 'solSeen', 'solShone', 'solAsked', 'solPrize', 'solDomi', 'solGave', 'solPar', 'solCausa', 'solHeir', 'solOlim', 'solDay', 'solDayBoy', // what a man who began with nobody had to do about it; the stone is the house's (solus.ts, R875)
   'viaName', // what he was known for on it (via.ts, R872)
   'oriFirst', 'oriCamp', 'oriFather', 'oriLeft', 'oriWarAt', 'oriGoverned', // what his own birth brought him; the town itself is the house's (origo.ts, R870)
@@ -64,6 +65,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'vicusWas', // what he won and lost in the streets as a boy (vicus.ts, R886)
   'solWhy', 'solTook', 'solFoe', 'solHost', 'solPays', // (solus.ts, R875)
   'via', // the road that the head of the house was brought up on (via.ts, R872)
   'oriFather', 'oriBoy', 'oriLeft', // what his father was, what he was like as a boy, and what he was left (origo.ts, R870)
