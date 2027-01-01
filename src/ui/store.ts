@@ -201,6 +201,10 @@ class Store {
   /** the page of his great work stands open (ui/opusGame.tsx), and what came of its opening day */
   opus = false;
   opusEnd?: import('./opusGame').OpusEnd;
+  /** the street of a boy (ui/vicus.tsx, R886): a scene stopped the season, which goes on when it is answered; what the last one brought; and the new boy for whom another must make room */
+  seasonOn = false;
+  seasonGot: Record<string, number> = {};
+  newMate?: number;
   /** ends the month without a page turned over it (App.tsx), for a window that goes from month to month */
   endNow?: () => void;
   /** The zoomed-in map that is open. */
@@ -288,7 +292,7 @@ class Store {
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
     if (g) { setQuiet(g, this.prefs.fewWindows); tentBegin(g); }
     if (g && !sample) beginFortuna(g);
-    this.game = g; this.turned = undefined;
+    this.game = g; this.turned = undefined; this.seasonOn = false; this.seasonGot = {}; this.newMate = undefined;
     this.gameNo++;
     this.tab = 'overview';
     this.mapView = undefined;

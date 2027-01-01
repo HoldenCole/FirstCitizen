@@ -27,6 +27,7 @@ import './ui/ring.css';
 import './ui/circus.css';
 import './ui/plot.css';
 import './ui/opus.css';
+import './ui/vicus.css';
 import './ui/conquest.css';
 import './ui/conquestBattles.css';
 import { applyLook, store } from './ui/store';

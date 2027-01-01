@@ -237,6 +237,8 @@ The user lost every battle in Practice and could not see how to win. See "Practi
 
 **He learns by fighting (R885).** "Skills, odds, and signals can get better the more you fight and the more victories you have." A fight is one point and a victory one more, times the pace chosen at the start (none, half, 1, 2, 3). At 3, 8, 15, 25 and 40 points he takes a step: martial +1, +2% in every fight, the enemy's false signs 15% rarer; from the second an open guard no longer fools him. His next move is still shown to nobody. It is this man's own: an heir begins again. A save from before has the pace of 1.
 
+**A boyhood that is played (R886).** "I played 7 - 15. It was just boring." It was 108 months of End Month, each needing two presses, with nothing to win or lose. The head of a boy's page is now his street: six places, his own band, and a boy who leads the others. Once a season he goes out and takes a place in a race, a dare, a fight or a game of knucklebones; the other boy comes for his. Four places open the last one, and whoever takes it is king of the street, then of the quarter (from 10), then of the boys of Rome (from 13). Time goes in seasons: 27 turns in the browser from 7 to the toga, 36 games, 10 text windows. Choosing well wins 55 to 80% of games and choosing at random 17 to 40%. The boys who ran with him become clients, and a rival of good house remembers. "Live it month by month" gives back the old way; the bots and every man of 16 are untouched.
+
 ## Nine years before Hannibal (31 December, R879)
 
 A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years to grow up in before the war finds him at sixteen. He may still begin at seven in 218 BC. It is for boys only, orphans too: grown men begin in 218 BC as they did.

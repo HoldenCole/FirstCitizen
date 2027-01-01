@@ -2,7 +2,7 @@
 import { coins } from './coins';
 import type { GameState } from '../engine/types';
 import { store } from './store';
-import { FOCI, FOCUS_BY_ID, focusAction, focusDesc, focusPaused } from '../engine/focus';
+import { fociOf, FOCUS_BY_ID, focusAction, focusDesc, focusPaused } from '../engine/focus';
 import { passBlocked, passTime } from '../engine/passtime';
 import { ACTIONS, actionName } from '../engine/actions';
 import { EVENTS } from '../engine/events';
@@ -50,7 +50,7 @@ export function FocusBar({ s }: { s: GameState }) {
         <b>Focus</b>{' '}
         <select value={cur} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) s.player.focus = v; else delete s.player.focus; store.commit(); }}>
           <option value="">None</option>
-          {FOCI.map((f) => <option value={f.id} key={f.id}>{f.name}</option>)}
+          {fociOf(s).map((f) => <option value={f.id} key={f.id}>{f.name}</option>)}
         </select>
       </label>
       {/* one line at most, and only when the routine is not doing what it was set to do; what it does is on pointing */}

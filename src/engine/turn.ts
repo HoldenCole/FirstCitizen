@@ -40,6 +40,7 @@ import { opusTurn } from './opus';
 import { benchesAfterCannae, leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
+import { onStreet } from './vicusState';
 import { EVENTS, heldScenesMonthly, pickRandomEvent, setAside } from './events';
 import { runFocus } from './focus';
 import { immuneFromTrial, absMonth, dropDeadTrial } from './courts';
@@ -913,7 +914,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Random event ——
   // a month after one that brought a scene is mostly left quiet, so the months between scenes are felt (R531)
   const afterScene = s.flags.sceneMonth === s.stats.monthsPlayed - 1;
-  const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace') * (s.fortuna ? 0.5 : 1); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
+  const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace') * (s.fortuna ? 0.5 : 1) * (onStreet(s) ? 0.3 : 1); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene

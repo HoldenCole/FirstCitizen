@@ -131,6 +131,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
 /** The wardship ends: what the guardian took, and whether the boy found out. */
 export function endWardship(s: GameState): void {
   delete s.sflags.ward;
+  if (s.player.focus?.startsWith('boy_')) delete s.player.focus; // his days are his own now (R886)
 }
 
 /** Kept at the toga (childhood.ts settle), when all the rest of the wardship is forgotten: who he was, what he took, how it was settled. */

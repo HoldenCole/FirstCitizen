@@ -6,6 +6,7 @@ import { hasFreedmen } from './house';
 import type { GameState } from './types';
 import { ACTIONS, actionBlocked, actionShown, courtsCost, performAction } from './actions';
 import { log } from './util';
+import { isWard } from './childState';
 import { tiredWhy } from './valetudoState';
 
 export interface FocusDef {
@@ -14,6 +15,8 @@ export interface FocusDef {
   desc: string;
   /** actions tried in order; the first open one (needing no choice of target) is taken */
   actions: string[];
+  /** the days of a boy, and of nobody else (engine/vicus.ts, R886) */
+  boy?: true;
 }
 
 export const FOCI: FocusDef[] = [
@@ -25,7 +28,13 @@ export const FOCI: FocusDef[] = [
   { id: 'forum', name: 'The Forum', desc: 'Speak from the Rostra. Wins popularity, if it goes well.', actions: ['speech_rostra'] },
   { id: 'estates', name: 'Your estates', desc: 'Manage your affairs, and rest when you need it.', actions: ['manage_estates', 'rest'] },
   { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: a board, the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'board_mint', 'board_watch', 'board_freedom', 'board_streets', 'audit_treasury', 'quaestor_grain', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },
+  { id: 'boy_school', boy: true, name: 'School', desc: 'Your lessons, one course after another; then your father\'s books and the Forum.', actions: ['attend_course', 'child_library', 'child_forum'] },
+  { id: 'boy_campus', boy: true, name: 'The Campus', desc: 'Riding, running, the river and the wooden sword.', actions: ['child_campus'] },
+  { id: 'boy_city', boy: true, name: 'The city', desc: 'Loose in the streets: sharp wits, a few coins, a few bruises.', actions: ['solus_work', 'child_mischief', 'child_forum'] },
+  { id: 'boy_home', boy: true, name: 'Home', desc: 'Your mother, the shrine and the accounts; and sleep.', actions: ['child_accounts', 'child_mother', 'child_shrine', 'rest'] },
 ];
+/** What there is to choose from, at his age. */
+export const fociOf = (s: GameState): FocusDef[] => FOCI.filter((f) => !!f.boy === isWard(s));
 /** The line of a focus as its age has it: the Forum's is the words of its own action, once the people have no assemblies
  *  to be spoken to (data/periodWords.ts). */
 export const focusDesc = (s: GameState, f: FocusDef): string => (f.id === 'forum' ? ACTIONS.find((a) => a.id === 'speech_rostra')?.descNow?.(s) ?? f.desc : f.desc);
@@ -40,7 +49,7 @@ export const focusPaused = (s: GameState): string | undefined => tiredWhy(s);
  * call for it loudly (focusPaused) the routine rests or does nothing, instead of grinding on (R528). */
 export function focusAction(s: GameState, focusId: string): string | undefined {
   const f = FOCUS_BY_ID[focusId];
-  if (!f) return undefined;
+  if (!f || (f.boy && !isWard(s))) return undefined;
   if (focusPaused(s)) return open(s, 'rest') ? 'rest' : undefined;
   for (const id of f.actions) {
     const a = ACTIONS.find((x) => x.id === id);

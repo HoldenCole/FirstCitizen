@@ -988,6 +988,8 @@ export interface GameState {
   milites?: import('./commilitonesState').Milites;
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
   circus?: import('./quadrigae').Stable;
+  /** the street of his boyhood (engine/vicus.ts, R886) */
+  vicus?: import('./vicusState').Vicus;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */
   plays?: 1;
   /** a debate, a trial or a speech being played (engine/oratio.ts) */

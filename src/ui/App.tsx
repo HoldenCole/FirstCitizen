@@ -44,6 +44,7 @@ import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { atPlot, PlotWindow } from './plotGame';
 import { atOpus, OpusWindow } from './opusGame';
+import { atStreet, LudusWindow, seasonOn, seasonWord, useStreet } from './vicus';
 import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
@@ -154,6 +155,8 @@ function GameScreen({ s }: { s: GameState }) {
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
   const opus = !races && !spoken && !staged && !field && !plot && !st.lastResult && atOpus(s); // his great work (ui/opusGame.tsx)
+  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), seasons = seasonWord(s); // a game of his boyhood (ui/vicus.tsx)
+  useStreet(s, !!s.pending.length || !!st.lastResult || ludus);
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
@@ -163,6 +166,7 @@ function GameScreen({ s }: { s: GameState }) {
   const doEnd = (quiet?: true) => {
     const at = performance.now(), twice = at - pressed.current < 350; pressed.current = at;
     if (s.pending.length || twice) return; // a double click is one press (R831)
+    if (seasonWord(s)) { if (!atStreet(s)) seasonOn(s); return; } // a boy lives by seasons (R886)
     if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed && !quiet) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
     const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
@@ -245,7 +249,7 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>End Month</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        <button class={`end-btn ${armed && p.actionsLeft > 0 ? 'armed' : ''}`} onClick={() => doEnd()} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed && p.actionsLeft > 0}>{seasons ?? 'End Month'}</span><span aria-hidden={!armed || p.actionsLeft < 1}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
         {armed && p.actionsLeft > 0 && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
@@ -285,6 +289,7 @@ function GameScreen({ s }: { s: GameState }) {
       {/* what came of the last answer is read before the next question is put */}
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {opus && <OpusWindow s={s} />}
+      {ludus && <LudusWindow s={s} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
       {talk && !told && <OratioWindow s={s} />}
       {voted && !told && <ComitiaWindow s={s} />}

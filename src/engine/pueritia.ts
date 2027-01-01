@@ -17,6 +17,7 @@ import { isChristian } from './religionState';
 import { ruleScale } from './rules';
 import { addOpinion, age, player, yearsBetween } from './util';
 import { onThrone } from './whoNow';
+import { onStreet } from './vicusState';
 import * as fx from './effects';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
@@ -176,6 +177,8 @@ function next(s: GameState): Day | undefined {
 }
 /** Scenes of any kind in a year of his life, from six on. */
 export const A_YEAR = 6.5;
+/** And for a boy who has his street to play on (engine/vicus.ts, R886): one a season. */
+const ON_STREET = 3;
 
 function begin(s: GameState): void {
   s.sflags.pue_who = s.playerId;
@@ -193,7 +196,7 @@ export function pueritiaMonthly(s: GameState): void {
   const dated = ANTE_BELLUM.find((d) => d.on.year === s.year && s.month >= d.on.from && s.month <= d.on.to && a >= d.ages[0] && a <= d.ages[1] && !didAsBoy(s, d.id));
   if (dated) { s.flags.pue_n = (s.flags.pue_n ?? 0) + 1; keepAsBoy(s, dated.id, 'let'); s.pending.push({ eventId: `pue_${dated.id}`, ctx: {} }); return; }
   if (a < 6) return;
-  const due = A_YEAR * Math.min(1, ruleScale(s, 'pace')) * (now(s) - (s.flags.pue_from ?? now(s)) + 1) / 12, behind = due - (s.flags.pue_n ?? 0);
+  const due = (onStreet(s) ? ON_STREET : A_YEAR) * Math.min(1, ruleScale(s, 'pace')) * (now(s) - (s.flags.pue_from ?? now(s)) + 1) / 12, behind = due - (s.flags.pue_n ?? 0);
   // a quiet month after a scene, unless the year has been a thin one
   if (behind <= 0 || (behind < 1 && s.flags.sceneMonth === now(s) - 1)) return;
   const d = next(s);

@@ -88,6 +88,8 @@ import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
+import { Street, StreetBack, streetGoal } from './vicus';
+import { onStreet } from '../engine/vicusState';
 import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
 import { BOARD_BY_ID } from '../engine/boards';
@@ -247,7 +249,7 @@ export function Overview({ s }: { s: GameState }) {
   return (
     <div>
       <PetitioBoard s={s} />
-      <Hall s={s} />
+      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} /></>}
       <div class="ov-under"><div>
       <HonosCount s={s} />
       <Certamen s={s} />
@@ -402,6 +404,7 @@ export function nextGoals(s: GameState): string[] {
   if (p.aide) out.push(...tentGoals(s));
   if (isWard(s) && p.aide) { out.push(`You come of age at ${TOGA_AGE}, in March. There is nobody to give you a toga here but the general.`); return out; }
   if (isWard(s)) {
+    const street = streetGoal(s); if (street) out.push(street);
     if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {
       if (orphanBoy(s) && a >= 7 && !payerOf(s) && !s.flags.solAsked) out.push(`Be noticed: Actions: Make Yourself Stand Out, once a month. At ${SEEN.asks} of 100 somebody of rank asks who you are, and he may pay for your schooling. You have ${s.flags.solSeen ?? 0}.`);
