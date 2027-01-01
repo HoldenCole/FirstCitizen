@@ -2,7 +2,7 @@
 // two ways and cannot bear a third, and that is found out by trying and then shown. A day brings them nearer, and at 30, 60 and 90 each
 // does something for him that lasts. A boy with nobody can be taken under a man's wing, and a boy whom people have noticed can be
 // taken into a great house, live there, and be given its name. The words are data/alumnus.ts. What it keeps is GameState.alumnus.
-import { BLAMED, DAYS, HOUSE_ASKS, LAST_OF_HIM, MAN_NOW, MANNER, MANNERS, MET, TUTORS, TUTOR_KEYS, WING_ASKS, WINGS, type Day, type Kind, type Manner, type TutorKind, type Way, type WingKind } from '../data/alumnus';
+import { BLAMED, OWNS_UP, DAYS, HOUSE_ASKS, LAST_OF_HIM, MAN_NOW, MANNER, MANNERS, MET, TUTORS, TUTOR_KEYS, WING_ASKS, WINGS, type Day, type Kind, type Manner, type TutorKind, type Way, type WingKind } from '../data/alumnus';
 import type { HomeBeat, HomePick } from '../data/origines';
 import { alOf, housed, SLOTS, type Alumnus, type Bond, type Play, type Slot } from './alumnusState';
 import { friendForLife, playmates } from './childhood';
@@ -86,7 +86,7 @@ export function stepSays(s: GameState, k: Slot, n = bondOf(s, k)?.step ?? 0): st
   const b = bondOf(s, k); if (!b || n > 2) return undefined;
   const d = b.k === 'house' ? ['gives you a room of your own, and a place at his table', 'has you taught with his own: +1 Learning, +1 Oratory', 'means to give you his name, when you are a man']
     : b.k === 'guardian' ? ['shows you how your money is kept: +1 Stewardship', 'keeps your accounts honestly, whatever he did before', 'gives you his word to speak for you: +5 influence, +3 dignitas']
-      : b.k === 'peer' ? ['has you to his house: +5 with his people', 'is your friend for life', 'swears to it: +8 with his people, +2 influence']
+      : b.k === 'peer' ? [s.people[b.id!]?.familyId === alOf(s)?.fam ? 'takes your part in the house: +5 with his people' : 'has you to his house: +5 with his people', 'is your friend for life', 'swears to it: +8 with his people, +2 influence']
         : k === 't' ? Array.from({ length: 3 }, (_, i) => `${['has something to show for you', 'teaches you what he keeps for the good ones', 'has nothing left to teach you'][i]}: +1 ${NAMES[TUTORS[b.k as TutorKind].k]}`) : [`shows you how it is done: +1 ${NAMES[WINGS[b.k as WingKind].k]}`, WINGS[b.k as WingKind].gift, `${WINGS[b.k as WingKind].opens}, when you are a man: +1 ${NAMES[WINGS[b.k as WingKind].k]} now`];
   return d[n];
 }
@@ -162,7 +162,7 @@ export function asksOf(s: GameState): Ask[] {
   if (g.b >= 60 && (a.leave === undefined || now(s) - a.leave >= 12)) out.push({ id: 'leave', say: 'Ask for some days to yourself', gives: '+4 action points, once a year' });
   return out;
 }
-export const askShut = (s: GameState, x: Ask): string | undefined => { const g = bondOf(s, 'g'); return s.pending.length ? 'Something waits for your answer first.' : g?.asked === seasonOf(s) ? 'You have asked him for something this season.' : x.id !== 'leave' && s.player.actionsLeft < ASK ? 'It takes 1 point, and you have none.' : undefined; };
+export const askShut = (s: GameState, x: Ask): string | undefined => { const g = bondOf(s, 'g'); return s.pending.length ? 'Something waits for your answer first.' : g?.asked === seasonOf(s) ? 'You have asked him for something this season.' : doubted(s) ? `He thinks that you took the cup. Win ${doubted(s)!.n} over, and he will own up.` : x.id !== 'leave' && s.player.actionsLeft < ASK ? 'It takes 1 point, and you have none.' : undefined; };
 export function askHim(s: GameState, id: Ask['id'], by = 0): void {
   const x = asksOf(s).find((q) => q.id === id), a = alOf(s), g = a?.b.g; if (!x || !a || !g || askShut(s, x)) return;
   if (id !== 'leave') s.player.actionsLeft -= ASK;
@@ -253,13 +253,28 @@ scene('al_domus', '🚪', (s, c) => {
   return `You live in the house of ${shortName(h)}.`;
 });
 const host = (s: GameState): Person | undefined => personIn(s, bondOf(s, 'g'));
+/** The son of the house, as one of the two boys. */
+const heirSlot = (s: GameState): 'p0' | 'p1' | undefined => { const a = alOf(s), h = host(s); return a && h && housed(s) ? (['p0', 'p1'] as const).find((k) => personIn(s, a.b[k])?.fatherId === h.id) : undefined; };
+/** While the master thinks him a thief: the boy who knows better. Nothing is asked of the master then, and he does not give his name. */
+export const doubted = (s: GameState): Bond | undefined => { const d = alOf(s)?.doubt, k = d && heirSlot(s), b = k && bondOf(s, k); return b && b.id === d!.id ? b : undefined; };
 scene('al_culpa', '🏺', (s) => {
-  const h = host(s); if (!h || !housed(s)) return undefined; const a = alOf(s)!, son = [a.b.p0, a.b.p1].find((b) => b && s.people[b.id!]?.fatherId === h.id)?.n;
+  const h = host(s), k = heirSlot(s); if (!h || !k) return undefined; const n = nameFor(h), son = bondOf(s, k)!.n, shut = `no favours, and not his name, until ${son} owns up`;
   return { title: 'The Silver Cup', beat: { text: BLAMED(shortName(h), son), opts: [
-    { say: '"I did not take it." And look at him.', p: fx.checkChance(s, 'oratory', 5 + (me(s) - 8) * 0.4), then: 'You do not look at the floor, or at the door. It is a long time. "No," says he. "You did not." The little space on each side of you closes up', also: `${nameFor(h)} thinks more of you (+12)`, g: { dignitas: 2, stress: -4 }, bad: 'You had meant to look at him. You look at the place where the cup was. Nothing is said, and nothing is done, and you eat in the kitchen for a month', alsoBad: 'he thinks less of you (−8)', bg: { stress: 8 }, k: 'true' },
-    { say: 'Ask for one hour, and find it.', p: fx.checkChance(s, 'intrigue', 6 + (me(s) - 8) * 0.4), then: 'You ask who washed up, and who took out the slops. It is in the pig bucket. You bring it in on a dish, with a turnip', also: `he thinks a great deal more of you (+18)`, g: { influence: 2, stress: -6 }, bad: 'You look in all the places where you would have put it. It is found in the evening, by somebody else, in the slops', alsoBad: 'nothing else comes of it', bg: { stress: 4 }, k: 'find' },
-    { say: 'Say that it was you. The kitchen boy is shaking.', then: 'You are sent to your room. The kitchen boy brings up your supper, and there are two suppers on it. He tells {n} himself in the end, in the spring, and {n} comes and stands at your door'.replace(/\{n\}/g, nameFor(h)), also: 'he thinks less of you now (−5), and the whole kitchen is yours', g: { popularity: 6, stress: 3 }, k: 'mine' }] } };
-}, host, (s, k, ok) => { nearer(s, 'g', k === 'true' ? (ok ? 12 : -8) : k === 'find' ? (ok ? 18 : 0) : -5); });
+    { say: '"I did not take it." And look at him.', p: fx.checkChance(s, 'oratory', 5 + (me(s) - 8) * 0.4), then: `You do not look at the floor, or at the door. It is a long time. "No," says he. "You did not." And then he looks at ${son}`, also: `${n} +15, ${son} −10`, g: { dignitas: 2, stress: -4 }, bad: 'You had meant to look at him. You look at the place where the cup was', alsoBad: `${n} −10; ${shut}`, bg: { stress: 8 }, k: 'true' },
+    { say: `Take hold of ${son}'s tunic, and shake it.`, p: fx.checkChance(s, 'intrigue', 6 + (me(s) - 8) * 0.4), then: 'It comes out, and rolls, and it goes round and round on the floor before it lies down. Nobody says anything until it has stopped', also: `${n} +20, ${son} −20`, g: { influence: 2, stress: -6 }, bad: 'An apple falls out. It is found behind the door in the evening, where anybody might have put it', alsoBad: `${n} −10, ${son} −10; ${shut}`, bg: { stress: 6 }, k: 'find' },
+    { say: `Say that it was you. ${son} has gone white.`, then: `You eat in the kitchen for a month. On the second night ${son} comes down, and sits on the step, and does not say why`, also: `${son} +30, ${n} −10; ${shut}`, g: { stress: 6 }, k: 'mine' }] } };
+}, host, (s, k, ok) => {
+  const a = alOf(s)!, q = heirSlot(s)!, id = a.b[q]!.id!, [g, p] = k === 'true' ? (ok ? [15, -10] : [-10, 0]) : k === 'find' ? (ok ? [20, -20] : [-10, -10]) : [-10, 30];
+  if (k === 'mine' || !ok) a.doubt = { at: now(s), id }; a.b[q]!.said = k === 'mine' ? 'He came down to the kitchen, and sat on the step. He did not say why.' : ok ? 'He was caught with the cup, and he does not look at you.' : 'He has not said anything about the cup.';
+  nearer(s, 'g', g); const got = nearer(s, q, p).slice(1); return got.length ? `${got.join('. ')}.` : undefined;
+});
+/** He wins the boy over, and the boy owns up. */
+scene('al_verum', '🏺', (s) => {
+  const h = host(s), b = doubted(s); if (!h || !b) return undefined; const n = nameFor(h);
+  return { title: 'Who Took the Cup', beat: { text: OWNS_UP(shortName(h), b.n), opts: [
+    { say: 'Give him your hand.', then: `He shakes it for too long. ${n} sends for you, and he stands up when you come in, and he has never done that for a boy`, also: `${n} +25, ${b.n} +20; you can ask for things again, and for the name`, g: { stress: -10 }, k: 'hand' },
+    { say: 'Make him say it to the whole house.', then: 'He says it. The cook puts down her spoon. They make room for you on the bench, and nobody makes room for him', also: `${n} +25, ${b.n} −15; you can ask for things again, and for the name`, g: { dignitas: 4, popularity: 4 }, k: 'say' }] } };
+}, (s) => personIn(s, doubted(s)), (s, k) => { const a = alOf(s)!, q = heirSlot(s)!; delete a.doubt; const got = [...nearer(s, 'g', 25).slice(1), ...nearer(s, q, k === 'hand' ? 20 : -15).slice(1)]; return got.length ? `${got.join('. ')}.` : undefined; });
 
 // ——— the man ———
 /** The name that he would have, with his own at the end of it, as it was done. */
@@ -269,12 +284,12 @@ export function newName(s: GameState, h: Person): { nomen: string; cognomen: str
 scene('al_toga', '🏛', (s) => {
   const a = alOf(s); if (!a) return undefined; const near = SLOTS.map((k) => [k, a.b[k]] as const).filter(([, b]) => b && b.b >= STEPS[0]) as [Slot, Bond][]; if (!near.length) return undefined;
   const g = a.b.g, w = a.b.w, t = a.b.t, h = host(s), opts: HomePick[] = [];
-  if (g && h && a.home !== undefined && g.b >= 60) { const n = newName(s, h), sure = g.b >= 90; opts.push({ say: `Take the name of ${shortName(h)}.`, ...(sure ? {} : { p: clamp((g.b - 30) / 65, 0.3, 0.93), bad: 'He is silent for a good while. He has sons, he says, and there is the money to think of. He gives you some of it, and his hand, and he does not meet your eye', alsoBad: '400 denarii', bg: { stress: 8 } }), then: `There is a scale, and a man to hold it, and five witnesses. You go out of the door by which you had come in, and you are ${player(s).praenomen} ${n.nomen} ${n.cognomen}. Your own name is at the end of it, where you can find it`, also: `you are his son, and ${n.nomen}; +15 prestige`, g: { dignitas: 8, influence: 4 }, k: 'name' }); }
+  if (g && h && a.home !== undefined && g.b >= 60 && !doubted(s)) { const n = newName(s, h), sure = g.b >= 90; opts.push({ say: `Take the name of ${shortName(h)}.`, ...(sure ? {} : { p: clamp((g.b - 30) / 65, 0.3, 0.93), bad: 'He is silent for a good while. He has sons, he says, and there is the money to think of. He gives you some of it, and his hand, and he does not meet your eye', alsoBad: '400 denarii', bg: { stress: 8 } }), then: `There is a scale, and a man to hold it, and five witnesses. You go out of the door by which you had come in, and you are ${player(s).praenomen} ${n.nomen} ${n.cognomen}. Your own name is at the end of it, where you can find it`, also: `you are his son, and ${n.nomen}; +15 prestige`, g: { dignitas: 8, influence: 4 }, k: 'name' }); }
   if (w && w.b >= STEPS[0]) { const d = WINGS[w.k as WingKind]; opts.push({ say: `Go to ${w.n} for your first place.`, then: `${w.n} ${d.opens}. He does it standing up, and he says that you need not make a fuss about it`, also: `a start on the road of ${ROADS[d.road].name}${d.road === 'trade' ? ', and 400 denarii' : ''}`, g: { influence: w.b >= 60 ? 6 : 3, dignitas: 2 }, k: 'wing' }); }
   if (g && g.b >= STEPS[0]) opts.push({ say: `Ask ${g.n} for enough to begin with.`, then: 'He had been waiting for you to ask, it seems. It is counted out already, in a bag, and the bag is on the table', g: { money: g.b * (a.home !== undefined ? 10 : 5), stress: -4 }, k: 'coin' });
   else if (t && t.b >= STEPS[0]) opts.push({ say: `Ask ${t.n} for one more lesson.`, then: 'You had thought that you knew it all. He has kept one thing back. He has kept it back from all of them, he says, for thirty years', g: { stress: -4 }, up: TUTORS[t.k as TutorKind].k, k: 'more' });
   opts.push({ say: 'Thank them, each of them, and go out by yourself.', then: 'You say it to every one of them, and not the same thing twice. Then you go down the steps, and round the corner, and you do not look back until you have got to the fountain', g: { stress: -12, popularity: 2 * near.length }, k: 'all' });
-  const names = near.map(([, b]) => b.n); return { title: 'The People Who Came', beat: { text: MAN_NOW(`${andList(names)} ${names.length > 1 ? 'are' : 'is'} here to see it.`), opts: opts.slice(0, 4) } };
+  const names = near.map(([, b]) => b.n); return { title: 'The People Who Came', beat: { text: MAN_NOW(`${andList(names)} ${names.length > 1 ? 'are' : 'is'} here to see it.${g && doubted(s) ? ` ${g.n} has not forgotten the cup.` : ''}`), opts: opts.slice(0, 4) } };
 }, host, (s, k, ok) => {
   const a = alOf(s)!; a.end = 1; for (const q of SLOTS) { const b = a.b[q], p = personIn(s, b); if (p && b!.b >= STEPS[0]) addOpinion(p, Math.round(b!.b / 8), 'He saw you grow up'); }
   const w = a.b.w, h = host(s);
@@ -310,7 +325,9 @@ export function alumnusMonthly(s: GameState): void {
   const say = (eventId: string, ctx: Ctx = {}): void => { a.last = at; s.flags.solAt = at; s.pending.push({ eventId, ctx }); }, n = s.stats.monthsPlayed, near = houseNear(s);
   if (near && near.at >= 1 && me(s) >= 8 && n >= 8 && (a.notHouse === undefined || at >= a.notHouse)) { const st = player(s).stats, h = payerOf(s) ?? asker(s, (Object.keys(NAMES) as StatKey[]).sort((x, y) => st[y] - st[x])[0]); if (h) { say('al_domus', { pid: h.id }); return; } }
   if (!a.b.w && (a.not === undefined || at >= a.not) && me(s) >= (orphanBoy(s) ? 8 : 10) && n >= 3 + lot(s.seed, 'wing') % 4) { const [x, y] = wingsFor(s); say('al_ala', y ? { a: x, b: y } : { a: x }); return; }
-  if (a.home !== undefined && !a.blamed && at - a.home >= 7 + lot(s.seed, 'cup') % 6) { a.blamed = 1; say('al_culpa'); }
+  const d = doubted(s), heir = heirSlot(s);
+  if (d && d.b >= STEPS[0] && at - a.doubt!.at >= 4) { say('al_verum', {}); return; }
+  if (heir && a.b[heir]!.b < STEPS[0] && !a.blamed && at - a.home! >= 7 + lot(s.seed, 'cup') % 6) { a.blamed = 1; say('al_culpa'); }
 }
 /** The teachers from whom he may choose, as they are on offer. */
 export const teachers = (): TutorKind[] => TUTOR_KEYS;

@@ -3,7 +3,7 @@ import { DAYS, MANNERS, TUTORS, WINGS, type Kind } from '../src/data/alumnus';
 import * as A from '../src/engine/alumnus';
 import { alOf, housed, SLOTS } from '../src/engine/alumnusState';
 import { guardianOf, isWard } from '../src/engine/childState';
-import { EVENTS, resolveEvent } from '../src/engine/events';
+import { EVENTS, optionLabel, resolveEvent } from '../src/engine/events';
 import { createNewGame } from '../src/engine/newgame';
 import { payerOf, schoolPaid } from '../src/engine/solusState';
 import { endMonth } from '../src/engine/turn';
@@ -60,7 +60,6 @@ describe('a boy with nobody', () => {
       for (let m = 0; m < 30 && !housed(s) && !s.gameOver; m++) { answer(s, (id) => { seen.push(id); return 0; }); endMonth(s, 'abstain'); }
       if (!housed(s)) continue; took++; expect(seen).toContain('al_domus'); A.sync(s);
       const h = guardianOf(s)!; expect(A.bondOf(s, 'g')).toMatchObject({ id: h.id, k: 'house' }); expect(payerOf(s)?.id).toBe(h.id); for (const c of ['letters', 'grammar', 'rhetoric']) expect(schoolPaid(s, c)).toBe(true); expect(A.houseNear(s)).toBeUndefined();
-      alOf(s)!.b.g!.b = 95; alOf(s)!.b.g!.step = 3; s.pending = [{ eventId: 'al_culpa', ctx: {} }]; expect(EVENTS.al_culpa.text(s, {})).toContain('silver cup'); answer(s);
       alOf(s)!.b.g!.b = 95; delete s.sflags.ward; s.pending = [{ eventId: 'al_toga', ctx: {} }]; answer(s);
       const pc = player(s); expect(pc.nomen).toBe(s.families[h.familyId].nomen); expect(pc.cognomen).toMatch(/Gavianus$/); expect(pc.adoptedBy).toBe(h.id); expect(s.families[s.playerFamilyId].nomen).toBe(pc.nomen); expect(fullName(pc)).toContain('Gavianus'); named++;
       h.alive = false; h.deathYear = s.year; s.pending = []; s.player.money = 0; for (let m = 0; m < 4 && !alOf(s)!.mourned; m++) { A.alumnusMonthly(s); } expect(s.pending.map((e) => e.eventId)).toContain('al_legatum'); s.pending = [{ eventId: 'al_legatum', ctx: {} }]; answer(s); expect(s.player.money).toBeGreaterThanOrEqual(4000);
@@ -70,5 +69,15 @@ describe('a boy with nobody', () => {
   it('if the master dies, the next one keeps him', () => {
     const s = orphan(51); const h = Object.values(s.people).find((p) => p.alive && p.senator && !p.hist && s.families[p.familyId]?.headId !== p.id && p.familyId !== s.playerFamilyId && s.people[s.families[p.familyId]!.headId!]?.alive)!;
     s.pending = [{ eventId: 'al_domus', ctx: { pid: h.id } }]; answer(s); expect(housed(s)).toBe(true); h.alive = false; A.sync(s); expect(housed(s)).toBe(true); expect(guardianOf(s)!.id).toBe(s.families[h.familyId].headId);
+  });
+  it('the cup decides whether the master trusts him, and the son who took it can put it right', () => {
+    const inHouse = (): GameState => {
+      const s = orphan(51), h = Object.values(s.people).find((p) => p.alive && p.senator && !p.hist && p.familyId !== s.playerFamilyId)!; s.people.boy1 = { ...structuredClone(player(s)), id: 'boy1', praenomen: 'Lucius', nomen: h.nomen, cognomen: h.cognomen, familyId: h.familyId, fatherId: h.id, childrenIds: [] }; h.childrenIds = ['boy1'];
+      s.pending = [{ eventId: 'al_domus', ctx: { pid: h.id } }]; answer(s); expect(alOf(s)!.b.p0).toMatchObject({ n: 'Lucius', b: 5 }); s.pending = [{ eventId: 'al_culpa', ctx: {} }]; return s;
+    };
+    let s = inHouse(); const was = alOf(s)!.b.g!.b; answer(s, () => 2); expect(alOf(s)!.b.g!.b).toBe(was - 10); expect(alOf(s)!.b.p0!.b).toBe(35); expect(A.doubted(s)?.n).toBe('Lucius'); expect(A.askShut(s, A.asksOf(s)[0])).toContain('Win Lucius over');
+    alOf(s)!.b.g!.b = 95; alOf(s)!.b.g!.step = 3; s.sflags.ward = ''; expect(optionLabel(s, EVENTS.al_toga.options[0], {})).not.toContain('Take the name'); expect(EVENTS.al_toga.text(s, {})).toContain('not forgotten the cup'); s.sflags.ward = s.playerId; alOf(s)!.b.g!.b = 20;
+    alOf(s)!.doubt!.at -= 6; alOf(s)!.last = undefined; delete s.flags.solAt; s.pending = []; A.alumnusMonthly(s); expect(s.pending[0]?.eventId).toBe('al_verum'); answer(s); expect(A.doubted(s)).toBeUndefined(); expect(alOf(s)!.b.g!.b).toBe(45); expect(A.askShut(s, A.asksOf(s)[0]) ?? '').not.toContain('cup');
+    const ends = new Set<string>(); for (let i = 0; i < 40 && ends.size < 2; i++) { s = inHouse(); s.rng = (s.rng + i * 7919) >>> 0; answer(s); ends.add(A.doubted(s) ? 'thief' : 'believed'); } expect(ends.size).toBe(2);
   });
 });

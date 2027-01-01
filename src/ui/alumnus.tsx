@@ -3,7 +3,7 @@
 // three moments, and in each he says how he will be, while he finds out what the man likes.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MANNER, MANNERS, TUTORS, type TutorKind } from '../data/alumnus';
-import { among, askHim, asksOf, askShut, be, bondOf, canHire, closeDay, dayCost, dayOf, dayShut, goWith, hire, houseNear, howSays, learnt, leaveTutor, meetBoy, meetShut, momentOf, personIn, roomFor, seemOdds, stepSays, STEPS, sync, takeTutor, tasteOf, tasteSays, teachers, textOf, WAGE, whoIs, type Ask, type Slot } from '../engine/alumnus';
+import { among, askHim, asksOf, askShut, be, bondOf, canHire, closeDay, dayCost, dayOf, dayShut, doubted, goWith, hire, houseNear, howSays, learnt, leaveTutor, meetBoy, meetShut, momentOf, personIn, roomFor, seemOdds, stepSays, STEPS, sync, takeTutor, tasteOf, tasteSays, teachers, textOf, WAGE, whoIs, type Ask, type Slot } from '../engine/alumnus';
 import { alOf, SLOTS, type Bond } from '../engine/alumnusState';
 import * as fx from '../engine/effects';
 import { MOST_PUSH, nPoints, PUSH } from '../engine/puncta';
@@ -36,7 +36,7 @@ export function Folk({ s }: { s: GameState }) {
   const row = (k: Slot) => { const b = bondOf(s, k)!, why = dayShut(s, k), next = stepSays(s, k), taste = tasteSays(s, b); return (
     <article key={k} class="vn-one"><Likeness s={s} b={b} w={78} /><div class="vn-what">
       <h4>{cap(b.n)}<span>{whoIs(s, k)}</span></h4>
-      <Near b={b} /><p>{cap(nearSays(b.b))}{taste.length ? <>. He {taste.join(', and ')}</> : ''}.</p>
+      <Near b={b} /><p>{cap(nearSays(b.b))}{taste.length ? <>. He {taste.join(', and ')}</> : ''}.{k === 'g' && doubted(s) ? ` He thinks that you took the cup. ${doubted(s)!.b >= STEPS[0] ? `${doubted(s)!.n} likes you, and will own up before long` : `Get ${doubted(s)!.n} to 30, and he will own up`}.` : ''}</p>
       {next && <p class="al-next">At {STEPS[b.step]} he {next}. Now {b.b}.</p>}
       {b.said && <p class="vn-came" role="status">{b.said}{b.f?.length ? <span class="vn-got">{b.f.map((f) => <i key={f}>{cap(f)}</i>)}</span> : null}</p>}
       <div class="vn-ways"><button class="al-go" aria-disabled={!!why} data-tip={why ?? 'Three moments, and in each you choose how to be with him.'} onClick={() => { if (why) return; if (goWith(s, k)) done(); }}>{k === 't' ? 'Have a lesson' : `A day with ${b.n}`}<b>{nPoints(dayCost(s, k))}</b></button>

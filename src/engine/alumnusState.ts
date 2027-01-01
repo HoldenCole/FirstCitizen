@@ -13,7 +13,7 @@ export interface Alumnus {
   /** skills that came of a day well spent */ ups: Partial<Record<StatKey, number>>;
   /** who pays the teacher; `pick` while he has still to be chosen */ pays?: 'him' | 'self' | 'work'; pick?: 1;
   /** the month he moved into a great house, and whose */ home?: number; fam?: string;
-  /** the month of the last offer, and when he may be asked again */ last?: number; not?: number; notHouse?: number; blamed?: 1; books?: 1; leave?: number; met?: number;
+  /** the month of the last offer, and when he may be asked again */ last?: number; not?: number; notHouse?: number; blamed?: 1; /** the master thinks that he took the cup: since when, and the son who did */ doubt?: { at: number; id: string }; books?: 1; leave?: number; met?: number;
   /** what he had asked of them as a man, and the man whose name he took */ end?: 1; son?: string; mourned?: 1;
 }
 export const alOf = (s: GameState): Alumnus | undefined => (s.alumnus?.who === s.playerId ? s.alumnus : undefined);
