@@ -80,6 +80,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN causaN capToldIn libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
+  notiTold
 patria patriaGave
 dom_* dom_sui_*
 vernaBoy vernaNext

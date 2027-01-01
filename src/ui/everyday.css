@@ -93,6 +93,7 @@
 .act-why { font-style: italic; color: var(--ink-2); }
 .act-cost, .act-odds { text-align: right; font-size: 0.95rem; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-2); white-space: nowrap; } .act-cost { grid-column: 3; } .act-odds { grid-column: 4; }
 .act-odds.good { color: var(--good); } .act-odds.bad { color: var(--rubric); }
+.act-else { display: block; min-height: 34px; margin: -6px 0 6px; padding: 4px 0; text-align: left; } @media (max-width: 720px) { .act-else { min-height: 44px; } }
 .act-row:hover .act-name, .act-row.active .act-name { color: var(--rubric); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .act-row.locked .act-name { color: var(--ink-2); } .act-more .act-name { font-size: 0.95rem; font-style: italic; }
 .act-new { color: var(--rubric); font-size: 0.86rem; font-weight: 400; margin-left: 8px; }

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CALLS, CALL_WORTH, GIFT_SAYS, HOW, HURDLES, KIND_SAYS, REGIONS, TO_DEN, type Prize } from '../data/vicus';
 import { canLeave, closeGame, goOut, holds, kingOf, letThem, MOST_MATES, nextSeason, openStreet, passSeason, region, seasonNow, settleGame, shutWhy, streetEnds, streetOpen, takeIn } from '../engine/vicus';
-import { beats, BLOWS, breathOf, breathWord, callOn, canCall, climbOdds, countOf, GOES, goDare, goFight, goRace, HABIT_SAYS, handOf, HOLDS, isVenus, keepBone, letStand, MOST_CALLS, ROUNDS, shortOdds, SIGN_SAYS, signTruth, STRETCHES, throwAgain, type Pace } from '../engine/ludi';
+import { beats, BLOWS, breathOf, breathWord, callOn, callsOf, canCall, climbOdds, countOf, GOES, goDare, goFight, goRace, HABIT_SAYS, handOf, HOLDS, isVenus, keepBone, letStand, ROUNDS, shortOdds, SIGN_SAYS, signTruth, STRETCHES, throwAgain, type Pace } from '../engine/ludi';
+import { dealDays } from '../engine/noti';
 import { onStreet, type Blow, type Ludus, type Mate, type Vicus } from '../engine/vicusState';
 import { FOCUS_BY_ID, fociOf, focusDesc } from '../engine/focus';
 import { passBlocked } from '../engine/passtime';
@@ -13,6 +14,7 @@ import { age, player, signed, STAT_NAMES } from '../engine/util';
 import { COURSES } from '../data/schools';
 import { feeOf } from '../engine/education';
 import { coins } from './coins';
+import { People } from './noti';
 import { Modal, oddsClass, pct } from './common';
 import { Facts } from './factList';
 import { readResult } from './facts';
@@ -36,7 +38,8 @@ export function useStreet(s: GameState, busy: boolean): void {
     if (busy || s.gameOver) return;
     if (s.vicus && !onStreet(s) && !s.vicus.off && !streetOpen(s)) { store.seasonOn = false; const t = streetEnds(s); if (t) { store.report('The streets are behind you', t); store.commit(); } return; }
     if (store.seasonOn) { if (!onStreet(s) || passBlocked(s)) store.seasonOn = false; else seasonOn(s); return; }
-    if (!s.vicus && streetOpen(s) && openStreet(s)) store.commit();
+    if (!s.vicus && streetOpen(s) && openStreet(s)) { dealDays(s); store.commit(); return; }
+    if (!s.pending.length && dealDays(s)) store.commit();
   });
 }
 const prizeSays = (p: Prize): string => [p.up && `+1 ${STAT_NAMES[p.up]}`, p.money && `+${p.money} denarii`, p.health && `+${p.health} health`, p.popularity && `+${p.popularity} popularity`, p.dignitas && `+${p.dignitas} dignitas`].filter(Boolean).join(', ');
@@ -64,13 +67,14 @@ export function Street({ s }: { s: GameState }) {
       {v.said && <p class="vc-said" role="status">{readResult(v.said).prose} <Facts facts={readResult(v.said).facts} /></p>}
       {raid !== undefined && <div class="vc-ask"><button class="btn primary" onClick={() => go(raid)}>Go and stop them</button><button class="btn" onClick={() => { letThem(s); store.commit(); }}>Let them have it</button></div>}
       {v.offer && <Offer s={s} v={v} />}
+      <People s={s} />
       <div class="vc-low">
         <p class="vc-band"><b>Your band</b> {v.band.map((m, i) => <span key={m.n} class={m.hurt ? 'hurt' : ''} data-tip={`${m.n} can help once in a game. In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`}>{i ? '; ' : ''}{mate(m)}{m.hurt ? ' (hurt)' : ''}</span>)}. <em>{v.foe.n} leads the others. {HABIT_SAYS[v.foe.gift]}</em></p>
         <div class="vc-days" role="group" aria-label="How you spend your days"><b>Your days</b>{fociOf(s).map((f) => <button key={f.id} aria-pressed={cur === f.id} class={cur === f.id ? 'on' : ''} onClick={() => { s.player.focus = f.id; store.commit(); }}>{f.name}</button>)}<span>{cur === 'boy_school' && lesson ? lesson : FOCUS_BY_ID[cur] ? focusDesc(s, FOCUS_BY_ID[cur]) : 'Choose one.'}</span></div>
         {got.length > 0 && <p class="vc-got"><b>Last season</b> {got.join(', ')}</p>}
       </div>
       <div class="vc-foot"><button class="btn primary" disabled={!!s.pending.length} onClick={() => seasonOn(s)}>On to {nextSeason(s.month)}</button>
-        <span>{raid !== undefined ? 'They are at one of yours.' : v.gone || king ? '' : 'You can go out once this season.'}</span>
+        <span>{raid !== undefined ? 'They are at one of yours.' : v.gone || king ? '' : v.more ? 'You can go out twice this season.' : 'You can go out once this season.'}</span>
         <button class="linkish" onClick={() => { closeGame(s); v.off = 1; store.seasonOn = false; store.commit(); }} data-tip="No street and no games: every month by itself, with its actions, as it is for a man.">Live it month by month</button></div>
     </section>
   );
@@ -82,9 +86,9 @@ export function StreetBack({ s }: { s: GameState }) {
 }
 function Offer({ s, v }: { s: GameState; v: Vicus }) {
   const full = v.band.length >= MOST_MATES, at = store.newMate, set = (i?: number) => { store.newMate = i; store.commit(); }, take = (i?: number, out?: number) => { takeIn(s, i, out); store.newMate = undefined; play('choose'); store.commit(); };
-  return <div class="vc-ask"><span>{at !== undefined && full ? `Who makes room for ${v.offer![at].n}?` : 'Two boys saw it. One of them can run with you.'}</span>
+  return <div class="vc-ask"><span>{at !== undefined && full ? `Who makes room for ${v.offer![at].n}?` : v.offer!.length > 1 ? 'Two boys saw it. One of them can run with you.' : 'Somebody new wants to run with you.'}</span>
     {at !== undefined && full ? <>{v.band.map((m, i) => <button key={m.n} class="btn" onClick={() => take(at, i)}>{mate(m)}</button>)}<button class="btn" onClick={() => set()}>Back</button></>
-      : <>{v.offer!.map((m, i) => <button key={m.n} class="btn" data-tip={`In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`} onClick={() => (full ? set(i) : take(i))}>{mate(m)}</button>)}<button class="btn" onClick={() => take()}>Neither</button></>}</div>;
+      : <>{v.offer!.map((m, i) => <button key={m.n} class="btn" data-tip={`In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`} onClick={() => (full ? set(i) : take(i))}>{mate(m)}</button>)}<button class="btn" onClick={() => take()}>{v.offer!.length > 1 ? 'Neither' : 'No'}</button></>}</div>;
 }
 
 // ————— the game —————
@@ -153,7 +157,7 @@ export function LudusWindow({ s }: { s: GameState }) {
       : g.kind === 'fight' ? <>{g.last && <>You {THEY[g.last[0]]}, they {THEY[g.last[1]]}. {beats(g.last[0], g.last[1]) ? 'Yours. ' : beats(g.last[1], g.last[0]) ? 'Theirs. ' : 'Even. '}</>}<b>{SIGN_SAYS[g.sign!]}</b> <em>He means what he shows about {Math.round(signTruth(g, h) * 10)} times in 10. {HABIT_SAYS[v.foe.gift]}</em></>
       : g.kind === 'race' ? <>{g.said && `${g.said} `}<b>{HURDLES[g.way![g.round]][0]}.</b></> : g.said ?? (g.kind === 'bones' ? 'Keep the good ones, and throw the rest again. The sides count I, III, IIII and VI.' : 'You go first.')}</div>
     {!g.over && <div class="vg-do">{strokes.map((t, i) => <button key={t.id} class="vg-stroke" disabled={!!t.off} onClick={() => { t.go(); after(); }}><kbd class="key">{i + 1}</kbd><b>{t.name}</b>{t.p !== undefined && <span class={`vg-odds ${oddsClass(t.p)}`}>{pct(t.p)}</span>}<span class="vg-note">{t.off ?? t.note ?? ''}</span></button>)}</div>}
-    {!g.over && <div class="vg-calls"><b>Call on</b>{calls.length ? calls.map((m) => { const used = g.used.includes(m.n); return <button key={m.n} disabled={!canCall(g, m.n) || (g.kind !== 'race' && !!g.now?.includes(m.gift))} class={used ? 'used' : ''} onClick={() => { callOn(s, v, g, m.n); play('choose'); store.commit(); }}>{m.n} {CALLS[g.kind][m.gift]}<span>{used ? 'done' : CALL_WORTH[g.kind][m.gift]}</span></button>; }) : <span>Nobody is fit.</span>}<em>{MOST_CALLS - g.used.length > 0 ? `${MOST_CALLS - g.used.length} more in this game` : 'No more in this game'}</em></div>}
+    {!g.over && <div class="vg-calls"><b>Call on</b>{calls.length ? calls.map((m) => { const used = g.used.includes(m.n); return <button key={m.n} disabled={!canCall(g, m.n) || (g.kind !== 'race' && !!g.now?.includes(m.gift))} class={used ? 'used' : ''} onClick={() => { callOn(s, v, g, m.n); play('choose'); store.commit(); }}>{m.n} {CALLS[g.kind][m.gift]}<span>{used ? 'done' : CALL_WORTH[g.kind][m.gift]}</span></button>; }) : <span>Nobody is fit.</span>}<em>{callsOf(g) - g.used.length > 0 ? `${callsOf(g) - g.used.length} more in this game` : 'No more in this game'}</em></div>}
     <div class="vg-foot">{g.over ? <button class="btn primary" data-first onClick={home}>Back to the street</button> : canLeave(g) ? <button class="btn" onClick={home}>Go home again</button> : <span>Nobody walks away in the middle.</span>}</div>
   </div></Modal>;
 }

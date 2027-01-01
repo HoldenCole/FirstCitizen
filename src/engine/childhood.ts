@@ -90,18 +90,29 @@ export function playmates(s: GameState): Person[] {
 export const MAX_FRIENDS = 5;
 const friendship = (s: GameState, id: string) => s.flags[`fr_${id}`] ?? 0;
 
+/** He is a friend from now on, if there is room for one more. */
+export function friendForLife(s: GameState, p: Person): boolean {
+  if ((s.player.friends?.length ?? 0) >= MAX_FRIENDS || (s.player.friends ?? []).includes(p.id)) return false;
+  (s.player.friends ??= []).push(p.id);
+  delete s.flags[`fr_${p.id}`];
+  addRelation(s, p.familyId, 8);
+  addOpinion(p, 15, 'Your boyhood friend');
+  log(s, `${shortName(p)} is your friend now, the way boys are: for life.`, 'family');
+  return true;
+}
 function befriendBoy(s: GameState, p: Person): string {
   const had = friendship(s, p.id), n = (s.flags[`fr_${p.id}`] = had + 1 + (stat(player(s), 'oratory') >= 8 ? 1 : 0));
   addOpinion(p, 6);
-  if (n >= 3 && (s.player.friends?.length ?? 0) < MAX_FRIENDS) {
-    (s.player.friends ??= []).push(p.id);
-    delete s.flags[`fr_${p.id}`];
-    addRelation(s, p.familyId, 8);
-    addOpinion(p, 15, 'Your boyhood friend');
-    log(s, `${shortName(p)} is your friend now, the way boys are: for life.`, 'family');
+  if (n >= 3 && friendForLife(s, p)) {
     return `${meeting(s, p, 3)}\n\n${shortName(p)} is your friend for life: his house warms to yours (+8), and when you are both men he will remember.`;
   }
   return `${meeting(s, p, had ? 2 : 1)} ${shortName(p)} likes you better (friendship ${Math.min(n, 3)}/3).`;
+}
+
+/** Whom he plays with when he does not say: the one he is nearest to making a friend of, or the first there is (R887). */
+export function playWith(s: GameState): { value: string; name: string } | undefined {
+  const o = ACTIONS.find((a) => a.id === 'child_play')!.arg!.options(s).filter((x) => !x.disabled), best = [...o].sort((a, b) => friendship(s, b.value) - friendship(s, a.value))[0];
+  const p = s.people[best?.value ?? '']; return best && { value: best.value, name: p ? `${shortName(p)}${friendship(s, p.id) ? ` (${friendship(s, p.id)} of 3)` : ''}` : '' };
 }
 
 const ATRIUM = 'Hoops, nuts, hobby-horses, the slaves\' children and your brothers and sisters, and the pool under the open roof that you are not allowed to fall into. 15%: you fall in (health −2, stress −6); 35%: you lead a war on the kitchen (a point of martial skill, stress −6); 50%: knucklebones (stress −8, health +1).';

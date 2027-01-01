@@ -8,6 +8,7 @@ import { courseBlocked, studied } from './education';
 import { performAction } from './actions';
 import * as fx from './effects';
 import { newLudus } from './ludi';
+import { dealDays, partings } from './noti';
 import { passTime, passBlocked } from './passtime';
 import { boyOf } from './pueritia';
 import { chance, pick } from './rng';
@@ -23,7 +24,7 @@ const regionFor = (a: number): number => REGIONS.findIndex((r) => a < r.until);
 export const streetOpen = (s: GameState): boolean => isWard(s) && !onThrone(s) && !s.gameOver && s.player.inRome && !s.player.aide && !player(s).exiled && age(s, player(s)) >= FROM;
 
 const taken = (v: Vicus): Set<string> => new Set([...v.band.map((m) => m.n), ...(v.offer ?? []).map((m) => m.n), v.foe.n]);
-function newBoy(s: GameState, v: Vicus, not?: Gift): Mate { const has = taken(v), left = BOYS.filter((b) => !has.has(b)); return { n: pick(s, left), gift: pick(s, GIFTS.filter((g) => g !== not)) }; }
+export function newBoy(s: GameState, v: Vicus, not?: Gift): Mate { const has = taken(v), left = BOYS.filter((b) => !has.has(b)); return { n: pick(s, left), gift: pick(s, GIFTS.filter((g) => g !== not)) }; }
 /** Who leads the others: on the last ground the son of a house, if there is one of his age. */
 function leader(s: GameState, region: number): Vicus['foe'] {
   const b = boyOf(s), gift = pick(s, GIFTS);
@@ -71,13 +72,13 @@ export const canLeave = (g: Ludus): boolean => !!g.over || (g.round === (g.kind 
 export function prizeOf(s: GameState, p: Prize): string {
   return [p.up && fx.improve(s, p.up), p.money && fx.money(s, p.money), p.health && fx.health(s, p.health), p.popularity && fx.popularity(s, p.popularity), p.dignitas && fx.dignitas(s, p.dignitas)].filter(Boolean).join('; ');
 }
-const gain = (s: GameState, v: Vicus, at: number): string => { const k = v.region * 10 + at; if (v.had.includes(k)) return ''; v.had.push(k); return prizeOf(s, region(v).places[at].prize); };
+export const gain = (s: GameState, v: Vicus, at: number): string => { const k = v.region * 10 + at; if (v.had.includes(k)) return ''; v.had.push(k); return prizeOf(s, region(v).places[at].prize); };
 
 /** The game is over: who has the place, what it was worth, and who got hurt. */
 export function settleGame(s: GameState): string {
   const v = s.vicus!, g = v.game!; if (!g.over) return ''; if (g.came) return g.came;
   const place = region(v).places[g.at], out: string[] = [], won = g.over === 'won';
-  if (g.raid) delete v.raid; else v.gone = 1;
+  if (g.raid) delete v.raid; else if (v.more) delete v.more; else v.gone = 1;
   if (won) {
     v.won++; v.own[g.at] = 1; out.push(g.raid ? `You keep ${low(place.name)}.` : `${place.name} is yours.`);
     const got = gain(s, v, g.at); if (got) out.push(`${got}.`);
@@ -117,10 +118,12 @@ function moveOn(s: GameState, v: Vicus): void {
 /** What the other boy does when a season has gone by. */
 function foeMoves(s: GameState, v: Vicus): void {
   for (const m of v.band) delete m.hurt;
+  const calm = v.calm; delete v.calm; delete v.more;
   delete v.gone; delete v.offer; v.turn++; v.said = undefined; friendsIn(s, v); moveOn(s, v);
   if (v.turn === 0) return;
   const mine = v.own.map((x, i) => [x, i]).filter(([x, i]) => x === 1 && i < 5).map(([, i]) => i), free = v.own.map((x, i) => [x, i]).filter(([x]) => x === 0).map(([, i]) => i);
-  if (kingOf(v)) { if (chance(s, 0.6)) { v.raid = pick(s, mine); v.said = `Boys from over the river are at ${low(region(v).places[v.raid].name)}.`; } return; }
+  if (kingOf(v)) { if (!calm && chance(s, 0.6)) { v.raid = pick(s, mine); v.said = `Boys from over the river are at ${low(region(v).places[v.raid].name)}.`; } return; }
+  if (calm) return;
   if (mine.length >= 2 && chance(s, 0.3 + mine.length * 0.05)) { v.raid = pick(s, mine); v.said = `${v.foe.n} and his boys are at ${low(region(v).places[v.raid].name)}.`; return; }
   if (free.length && chance(s, 0.35)) { const at = pick(s, free); v.own[at] = -1; v.said = `${v.foe.n} has taken ${low(region(v).places[at].name)}.`; }
 }
@@ -154,7 +157,7 @@ export function passSeason(s: GameState): SeasonPassed {
   }
   out.got = came(was, sums(s));
   if (STARTS.includes(s.month) && s.flags.vicusAt !== s.year * 12 + s.month) { s.flags.vicusAt = s.year * 12 + s.month; foeMoves(s, v); }
-  return out;
+  dealDays(s); return out;
 }
 
 /** He is a man: what the street leaves him. Told once, and then it is over. */
@@ -166,6 +169,7 @@ export function streetEnds(s: GameState): string | undefined {
   for (const m of v.band) { const p = s.people[m.id ?? '']; if (p?.alive) addOpinion(p, 8, 'You ran the streets together'); }
   if (crowns) parts.push(`The quarter still calls you ${REGIONS[Math.max(...v.crowns)].crown}: ${fx.popularity(s, 3 * crowns)}; ${fx.dignitas(s, crowns)}.`);
   const f = s.people[v.foe.id ?? '']; if (f?.alive && v.region === 2) { const beat = v.crowns.includes(2); addOpinion(f, beat ? -8 : 4, beat ? 'You beat him before all the boys of Rome' : 'He beat you before all the boys of Rome'); parts.push(`${v.foe.n} ${beat ? 'has not forgotten it' : 'remembers you kindly: he won'}.`); }
+  if (v.noti) parts.push(...partings(s, v.noti));
   s.sflags.vicusWas = `${v.won}:${v.lost}:${v.crowns.join('')}`; delete s.vicus; delete s.flags.vicusAt;
   const t = `${v.won} won and ${v.lost} lost. ${parts.join(' ')}`; log(s, `The streets are behind you: ${t}`, 'family'); return t;
 }

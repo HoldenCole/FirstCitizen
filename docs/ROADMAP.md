@@ -280,6 +280,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **A name from the fighting (R884):** health over every man, lessons judged by what happened, kills and comrades saved counted for life, with names that help him (`engine/manus.ts`, `tests/r884.test.ts`)
 - [x] **Battle experience (R885):** fights and victories teach skill, odds and signs in five steps, at a pace chosen when the game or the war begins (`engine/usus.ts`, `engine/conquest/usus.ts`, `tests/r885.test.ts`)
 - [x] **A boyhood that is played (R886):** from 7 to the toga a boy has a street with six places to win, a band, a rival and four short games (race, dare, fight, knucklebones), in three parts of the city; he lives by seasons and says how he spends his days (`data/vicus.ts`, `engine/vicus.ts`, `engine/ludi.ts`, `ui/vicus.tsx`, `ui/vicusArt.ts`, `tests/r886.test.ts`)
+- [x] **The people of a boyhood (R887):** four short situations a season answered in one press on his own page, twelve people who remember it and repay it, and a boy's actions done in one press (`data/noti.ts`, `data/notiDies.ts`, `engine/noti.ts`, `ui/noti.tsx`).
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

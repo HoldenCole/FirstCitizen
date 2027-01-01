@@ -63,17 +63,18 @@ function newRound(s: GameState, g: Ludus, h: Hand): void {
 
 /** A new game at one of the six places. */
 export function newLudus(s: GameState, v: Vicus, kind: LudusKind, at: number, raid: boolean): Ludus {
-  const g: Ludus = { kind, at, round: 0, used: [], ...(raid ? { raid: 1 as const } : {}) }, h = handOf(s, v);
+  const g: Ludus = { kind, at, round: 0, used: [], ...(raid ? { raid: 1 as const } : {}), ...(v.luck ? { luck: 1 as const } : {}) }, h = handOf(s, v);
   if (kind === 'race') { const all = HURDLES.map((_, i) => i); g.way = Array.from({ length: STRETCHES }, () => all.splice(randInt(s, 0, all.length - 1), 1)[0]); g.me = { x: 0, wind: clamp(Math.round(4 + h.health / 30), 4, 7) }; g.him = { x: 0, wind: 7 }; }
   else if (kind === 'dare') { g.a = { h: 0 }; g.b = { h: 0 }; }
   else if (kind === 'fight') { const fit = v.band.filter((m) => !m.hurt).length, his = 7 + v.region + (at === 5 ? 1 : 0), ours = 5 + Math.ceil(fit / 2); g.hp = [ours, his]; g.most = [ours, his]; mean(s, g, v, h); }
   else { g.score = [0, 0]; newRound(s, g, h); }
-  return g;
+  delete v.luck; return g;
 }
 
 /** He calls on one of his band: each can help once in a game, and two of them at most. */
 export const MOST_CALLS = 2;
-export const canCall = (g: Ludus, n: string): boolean => !g.over && g.used.length < MOST_CALLS && !g.used.includes(n);
+export const callsOf = (g: Ludus): number => MOST_CALLS + (g.luck ?? 0);
+export const canCall = (g: Ludus, n: string): boolean => !g.over && g.used.length < callsOf(g) && !g.used.includes(n);
 export function callOn(s: GameState, v: Vicus, g: Ludus, n: string): boolean {
   const m = v.band.find((x) => x.n === n); if (!m || m.hurt || !canCall(g, n) || (g.kind !== 'race' && g.now?.includes(m.gift))) return false;
   g.used.push(n); (g.now ??= []).push(m.gift); g.said = `${n} ${CALLS[g.kind][m.gift]}.`;

@@ -3,6 +3,7 @@
 // changed goes up to its place in the bar. Which deeds they are is said in one place (engine/ring.ts).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ACTIONS } from '../engine/actions';
+import { playWith } from '../engine/childhood';
 import { takeDecision } from '../engine/decisions';
 import { cityNews } from '../engine/occasio';
 import { cannotRise, openCuria } from '../engine/oratio';
@@ -107,6 +108,7 @@ function Ring({ s }: { s: GameState }) {
   const press = (d: Deed) => {
     if (d.why) return;
     setTold(undefined);
+    if (d.id === 'child_play') { const w = playWith(s); if (w) { doIt(d, w.value); return; } } // one press (R887); somebody else is chosen on the Actions page
     if (d.pick) { setDeed(d); setFrom(0); setHint(''); setArmed(undefined); return; }
     if (d.grave && armed?.d.id !== d.id) { setArmed({ d }); setHint(shortened(d.about, 30) || d.about); return; }
     doIt(d);

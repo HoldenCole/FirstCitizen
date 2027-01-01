@@ -89,6 +89,7 @@ import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
 import { Street, StreetBack, streetGoal } from './vicus';
+import { People } from './noti';
 import { onStreet } from '../engine/vicusState';
 import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
@@ -96,7 +97,7 @@ import { BOARD_BY_ID } from '../engine/boards';
 import { dated } from '../data/datedThings';
 import { westTroubles } from '../engine/galliae';
 import { vowLine } from '../engine/propositumState';
-import { MAX_FRIENDS } from '../engine/childhood';
+import { MAX_FRIENDS, playWith } from '../engine/childhood';
 import { plays } from './playing';
 
 // ————————————————— Overview —————————————————
@@ -249,7 +250,7 @@ export function Overview({ s }: { s: GameState }) {
   return (
     <div>
       <PetitioBoard s={s} />
-      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} /></>}
+      {onStreet(s) ? <Street s={s} /> : <><StreetBack s={s} /><Hall s={s} />{s.vicus?.off ? <People s={s} /> : null}</>}
       <div class="ov-under"><div>
       <HonosCount s={s} />
       <Certamen s={s} />
@@ -580,11 +581,18 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
 }
 
 /** One line of the page of actions: what it is, why now (in "This month"), its cost and its odds. */
+/** What a boy's press does at once: no window over it, and nobody to choose but where the choice is the thing (R887). */
+const atOnce = (s: GameState, a: ActionDef): { arg?: string; who?: string } | undefined => {
+  if (!isWard(s) || uiBlocked(s, a)) return undefined;
+  if (!a.arg) return {};
+  if (a.id === 'child_play') { const w = playWith(s); return w && { arg: w.value, who: w.name }; }
+  const o = a.arg.options(s).filter((x) => !x.disabled); return o.length === 1 ? { arg: o[0].value } : undefined;
+};
 function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: ActionDef; why?: string; fresh?: boolean; best?: boolean; sel: boolean; pick: (el: HTMLElement) => void }) {
-  const shut = uiBlocked(s, a), cost = a.cost?.(s) ?? 0, odds = shut ? undefined : a.odds?.(s);
+  const shut = uiBlocked(s, a), cost = a.cost?.(s) ?? 0, odds = shut ? undefined : a.odds?.(s), once = atOnce(s, a);
   return (
-    <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={sel} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
-      <span class="act-name">{actionName(s, a)}{fresh && <i class="act-new">new</i>}</span>
+    <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={once ? undefined : sel} data-tip={once ? `${actionDesc(s, a)}${a.gain?.(s) ? ` ${a.gain(s)}.` : ''}` : undefined} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
+      <span class="act-name">{actionName(s, a)}{once?.who ? `: ${once.who}` : ''}{fresh && <i class="act-new">new</i>}</span>
       {why && <span class="act-why">{why}</span>}
       <span class="act-cost">{cost > 0 ? <>{coins(cost)}<i>{coins(cost) === '1\u2060' ? ' solidus' : ' den.'}</i></> : ''}</span>
       <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
@@ -618,7 +626,7 @@ export function Actions({ s }: { s: GameState }) {
   const [opened, setOpened] = useState(loadOpen);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null), from = useRef({ list: 'best', at: 0 });
   const close = useCallback(() => setSel(null), []);
-  const [listed, setListed] = useState(listOpen), [find, setFind] = useState('');
+  const [listed, setListed] = useState(() => isWard(s) || listOpen()), [find, setFind] = useState('');
   const ready = foundFeet(s), month = s.stats.monthsPlayed;
   const every = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
   const staged = stagesLeft(s), visible = staged.length ? every.filter((a) => !laterOn(s, a.id)) : ready || inStages(s) ? every : every.filter((a) => !waitFor(s, a));
@@ -626,13 +634,15 @@ export function Actions({ s }: { s: GameState }) {
   const seen = useMemo(() => markSeen(loadSeen(), ids.split(','), month), [ids, month]);
   const spent = s.player.actionsLeft <= 0;
   const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
-  const act = (a: ActionDef) => {
-    const el = sel?.el; setSel(null);
+  /** One press plays with the nearest of them; this is for the others (R887). */
+  const other = (a: ActionDef) => atOnce(s, a)?.who ? <button class="linkish act-else" onClick={(e) => { const row = e.currentTarget.previousElementSibling, l = e.currentTarget.closest<HTMLElement>('.act-list'); from.current = { list: l?.dataset.list ?? a.category, at: Math.max(0, [...(l?.querySelectorAll('.act-row') ?? [])].indexOf(row!)) }; setPicking(a); }}>With somebody else</button> : null;
+  const act = (a: ActionDef, el = sel?.el) => {
+    setSel(null); const once = atOnce(s, a);
     from.current = { list: el?.closest<HTMLElement>('.act-list')?.dataset.list ?? a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
-    if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current);
+    if (once) runAction(s, a, once.arg, from.current); else if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current);
   };
   const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s), foundTold = store.deed?.list === 'found' && store.deed.mk === deedMonth(s);
-  const pick = (a: ActionDef) => (el: HTMLElement) => setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
+  const pick = (a: ActionDef) => (el: HTMLElement) => atOnce(s, a) || (isWard(s) && a.arg && !uiBlocked(s, a)) ? act(a, el) : setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
   const fold = (id: string) => { const next = opened.includes(id) ? opened.filter((x) => x !== id) : [...opened, id]; setOpened(next); keepOpen(next); setSel(null); };
   // up and down go through the list and its headings, whatever stands between them
   const step = (e: KeyboardEvent) => {
@@ -654,12 +664,12 @@ export function Actions({ s }: { s: GameState }) {
       <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
         <Intro s={s} tab="actions" />
         {shutIn(s) && <p class="act-none" data-tip={WHY_SHORT[shutIn(s)!.kind]}>{sentences(WHY_SHORT[shutIn(s)!.kind])[0]}</p>}
-        {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />} />}
+        {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <><ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />{other(a)}</>} />}
         {!best.length && <p class="act-none">{spent ? 'Your actions are spent. End the month.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month.'}</p>}
       </Section>
       {s.player.soldier && <p class="small muted">In the ranks only camp life is open to you.</p>}
       <input class="act-find" type="search" value={find} placeholder="Search by name" aria-label="Search the actions" onInput={(e) => { setFind(e.currentTarget.value); setSel(null); }} />
-      {sought ? <div class="act-all">{found.length || foundTold ? <ActList s={s} list="found" rows={found} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={false} sel={sel?.a.id === a.id} pick={pick(a)} />} /> : <p class="act-none">Nothing by that name.</p>}</div> : <div class="act-all">
+      {sought ? <div class="act-all">{found.length || foundTold ? <ActList s={s} list="found" rows={found} row={(a) => <><ActionRow key={a.id} s={s} a={a} fresh={false} sel={sel?.a.id === a.id} pick={pick(a)} />{other(a)}</>} /> : <p class="act-none">Nothing by that name.</p>}</div> : <div class="act-all">
         {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
           const all = visible.filter((a) => a.category === c.id);
           if (!all.length || (!ready && all.every((a) => uiBlocked(s, a)) && !spent && !s.pending.length)) return null;
@@ -674,7 +684,7 @@ export function Actions({ s }: { s: GameState }) {
               </button>
               {on && (
                 <>
-                  <ActList s={s} list={c.id} rows={openLocked[c.id] ? [...open, ...shut] : open} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !sel.el.dataset.best} pick={pick(a)} />} />
+                  <ActList s={s} list={c.id} rows={openLocked[c.id] ? [...open, ...shut] : open} row={(a) => <><ActionRow key={a.id} s={s} a={a} fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !sel.el.dataset.best} pick={pick(a)} />{other(a)}</>} />
                   {shut.length > 0 && <button class="act-row act-more" aria-expanded={!!openLocked[c.id]} onClick={() => setOpenLocked({ ...openLocked, [c.id]: !openLocked[c.id] })}><span class="act-name">{openLocked[c.id] ? 'Hide what is not open now' : `${shut.length} not open now`}</span></button>}
                 </>
               )}
