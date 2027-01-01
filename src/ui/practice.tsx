@@ -9,7 +9,7 @@ import * as A from '../engine/acies';
 import type { Acies, Order } from '../engine/acies';
 import { foretold, playPlain } from '../engine/conquest/augur';
 import { advice, answer, didWords, fairFight, meansOf, nextProblem, readings, rowOf, sayingOf, SUBJECTS, type Answer, type Dice, type Outcome, type Problem, type Reading1, type Signed, type Subject } from '../engine/conquest/drill';
-import { goodDeed, momentsOf, rankTip, newRank, rankRow, readingOf, stand, weigh, wiser, type Moment, type Stand } from '../engine/conquest/drillRank';
+import { added, costOf, goodDeed, goodOf, handWords, NOTHING, rankCame, rankTip, newRank, rankRow, readingOf, stand, wentWell, wiser, type Came, type Moment, type Stand } from '../engine/conquest/drillRank';
 import { FIRST, IN_FIGHT, WORDS, youDid, type Part, type Word } from '../engine/conquest/drillWords';
 import type { Conquest, Fight as WarFight } from '../engine/conquest/state';
 import { movedNow, playField, playSea, playWall, taleOf, wentNow, type Teller } from '../engine/conquest/tale';
@@ -19,11 +19,11 @@ import type { Navalia, Signal } from '../engine/navalia';
 import type { Move, Obsidio } from '../engine/obsidio';
 import { nameOf } from '../engine/obsidio';
 import { laneName as seaName } from '../engine/navalia';
-import { aimMet, doDeed, type Deed, type Ordo } from '../engine/ordo';
+import { aimMet, doDeed, renownOf, talkOf, type Deed, type Ordo } from '../engine/ordo';
 import type { GameState } from '../engine/types';
 import { pct } from './conquestKit';
 import { Ask, AskKey } from './conquestAsk';
-import { covered, DEED, Field, Rank, STANDING, type OwnWords } from './fieldGame';
+import { AIM, covered, DEED, Field, Rank, STANDING, type OwnWords } from './fieldGame';
 import { seenField, seenSea, seenWall } from './foeSigns';
 import { moveFocus, typing } from './keys';
 import { Best, Leaf, SHORT, SignTable, Ten, verbFor, WorkOn } from './practiceSigns';
@@ -149,23 +149,36 @@ const copy = (o: Ordo): Ordo => JSON.parse(JSON.stringify(o)) as Ordo;
 /** what each moment calls for, in a line */
 const CALLS: Record<string, string> = { [MOMENT.aimed]: 'Shield up, or shove him before he strikes', [MOMENT.aside]: 'Cover the man he looks at', [MOMENT.open]: 'Strike him, now or never', [MOMENT.trick]: 'Leave him alone, and do something else', [MOMENT.lean]: 'Shove, or strike: the line must not go back', [MOMENT.hole]: 'Into the gap: it is there for one turn', [MOMENT.down]: 'Drag him out before he is trodden down', [MOMENT.breath]: 'Shield up: breath comes back behind it' };
 const deedName = (o: Ordo, d: Deed): string => (d.startsWith('foe') ? `Strike ${o.foes[Number(d[3])].kind === 'brute' && o.foes.filter((x) => x.hp > 0 && x.kind === 'brute').length === 1 ? 'the big one' : STANDING[Number(d[3])]}` : DEED[d](o));
-function RankSigns({ done, leave }: { done: (l: Read[]) => void; leave: () => void }) {
-  const dice = useRef<Dice>({ rng: luck() }).current, [row] = useState(() => rankRow(dice)), [i, go] = useState(0), [q, setQ] = useState<Stand>(() => stand(dice, row[0])), [r, setR] = useState<{ good: boolean; better?: string; line: string }>(), tally = useRef<Read[]>([]).current, ahead = useRef<Stand | undefined>(undefined);
+function RankSigns({ done, leave }: { done: (c: Came, work?: Read) => void; leave: () => void }) {
+  const dice = useRef<Dice>({ rng: luck() }).current, [row] = useState(() => rankRow(dice)), [i, go] = useState(0), [q, setQ] = useState<Stand>(() => stand(dice, row[0])), [r, setR] = useState<{ well: boolean; came: Came; better?: string; line: string }>(), tally = useRef<Read[]>([]).current, sum = useRef<Came>(NOTHING), ahead = useRef<Stand | undefined>(undefined);
   useEffect(() => { if (i + 1 >= row.length) return; const t = setTimeout(() => { ahead.current = stand(dice, row[i + 1]); }, 600); return () => clearTimeout(t); }, [i]);
-  const send = (d: Deed) => { const o = q.o, was = copy(o), line = readingOf(q.m, o), good = d !== 'back' && goodDeed(q.worth, d), best = deedName(o, wiser(q.m, o, q.worth)); doDeed({ rng: luck() } as GameState, o, d); if (!o.over) o.over = 'held'; const came = o.says.filter((t) => !/trumpet calls/.test(t)).slice(0, 1).join(''); o.says = [came || 'Nobody is hit']; tally.push({ name: MOMENT[q.m], good, o: was }); setR({ good, line, ...(good ? {} : { better: best }) }); };
-  const next = () => { if (i + 1 >= row.length) { done(tally); return; } const n = ahead.current ?? stand(dice, row[i + 1]); ahead.current = undefined; setQ(n); setR(undefined); go(i + 1); }, word = useWord(WORDS.rank, i, !r);
-  return <Page k="rank" part="What do you do now?" tally={tally} of={row.length} leave={leave} cls="pr-signs" k2={`${i}${!!r}`} ask={{ o: q.o }}>
-    <div class="fg fg-on-plain"><Rank key={i} o={q.o} v={VIEW} open={false} send={send} done={next} after={{ next: i + 1 < row.length ? 'The next moment' : 'How you did', note: r ? <div class="pr-after"><p class={`pr-verdict ${r.good ? 'good' : ''}`}><Leaf is={r.good ? 'good' : 'bad'} />{r.good ? 'Well done' : 'There was better'}{r.better && <small>Better: <b>{r.better}</b></small>}</p><p class="pr-why">{r.line}</p></div> : null }} /></div>
+  // what came of it is what counts in the line; a deed that would mostly do better is a word beside it (R884)
+  const send = (d: Deed) => { const o = q.o, was = copy(o), line = readingOf(q.m, o), best = d !== 'back' && goodDeed(q.worth, d) ? undefined : deedName(o, wiser(q.m, o, q.worth)); doDeed({ rng: luck() } as GameState, o, d); if (!o.over) o.over = 'held'; const came = rankCame(was, o), well = wentWell(came), said = o.says.filter((t) => !/trumpet calls/.test(t)).slice(0, 2); o.says = said.length ? said : ['Nobody is hit']; sum.current = added(sum.current, came); tally.push({ name: MOMENT[q.m], good: well, ...(best ? {} : { usual: true }), o: was }); setR({ well, came, line, ...(best ? { better: best } : {}) }); };
+  const next = () => { if (i + 1 >= row.length) { done(sum.current, tally.find((x) => !x.good && !x.usual)); return; } const n = ahead.current ?? stand(dice, row[i + 1]); ahead.current = undefined; setQ(n); setR(undefined); go(i + 1); }, word = useWord(WORDS.rank, i, !r);
+  return <Page k="rank" part={`Hard moments, ${i + 1} of ${row.length}`} leave={leave} cls="pr-signs" k2={`${i}${!!r}`} ask={{ o: q.o }}>
+    <div class="fg fg-on-plain"><Rank key={i} o={q.o} v={VIEW} open={false} send={send} done={next} after={{ next: i + 1 < row.length ? 'The next moment' : 'How you did', note: r ? <div class="pr-after"><p class={`pr-verdict ${r.well ? 'good' : ''}`}>{handWords(r.came, 2) || costOf(r.came)[0]}{handWords(r.came, 2) && costOf(r.came)[0] && <small>{costOf(r.came)[0]}</small>}</p><p class="pr-why">{r.better ? <>Mostly better: <b>{r.better}</b>. </> : null}{r.line}</p></div> : null }} /></div>
     {word && <Hand at={word.at} line={word.line} />}
   </Page>;
 }
-function RankWhole({ done, leave }: { done: (l: Read[], won: boolean) => void; leave: () => void }) {
-  const dice = useRef<Dice>({ rng: luck() }).current, o = useRef<Ordo | undefined>(undefined), [, tick] = useReducer((n: number) => n + 1, 0), reads = useRef<Read[]>([]).current; o.current ??= newRank(dice); const b = o.current;
-  const known = useRef<{ t: number; w?: ReturnType<typeof weigh> }>({ t: 0 }).current, look = () => { if (known.t !== b.turn) { known.t = b.turn; known.w = weigh(b); } return known.w!; };
-  useEffect(() => { if (b.over) return; const t = setTimeout(look, 400); return () => clearTimeout(t); }, [b.turn]); // while he thinks
+function RankWhole({ done, leave }: { done: (c: Came, o: Ordo) => void; leave: () => void }) {
+  const dice = useRef<Dice>({ rng: luck() }).current, o = useRef<Ordo | undefined>(undefined), sum = useRef<Came>(NOTHING), [, tick] = useReducer((n: number) => n + 1, 0); o.current ??= newRank(dice); const b = o.current;
   const [told, tellMe] = useState(() => !wonOne('rank')), tip = useMemo(() => rankTip(b), [b.turn, b.over]);
-  const send = (d: Deed) => { const m = momentsOf(b)[0], w = m && d !== 'back' ? look() : undefined, led = told && d === tip?.act, good = led || (!!w && goodDeed(w, d)), best = m && w ? deedName(b, wiser(m, b, w)) : '', was = copy(b); doDeed(dice as GameState, b, d); if (m && w) { reads.push({ name: MOMENT[m], good, o: was }); b.says = [...b.says.slice(-1), good ? `${up(MOMENT[m])}: well answered` : `${up(MOMENT[m])}. Better: ${best}`]; } tick(0); };
-  return <Page k="rank" part="A whole fight" leave={leave} k2="whole" ask={{ o: b }} more={<><span class="fg-turns"><span>{b.over ? '' : `turn ${b.turn} of ${b.of}`}</span></span>{!b.over && <button class="linkish fg-quick" data-advice onClick={() => tellMe(!told)}>{told ? 'Hide the advice' : 'Show the advice'}</button>}</>}><div class="fg fg-on-plain"><Rank o={b} v={VIEW} open={false} tip={told && tip ? { ...tip, say: deedName(b, tip.act).toLowerCase().replace(/^(cover|drag) (\w)/, (_x, v: string, n: string) => `${v} ${n.toUpperCase()}`) } : undefined} send={send} done={() => { if (aimMet(b)) hasWon('rank'); done(reads, aimMet(b)); }} /></div></Page>;
+  const send = (d: Deed) => { const was = copy(b); doDeed(dice as GameState, b, d); sum.current = added(sum.current, rankCame(was, b)); tick(0); };
+  return <Page k="rank" part="A whole fight" leave={leave} k2="whole" ask={{ o: b }} more={<><span class="fg-turns"><span>{b.over ? '' : `turn ${b.turn} of ${b.of}`}</span></span>{!b.over && <button class="linkish fg-quick" data-advice onClick={() => tellMe(!told)}>{told ? 'Hide the advice' : 'Show the advice'}</button>}</>}><div class="fg fg-on-plain"><Rank o={b} v={VIEW} open={false} tip={told && tip ? { ...tip, say: deedName(b, tip.act).toLowerCase().replace(/^(cover|drag) (\w)/, (_x, v: string, n: string) => `${v} ${n.toUpperCase()}`) } : undefined} send={send} done={() => { if (dayWon(b)) hasWon('rank'); done(sum.current, b); }} /></div></Page>;
+}
+/** How a day in the line ends, by the rule of a life (engine/pugna.ts): driven back or dead it is lost, and it is won by what he did. */
+const dayWon = (o: Ordo): boolean => !o.dead && o.over !== 'driven' && talkOf(o) >= 12;
+function RankEnd({ came, o, work, again, on, onSay, leave, war }: { came: Came; /** the whole fight; without it, eight moments */ o?: Ordo; work?: Read; again: () => void; on: () => void; onSay: string; leave: () => void; war?: () => void }) {
+  const lost = !!o && (o.dead || o.over === 'driven'), great = [came.killed && `${up(count(came.killed))} killed`, came.saved.length && `${count(came.saved.length)} saved`].filter((x): x is string => !!x), cost = costOf(came), rest = goodOf({ ...came, killed: 0, saved: [] }), fame = o && !o.dead ? renownOf(o) : 0;
+  return <Page k="rank" part={o ? 'A whole fight' : 'Hard moments'} leave={leave} cls="pr-end" k2="end"><div class="fg fg-over pr-over2" data-end={lost ? 'lost' : 'won'}>
+    <h2>{o ? (lost ? 'Defeat' : dayWon(o) ? 'Victory' : 'You held the line') : up(great.join(', ') || 'You came through it')}</h2>
+    <div class="pb-told">{o && great.length > 0 && <p class="pr-great">{up(great.join(', '))}</p>}<p>{[rest.length ? `You ${rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest[rest.length - 1]}` : rest[0]}` : '', ...(cost.length ? cost : ['You were not hit, and nobody beside you was'])].filter(Boolean).join('. ')}.</p>
+      {o && <p>Your task, {AIM[o.aim ?? 'hold']}: <b>{aimMet(o) ? 'done' : 'not done'}</b>.{fame > 0 ? ` In the legions a day like this brings renown +${fame}.` : ''}</p>}
+      {came.saved.length > 0 && <p>{came.saved.length > 1 ? 'They' : came.saved[0]} will tell the whole camp who came back for {came.saved.length > 1 ? 'them' : 'him'}.</p>}</div>
+    {work ? <div class="pr-work">{work.o && <div class="pr-see"><RankPicture o={work.o} /></div>}<div><p>This one cost you: <b>{work.name}</b></p><p>{CALLS[work.name]}</p></div></div> : null}
+    {o && <Earned />}
+    <div class="pb-next"><button class="btn primary" data-first onClick={on}>{onSay}</button><button class="btn" onClick={again}>Again</button>{war && <button class="linkish" onClick={war}>To Conquest</button>}<button class="linkish" onClick={leave}>All lessons</button></div>
+  </div></Page>;
 }
 
 // —— man against man (R786) ——
@@ -175,21 +188,21 @@ function Single({ leave, again }: { leave: () => void; again: () => void }) {
 }
 
 // —— how it went ——
-function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: Subject; reads: Read[]; won?: boolean; tale?: string; fight: boolean; again: () => void; on: () => void; onSay: string; leave: () => void; war?: () => void }) {
+function End({ k, reads, won, tale, fight, again, on, onSay, leave, war }: { k: Signed; reads: Read[]; won?: boolean; tale?: string; fight: boolean; again: () => void; on: () => void; onSay: string; leave: () => void; war?: () => void }) {
   const good = reads.filter((r) => r.good).length, miss = new Map<string, number>(); for (const r of reads) if (!r.good && !r.usual) miss.set(r.name, (miss.get(r.name) ?? 0) + 1); const work = [...miss].sort((a, b) => b[1] - a[1])[0]?.[0], miss1 = reads.find((r) => r.name === work && !r.good && !r.usual), means = miss1?.means;
-  return <Page k={k} part={fight ? 'A whole fight' : k === 'rank' ? 'What do you do now?' : 'The signs, one at a time'} leave={leave} cls="pr-end" k2="end"><div class="fg fg-over pr-over2" data-end={won === false ? 'lost' : 'won'}>
+  return <Page k={k} part={fight ? 'A whole fight' : 'The signs, one at a time'} leave={leave} cls="pr-end" k2="end"><div class="fg fg-over pr-over2" data-end={won === false ? 'lost' : 'won'}>
     <div class="pr-row" aria-hidden="true">{reads.map((r, i) => <Leaf key={i} is={r.good ? 'good' : 'bad'} />)}</div>
     <h2>{fight ? (won ? 'Victory' : 'Defeat') : `${up(count(good))} of ${count(reads.length)}`}</h2>
-    <div class="pb-told"><p>{reads.length ? `${fight ? `You read ${count(good)} of ${count(reads.length)}` : `${good === reads.length ? 'Every one read rightly' : good * 2 === reads.length ? 'Half of them read rightly' : good * 2 > reads.length ? 'Most of them read rightly' : 'They fooled you more than once'}`}.` : 'You answered no sign.'}</p>{tale && <p>{tale}</p>}{fight && won === false && k !== 'rank' && <p><b>How it is won:</b> {IN_SHORT[k]}</p>}</div>
-    {work ? <div class="pr-work">{k !== 'rank' && miss1?.sign && <WorkOn k={k} sign={miss1.sign} />}{miss1?.o && <div class="pr-see"><RankPicture o={miss1.o} /></div>}<div><p>Work on this one: <b>{work}</b></p>{means && k !== 'rank' && <Ten k={k} sign={work} means={means} />}{k !== 'rank' && miss1?.sign ? <Best k={k} sign={miss1.sign} /> : <p>{CALLS[work]}</p>}</div></div> : <p class="pr-work">Nothing fooled you today.</p>}
+    <div class="pb-told"><p>{reads.length ? `${fight ? `You read ${count(good)} of ${count(reads.length)}` : `${good === reads.length ? 'Every one read rightly' : good * 2 === reads.length ? 'Half of them read rightly' : good * 2 > reads.length ? 'Most of them read rightly' : 'They fooled you more than once'}`}.` : 'You answered no sign.'}</p>{tale && <p>{tale}</p>}{fight && won === false && <p><b>How it is won:</b> {IN_SHORT[k]}</p>}</div>
+    {work ? <div class="pr-work">{miss1?.sign && <WorkOn k={k} sign={miss1.sign} />}<div><p>Work on this one: <b>{work}</b></p>{means && <Ten k={k} sign={work} means={means} />}{miss1?.sign && <Best k={k} sign={miss1.sign} />}</div></div> : <p class="pr-work">Nothing fooled you today.</p>}
     {fight && <Earned />}
     <div class="pb-next"><button class="btn primary" data-first onClick={on}>{onSay}</button><button class="btn" onClick={again}>Again</button>{war && <button class="linkish" onClick={war}>To Conquest</button>}<button class="linkish" onClick={leave}>All lessons</button></div>
   </div></Page>;
 }
 
-type At = { k: Subject; step: 'learn' | 'signs' | 'fight' | 'read' | 'end'; nth: number; reads?: Read[]; won?: boolean; tale?: string; large?: boolean };
-/** Each begins with its rules, once, and then with the fight; the signs one at a time come after it. The front rank has its moments instead. */
-const door = (k: Subject): At['step'] => (k === 'rank' ? 'signs' : learnt(k) ? 'fight' : 'learn');
+type At = { k: Subject; step: 'learn' | 'signs' | 'fight' | 'read' | 'end'; nth: number; reads?: Read[]; won?: boolean; tale?: string; large?: boolean; /** the front rank: what came of it */ came?: Came; o?: Ordo; work?: Read };
+/** Each begins with its rules, once, and then with the fight; the signs one at a time come after it. The front rank is learnt by doing it, and its hard moments come after it too. */
+const door = (k: Subject): At['step'] => (k === 'rank' || learnt(k) ? 'fight' : 'learn');
 /** `over`: it was opened out of a battle, and goes back to it. */
 export function PracticePage({ back, first, table: atTable, war, over }: { back: () => void; first?: Subject; table?: boolean; war?: () => void; over?: boolean }) {
   const [at, setAt] = useState<At | undefined>(first && !atTable ? { k: first, step: door(first), nth: 0 } : undefined), [table, setTable] = useState(!!atTable), [single, setSingle] = useState(0), had = useRef<Read[]>([]);
@@ -198,10 +211,11 @@ export function PracticePage({ back, first, table: atTable, war, over }: { back:
   const page = single ? <Single key={single} leave={() => setSingle(0)} again={() => setSingle((n) => n + 1)} /> : !at ? <Menu single={() => { play('click'); setSingle(1); }} back={back} go={(k) => go(k, door(k))} table={() => setTable(true)} war={war} over={over} /> : (() => {
     const { k, step, nth } = at, next = SUBJECTS[(SUBJECTS.indexOf(k) + 1) % SUBJECTS.length], seen = () => setTable(true);
     if (step === 'learn') return <Learn key={nth} k={k as Signed} done={() => { had.current = []; go(k, 'fight'); }} leave={menu} />;
-    if (step === 'signs') { const done = (l: Read[]) => { had.current = l; go(k, 'read', { reads: [...l] }); }; return k === 'rank' ? <RankSigns key={nth} done={done} leave={menu} /> : <Signs key={nth} k={k} done={done} leave={menu} table={seen} />; }
-    if (step === 'fight') { const done = (l: Read[], won: boolean, tale?: string) => { const all = [...had.current, ...l]; finished(k, all.filter((r) => r.good).length, all.length); go(k, 'end', { reads: l, won, tale, large: at.large }); }; return k === 'rank' ? <RankWhole key={nth} done={done} leave={menu} /> : <Whole key={nth} k={k} large={!!at.large} done={done} leave={menu} table={seen} learn={() => go(k, 'learn')} />; }
+    if (step === 'signs') { const done = (l: Read[]) => { had.current = l; go(k, 'read', { reads: [...l] }); }; return k === 'rank' ? <RankSigns key={nth} done={(came, work) => go(k, 'read', { came, work })} leave={menu} /> : <Signs key={nth} k={k} done={done} leave={menu} table={seen} />; }
+    if (step === 'fight') { const done = (l: Read[], won: boolean, tale?: string) => { const all = [...had.current, ...l]; finished(k, all.filter((r) => r.good).length, all.length); go(k, 'end', { reads: l, won, tale, large: at.large }); }; return k === 'rank' ? <RankWhole key={nth} done={(came, o) => { const first = !practised().done.rank; finished(k, came.killed, came.saved.length); go(k, 'end', { came, o, large: first }); }} leave={menu} /> : <Whole key={nth} k={k} large={!!at.large} done={done} leave={menu} table={seen} learn={() => go(k, 'learn')} />; }
+    if (k === 'rank') { const onward = step === 'end' && at.large; return <RankEnd came={at.came!} o={at.o} work={at.work} again={() => go(k, step === 'read' ? 'signs' : 'fight')} on={() => (step === 'read' ? go(k, 'fight') : over ? back() : onward ? go(k, 'signs') : go(next, door(next)))} onSay={step === 'read' ? 'A whole fight' : over ? 'Back to your battle' : onward ? 'The hard moments, one at a time' : `The next lesson: ${LESSON[next][0].toLowerCase()}`} leave={menu} war={step === 'end' ? war : undefined} />; }
     if (step === 'read') return <End k={k} reads={at.reads!} fight={false} again={() => go(k, 'signs')} on={() => go(k, 'fight')} onSay="Now a whole fight" leave={menu} />;
-    const reading = k !== 'rank' && !had.current.length; // the signs one at a time come after the first battle, and not before it
+    const reading = !had.current.length; // the signs one at a time come after the first battle, and not before it
     return <End k={k} reads={at.reads!} won={at.won} tale={at.tale} fight again={() => { had.current = []; go(k, 'fight', { large: k === 'field' }); }} on={() => (over ? back() : reading ? go(k, 'signs') : go(next, door(next)))} onSay={over ? 'Back to your battle' : reading ? 'Learn to read their signs' : `The next lesson: ${LESSON[next][0].toLowerCase()}`} leave={menu} war={war} />;
   })();
   // the page of signs lies over the lesson, which stays as it is
@@ -213,7 +227,7 @@ function Menu({ back, go, table, war, over, single }: { single: () => void;  bac
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, []);
   return <div class="cq cq-choose pr pr-menu" style={COLOURS} ref={top}>
     <div class="cq-top"><h1>Practice</h1><span class="cq-say">learn how each is won, and then win one</span><button class="linkish pb-door" onClick={table}>All signs</button><button class="linkish pb-out" data-back onClick={back}>{over ? 'Back to your battle' : 'Back'}</button></div>
-    <div class="pr-five">{SUBJECTS.map((k, i) => { const d = did[k]; return <button key={k} data-first={SUBJECTS.find((q) => !did[q]) === k || (i === 0 && SUBJECTS.every((q) => did[q])) ? true : undefined} onClick={() => go(k)}><SubjectArt k={k} /><b>{LESSON[k][0]}</b><span>{LESSON[k][1]}</span><em>{d ? <><Leaf is="good" />done, {d[0]} of {d[1]} read</> : 'three to five minutes'}</em></button>; })}</div>
+    <div class="pr-five">{SUBJECTS.map((k, i) => { const d = did[k]; return <button key={k} data-first={SUBJECTS.find((q) => !did[q]) === k || (i === 0 && SUBJECTS.every((q) => did[q])) ? true : undefined} onClick={() => go(k)}><SubjectArt k={k} /><b>{LESSON[k][0]}</b><span>{LESSON[k][1]}</span><em>{d ? <><Leaf is="good" />{k === 'rank' ? 'done' : `done, ${d[0]} of ${d[1]} read`}</> : 'three to five minutes'}</em></button>; })}</div>
     <p class="pr-school">Between the armies: <button class="linkish" onClick={single}>Single combat</button>, one man and you. The map has a school of its own: {war ? <button class="linkish" onClick={war}>First command, in Conquest</button> : <b>First command, in Conquest</b>}</p>
   </div>;
 }

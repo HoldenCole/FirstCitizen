@@ -28,7 +28,8 @@ import { tell, tellMore, told } from './told';
 import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
-import { aimMet, talkOf, type Ordo } from './ordo';
+import { aimMet, renownOf, talkOf, type Ordo } from './ordo';
+import { followed, helped, noteDeeds, tallyOf } from './manus'; // what he has done with his own hands (R884)
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
 import { cladesMonthly } from './clades'; // the great defeats lived from the line, and the end of his wars (R529)
 
@@ -286,7 +287,7 @@ export function forwardOdds(s: GameState): number {
   return fx.checkChance(s, 'martial', 7 + sol.rank);
 }
 export function leadOdds(s: GameState): number {
-  return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500, 0.05, 0.95);
+  return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500 + followed(s), 0.05, 0.95);
 }
 
 function after(s: GameState, c: Record<string, string | number>, sol: Soldier, ok: boolean, push: number, mourned = false): string {
@@ -311,7 +312,9 @@ export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
 /** Going back for a fallen man: harder than holding the line, and it takes you out of it. */
 /** the chance the man you failed to drag out of the press was one of your tentmates */
 export const TENTMATE_FALLEN = 0.3;
-export const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
+export const comradeOdds = (s: GameState) => clamp(fx.checkChance(s, 'martial', 8) + helped(s), 0.05, 0.95);
+/** a fight that was not played is counted too: one of them for a man who went in, one of ours for a man who went back */
+function tolled(s: GameState, add: { kills?: number; saved?: number }): string { const name = noteDeeds(s, add); return `${add.kills ? `You kill ${add.kills === 1 ? 'a man' : 'two'}` : 'You save a man'} (${tallyOf(s.player.deeds!)} in all).${name ? ` ${name}` : ''}`; }
 const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
 
 export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind, way?: DayWay, seen?: { ok: boolean }): string {
@@ -337,6 +340,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
       if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
       else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
+      if (!way) parts.push(tolled(s, { kills: 1 }));
       if (chance(s, woundChance('forward', true))) parts.push(wound(s, 4, 10));
     } else {
       if (d && rand(s) < d) {
@@ -353,6 +357,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       sol.bond = clamp(sol.bond + gain, 0, 100);
       parts.push(`${way ? named(s, way.doing) : `${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manSaved', MAN_SAVED)}`} ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
       if (chance(s, (s.player.decorations ?? []).includes('civica') ? 0.02 : 0.08)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
+      if (!way) parts.push(tolled(s, { saved: 1 }));
     } else {
       // the man you went back for may be one of your own tent (engine/contubernium.ts tells his death, R529)
       const mate = !way && sol.comrades.length > 1 && chance(s, TENTMATE_FALLEN) ? loseComrade(s, 'battle') : '';
@@ -369,6 +374,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       if (vow) parts.push(`${vow}.`);
       parts.push(`${tell(s, 'centuryIn', CENTURY_IN)} ${noticed(s, sol, randInt(s, 5, 8) + bonus, 6)}`);
       if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
+      parts.push(tolled(s, { kills: 2 }));
     } else {
       if (d && rand(s) < d) {
         playerDies(s, 'leading his century into the breach');
@@ -390,7 +396,7 @@ export function fightPlayed(s: GameState, c: Record<string, string | number>, o:
     return 'Your comrades carry you back on your shield.';
   }
   const bonus = talk >= 30 ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0, guard = sol.role === 'guard' ? 2 : 0;
-  const parts = [`${o.left0 ? 'You go back through the ranks.' : o.over === 'driven' ? 'The rank is driven back.' : o.over === 'broke' ? 'They break in front of you.' : 'The rank holds.'} ${noticed(s, sol, clamp(Math.round(1 + talk / 12), 0, 8) + bonus, clamp(Math.round(talk / 12), -3, 6) + (ok ? guard : 0))}`];
+  const parts = [`${o.left0 ? 'You go back through the ranks.' : o.over === 'driven' ? 'The rank is driven back.' : o.over === 'broke' ? 'They break in front of you.' : 'The rank holds.'} ${noticed(s, sol, renownOf(o) + bonus, clamp(Math.round(talk / 12), -3, 6) + (ok ? guard : 0))}`];
   if (o.aim) parts.push(aimMet(o) ? 'What the centurion asked for is done.' : 'It is not what the centurion asked for.');
   if (ok) { const vow = o.kills ? avengeIn(s) : ''; if (vow) parts.push(`${vow}.`); }
   if (o.saved || o.covered > 1) { const was = sol.bond; sol.bond = clamp(sol.bond + (o.saved ? comradeBond(sol.bond) : 0) + (o.covered > 1 ? 2 : 0), 0, 100); if (sol.bond > was) parts.push(`bond with your tentmates +${Math.round(sol.bond - was)}`); }

@@ -8,13 +8,14 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { isChristian, rel } from './religionState';
 import { TRAITS } from '../data/traits';
+import { saver, slayer } from './manus'; // what the army says of him reaches the Forum (R884)
 
 interface Name { trait: string; when: (s: GameState) => boolean; talk: string; christian?: string }
 /** this man's own victories and verdicts, not his father's: the game's counters run on across heirs, so count from his first month */
 export const own = (s: GameState, k: 'battlesWon' | 'trialsWon') => s.stats[k] - (s.flags[`fama_${k}_${s.playerId}`] ?? s.stats[k]);
 /** The names the Forum can give, in order of precedence; each is offered once per life. */
 export const NAMES: Name[] = [
-  { trait: 'brave', when: (s) => own(s, 'battlesWon') >= 3, talk: 'The veterans in the wine shops say you fight in the front rank like a centurion' },
+  { trait: 'brave', when: (s) => own(s, 'battlesWon') >= 3 || slayer(s) >= 2 || saver(s) >= 2, talk: 'The veterans in the wine shops say you fight in the front rank like a centurion' },
   { trait: 'famed_orator', when: (s) => own(s, 'trialsWon') >= 4 && player(s).stats.oratory >= 12, talk: 'When you are to speak in a trial, the clerks close their shops and the basilica is full by dawn' },
   { trait: 'greedy', when: (s) => s.player.repetundaeRisk >= 25, talk: 'They say in the Forum that you came back from your province with the provincials\' teeth in your purse' },
   { trait: 'deceitful', when: (s) => s.player.bribeRisk >= 30, talk: 'The bankers on the Sacred Way say your votes were bought by the tribe, and that your word is worth what you paid for it' },

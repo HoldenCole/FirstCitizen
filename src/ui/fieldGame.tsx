@@ -12,7 +12,7 @@ import { rulerWords } from '../engine/rulerWords';
 import { stageView, type StageView } from '../engine/stage';
 import { cap, FRESH, giveOrder, laneName, ordersFor, ordersLeft, rideRisk, ROUND, seesPlan, tide, turnsBack, TUSKS, voiceAt, weight, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
 import { GIFT } from '../data/papilio';
-import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
+import { aimMet, RIVAL_HP, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo, type RivalKind } from '../engine/ordo';
 import { midTurn } from '../engine/ordo';
 import { battleKind, beginPugna, begunPugna, deedPugna, endPugna, foregone, groundsNow, leavePost, movePugna, orderPugna, pugnaNow, pugnaOver, restOdds, settlePugna, signalPugna, singlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
@@ -228,7 +228,10 @@ const RIVAL: Record<RivalKind, [string, string]> = { champion: ['the champion', 
 const DID = (o: Ordo, d: Deed): string => (d.startsWith('foe') ? `You strike at ${STANDING[Number(d[3])]}.` : d === 'shield' ? 'You keep behind your shield.' : d === 'left' || d === 'right' ? `You cover ${o[d].name}.` : d === 'gap' ? 'You go for the gap.' : d === 'lead' ? 'You lead them in.' : '');
 const DOING = (o: Ordo, d: Deed): string => (d.startsWith('foe') ? 'You strike' : d === 'shield' ? 'You, shield up' : d === 'left' || d === 'right' ? `You cover ${o[d].name}` : d === 'drag' ? `You drag ${o.left.hp <= 0 ? o.left.name : o.right.name}` : d === 'shove' ? 'You shove' : d === 'standard' ? 'You take the standard' : d === 'back' ? 'You fall back' : 'You go in');
 const HOLDS = 1100;
-const AIM = { hold: 'give no ground', break: 'break them, or end two steps on', home: 'no man of yours falls' } as const;
+/** how many wounds he can still take, over his head (R884): of those he had when he was whole */
+const Life = ({ n, of, foe }: { n: number; of: number; foe?: boolean }) => <u class={`fg-life ${foe ? 'foe' : ''}`}>{Array.from({ length: of }, (_, i) => <s key={i} class={i < n ? 'has' : ''} />)}</u>;
+const lives = (f: Ordo['foes'][number]): number => (f.rival ? RIVAL_HP[f.rival] : 2);
+export const AIM = { hold: 'give no ground', break: 'break them, or end two steps on', home: 'no man of yours falls' } as const;
 /** What can be done in the rank, each on its own key (R744); and on a phone each on its own spot, from the bottom up: what comes seldom stands on top, and moves nothing. */
 const DEEDS: Deed[] = ['shield', 'shove', 'left', 'right', 'foe0', 'foe1', 'foe2', 'gap', 'standard', 'drag', 'lead', 'back'];
 const UNDER: Deed[][] = [['gap', 'lead'], ['standard', 'drag'], ['foe0', 'foe1'], ['foe2', 'shove'], ['left', 'right'], ['shield', 'back']];
@@ -253,7 +256,7 @@ export function Rank({ o, v, send, done, stay, day, after, tip, open = told() }:
   const keys = o.over ? [] : DEEDS.slice(0, 9).map((d) => (list.includes(d) ? d : undefined));
   /** for a moment the picture holds what he did, before it shows how they stand now */
   const [beat, setBeat] = useState<{ was: Ordo; now: Doing }>(), wait = useRef<ReturnType<typeof setTimeout>>(undefined), did = useRef<{ o: Ordo; t: string }>(undefined); useEffect(() => () => clearTimeout(wait.current), []); useEffect(() => { clearTimeout(wait.current); setBeat(undefined); }, [o]);
-  const act = (d: Deed) => { if (o.over) return; const was = JSON.parse(JSON.stringify(o)) as Ordo, n0 = Number(d[3]); did.current = { o, t: DID(o, d) }; send(d); const blows = o.blows; setBeat({ was, now: { d, ok: d.startsWith('foe') ? blows.some((b) => b.on === n0 && b.hit) : true, blows } }); clearTimeout(wait.current); wait.current = setTimeout(() => setBeat(undefined), HOLDS); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); };
+  const act = (d: Deed) => { if (o.over) return; const was = JSON.parse(JSON.stringify(o)) as Ordo, n0 = Number(d[3]); did.current = { o, t: DID(o, d) }; send(d); const blows = o.blows; for (const i of o.felled ?? []) was.foes[i].hp = 0; /* who was killed lies there at once */ setBeat({ was, now: { d, ok: d.startsWith('foe') ? blows.some((b) => b.on === n0 && b.hit) : true, blows } }); clearTimeout(wait.current); wait.current = setTimeout(() => setBeat(undefined), HOLDS); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); };
   const ref = useRef({ act, list: keys, done }); ref.current = { act, list: keys, done };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -278,9 +281,11 @@ export function Rank({ o, v, send, done, stay, day, after, tip, open = told() }:
   };
   const health = Math.max(0, Math.round(o.health - o.hurt));
   /** who is who: he is called You, and the two beside him by their names; and while it is done, what he does and how it goes with each */
-  const shown = beat?.was ?? o, went = (on: 'me' | 'left' | 'right'): string => { const l = (beat?.now.blows ?? []).filter((b) => b.on === on); return l.some((b) => b.hit) ? 'hit' : l.length ? 'blow stopped' : ''; };
-  const names = <>{(['left', 'right', 'me'] as const).filter((k) => k === 'me' ? o.over !== 'dead' || beat : shown[k].hp > 0 && beat?.now.d !== k).map((k) => { const q0 = spot(shown, k), st = k === 'me' && beat ? POSE(beat.was, beat.now.d) : undefined, /* it goes with him, and with his head */ q = st ? { k: q0.k, x: st.x + st.lean * 2 * q0.k, y: st.y } : q0, on = went(k); return <b key={k} class={`fg-who ${k === 'me' ? 'you' : ''}`} style={place(q.x - (k === 'me' ? 0 : 6) * q.k, q.y - 126 * q.k, RANK.W, RANK.H)}>{k === 'me' ? (beat ? DOING(beat.was, beat.now.d) : 'You') : shown[k].name}{on && <i class={on === 'hit' ? 'bad' : ''}>{on === 'hit' && k === 'me' ? 'and are hit' : on}</i>}</b>; })}
-    {beat?.now.d.startsWith('foe') && (() => { const q = spot(beat.was, Number(beat.now.d[3])); return <b class="fg-who" style={place(q.x + 24, q.y - 66 * q.k, RANK.W, RANK.H)}><i class={beat.now.ok ? 'good' : ''}>{beat.now.ok ? 'you hit him' : 'into his shield'}</i></b>; })()}</>;
+  const shown = beat?.was ?? o, went = (on: 'me' | 'left' | 'right'): string => { const l = (beat?.now.blows ?? []).filter((b) => b.on === on); return l.some((b) => b.hit) ? (on !== 'me' && o[on].name === shown[on].name && o[on].hp <= 0 ? 'down' : 'hit') : l.length ? 'blow stopped' : ''; };
+  const names = <>{(['left', 'right', 'me'] as const).filter((k) => k === 'me' ? o.over !== 'dead' || beat : shown[k].hp > 0 && beat?.now.d !== k).map((k) => { const q0 = spot(shown, k), st = k === 'me' && beat ? POSE(beat.was, beat.now.d) : undefined, /* it goes with him, and with his head */ q = st ? { k: q0.k, x: st.x + st.lean * 2 * q0.k, y: st.y } : q0, on = went(k); return <b key={k} class={`fg-who ${k === 'me' ? 'you' : ''}`} style={place(q.x - (k === 'me' ? 0 : 6) * q.k, q.y - 126 * q.k, RANK.W, RANK.H)}>{k === 'me' ? (beat ? DOING(beat.was, beat.now.d) : 'You') : shown[k].name}{on && <i class={on === 'hit' || on === 'down' ? 'bad' : ''}>{on === 'hit' && k === 'me' ? 'and are hit' : on}</i>}{k === 'me' ? <u class="fg-life" aria-label={`Your health: ${health} of 100`}><s style={{ width: `${health}%` }} /></u> : <Life n={beat && o[k].name === shown[k].name ? o[k].hp : shown[k].hp} of={2} />}</b>; })}
+    {shown.foes.map((f, i) => { const gone = beat && o.felled?.includes(i); if (gone || f.hp <= 0 || o.over === 'broke' && !beat) return null; const q = spot(shown, i), tall1 = f.rival === 'elephant' ? 1.5 : f.rival ? 1.2 : f.kind === 'brute' ? 1.17 : 1, hurt = beat?.now.blows.some((b) => b.on === i && b.hit), n = hurt && o.foes[i].hp > 0 && o.foes[i].hp < f.hp ? o.foes[i].hp : f.hp; return <b key={`f${i}`} class="fg-who them" aria-label={`${STANDING[i]}: ${n} of ${lives(f)} wounds left`} style={place(q.x + (f.rival === 'elephant' ? 62 : f.look === 'raise' ? -14 : f.look === 'open' ? 20 : 0) * q.k, q.y - 122 * q.k * tall1, RANK.W, RANK.H)}><Life n={n} of={lives(f)} foe /></b>; })}
+    {beat && !beat.now.d.startsWith('foe') && o.felled?.map((i) => { const q = spot(beat.was, i); return <b class="fg-who" key={`k${i}`} style={place(q.x + 24, q.y - 40 * q.k, RANK.W, RANK.H)}><i class="good">killed</i></b>; })}
+    {beat?.now.d.startsWith('foe') && (() => { const i = Number(beat.now.d[3]), dead = o.felled?.includes(i), q = spot(beat.was, i); return <b class="fg-who" style={place(q.x + 24, q.y - (dead ? 40 : 66) * q.k, RANK.W, RANK.H)}><i class={beat.now.ok ? 'good' : ''}>{dead ? 'you killed him' : beat.now.ok ? 'you wounded him' : 'into his shield'}</i></b>; })()}</>;
   return (
     <div class="fg-play fg-rank" ref={box} data-beat={beat ? 'yes' : undefined}>
       <Board w={RANK.W} h={RANK.H} core={RANK.core} art={art} label="Your place in the line">
@@ -293,6 +298,7 @@ export function Rank({ o, v, send, done, stay, day, after, tip, open = told() }:
           {o.aim && !o.war && <span>Your task <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
           {(['left', 'right'] as const).map((k) => o[k].gift && o[k].hp > 0 && <span key={k}>{cap(k)} <b>{o[k].name}</b> {GIFT[o[k].gift!].line}</span>)}
           <span>Health <b class={health < 35 ? 'bad' : ''}>{health}</b></span><span>Shield <b>{['gone', 'split', 'cracked', 'whole'][o.shield]}</b></span><span>Breath <b class={o.breath ? '' : 'bad'}>{['none', 'short', 'good', 'full'][o.breath]}</b></span>
+          <span>Killed <b>{o.kills}</b></span>{o.saved > 0 && <span>Saved <b>{o.saved}</b></span>}
           {day && <span>{day[0]} <b class={day[1] < day[2] ? 'bad' : ''}>{Math.round(day[1])}</b>, theirs <b>{Math.round(day[2])}</b></span>}
           <span>The line <b>{o.line > 0 ? `${o.line} forward` : o.line < 0 ? `${-o.line} back` : 'where it stood'}</b></span>
         </div>

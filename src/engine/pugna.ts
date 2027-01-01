@@ -22,6 +22,7 @@ import { dayFor, staffOdds, staffPlayed, stormDone, stormOdds } from './province
 import { nickOf } from './soldierState';
 import { isBattleChapter, stageView, type BattleGround, type FoeLook } from './stage';
 import { inTheRank, tentFallen, tentHurt } from './papilio';
+import { noteDeeds } from './manus';
 import { aimMet, deathOf, doDeed, fightOn, newOrdo, talkOf, wiseDeed, type Deed, type Ordo } from './ordo';
 import { foretold, playPlain } from './conquest/augur';
 import { sound, strike, type Certamen, type Mine } from './conquest/duel';
@@ -254,7 +255,9 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   if (x?.mind && !(g.a?.small) && !g.post) s.sflags.ways = JSON.stringify({ of: s.playerId, ...taught(famed(s.sflags.ways, s.playerId), g.a ? 'field' : g.b ? 'siege' : 'sea', x) });
   const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
   const won = d ? (d.over === 'won' ? 'won' : d.over === 'drawn' ? 'over' : 'lost') : o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : (a?.over ?? g.b?.over ?? g.n!.over)!;
-  const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return d ? endSingle(st, c, d) : g.kind === 'post' ? endPost(st, pe.eventId, c, a, o) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
+  const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; const done = d ? endSingle(st, c, d) : g.kind === 'post' ? endPost(st, pe.eventId, c, a, o) : o ? endRank(st, pe.eventId, c, o) : g.b ? endWalls(st, pe.eventId, c, g.b) : g.n ? endSea(st, pe.eventId, c, g.n) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!);
+    return st.playerId === was.me && st.people[was.me]?.alive ? fx.join(done, named = o ? noteDeeds(st, { kills: o.kills, saved: o.saved, ...(o.rival?.down ? { champions: 1 } : {}) }) : d?.over === 'won' ? noteDeeds(st, { kills: 1, champions: 1 }) : '') : done; } };
+  let named = '';
   const tent = s.player.soldier?.tent ? [...s.player.soldier.comrades] : [], text = resolveEvent(s, deed), after = s.player.soldier?.comrades;
   delete s.pugna;
   const head = d ? { won: 'He is down', lost: 'You are down', drawn: 'The horns call you back', fled: 'You went back' }[d.over!] : o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : o.line < 0 ? 'You gave ground' : 'You held the line');
@@ -263,6 +266,10 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   // in the ranks: whose day it was, what was asked of him, and the men of the tent by name
   if (o && !o.dead && g.kind !== 'post' && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What was asked of you', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
   if (after) for (const n of tent) if (!after.includes(n)) counts.push({ label: `${cap(nickOf(n))} is dead`, up: false }); else if (o?.hurtMen?.includes(nickOf(n))) counts.push({ label: `${cap(nickOf(n))} is with the surgeon`, up: false });
+  // what he did with his own hands comes first, and what it makes him (R884)
+  const all = s.people[was.me]?.alive ? s.player.deeds : undefined, sum = (n: number, of: number): string => (of > n ? `${n}, ${of} in all` : String(n));
+  if (all && o) counts.unshift({ label: 'Killed', value: sum(o.kills, all.kills), up: o.kills > 0 || undefined }, ...(o.saved ? [{ label: o.out?.length ? `You saved ${o.out.map(cap).join(' and ')}` : 'Comrades saved', value: all.saved > o.saved ? `${all.saved} in all` : '', up: true }] : []));
+  const call = /The men call you (.+?) now/.exec(named)?.[1]; if (call) counts.unshift({ label: `The men call you ${call}`, up: true });
   if (stood && a) counts.unshift({ label: whoseDay(g.post!, a!), up: a!.over === 'won' });
   return { title, ...(head ?? at ? { head: head ?? at } : {}), won: stood ? (stood === 'thrown' ? 'lost' : stood === 'long' ? 'over' : 'won') : won, text, ...(stood && s.people[was.me]?.alive && saidOf(pe.eventId, stood) ? { told: saidOf(pe.eventId, stood)! } : {}), counts };
 }

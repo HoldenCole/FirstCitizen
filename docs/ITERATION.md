@@ -233,6 +233,8 @@ The user lost every battle in Practice and could not see how to win. See "Practi
 
 **The other lessons (R883).** "We need to fix the other practice sections as well." Towns, walls, the sea and single combat had the same faults: no word on how it is won, hints that lost more than they won, and two men with no sign of which one was the player. See "Practice" in `docs/CONQUEST.md`. Two great battles played from the losing side (Cynoscephalae and the Milvian Bridge) had become too easy through R880 and were weighed anew.
 
+**What he did, not what he answered (R884).** "In an actual battle the outcome is what matters." The front rank lesson is now a whole fight first, then the hard moments; each is judged by who was killed, who was saved and what it cost, and "better" is a word at the side. Health stands over every man in the fight. Kills and men saved are kept for life (`engine/manus.ts`), earn names, and the names help him to lead and to save. `tests/r884.test.ts`.
+
 ## Nine years before Hannibal (31 December, R879)
 
 A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years to grow up in before the war finds him at sixteen. He may still begin at seven in 218 BC. It is for boys only, orphans too: grown men begin in 218 BC as they did.

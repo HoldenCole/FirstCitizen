@@ -19,6 +19,7 @@ import { askPost, mayAskPost } from '../engine/quies';
 import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
+import { namesOf, tallyOf, wanting } from '../engine/manus';
 import { BRONZE_FROM, fortAge, FULL_TERM, served } from '../engine/castellumState';
 import { ripaCard, TRADE } from '../engine/ripa';
 
@@ -60,6 +61,7 @@ function SoldierPanel({ s }: { s: GameState }) {
           {next && <div class="muted">Seniority for {next.name}: {CAMPAIGNS_FOR[sol.rank + 1]} campaign{CAMPAIGNS_FOR[sol.rank + 1] === 1 ? '' : 's'}</div>}
           <div><b>{fortAge(s) ? 'Messmates' : 'Tentmates'}:</b> {sol.comrades.join('; ')}</div>
           <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war)}` : ''}</> : <span class="muted">none here; the {unitWord(sol)} waits for orders</span>}</div>
+          <InTheLine s={s} />
           <div><b>Wounds taken:</b> {sol.wounds}{sol.crack ? ' · serving in a veteran legion' : ''}</div>
           {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} {sol.season.fights === 1 ? 'fight' : 'fights'}, {sol.season.won} won, renown +{sol.season.renown}</div>}
 {generalIn(s, sol.province) && <div><b>Your general:</b> {generalIn(s, sol.province)}</div>}
@@ -69,6 +71,13 @@ function SoldierPanel({ s }: { s: GameState }) {
       </div>
     </div>
   );
+}
+
+/** What he has done with his own hands, and what the men call him for it (R884). `brief`: the page of his life, where nothing is still wanting. */
+export function InTheLine({ s, brief }: { s: GameState; brief?: boolean }) {
+  const d = s.player.deeds, names = namesOf(s), more = wanting(s);
+  if (brief && !d) return null;
+  return <div class={brief ? 'small' : undefined}><b>In the line:</b> {d ? tallyOf(d) : 'nobody killed yet, and nobody saved'}.{names.map((n) => <span key={n.name}> The men call you <b>{n.name}</b>. <span class="muted">{n.why}</span></span>)}{!brief && more && <span class="muted"> The next name: {more}.</span>}</div>;
 }
 
 /** Beyond the river (R491): the peoples across a frontier post's river or wall this year, their chiefs, the market, the

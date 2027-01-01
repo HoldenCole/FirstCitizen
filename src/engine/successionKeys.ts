@@ -98,7 +98,7 @@ export const HIS_SPREFIXES = ['gra_', 'tab_', 'talk_', 'magnus_', 'res_', 'aet',
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
 export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
   repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', certamen: 'his', certPast: 'his', amor: 'system', amorOut: 'system', amorPast: 'system', focus: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
-  candidacy: 'his', command: 'his', staffPost: 'his', aide: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
+  candidacy: 'his', command: 'his', staffPost: 'his', aide: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', deeds: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
   works: 'house', opus: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
   achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',
   style: 'house', journeys: 'house', acquaintances: 'house', actionsLeft: 'house', inRome: 'house',

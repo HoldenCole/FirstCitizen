@@ -716,6 +716,8 @@ export interface PlayerState {
   triumphs: number;
   /** military decorations: civica, muralis, armillae, phalerae, graminea */
   decorations?: string[];
+  /** whom he killed and whom he brought out, with his own hands (engine/manus.ts) */
+  deeds?: import('./manus').Deeds;
   soldier?: Soldier;
   lastStudy: Partial<Record<StatKey, number>>;
   /** decisions taken: id (and `personId:id`) → absolute month (engine/decisions.ts) */

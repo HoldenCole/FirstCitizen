@@ -22,6 +22,8 @@ Five lessons: a battle, storming a wall, holding a wall, the front rank, the sea
 
 Since R883 all the others are built the same way (`COURSE` in `engine/conquest/school.ts`). Taking a town: a ram at the gate, arrows while they throw fire, a guard when they come out, a storm where few men stand. Holding one: men against ladders, fire against a ram, and the wall mended while they rest. At sea: their oars first, the ram for whoever cannot turn, fire with the wind. Before that whoever gave every answer that the table of signs names took one town in ten, for a town is taken by a plan and nobody had said so.
 
+Since R884 the front rank begins with a whole fight and is judged by what came of it (`rankCame`, `wentWell` in `engine/conquest/drillRank.ts`).
+
 In the first whole fight of each kind, the front rank and single combat included, a red line says "Do this now", with the reason, and marks the button (`ui/coach.tsx`; `wallTips`, `seaTips`, `rankTip`, `tipFor`). It goes by what the player can see, never by what the enemy will do. It stays until he has won one, and can be hidden or shown. After a turn the line says where it was, what he did, what they did and what would have been better; the sums are behind "What they did". An answer that was right by the sign and unlucky counts as read rightly. Single combat has the red "You", the other man's name and his sign over his head, what came of each blow, and a list of what answers each sign. Who follows the advice wins four fights in five (towns, walls, the sea), three in four in the front rank, and two in three against a champion, where he loses one in ten. `tests/r883.test.ts`.
 
 ## Who fights well wins what he was told (R880)

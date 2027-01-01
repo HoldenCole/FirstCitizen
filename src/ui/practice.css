@@ -41,3 +41,6 @@
 .pr-rules { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; font-size: 1.05rem; } .pr-rules b { font-weight: 600; }
 
 @media (max-width: 720px) { .pr .fg-head .pr-more { display: none; } }
+
+/* what came of it, in the line (R884) */
+.pr-great { font: 400 1.55rem/1.2 var(--head); }

@@ -277,6 +277,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **Battles that can be understood and won (R880):** three rules first, how it is won, officers to ask, odds that a plain player reaches (`engine/conquest/school.ts`, `ui/askOfficers.tsx`, `tests/r880.test.ts`)
 - [x] **The front rank: who you are, and what you are doing (R881)** (`ui/rankArt.ts`, `tests/r881.test.ts`)
 - [x] **The other lessons of Practice (R883):** rules first for towns, walls and the sea, "Do this now" in the first fight of each kind, single combat where you can tell who you are (`ui/coach.tsx`, `tests/r883.test.ts`)
+- [x] **A name from the fighting (R884):** health over every man, lessons judged by what happened, kills and comrades saved counted for life, with names that help him (`engine/manus.ts`, `tests/r884.test.ts`)
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

@@ -1,3 +1,4 @@
+import { namesOf, tallyOf } from '../engine/manus';
 import { doorsNow } from '../engine/ianuae';
 import { dictatorNow } from '../engine/util';
 import { openContio } from '../engine/oratio';
@@ -22,7 +23,7 @@ import { provinceNameIn } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, rankIn } from '../engine/soldier';
 import { inCohort } from '../engine/castellumState';
-import { ProvincePanel } from './province';
+import { InTheLine, ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
@@ -257,6 +258,7 @@ export function Overview({ s }: { s: GameState }) {
           <div class="ov-title">{title}</div>
           <div>{isWard(s) ? <>A boy <span class="latin">Puer</span></> : <>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}</>}, aged {years}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
           <div class="muted">{p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length ? 'Grandson of a consul. ' : ''}Generation {p.generation} of the house{isWard(s) && !heir ? '' : <>. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</>}</div>
+          {p.deeds && tallyOf(p.deeds) && <div class="muted">In the line: {tallyOf(p.deeds)}{namesOf(s).length ? <>. The men call you <b>{namesOf(s).map((n) => n.name).join(' and ')}</b></> : null}</div>}
           <Traits p={pc} />
           <RoundHim s={s} />
         </div>
@@ -304,6 +306,7 @@ export function Overview({ s }: { s: GameState }) {
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
         <HouseAmbitions s={s} />
         <Honours s={s} />
+        <InTheLine s={s} brief />
         {(p.decorations?.length ?? 0) > 0 && (
           <div class="small decorations" style={{ marginTop: 6 }}>
             <b>Decorations for valour:</b> {p.decorations!.map((d) => <span key={d} class="tag gold" data-tip={DECORATIONS[d]?.desc}>{DECORATIONS[d]?.name}</span>)} <span class="muted">(+{Math.min(8, p.decorations!.length * 2)} in every election)</span>
