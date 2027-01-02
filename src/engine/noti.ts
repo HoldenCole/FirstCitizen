@@ -16,7 +16,7 @@ import { addOpinion, age, log, player, shortName } from './util';
 import { gain, newBoy, region, streetOpen } from './vicus';
 import { MOST_PUSH, PUSH } from './puncta';
 import { leanTo } from './vocatio';
-import type { Agenda, Noti, Vicus } from './vicusState';
+import { griefNow, type Agenda, type Noti, type Vicus } from './vicusState';
 
 const BY_ID = new Map(DIES.map((d) => [d.id, d]));
 const ROLES: readonly Role[] = ['mater', 'tutor', 'puer', 'puella', 'miles', 'copa', 'magister', 'faber', 'hospes', 'hostis', 'comes'];
@@ -85,7 +85,7 @@ export function dealDays(s: GameState): boolean {
     return from.find((_, i) => (r -= w[i]) < 0) ?? from[from.length - 1];
   };
   const before = new Set(n.now.map((x) => dayOf(x.id)?.who)); n.now = [];
-  for (let i = aMonth(s, n, a); i > 0; i--) {
+  for (let i = griefNow(s) ? 0 : aMonth(s, n, a); i > 0; i--) { // the month of Cannae has no errands and no jokes in it (R902)
     const pool = (l: Dies[]) => { const o = l.filter((d) => !last.has(d.who)), p = o.filter((d) => !before.has(d.who)); return p.length ? p : o; }; // not the same man two months running
     const d = draw(pool(fresh)) ?? draw(pool(all)); if (!d) continue;
     last.add(d.who); n.now.push({ id: d.id }); n.told.push(d.id);

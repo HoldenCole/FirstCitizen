@@ -134,7 +134,7 @@ ACTIONS.push(
         if (!ps.length) return [{ value: 'street', label: 'The boys of the street', detail: 'No sons of good houses near your age: the street will do.' }];
         return [...ps.map((p) => ({
           value: p.id, label: `${shortName(p)} · ${age(s, p)}`,
-          detail: `of the ${s.families[p.familyId].nomen}, a house of ${s.families[p.familyId].prestige >= 50 ? 'consuls' : s.families[p.familyId].prestige >= 20 ? 'some name' : 'no name'} · friendship ${friendship(s, p.id)}/3`,
+          detail: `of the ${gentes(s.families[p.familyId].nomen)}, a house of ${s.families[p.familyId].prestige >= 50 ? 'consuls' : s.families[p.familyId].prestige >= 20 ? 'some name' : 'no name'} · friendship ${friendship(s, p.id)}/3`,
         })), ...old];
       },
     },

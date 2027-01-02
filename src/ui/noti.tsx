@@ -36,9 +36,11 @@ export function worth(s: GameState, v: Vicus, r: Role, g0: Gain | undefined, who
   return out.join(', ') || 'nothing';
 }
 
+/** One thing that came of it, in the colour of good news or of bad: less strain is good news. */
+export const got = (f: string) => <i key={f} class={/[−-]\d/.test(f) === /stress/i.test(f) ? 'up' : 'down'}>{cap(f)}</i>;
 /** Is there anything on his page that can go wrong, and that he could put more into? */
 export const risky = (s: GameState): boolean => { const v = hisStreet(s); return !!v && (!!v.noti?.now.some((a) => !a.r && dayOf(a.id).ways.some((w) => w.p !== undefined && !wayShut(s, w))) || !!v.work?.now.some((w) => !goShut(s, w) && goOf(w).p !== undefined)); };
-/** How hard he tries the next thing that can go wrong: said once, for everything on the page. */
+/** How hard he tries the next thing that can go wrong: said once, for everything on the page (R904: what he asks of his people too). */
 export const Trying = ({ by, most, set }: { by: number; most: number; set: (n: number) => void }) => <p class="act-push vn-push" role="group" aria-label="How hard you try"><span>How hard you try:</span>{Array.from({ length: most + 1 }, (_, i) => <button key={i} aria-pressed={by === i} class={by === i ? 'on' : ''} data-tip={i ? 'For the next thing that can go wrong: it costs the points, and is likelier.' : undefined} onClick={() => set(i)}>{i ? `${nPoints(i)} more` : 'as you are'}</button>)}</p>;
 
 export function About({ s, by, done }: { s: GameState; by: number; done: () => void }) {
@@ -51,7 +53,7 @@ export function About({ s, by, done }: { s: GameState; by: number; done: () => v
           {via ? <span class="vn-place" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placePlate({ spot: d.at as Spot, own: 0, raid: false, me: false, ours: 0 }) }} /> : <Likeness s={s} v={v} r={d.who} w={78} />}
           <div class="vn-what">
             <h4>{via ? SPOT[d.at as Spot] : cap(nameOf(s, v, d.who))}{!via && <span>{whoIs(s, v, d.who)}{personOf(s, v, d.who) && d.who === 'puer' ? `, ${age(s, personOf(s, v, d.who)!)}` : ''}</span>}</h4>
-            {a.r ? <p class="vn-came" role="status">{a.r}{a.f?.length ? <span class="vn-got">{a.f.map((f) => <i key={f} class={/[−-]\d/.test(f) === /stress/.test(f) ? 'up' : 'down'}>{cap(f)}</i>)}</span> : null}</p>
+            {a.r ? <p class="vn-came" role="status">{a.r}{a.f?.length ? <span class="vn-got">{a.f.map(got)}</span> : null}</p>
               : <><p>{fill(s, v, d.text)}</p><div class="vn-ways">{d.ways.map((w, i) => {
                 const p = fx.withPush(by * PUSH, () => waysOdds(s, w)), why = wayShut(s, w), tip = why ?? (p === undefined ? cap(worth(s, v, d.who, w.g)) : `If it goes well: ${worth(s, v, d.who, w.g)}. If not: ${worth(s, v, d.who, w.bg)}.`);
                 return <button key={i} aria-disabled={!!why} data-tip={tip} onClick={() => { if (why) return; if (answerDay(s, a.id, i, by)) { if (p !== undefined) done(); play('choose'); store.commit(); } }}>{fill(s, v, w.say)}{p !== undefined && <b class={oddsClass(p)}>{pct(p)}</b>}</button>; })}</div></>}

@@ -13,7 +13,7 @@ import { nemesisHead } from '../engine/houses';
 import { honosOf } from '../engine/honosState';
 import { Portrait } from './common';
 import { LogItem } from './logItem';
-import { sideItems } from './logFold';
+import { sideItems, type SideItem } from './logFold';
 import { store } from './store';
 
 /** how one of them stands to you, in a word or two */
@@ -40,11 +40,17 @@ export function circle(s: GameState, max = 5): Near[] {
   return out;
 }
 
+/** In the column a scene is its name and what was chosen; what it brought, with every number, is in the day-book (R904). */
+const LONG = 150;
+const short = (it: SideItem): SideItem => {
+  if (it.fold) return it; const t = it.l.text, i = t.indexOf(' — '), head = i > 12 && t.slice(0, i).includes(': ') ? t.slice(0, i) : t;
+  return { ...it, l: { ...it.l, text: head.length > LONG ? `${head.slice(0, head.lastIndexOf(' ', LONG)).replace(/[,;:(]$/, '')}…` : head } };
+};
 export function MonthLog({ s, title }: { s: GameState; title?: string }) {
   const seen = new Set<string>(), now = s.year * 12 + s.month;
   // this month and the one before it, or the last few things that happened in a quiet time
-  const all = sideItems(s.log, 24).filter(({ l }) => !store.readAlready(l)).slice(0, 14), fresh = all.filter(({ l }) => now - (l.year * 12 + l.month) <= 1);
-  const list = (fresh.length ? fresh : all.slice(0, 4)).slice(0, 9);
+  const all = sideItems(s.log, 24).filter(({ l }) => !store.readAlready(l) && !/: your household (answered|saw to it)/.test(l.text)).slice(0, 14), fresh = all.filter(({ l }) => now - (l.year * 12 + l.month) <= 1);
+  const list = (fresh.length ? fresh : all.slice(0, 4)).slice(0, 6).map(short);
   if (!list.length) return null;
   return (
     <section class="rail-part">

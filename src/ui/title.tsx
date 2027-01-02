@@ -286,7 +286,7 @@ function NewGame({ first, onBack, door }: { first: Name; onBack: () => void; /**
           <div class="ng-two">
             <div class="ng-list">
               {sc.backgrounds.map((k) => (
-                <button class={bg === k && !(alone && k === 'plebs') ? 'sel' : ''} aria-pressed={bg === k && !(alone && k === 'plebs')} onClick={() => { settle(sc.year, k); if (k === 'plebs') leave(false); }} key={k}>
+                <button class={bg === k && !(alone && k === 'plebs') ? 'sel' : ''} aria-pressed={bg === k && !(alone && k === 'plebs')} onClick={() => { const orphan = alone && bg === 'plebs'; settle(sc.year, k); if (k === 'plebs' || orphan) leave(false); }} key={k}>
                   <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(alone && bg === k && k !== 'plebs' ? 0 : BACKGROUNDS[k].money)} {dated('denarii', sc.year)}</span>
                 </button>
               ))}

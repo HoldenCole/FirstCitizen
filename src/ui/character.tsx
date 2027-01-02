@@ -58,7 +58,7 @@ function context(s: GameState, p: Person): string[] {
   if (p.familyId !== s.playerFamilyId) {
     const fam = s.families[p.familyId];
     if (fam) {
-      out.push(`${p.gender === 'f' ? 'Her' : 'His'} house: ${fam.relation >= 30 ? 'friendly' : fam.relation <= -30 ? 'hostile' : 'cool'} toward yours (${signed(fam.relation)})`);
+      out.push(`${p.gender === 'f' ? 'Her' : 'His'} house: ${fam.relation >= 30 ? 'friendly' : fam.relation >= 10 ? 'well disposed' : fam.relation <= -30 ? 'hostile' : 'cool'} toward yours (${signed(fam.relation)})`);
       if (fam.alliance) out.push('Allied to your house by marriage');
       if (s.sflags.nemesis === fam.id) out.push('Your nemesis house');
       else if (rivals(s).some((r) => r.famId === fam.id)) out.push('A rival house with plans against you');

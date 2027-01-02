@@ -1468,7 +1468,7 @@ export const UNDER_CAESAR = new Set(['pignoris_capio', 'water_theft', 'alimenta'
 /** A scene the player met in an earlier life waits behind those he has never seen (the page's memory: engine/told.ts). */
 export function earlierLives(s: GameState, id: string): number {
   const n = (s.heard?.[`ev:${id}`] ?? 0) - (s.flags[`evn_${id}`] ? 1 : 0);
-  return n <= 0 ? 1 : n === 1 ? 0.35 : 0.2;
+  return n <= 0 ? 1 : n === 1 ? 0.25 : 0.1;
 }
 /** The old scenes that came round and round: where chance has its own events, each comes once in a life, and seldom (R726). */
 const GIVEN_WAY: ReadonlySet<string> = new Set(['omen', 'philosopher', 'fever', 'poet', 'dinner_invitation', 'veterans', 'cotidie']);

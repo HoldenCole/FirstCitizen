@@ -30,16 +30,17 @@ const soldier = (war: boolean, seed = 3) => { const s = game({ seed, scenario: w
 
 describe('in the ranks', () => {
   it('a fight of his own comes every three months in a war, and every four where there is none', () => {
-    for (const war of [true, false]) for (const seed of [3, 8]) {
+    for (const war of [true, false]) { let whole = 0; for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) { // a man taken prisoner at Trasimene has no more fights, so those who serve the whole time are counted
       const s = soldier(war, seed); let last = absMonth(s), n = 0;
       for (let m = 0; m < 30 && s.player.soldier && !s.gameOver; m++) {
         if (!war) s.world.wars = [];
         player(s).health = 100; const sum = s.month >= 2 && s.month <= 9; if (!sum) last = absMonth(s);
         endMonth(s); const fight = s.pending.find((e) => e.eventId === 'soldier_fight'); if (fight) { n++; last = absMonth(s); if (war === false) expect(fight.ctx?.raid).toBeDefined(); clean(EVENTS.soldier_fight.text(s, fight.ctx ?? {})); }
+        if (s.pending.some((e) => e.eventId === 'contub_fallen')) last++; // the death of a man of his tent has that month to itself
         answer(s); if (!s.player.soldier) break; expect(absMonth(s) - last, `${war} ${seed} ${s.month}`).toBeLessThanOrEqual(war ? 5 : 6);
       }
-      expect(n, `${war} ${seed}`).toBeGreaterThan(4);
-    }
+      if (s.player.soldier && !s.gameOver) { whole++; expect(n, `${war} ${seed}`).toBeGreaterThan(4); }
+    } expect(whole, `${war}`).toBeGreaterThan(0); }
   }, 60000);
   it('a year of peace with fights in it counts as a campaign, so that he can rise', () => {
     const s = soldier(false); for (let m = 0; m < 14; m++) { s.world.wars = []; player(s).health = 100; endMonth(s); answer(s); } expect(s.player.soldier!.campaigns).toBeGreaterThan(0);

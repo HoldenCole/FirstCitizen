@@ -128,6 +128,17 @@ export const STAFF_FIELD: Line[] = [
   'HE has dreamed of his father, and will fight today. Nobody at the table says what he thinks. You have MINE, next to the river, where the ground is soft. They are singing over there, the whole line of them: WAR.',
   'The man who was to have MINE was sick in the night. HE sends you his cloak, so that the men will know where to look. It is too long for you. The trumpets have begun, ours and then theirs. It is WAR.',
 ];
+/** What then goes wrong, one for each of the days above: undefined is the line of the enemy himself (data/warfare.ts). */
+export const STAFF_CRISIS: (string | undefined)[] = [
+  undefined,
+  'The men on your right begin to give ground, a step at a time, and everybody near you has turned to look at you.',
+  'By noon your front rank has stopped shouting. They are being pushed back, and there is nobody behind them but you.',
+  'They come through the wet grass faster than men should, and a hole has opened in your second line as wide as a gate.',
+  'Your men ran to the stream without waiting for one another. Now half of them are across it, and they are being cut off.',
+  'They are out of the mist before the second flight of javelins, and your standard has gone down. Nobody has picked it up yet.',
+  'The soft ground has them by the ankles, and the enemy has seen it, and the whole of his weight is coming your way.',
+  'The cloak works too well. The enemy knows where to look for a general as well, and his best men are making for you.',
+];
 export const STAFF_SIEGE: Line[] = [
   'The siege has gone on so long that the camp has streets. HE wants the outer wall today, and has given you MINE. The ram has been at the same corner since midnight. When it goes in, a second wall is standing behind the first, new, and the defenders are on the top of it.\n\nThe front ranks have stopped in the gap between the two, and it is happening in front of you.',
   'HE has raised a bank against the wall, and it has taken every tree for ten miles. You have MINE, at the foot of it. At noon the defenders undermine it, and set the props on fire. The bank goes down into the hole with the towers and the men on it.\n\nOut of the smoke, through a gate that nobody was watching, comes the sortie, and it is coming at you.',

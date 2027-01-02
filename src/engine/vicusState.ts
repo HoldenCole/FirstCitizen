@@ -44,3 +44,5 @@ export interface Vicus {
 }
 /** The boy who has the street now. */
 export const onStreet = (s: GameState): Vicus | undefined => (s.vicus && !s.vicus.off && s.vicus.who === s.playerId && s.sflags.ward === s.playerId ? s.vicus : undefined);
+/** The month in which the news of the lake or of Cannae came to him: nobody is out playing (R902). */
+export const griefNow = (s: GameState): boolean => s.flags.pue_grief === s.stats.monthsPlayed;

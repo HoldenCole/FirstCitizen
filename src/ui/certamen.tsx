@@ -12,8 +12,9 @@ import { swear } from '../engine/propositum';
 import { honosOf } from '../engine/honosState';
 import { billName } from '../engine/honos';
 import { doneNow, plotName, plotNow } from '../engine/machinae';
+import { nPoints } from '../engine/puncta';
 import { player, shortName } from '../engine/util';
-import { Face, facesShown } from './common';
+import { Face, facesShown, Fold } from './common';
 import { crowd, door, mended, roof, scales, stair, stall, weight } from './certamenArt';
 import { store } from './store';
 
@@ -40,18 +41,17 @@ export function Certamen({ s }: { s: GameState }) {
   );
   if (!mayStrive(s) || busy(s)) return null;
   const past = s.player.certPast, h = honosOf(s), law = h?.got && h.gotAt === now ? h : undefined, foe = s.people[h?.foe ?? ''];
-  const w = wish(s), his = hisWish(s), asks = askable(s), ask = asks && (
+  const w = wish(s), his = hisWish(s), asks = askable(s), first = s.stats.monthsPlayed < WAITS, all = asks && (
     <section class="ce" aria-label="What you want">
-      <h3>What do you want of your life?</h3>
-      <p>{s.stats.monthsPlayed < WAITS ? 'Say it, or put it off: then you see what there is to fight for.' : 'Say it, or put it off.'}</p>
+      {first && <><h3>What do you want of your life?</h3><p>Say it, or put it off: then you see what there is to fight for.</p></>}
       <div class="ce-list">{offered(s).map((k) => <button key={k} class="ce-offer" onClick={() => done(() => store.toldHere(s, () => swear(s, k)))}><b>{VOWS[k].head(w)}</b><span>{k === his ? 'He wanted it before you. ' : ''}{cap(VOWS[k].means(w))}.</span></button>)}</div>
       <button class="linkish" onClick={() => done(() => notYet(s))}>I shall say when I know</button>
-    </section>);
+    </section>), ask = all && (first ? all : <Fold id="vow" name="What do you want of your life?" note="not said yet">{all}</Fold>); // open at first, and after that one line (R904)
   // the question may stay where it is; what there is to fight for does not wait for the answer for ever (R850)
-  if (ask && s.stats.monthsPlayed < WAITS) return ask;
+  if (ask && first) return ask;
   const list = offers(s), end = past?.at === now && past.line ? past : undefined;
   if (!list.length && !end && !law) return ask || null;
-  return (<>{ask}
+  return (<>
     <section class="ce" aria-label="What to fight for">
       {law && foe && <div class={`ce-end ${law.won ? 'won' : 'lost'}`} aria-live="polite"><FaceOf s={s} p={foe} w={44} /><p><b>{law.won ? 'Won.' : 'Lost.'}</b> You {law.won ? 'carried' : 'lost'} {billName(law)} against {shortName(foe)}. {cap(law.got!)}.</p></div>}
       {end && <div class={`ce-end ${end.won === 1 ? 'won' : end.won === 0 ? 'lost' : ''}`} aria-live="polite"><FaceOf s={s} p={certFoe(s, end)} w={44} /><p>{end.won !== undefined && <b>{end.won ? 'Won.' : 'Lost.'} </b>}{end.line}</p></div>}
@@ -59,9 +59,9 @@ export function Certamen({ s }: { s: GameState }) {
         <div class="ce-list">{list.map((o) => { const d = CERTAMINA[o.key], p = o.foeP ?? s.people[o.foe]; return (
           <button key={o.key} class="ce-offer ce-with" onClick={() => done(() => begin(s, o))}>
             <FaceOf s={s} p={p} w={46} />
-            <span class="ce-of"><b>{offerTitle(s, o)}</b><span>{d.goal(untilName(s, o.until))} Against {shortName(p)}.</span><i>To win: {d.prize}{o.serves ? '; a step to what you want' : ''}.</i></span></button>); })}</div>
+            <span class="ce-of"><b>{offerTitle(s, o)}</b><span>{d.goal(untilName(s, o.until))}{offerTitle(s, o).includes(shortName(p)) ? '' : ` Against ${shortName(p)}.`} <i>To win: {d.prize}{o.serves ? '; a step to what you want' : ''}.</i></span></span></button>); })}</div>
         <button class="linkish" onClick={() => done(() => refuse(s))}>None of them this month</button></>}
-    </section></>
+    </section>{ask}</>
   );
 }
 
@@ -92,7 +92,7 @@ function Running({ s, c }: { s: GameState; c: Contest }) {
           {c.turn !== 'ill' && <p class="ce-plan">{planWords(b, f)}</p>}
           {part && <h4>{part}</h4>}
           <Ways list={list} run={(x) => { done(() => strike(s, x.id, i)); }} />
-          <p class={`ce-last ${c.ok === 1 ? 'ok' : c.ok === 0 ? 'no' : ''}`} aria-live="polite">{c.last || c.his || `${acts === 1 ? 'One action' : `${acts} actions`} this month.`}</p>
+          <p class={`ce-last ${c.ok === 1 ? 'ok' : c.ok === 0 ? 'no' : ''}`} aria-live="polite">{c.last || c.his || `${nPoints(acts)} to spend.`}</p>
         </div>
       </div>
       <p class="ce-foot">{c.deed === s.stats.monthsPlayed ? 'The city has done its part this month.' : helps ? `${helps}, once a month, this helps too: ${d.city}.` : ''}{' '}

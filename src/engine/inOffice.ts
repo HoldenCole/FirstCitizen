@@ -67,7 +67,7 @@ export function seatOfficer(s: GameState, st: OfficeStart, make: Make): void {
   const seat = st.office === 'army' || st.office === 'staff' ? undefined : st.office, led = st.office === 'army';
   if (seat) {
     const seats = s.magistrates[seat] ?? [];
-    const out = seats.find((id) => !s.people[id]?.hist && !s.families[s.people[id]?.familyId]?.isPlayer);
+    const out = seats.find((id) => !s.people[id]?.hist && s.sflags[`fastiMan_${id}`] === undefined && !s.families[s.people[id]?.familyId]?.isPlayer);
     if (out) { const x = s.people[out]; delete x.currentOffice; x.offices = x.offices.filter((o) => !(o.office === seat && o.year === s.year)); }
     s.magistrates[seat] = [pc.id, ...seats.filter((id) => id !== out)];
     pc.offices.push({ office: seat, year: s.year });

@@ -17,7 +17,7 @@ const BY_ID = new Map(INCEPTA.map((x) => [x.id, x]));
 const now = (s: GameState): number => s.year * 12 + s.month;
 export const inceptumOf = (w: Work): Inceptum => BY_ID.get(w.id)!;
 export const goOf = (w: Work): Go => inceptumOf(w).goes[Math.min(4, w.at)];
-const fits = (s: GameState, v: Vicus, x: Inceptum): boolean => { const a = age(s, player(s)); return a >= x.ages[0] && a <= x.ages[1] && (!x.who || !!nameOf(s, v, x.who)); };
+const fits = (s: GameState, v: Vicus, x: Inceptum): boolean => { const a = age(s, player(s)); return a >= x.ages[0] && a <= x.ages[1] && (!x.who || !!nameOf(s, v, x.who)) && !(x.id === 'swim' && (s.flags.gra_swim || s.flags.gra_n_swim)); }; // he learns it once (engine/gradus.ts)
 /** New things for those that are finished or that he has grown out of before he began. Asked again in the same month, it does nothing. */
 export function dealWorks(s: GameState): boolean {
   const v = hisStreet(s); if (!v?.noti) return false;
@@ -45,6 +45,6 @@ export function goAt(s: GameState, id: string, by = 0): Work | undefined {
   const p = fx.withPush(push * PUSH, () => goOdds(s, g)), ok = p === undefined || rand(s) < p; w.said = fill(s, v, ok ? g.then : g.bad ?? g.then);
   if (!ok) { w.bad = 1; return w; }
   if (++w.at < 5) return w;
-  w.over = 1; v.work!.done.push(id); s.sflags.inceptaTold = [...new Set([...(s.sflags.inceptaTold ?? '').split(' ').filter(Boolean), id])].join(' ');
+  w.over = 1; v.work!.done.push(id); if (id === 'swim') s.flags.gra_swim = 1; s.sflags.inceptaTold = [...new Set([...(s.sflags.inceptaTold ?? '').split(' ').filter(Boolean), id])].join(' ');
   w.f = give(s, v, d.who, d.g, true); log(s, `${fill(s, v, d.name)}: done. ${w.said}${w.f.length ? ` ${w.f.join('; ')}.` : ''}`, 'good'); return w;
 }

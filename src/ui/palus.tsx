@@ -15,12 +15,14 @@ import { boy, GW, plate, THEIRS, TURF, wide, YOU, type Pose } from './vicusArt';
 
 const cap = (t: string): string => t.replace(/^./, (c) => c.toUpperCase());
 /** The next man, and the button: on a boy's street, in the camp, and in the general's tent. */
-export function Bouts({ s }: { s: GameState }) {
+/** `brief`: one line on a page that has much else (the street, R904); what it is worth is said over the button. */
+export function Bouts({ s, brief }: { s: GameState; brief?: boolean }) {
   if (!mayFight(s)) return null;
   const r = rivalNow(s), why = boutShut(s), tally = palusTally(s), go = () => { if (why) return; if (startBout(s)) { play('choose'); store.commit(); } };
-  return <section class="palus" aria-label="Wooden swords"><h3>Practise fighting</h3>
-    {r ? <p><b>{cap(r.n)}.</b> {r.who} {tally ?? 'Each man you beat makes you better in a real fight, for life, and every second one is a point of Martial.'}</p> : <p>You have beaten all {RIVALS.length} of them. {tally}</p>}
-    {r && <button class="btn" aria-disabled={!!why} data-tip={why ?? 'A short fight that you play: read what he shows, and answer it.'} onClick={go}>Fight him{s.sflags.ward === s.playerId ? <em>{nPoints(boutCost(s))}</em> : null}</button>}{r && why && <span class="palus-why">{why}</span>}</section>;
+  const worth = tally ?? 'Each man you beat makes you better in a real fight, for life, and every second one is a point of Martial.';
+  return <section class={`palus${brief ? ' brief' : ''}`} aria-label="Wooden swords"><h3>Practise fighting</h3>
+    {r ? <p><b>{cap(r.n)}.</b> {r.who}{brief ? '' : ` ${worth}`}</p> : <p>You have beaten all {RIVALS.length} of them. {tally}</p>}
+    {r && <button class="btn" aria-disabled={!!why} data-tip={why ?? (brief ? worth : 'A short fight that you play: read what he shows, and answer it.')} onClick={go}>Fight him{s.sflags.ward === s.playerId ? <em>{nPoints(boutCost(s))}</em> : null}</button>}{r && why && <span class="palus-why">{why}</span>}</section>;
 }
 
 const SWORD = (x: number, y: number, a: number, k: number): string => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><path d="M0 2 L0 -34" stroke="var(--ink, #2b2018)" stroke-width="5.4" stroke-linecap="round"/><path d="M0 2 L0 -34" stroke="#c49a5b" stroke-width="3" stroke-linecap="round"/><path d="M-5 -4 L5 -4" stroke="var(--ink, #2b2018)" stroke-width="3.4" stroke-linecap="round"/></g>`;

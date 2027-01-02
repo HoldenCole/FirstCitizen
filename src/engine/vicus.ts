@@ -17,8 +17,9 @@ import { passTime, passBlocked } from './passtime';
 import { boyOf } from './pueritia';
 import { chance, pick } from './rng';
 import type { GameState, StatKey } from './types';
+import { farewell, movedOn } from './vicusRediit';
 import { addOpinion, age, log, player, shortName, STAT_NAMES } from './util';
-import { onStreet, type Ludus, type Mate, type Vicus } from './vicusState';
+import { griefNow, onStreet, type Ludus, type Mate, type Vicus } from './vicusState';
 import { onThrone } from './whoNow';
 export { onStreet } from './vicusState';
 
@@ -64,6 +65,7 @@ export const kingOf = (v: Vicus): boolean => v.crowns.includes(v.region) && !v.r
 export function shutWhy(s: GameState, v: Vicus, at: number): string | undefined {
   if (v.raid !== undefined) return 'They are at one of yours. See to that first.';
   if (v.own[at] === 1) return 'It is yours.';
+  if (griefNow(s)) return 'Nobody is out playing this month.';
   if ((v.gone ?? 0) >= MOST_OUT && !v.more) return 'You have been out twice this month.';
   if (at === 5 && holds(v) < TO_DEN) return `Hold ${TO_DEN} places first. You have ${holds(v)}.`;
   if (!v.more && s.player.actionsLeft < OUT) return `It takes ${points(OUT)} points, and you have ${points(s.player.actionsLeft)}.`;
@@ -130,7 +132,7 @@ function moveOn(s: GameState, v: Vicus): void {
     return;
   }
   delete v.rival; delete v.rivals;
-  const was = region(v), king = kingOf(v); v.region = next; v.turn = 0; v.own = fresh(); delete v.raid; v.foe = leader(s, next);
+  const was = region(v), king = kingOf(v); movedOn(s, v); v.region = next; v.turn = 0; v.own = fresh(); delete v.raid; v.foe = leader(s, next);
   v.said = `${king ? `They have heard of you beyond ${low(was.name)}.` : `You have grown out of ${low(was.name)}, and it was never yours.`} ${region(v).name} is ${v.foe.n}'s.`;
 }
 /** How old he must be for the next part of the city, if there is one and he is king of this. */
@@ -185,6 +187,7 @@ export function streetEnds(s: GameState): string | undefined {
   const f = s.people[v.foe.id ?? '']; if (f?.alive && v.region === 2) { const beat = v.crowns.includes(2); addOpinion(f, beat ? -8 : 4, beat ? 'You beat him before all the boys of Rome' : 'He beat you before all the boys of Rome'); parts.push(`${v.foe.n} ${beat ? 'has not forgotten it' : 'remembers you kindly: he won'}.`); }
   if (v.noti) parts.push(...partings(s, v.noti));
   if (v.band.length && v.won) { s.sflags.vicusMen = v.band.map((m) => m.n).join('|'); s.flags.vicusCrowns = crowns; parts.push('They are still yours: you can call on them whenever you are in Rome (Actions: The Boys of Your Street), and if you go for a soldier they go with you.'); }
+  const back = farewell(s, v); if (back) parts.push(back);
   s.sflags.vicusWas = `${v.won}:${v.lost}:${v.crowns.join('')}`; delete s.vicus; delete s.flags.vicusAt;
   const t = `${v.won} won and ${v.lost} lost. ${parts.join(' ')}`; log(s, `The streets are behind you: ${t}`, 'family'); return t;
 }

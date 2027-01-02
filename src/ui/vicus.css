@@ -37,3 +37,8 @@
 }
 html[data-still] .vc-move { transition: none; } @media (prefers-reduced-motion: reduce) { .vc-move { transition: none; } }
 .vc + .ov-under .ov-face { margin-top: 0; } /* there is no hall for his face to hang over */
+/* His own page says what he can do first, and who he is in little (R904). */
+.vc + .ov-under .ov-face .portrait.face.big canvas { width: 118px !important; height: 142px !important; } .vc + .ov-under .ov-who > h2 { font-size: 1.8rem; }
+.vc .palus.brief { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; border-top: 1px solid var(--rule); padding-top: 10px; margin: 0 0 10px; } .vc .palus.brief p, .vc .palus.brief h3 { margin: 0; }
+.vn-row > .al-more { align-self: start; padding-top: 12px; }
+@media (max-width: 720px) { .vc .vc-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

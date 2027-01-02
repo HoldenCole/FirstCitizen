@@ -167,7 +167,9 @@ export function matchNoWords(s: GameState, m: Match): string {
   if (f.relation <= -15) return 'There is old ill feeling between the two houses, and it was in the room before you were.';
   if (gap >= 25) return 'They are too kind to say that they had been hoping for more. They say that it is early yet.';
   if (gap >= 8) return 'Their house stands a little higher than yours, and they have noticed. Office would mend it, or a few good dinners.';
-  return 'There was no reason against it. There was another name on the table, and it had been there longer.';
+  const no = ['There was no reason against it. There was another name on the table, and it had been there longer.', 'The father was for it. The grandmother was not, and it is her house.', 'They thank you. They had as good as promised a cousin, they say, and they look as if they wished that they had not.',
+    'They would like to wait for a year. Nobody says for what.', 'It was going well until somebody asked what you meant to do with your life, and you told them.', 'They talked about the weather for an hour, and then a slave brought your cloak. You had not asked for it.'];
+  return no[(refusals(s).length + s.year * 12 + s.month + 12_000) % no.length];
 }
 export const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has heard what you owe, and to whom, and he names the sum.'
   : s.flags.peregrinus ? '"You are no citizen," he says, "and her children would be none. I am sorry. It is a good cup of wine."'

@@ -65,8 +65,8 @@ export const LAW_WORDS: Record<string, Words> = {
     ['The people went out to a hill to get that office. They know where the hill is.', 'Shut the one door that they have, and they will find out how many windows there are.', 'You are not curing the sickness. You are taking away the patient\'s voice.'],
     ['I was a tribune once. I did nothing whatever, and I recommend it.']),
   lex_aqua: w(
-    ['There is a street behind the Circus where they share a well with a tannery. Build it.', 'It will run in the night, when we are asleep, for five hundred years. What else have we voted this year which will do that?', 'Three million. I would sooner spend it on water than on putting out the fires.'],
-    ['Whose name will be on the arches? There is the bill, and there is the reason for the bill.', 'There is water. It is stolen between here and the hills. Hire some honest men before you hire masons.', 'Three million this year, and then the pipes, and the pools, and the men with brushes, for ever.'],
+    ['There is a street behind the Circus where they share a well with a tannery. Build it.', 'It will run in the night, when we are asleep, for five hundred years. What else have we voted this year which will do that?', 'At that price? I would sooner spend it on water than on putting out the fires.'],
+    ['Whose name will be on the arches? There is the bill, and there is the reason for the bill.', 'There is water. It is stolen between here and the hills. Hire some honest men before you hire masons.', 'All that silver this year, and then the pipes, and the pools, and the men with brushes, for ever.'],
     ['The line of it goes past a cousin\'s farm. He asked me to be sure that it did.']),
   lex_viae: w(
     ['A legion walks twenty miles upon a road, and eight in a field. That is my whole speech.', 'The farmer at the end of a road can sell his oil in Rome. Without it he can only bathe in it.', 'It is a thing that everybody uses, and nobody thanks us for. There are not many of those, and we should do more.'],

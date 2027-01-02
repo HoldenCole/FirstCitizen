@@ -4,7 +4,7 @@
 .ce-list { display: flex; flex-direction: column; margin: 6px 0 2px; }
 .ce-offer { display: block; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 8px 2px; font: inherit; color: var(--ink); cursor: pointer; min-height: 44px; }
 .ce-offer b { display: block; font-size: 1.12rem; } .ce-offer:hover b { color: var(--rubric); } .ce-offer span { color: var(--ink-2); font-size: 1rem; }
-.ce-offer i { display: block; font-size: .95rem; } .ce-with { display: flex; gap: 14px; align-items: center; } .ce-of { min-width: 0; } .ce-of > b { color: var(--ink); }
+.ce-offer i { color: var(--ink); } .ce-with { display: flex; gap: 14px; align-items: center; } .ce-of { min-width: 0; } .ce-of > b { color: var(--ink); }
 .ce-end { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 4px 0 4px 12px; border-left: 3px solid var(--line); } .ce-end.won { border-color: var(--good); } .ce-end.lost { border-color: var(--rubric); }
 .ce-end p { font-size: 1.05rem; line-height: 1.4; }
 .ce-marks { display: block; width: 200px; height: 18px; margin: 4px 0 2px; } .ce-marks path { fill: none; stroke: var(--ink-2); stroke-width: 1; } .ce-marks .on { fill: var(--rubric); stroke: var(--rubric); }

@@ -5,6 +5,8 @@ import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
 import { AFTER_CONSULS, FASTI, fastiIn, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
 import { DEATHS } from '../data/historyLock';
+import { MAGISTRATUS } from '../data/magistratus';
+import { prepareMagistrates } from './magistratus';
 import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
 import { randInt } from './rng';
@@ -166,8 +168,9 @@ export function mintConsul(s: GameState, n: Omit<FastiName, 'other'>, year: numb
  *  a seat not yet found; a man found and then lost (dead, exiled) is not replaced: history has moved. */
 export function prepareFasti(s: GameState, year: number): void {
   const list = fastiIn(s, year);
-  if (!list || !fastiOnRails(s)) return;
-  aside(s, year, () => prepareInner(s, year, list));
+  if (!fastiOnRails(s)) return;
+  if (list) aside(s, year, () => prepareInner(s, year, list));
+  if (MAGISTRATUS[year]) aside(s, year + 5000, () => prepareMagistrates(s, year));
 }
 
 /** The fasti's dice and ids come from a stream of their own, derived from the game's seed and the year, and the game's

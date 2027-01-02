@@ -203,7 +203,7 @@ describe('a life in each age', () => {
   beforeAll(() => {
     for (const [p, sc] of Object.entries(START)) {
       const seen = new Map<Place, Set<string>>();
-      for (const seed of p === 'tetrarchy' ? [13, 14, 16, 17] : p === 'lateRepublic' ? [11, 15, 21, 18] : [11, 12, 15]) { // (the eighth kind of day comes to one life in seven here: lives that meet it)
+      for (const seed of p === 'tetrarchy' ? [12, 13, 18, 23] : p === 'lateRepublic' ? [11, 15, 21, 18] : [11, 12, 15]) { // (the eighth kind of day comes to one life in seven here: lives that meet it)
         const s = game(sc, seed);
         s.player.properties.push({ id: 'pf', type: 'farm', condition: 100 } as GameState['player']['properties'][number]);
         s.player.calling = { id: 'negotiator', xp: 0, since: s.stats.monthsPlayed };

@@ -157,7 +157,7 @@ describe('the page of actions', () => {
       expect(/courts take more/.test(plead.gain!(s))).toBe(courtsCost(s));
     }
     for (const y of [-215, -100, 100]) { s.year = y; expect(`${plead.descNow?.(s) ?? plead.desc}`).not.toMatch(/no fee|forbids/); }
-    s.year = -100; expect(plead.gain!(s)).toContain('small presents of about'); s.year = 100; expect(plead.gain!(s)).toContain('a fee of about');
+    s.year = -100; expect(plead.gain!(s)).toContain('small presents of '); s.year = 100; expect(plead.gain!(s)).toContain('a fee of ');
   });
   it('marks new only what is new, and only for a while', () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });

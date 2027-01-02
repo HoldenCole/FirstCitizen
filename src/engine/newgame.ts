@@ -7,7 +7,7 @@ import { PROVINCES } from '../data/world';
 import { begunIn, boyhoodOf, scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { addOpinion, fullName, log, newId, orderDaughters, spaceBirths, STAT_KEYS, WED_AGE } from './util';
-import { fillMagistratesForYear } from './elections';
+import { fillMagistratesForYear, youngerMen } from './elections';
 import { enlist } from './soldierState';
 import { peopleTheMess } from './castellumState';
 import { initReligion } from './religionState';
@@ -524,6 +524,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   prepareFasti(s, s.year);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
+  youngerMen(s, s.year);
   prepareFasti(s, s.year + 1 === 0 ? 1 : s.year + 1);
   const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
   if (father && s.era !== 'principate') {
@@ -618,7 +619,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
   if (startAge < 16) {
     const g = beginWardship(s);
-    log(s, `${pc.praenomen} ${pc.nomen}, aged ${startAge}, is head of his house; ${g ? `${g.praenomen} ${g.nomen} is his guardian` : 'the praetor will name a guardian'}.`, 'event');
+    log(s, `${pc.praenomen} ${pc.nomen}, aged ${startAge}, is head of his house${g ? '' : '; the praetor will name a guardian'}.`, 'event');
     s.pending.push({ eventId: 'intro_child', ctx: {} });
     return s;
   }

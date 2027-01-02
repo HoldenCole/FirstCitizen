@@ -9,7 +9,7 @@ import { beats, BLOWS, breathOf, breathWord, callOn, callsOf, canCall, climbOdds
 import { dealDays } from '../engine/noti';
 import { dealWorks } from '../engine/incepta';
 import { monthsFor } from '../data/world';
-import { onStreet, type Blow, type Ludus, type Mate, type Vicus } from '../engine/vicusState';
+import { griefNow, onStreet, type Blow, type Ludus, type Mate, type Vicus } from '../engine/vicusState';
 import { FOCUS_BY_ID, fociOf, focusDesc } from '../engine/focus';
 import type { GameState } from '../engine/types';
 import { age, player, signed, STAT_NAMES } from '../engine/util';
@@ -18,7 +18,7 @@ import { feeOf } from '../engine/education';
 import { coins } from './coins';
 import { About, Known, risky, Trying } from './noti';
 import { Works } from './incepta';
-import { Folk } from './alumnus';
+import { Folk, mayAsk } from './alumnus';
 import { Bouts } from './palus';
 import { Modal, oddsClass, pct } from './common';
 import { Facts } from './factList';
@@ -69,21 +69,20 @@ export function Street({ s }: { s: GameState }) {
           </button>); })}</div>
       {v.said && <p class="vc-said" role="status">{readResult(v.said).prose} <Facts facts={readResult(v.said).facts} /></p>}
       {raid !== undefined && <div class="vc-ask"><button class="btn primary" onClick={() => go(raid)}>Go and stop them</button><button class="btn" onClick={() => { letThem(s); store.commit(); }}>Let them have it</button></div>}
-      {raid === undefined && !king && <p class="vc-out">{v.more ? `You can go out ${TIMES[Math.min(4, v.more)]}, and it costs nothing.` : left > 0 ? `You can go out ${TIMES[left]}${left < MOST_OUT ? ' more' : ''} this month. It takes ${nPoints(OUT)} each time.` : 'You have been out enough for this month.'}</p>}
+      {raid === undefined && !king && <p class="vc-out">{griefNow(s) ? 'The city is in mourning. Nobody is out playing this month.' : v.more ? `You can go out ${TIMES[Math.min(4, v.more)]}, and it costs nothing.` : left > 0 ? `You can go out ${TIMES[left]}${left < MOST_OUT ? ' more' : ''} this month. It takes ${nPoints(OUT)} each time.` : 'You have been out enough for this month.'}</p>}
       {v.offer && <Offer s={s} v={v} />}
-      {most > 0 && risky(s) && <Trying by={by} most={most} set={setPush} />}
+      {most > 0 && (risky(s) || mayAsk(s)) && <Trying by={by} most={most} set={setPush} />}
       <About s={s} by={by} done={tried} />
       <Works s={s} by={by} done={tried} />
-      <Bouts s={s} />
-      <Folk s={s} />
+      <Folk s={s} by={by} done={tried} />
+      <Bouts s={s} brief />
       <Known s={s} />
       <div class="vc-low">
-        <p class="vc-band"><b>Your band</b> {v.band.map((m, i) => <span key={m.n} class={m.hurt ? 'hurt' : ''} data-tip={`${m.n} can help once in a game. In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`}>{i ? '; ' : ''}{mate(m)}{m.hurt ? ' (hurt)' : ''}</span>)}. <em>{v.foe.n} leads the others. {HABIT_SAYS[v.foe.gift]}</em></p>
+        <p class="vc-band"><b>Your band</b> {v.band.map((m, i) => <span key={m.n} class={m.hurt ? 'hurt' : ''} data-tip={`${m.n} can help once in a game. In a fight he ${CALLS.fight[m.gift]}; in a race he ${CALLS.race[m.gift]}.`}>{i ? '; ' : ''}{mate(m)}{m.hurt ? ' (hurt)' : ''}</span>)}. <em data-tip={HABIT_SAYS[v.foe.gift]}>{v.foe.n} leads the others.{s.stats.monthsPlayed < 3 ? ' You will meet some of these again when you are a man.' : ''}</em></p>
         <div class="vc-days" role="group" aria-label="How you spend your days"><b>Your days</b>{fociOf(s).map((f) => <button key={f.id} aria-pressed={cur === f.id} class={cur === f.id ? 'on' : ''} onClick={() => { s.player.focus = f.id; store.commit(); }}>{f.name}</button>)}<span>{cur === 'boy_school' && lesson ? lesson : FOCUS_BY_ID[cur] ? focusDesc(s, FOCUS_BY_ID[cur]) : 'Choose one.'}</span></div>
         {got.length > 0 && <p class="vc-got"><b>Last month</b> {got.join(', ')}</p>}
       </div>
-      <div class="vc-foot"><button class="btn primary" disabled={!!s.pending.length} onClick={() => monthOn(s)}>{monthWord(s)}</button>
-        <span>{raid !== undefined ? 'They are at one of yours.' : lost > 0 ? `You can keep ${points(BANK)}: ${lost} will be lost.` : ''}</span>
+      <div class="vc-foot"><span>{raid !== undefined ? 'They are at one of yours.' : lost > 0 ? `You can keep ${points(BANK)}: ${lost} will be lost.` : ''}</span>
         {s.player.actionsLeft >= 0.5 && <button class="linkish vc-spend" onClick={() => store.setTab('actions')}>More to do with your {nPoints(s.player.actionsLeft)}</button>}</div>
     </section>
   );

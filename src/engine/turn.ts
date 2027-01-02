@@ -190,6 +190,7 @@ import { censusMonthly } from './census';
 import { legatesMonthly } from './legates';
 import { boyhoodMonthly } from './boyhood';
 import { pueritiaMonthly } from './pueritia';
+import { streetBack } from './vicusRediit';
 import { monthGives, saved } from './puncta';
 import { vocatioMonthly } from './vocatio';
 import { alumnusMonthly } from './alumnus';
@@ -939,6 +940,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
   vocatioMonthly(s); // the road of his life: the days that turn him, and its steps (engine/vocatio.ts, R888): no dice
   pueritiaMonthly(s); // a boy's year brought up to its scenes, and what comes back of them to the man (R609): no dice
+
+  streetBack(s); // the people of his street, when he is a man (R903): no dice
 
   // —— The feasts with a day of their own ——
   // asked for once the calendar has turned, so each is seen (and logged) in its own month

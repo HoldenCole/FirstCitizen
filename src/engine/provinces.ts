@@ -35,7 +35,7 @@ import { noteJourney } from './iterVitae';
 import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { tellIndex, told, untold } from './told';
-import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
+import { STAFF_CRISIS, STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
 import { LATE_CASES } from '../data/casesLate';
 import { chiefOf, staffDay } from './staffDay';
 import { NOT_FOUGHT } from './lived';
@@ -1187,7 +1187,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
       if (day) return `${chief && g && chief.id !== g.id ? `${shortName(g)} has lent you to ${shortName(chief)} for the season. ` : ''}${put(day.text.replace(/\bHE\b/g, chief ? shortName(chief) : 'HE'))}`;
       if (c.walls) return put(told('', STAFF_SIEGE, 1 + Number(c.say ?? 0)));
       const kind = warFace(war.name);
-      return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
+      return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${STAFF_CRISIS[Number(c.say ?? 0)] ?? `${kind.crisis.split('.')[0]}, and it is happening in front of you.`}`; // one line for each enemy came back in every battle (R904)
     },
     options: [
       { label: 'Counter-attack before it spreads.', labelFn: (s, c) => dayFor(s, c)?.go ?? 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s, c) => {

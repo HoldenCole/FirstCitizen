@@ -10,7 +10,7 @@ import { MOST_PUSH, nPoints, PUSH } from '../engine/puncta';
 import type { GameState } from '../engine/types';
 import { Face, facesShown, Modal, oddsClass, pct, Portrait } from './common';
 import { typing } from './keys';
-import { stranger } from './noti';
+import { got, stranger } from './noti';
 import type { PlaceId } from './placeArt';
 import { inPlace } from './places';
 import { tallPlate } from './placeTall';
@@ -27,33 +27,36 @@ function Likeness({ s, b, w }: { s: GameState; b: Bond; w: number }) {
 const Near = ({ b }: { b: Bond }) => <span class="al-near" role="img" aria-label={`${b.b} of 100`}><i style={{ width: `${b.b}%` }} />{STEPS.map((n) => <b key={n} class={b.b >= n ? 'on' : ''} style={{ left: `${n}%` }} />)}</span>;
 const nearSays = (n: number): string => (n >= 90 ? 'he would do anything for you' : n >= 60 ? 'you are dear to him' : n >= 30 ? 'he likes you' : n >= 12 ? 'he is getting to know you' : 'he hardly knows you');
 
-export function Folk({ s }: { s: GameState }) {
-  const a = alOf(s), [push, setPush] = useState(0), first = !a && among(s);
+/** Is there something to ask of them that may be refused? */
+export const mayAsk = (s: GameState): boolean => !!alOf(s) && among(s) && asksOf(s).some((x) => x.p !== undefined && !askShut(s, x));
+/** `by` and `done`: how hard he tries, where the page says it once for everything on it (the street); alone, it is asked here. */
+export function Folk({ s, by: theirs, done: tried }: { s: GameState; by?: number; done?: () => void }) {
+  const a = alOf(s), [push, setMine] = useState(0), first = !a && among(s), setPush = (n: number) => { setMine(n); tried?.(); };
   useEffect(() => { if (first) { sync(s); store.commit(); } }, [first]);
   if (!a || !among(s)) return null;
-  const most = Math.min(MOST_PUSH, Math.floor(s.player.actionsLeft - 0.5)), by = Math.max(0, Math.min(push, most)), asks = fx.withPush(by * PUSH, () => asksOf(s)), risky = most > 0 && asks.some((x) => x.p !== undefined && !askShut(s, x));
+  const most = Math.min(MOST_PUSH, Math.floor(s.player.actionsLeft - 0.5)), by = theirs ?? Math.max(0, Math.min(push, most)), asks = fx.withPush(by * PUSH, () => asksOf(s)), risky = most > 0 && asks.some((x) => x.p !== undefined && !askShut(s, x));
   const done = () => { play('choose'); store.commit(); }, hires = canHire(s), near = houseNear(s), room = roomFor(s), shut = meetShut(s), here = SLOTS.filter((k) => a.b[k]);
   const row = (k: Slot) => { const b = bondOf(s, k)!, why = dayShut(s, k), next = stepSays(s, k), taste = tasteSays(s, b); return (
     <article key={k} class="vn-one"><Likeness s={s} b={b} w={78} /><div class="vn-what">
       <h4>{cap(b.n)}<span>{whoIs(s, k)}</span></h4>
       <Near b={b} /><p>{cap(nearSays(b.b))}{taste.length ? <>. He {taste.join(', and ')}</> : ''}.{k === 'g' && doubted(s) ? ` He thinks that you took the cup. ${doubted(s)!.b >= STEPS[0] ? `${doubted(s)!.n} likes you, and will own up before long` : `Get ${doubted(s)!.n} to 30, and he will own up`}.` : ''}</p>
       {next && <p class="al-next">At {STEPS[b.step]} he {next}. Now {b.b}.</p>}
-      {b.said && <p class="vn-came" role="status">{b.said}{b.f?.length ? <span class="vn-got">{b.f.map((f) => <i key={f}>{cap(f)}</i>)}</span> : null}</p>}
+      {b.said && <p class="vn-came" role="status">{b.said}{b.f?.length ? <span class="vn-got">{b.f.map(got)}</span> : null}</p>}
       <div class="vn-ways"><button class="al-go" aria-disabled={!!why} data-tip={why ?? 'Three moments, and in each you choose how to be with him.'} onClick={() => { if (why) return; if (goWith(s, k)) done(); }}>{k === 't' ? 'Have a lesson' : `A day with ${b.n}`}<b>{nPoints(dayCost(s, k))}</b></button>
         {k === 'g' && asks.map((x: Ask) => { const no = askShut(s, x); return <button key={x.id} aria-disabled={!!no} data-tip={no ?? `${cap(x.gives)}.${x.id === 'leave' ? '' : ' 1 point.'}`} onClick={() => { if (no) return; askHim(s, x.id, x.p === undefined ? 0 : by); setPush(0); done(); }}>{x.say}{x.p !== undefined && <b class={oddsClass(x.p)}>{pct(x.p)}</b>}</button>; })}
         {k === 't' && <button onClick={() => { leaveTutor(s); done(); }} data-tip="Then you may have another.">Say goodbye to him</button>}</div>
     </div></article>); };
-  return <section class="vn al" aria-label="The people who bring you up">
-    <h3>The people who bring you up</h3>
-    {risky && <p class="act-push vn-push" role="group" aria-label="How hard you ask"><span>How hard you ask:</span>{Array.from({ length: most + 1 }, (_, i) => <button key={i} aria-pressed={by === i} class={by === i ? 'on' : ''} onClick={() => setPush(i)}>{i ? nPoints(i) : 'as you are'}</button>)}</p>}
-    {here.length > 0 && <div class="vn-row">{here.map(row)}</div>}
-    <div class="al-more">
+  const more = <div class="al-more">
       {a.pick && <div class="al-pick"><b>Whom will you have?</b><div class="vn-ways">{teachers().map((k: TutorKind) => <button key={k} onClick={() => { takeTutor(s, k); done(); }}>{TUTORS[k].say}<b>{cap(TUTORS[k].k)}</b></button>)}</div></div>}
       {room && <p><b>A boy of your own age.</b> <button class="linkish" aria-disabled={!!shut} data-tip={shut ?? 'Somebody from one of the houses. 1 point.'} onClick={() => { if (shut) return; if (!meetBoy(s)) store.toast('There is nobody of your age about just now.'); done(); }}>Go and find one</button></p>}
       {hires && <p><b>A teacher of your own.</b> {hires.work ? <button class="linkish" data-tip="It costs no money. Each lesson takes a point more." onClick={() => { hire(s, 'work'); done(); }}>Sweep for your lessons</button> : null}<button class="linkish" aria-disabled={!!hires.self} data-tip={hires.self ?? `${WAGE} denarii a month.`} onClick={() => { if (hires.self) return; hire(s, 'self'); done(); }}>Pay him yourself</button></p>}
       {!a.b.w && <p><b>A man to take you under his wing.</b> <span>{a.not ? 'Somebody will ask again.' : 'Somebody is watching you. He will say so.'}</span></p>}
       {near && <p><b>A great house may take you in.</b> <span>{cap(near.says)}.</span></p>}
-    </div>
+    </div>;
+  return <section class="vn al" aria-label="The people who bring you up">
+    <h3>The people who bring you up</h3>
+    {risky && theirs === undefined && <p class="act-push vn-push" role="group" aria-label="How hard you ask"><span>How hard you ask:</span>{Array.from({ length: most + 1 }, (_, i) => <button key={i} aria-pressed={by === i} class={by === i ? 'on' : ''} onClick={() => setPush(i)}>{i ? nPoints(i) : 'as you are'}</button>)}</p>}
+    {here.length % 2 ? <div class="vn-row">{here.map(row)}{more}</div> : <>{here.length > 0 && <div class="vn-row">{here.map(row)}</div>}{more}</>}
   </section>;
 }
 
@@ -79,7 +82,7 @@ export function DayWindow({ s }: { s: GameState }) {
     <div class="al-scene"><div class="al-pic" aria-hidden="true"><div class="al-ground" dangerouslySetInnerHTML={{ __html: art }} />{facesShown() && <div class="al-bust"><Face p={sitterOf(s, b)} s={s} w={phone ? 130 : 300} bare /></div>}</div>
       <div class="al-told">
         {p.said && <p class="al-came" role="status"><b class={p.good ? 'won' : 'lost'}>{p.good ? 'It went well.' : 'It did not go well.'}</b> {p.said}</p>}
-        {p.over ? <><p class="al-text">{cap(howSays(p.score))}.</p><p class="vn-got">{p.f?.map((f) => <i key={f}>{cap(f)}</i>)}</p></> : <p class="al-text">{textOf(s, p, m.text)}</p>}
+        {p.over ? <><p class="al-text">{cap(howSays(p.score))}.</p><p class="vn-got">{p.f?.map(got)}</p></> : <p class="al-text">{textOf(s, p, m.text)}</p>}
         <p class="al-know"><b>What you know of him</b>{MANNERS.map((x) => <span key={x} class={!did.includes(x) ? '' : t.likes.includes(x) ? 'yes' : t.not === x ? 'no' : 'so'}>{MANNER[x].name}: {!did.includes(x) ? 'not tried' : t.likes.includes(x) ? 'he likes it' : t.not === x ? 'he cannot bear it' : 'he does not mind it'}</span>)}</p>
       </div></div>
     {!p.over && most > 0 && <p class="act-push al-push" role="group" aria-label="How hard you try"><span>How hard you try:</span>{Array.from({ length: most + 1 }, (_, i) => <button key={i} aria-pressed={by === i} class={by === i ? 'on' : ''} onClick={() => setPush(i)}>{i ? nPoints(i) : 'as you are'}</button>)}</p>}

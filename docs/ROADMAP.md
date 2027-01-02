@@ -315,6 +315,10 @@ Small visual touches that make Rome feel like a place, not a spreadsheet.
 - [x] **Compact Actions tab**: actions are one-line rows with their cost and odds; clicking one opens a popover with the description, why it is blocked, and the button. Actions whose every choice is ruled out now say so instead of opening an empty picker; Escape closes any modal.
 - [ ] **Seasons:** the palette and header art shift through the Roman year; festivals marked on the calendar.
 
+## To fix later
+
+- [ ] **Saved points and a feud.** Points that are not used are kept, up to 24, and the player likes that: the bank stays. But twenty of them spent on one man in one month can end a feud, or ruin him, before he has answered. The fix, when it is wanted: no more than two or three moves against the same enemy in a month (attacks, suits, rumours and reconciliations together), with the reason said on the button; the points themselves stay free for everything else. Found by the buyers of R900; put off by the user on 2 January 2027.
+
 ## Quality process
 
 The game is reviewed regularly from five strategy-player points of view, and features are iterated until each persona would rate it 10/10. The bar then rises. The log is in [`PLAYTESTING.md`](PLAYTESTING.md).

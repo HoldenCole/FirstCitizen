@@ -154,6 +154,7 @@ export const DEATHS: DatedDeath[] = [
   // ——— the war with Hannibal and after ———
   { name: 'Lucius|Cornelius|Lentulus Caudinus', of: -237, dies: -213, month: 9, how: ', chief priest of Rome' }, // Livy 25.2.2
   { name: 'Gnaeus|Servilius|Geminus', of: -217, dies: -216, month: 7, how: ', killed at Cannae in the middle of the line', battle: 'hannibal_cannae' }, // Livy 22.49.16
+  { name: 'Lucius|Postumius|Albinus', of: -229, dies: -215, month: 2, how: ', consul-elect, killed with his army by the Boii in the Litana forest' }, // Livy 23.24.6-13
   { name: 'Publius|Furius|Philus', of: -214, dies: -213, month: 0, how: ', in his censorship' }, // Livy 24.43.4
   { name: 'Tiberius|Sempronius|Gracchus', of: -215, dies: -212, month: 3, how: ', killed in an ambush in Lucania' }, // Livy 25.15-17
   { name: 'Appius|Claudius|Pulcher', of: -212, dies: -211, month: 5, how: ', of the wound he took before Capua' }, // Livy 26.16.1

@@ -7,13 +7,15 @@ import type { StatKey } from '../engine/types';
 
 /** What a choice does. `up` is a skill learned; `mother`, `tutor` and `foe` what those three think of you; `proof`: what the
  *  guardian has taken up to now can be proved. */
-export interface G { up?: StatKey; money?: number; stress?: number; health?: number; dignitas?: number; popularity?: number; influence?: number; clients?: number; mother?: number; tutor?: number; foe?: number; proof?: 1 }
+export interface G { up?: StatKey; money?: number; stress?: number; health?: number; dignitas?: number; popularity?: number; influence?: number; clients?: number; mother?: number; tutor?: number; foe?: number; /** the son of a house whom he fought for the Forum steps (R903) */ lord?: number; proof?: 1 }
 export interface Cho {
   say: string; then: string; g?: G;
   /** a risk: a plain chance, or a check of a skill against a difficulty */
   p?: number | [StatKey, number]; bad?: string; bg?: G;
   /** how it is remembered (`kBad` if it went badly) */
   k?: string; kBad?: string;
+  /** said with the figures: what will come of it later */
+  note?: string;
 }
 export interface Scene { text: string; opts: Cho[] }
 /** Who and what the words may name. `home`: whoever sits by a sick child there. */

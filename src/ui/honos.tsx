@@ -44,7 +44,7 @@ export function HonosCount({ s }: { s: GameState }) {
   if (h.phase !== 'count') return (
     <section class="hc" aria-label="The lawsuit">
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}</div>
-        <div class="hc-what"><p class="hc-was">{h.won ? 'You carried' : 'You lost'} {billName(h)}.</p><h3>{h.phase === 'court' ? `${f} is suing you` : `${f} means to go to law with you`}</h3><p>Before a judge today you would have <b>{pct(suitChance(s, h))}</b>.</p></div>
+        <div class="hc-what"><p class="hc-was">{h.won ? 'You carried' : 'You lost'} {billName(h)}.</p><h3>{h.phase === 'court' ? `${f} is suing you` : `${f} means to go to law with you`}</h3><p>{player(s).exiled ? 'If it came to a judge now, with you away, you would have' : 'Before a judge today you would have'} <b>{pct(suitChance(s, h))}</b>.</p></div>
         <button class="hc-foe" onClick={() => store.showPerson(foe.id)} aria-label={f}>{faces && <Face p={foe} s={s} w={52} close />}</button></div>
       <div class="hc-scales"><div><Tablets n={h.pro} /><span>speak for you: {h.pro}</span></div><div class="hc-his"><Tablets n={h.con} /><span>speak against you: {h.con}</span></div></div>
       <Standing h={h} name={f} />

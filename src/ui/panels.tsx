@@ -1,3 +1,4 @@
+import { isReal } from '../engine/magnus';
 import { apOf, MOST_PUSH, nPoints, points, PUSH } from '../engine/puncta';
 import { Folk } from './alumnus';
 import { RoadBox, Takes } from './vocatio';
@@ -202,7 +203,7 @@ function CursusRibbon({ s }: { s: GameState }) {
           <span>{x.note}</span>
         </div>
       ))}
-      {foe && <div class="rival">The {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)} are your enemies. Their head is {shortName(foe)}: {foeLine(foe, foeTop)}.</div>}
+      {foe && !nemesis(s) && <div class="rival">The {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)} are your enemies. Their head is {shortName(foe)}: {foeLine(foe, foeTop)}.</div>}
     </div>
   );
 }
@@ -240,7 +241,7 @@ function Said({ name, latin, word, n, tip, ill, link }: { name: string; latin?: 
 }
 
 /** What is most pressing, in a few plain lines; the rest a click away. */
-const SHOWN_GOALS = 2;
+const SHOWN_GOALS = 1; // the one thing that presses (R904); the rest are a press away
 function Next({ s }: { s: GameState }) {
   const long = store.prefs.longTellings, goals = nextGoals(s), [all, setAll] = useState(false), more = goals.length - SHOWN_GOALS;
   return (
@@ -294,7 +295,7 @@ export function Overview({ s }: { s: GameState }) {
         {vow && <div class="ov-want"><h3>What you want</h3><p class="ov-vow">{vow.head}</p><Wish s={s} /><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></div>}
         <Next s={s} />
       </div>
-      {!p.soldier && <CursusRibbon s={s} />}
+      {!p.soldier && !isWard(s) && <CursusRibbon s={s} />}
       <Fold id="stands" name="What you are good for, and how you stand" note={pc.health < 35 ? healthWord(pc.health) : p.stress > 70 ? stressWord(p.stress) : w.plebUnrest > 50 ? unrestWord(w.plebUnrest) : w.stability <= 33 ? stabilityWord(w.stability) : ''}><div class="ov-stands">
         <section>
           <h3>What you are good for</h3>
@@ -329,7 +330,7 @@ export function Overview({ s }: { s: GameState }) {
         <ForumTalk s={s} />
       </div></Fold>
       <Contemporaries s={s} />
-      <Fold id="legacy" name="Legacy of the house" note={`score ${legacyScore(s).toLocaleString()}, ${p.triumphs === 1 ? '1 triumph' : `${p.triumphs || 'no'} triumphs`}`}><div class="card">
+      {!(onStreet(s) && p.generation === 1) && <Fold id="legacy" name="Legacy of the house" note={`score ${legacyScore(s).toLocaleString()}, ${p.triumphs === 1 ? '1 triumph' : `${p.triumphs || 'no'} triumphs`}`}><div class="card">
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
         <HouseAmbitions s={s} />
         <Honours s={s} />
@@ -344,7 +345,7 @@ export function Overview({ s }: { s: GameState }) {
             {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
           </ul>
         )}
-      </div></Fold>
+      </div></Fold>}
       <div class="card mobile-log"><MonthLog s={s} /></div>
       </div><aside class="ov-side"><Rail s={s} /></aside></div>
     </div>
@@ -826,10 +827,11 @@ export function Career({ s }: { s: GameState }) {
             <tbody>
               {dictatorNow(s) && <tr><td><b>Dictator</b></td><td class="small"><Who s={s} p={dictatorNow(s)!} short={false} /></td></tr>}
               {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
-                <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}<Who s={s} p={p} short={false} />{o === 'consul' && suffects.has(p.id) ? ' (suffect)' : ''}</span>)}{o === 'consul' && suffects.size ? <div class="muted">The year is {yearConsuls(s).named}.</div> : null}</td></tr>
+                <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}{isReal(s, p) ? <Who s={s} p={p} short={false} /> : <i><Who s={s} p={p} short={false} /></i>}{o === 'consul' && suffects.has(p.id) ? ' (suffect)' : ''}</span>)}{o === 'consul' && suffects.size ? <div class="muted">The year is {yearConsuls(s).named}.</div> : null}</td></tr>
               ) : null))}
             </tbody>
           </table>
+          {Object.entries(s.magistrates).some(([o, l]) => o !== 'military_tribune' && o !== 'quaestor' && l.some((id) => s.people[id] && isReal(s, s.people[id]))) && <p class="small muted">Upright: men the old books name. <i>Slanted:</i> men this game has made, where no book names the holder.</p>}
         </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import type { GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { FOES, GREEKS, MEN, PALS_HALL, PALS_STAIR, PUERITIA, type Boy, type Cho, type Day, type G, type Scene } from '../data/pueritia';
 import { ANTE_BELLUM } from '../data/anteBellum';
+import { CLADES } from '../data/cladesPueri';
 import { REDIIT } from '../data/pueritiaRediit';
 import { didAsBoy, dids, friendsOf, guardianOf, isWard } from './childState';
 export { didAsBoy } from './childState';
@@ -15,14 +16,14 @@ import { studied } from './education';
 import { hasAtrium } from './house';
 import { isChristian } from './religionState';
 import { ruleScale } from './rules';
-import { addOpinion, age, player, yearsBetween } from './util';
+import { addOpinion, age, player, shortName, yearsBetween } from './util';
 import { onThrone } from './whoNow';
 import { onStreet } from './vicusState';
 import * as fx from './effects';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
 /** A number from 0 to 1 that belongs to this boy and this word. */
-function lot(s: GameState, word: string): number {
+export function lot(s: GameState, word: string): number {
   let h = s.seed >>> 0;
   for (const ch of `${s.sflags.pue_who ?? s.playerId}/${word}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
@@ -79,6 +80,8 @@ const felt = (s: GameState, g: G): [string, number, Person | undefined][] => {
   const out: [string, number, Person | undefined][] = [], m = mother(s), t = living(s, guardianOf(s)?.id), f = living(s, s.sflags.pue_foe);
   if (g.mother && m) out.push(['your mother\'s opinion', g.mother, m]);
   if (g.tutor && t) out.push(['your guardian\'s opinion', g.tutor, t]);
+  const l = living(s, s.sflags.pue_lord);
+  if (g.lord && l) out.push([`${shortName(l)}'s opinion`, g.lord, l]);
   if (g.foe) out.push([hallOf(s) && f ? `${boyOf(s).foe}'s opinion` : `${boyOf(s).foe}'s regard`, g.foe, f]);
   return out;
 };
@@ -88,8 +91,8 @@ const words = (s: GameState, g: G | undefined): string => (g ? [
 ].filter(Boolean).join(', ') : '');
 const chanceOf = (s: GameState, x: Cho): number => (x.p === undefined ? 1 : typeof x.p === 'number' ? x.p : fx.checkChance(s, x.p[0], x.p[1]));
 const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const hintOf = (s: GameState, x: Cho): string => (x.p === undefined ? capital(words(s, x.g) || 'Costs nothing')
-  : `${typeof x.p === 'number' ? '' : `${capital(SKILL[x.p[0]])} check `}${Math.round(chanceOf(s, x) * 100)}%: ${words(s, x.g) || 'it goes well'}; otherwise ${words(s, x.bg) || 'it does not'}`);
+const hintOf = (s: GameState, x: Cho): string => (x.p === undefined ? capital([words(s, x.g) || (x.note ? '' : 'Costs nothing'), x.note].filter(Boolean).join('; '))
+  : `${typeof x.p === 'number' ? '' : `${capital(SKILL[x.p[0]])} check `}${Math.round(chanceOf(s, x) * 100)}%: ${words(s, x.g) || 'it goes well'}; otherwise ${words(s, x.bg) || 'it does not'}${x.note ? `; ${x.note}` : ''}`);
 
 function give(s: GameState, g: G | undefined): string {
   if (!g) return '';
@@ -105,7 +108,7 @@ function give(s: GameState, g: G | undefined): string {
 /** What must be in the purse to choose it: a mishap takes only what is there. */
 const costOf = (x: Cho): number => Math.max(0, -(x.g?.money ?? 0));
 
-function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat: (s: GameState) => Scene | undefined, keep: (s: GameState, k: string) => void): EventDef {
+export function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat: (s: GameState) => Scene | undefined, keep: (s: GameState, k: string) => void): EventDef {
   const at = (s: GameState, i: number): Cho | undefined => beat(s)?.opts[i];
   return {
     ...def, id, text: (s) => beat(s)?.text ?? '',
@@ -124,7 +127,7 @@ function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat:
 }
 
 // ——— the days ———
-const byId = new Map<string, Day>([...PUERITIA, ...ANTE_BELLUM].map((d) => [d.id, d]));
+const byId = new Map<string, Day>([...PUERITIA, ...ANTE_BELLUM, ...CLADES].map((d) => [d.id, d]));
 /** Whether the people of a scene are there. */
 /** Days with a cousin, an aunt, a tomb with letters on it or a father's cloak in them: not for the boy who has nobody. */
 const NEEDS_KIN = ['tomb', 'song', 'cloak', 'post', 'measure', 'bride'];
@@ -191,6 +194,12 @@ export function pueritiaMonthly(s: GameState): void {
   if (s.sflags.pue_who !== s.playerId) begin(s);
   const a = age(s, pc);
   if (s.flags.pue_age !== a) { s.flags.pue_age = a; s.flags.pue_from = now(s); s.flags.pue_n = 0; }
+  // the news from the field comes in whatever else is going on, and that month nobody plays (R902)
+  const field = CLADES.find((d) => d.field.year === s.year && s.month >= d.field.from && s.month <= d.field.to && a >= d.ages[0] && a <= d.ages[1] && s.sflags[`hwc_hannibal_${d.field.at}`] === d.field.went && !didAsBoy(s, d.id) && s.flags.pue_grief !== now(s) - 1);
+  if (field) {
+    if (field.field.went === 'lost') { s.flags.pue_grief = now(s); const v = onStreet(s); if (v) v.calm = 1; }
+    s.flags.pue_n = (s.flags.pue_n ?? 0) + 1; keepAsBoy(s, field.id, 'let'); s.pending.push({ eventId: `pue_${field.id}`, ctx: {} }); return;
+  }
   if (s.pending.length) { s.flags.pue_n = (s.flags.pue_n ?? 0) + 1; return; }
   // a day that history dates does not wait for its turn (R879)
   const dated = ANTE_BELLUM.find((d) => d.on.year === s.year && s.month >= d.on.from && s.month <= d.on.to && a >= d.ages[0] && a <= d.ages[1] && !didAsBoy(s, d.id));
@@ -207,7 +216,7 @@ export function pueritiaMonthly(s: GameState): void {
   keepAsBoy(s, d.id, 'let'); // it has come to him, whatever he makes of it
   s.pending.push({ eventId: `pue_${d.id}`, ctx: {} });
 }
-for (const d of [...PUERITIA, ...ANTE_BELLUM]) {
+for (const d of [...PUERITIA, ...ANTE_BELLUM, ...CLADES]) {
   const id = `pue_${d.id}`;
   EVENTS[id] = scene(id, { image: d.image, title: (s) => (typeof d.title === 'string' ? d.title : d.title(boyOf(s))), valid: (s) => isWard(s) && holds(s, d) }, (s) => d.beat(boyOf(s)), (s, k) => keepAsBoy(s, d.id, k));
 }

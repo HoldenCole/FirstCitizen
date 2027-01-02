@@ -14,7 +14,7 @@ export function Telling({ s, pe, full, dated }: { s: GameState; pe: PendingEvent
   const [open, setOpen] = useState<PendingEvent>(), long = store.prefs.longTellings;
   // made once for each scene: what he has read is counted when he answers, and the words must not change under his eyes
   const brief = useMemo(() => (long ? full : shortText(s, pe, full)), [pe, long]);
-  const more = open === pe, cut = brief !== full.trim();
+  const more = open === pe, cut = full.trim().length - brief.length > 60; // a few words more are not worth a press: then all of it stands (R904)
   return <>
     <EventText text={more || !cut ? full : brief} year={s.year} dated={dated} />
     {cut && <More on={more} set={(v) => setOpen(v ? pe : undefined)} />}
