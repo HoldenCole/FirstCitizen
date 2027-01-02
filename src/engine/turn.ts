@@ -415,6 +415,8 @@ import { institorMonthly } from './institor';
 import { negotiaMonthly } from './negotia';
 import { professioMonthly } from './professio';
 import { parergonMonthly } from './parergon';
+import { companyMoney, companyMonthly, companyNet, firmForDebt } from './societas';
+import { firmHousehold, firmsOf } from './societasState';
 import { sideEdge } from './parergonState';
 import { plebsMonthly } from './plebs';
 import { mercatorMonthly } from './mercator';
@@ -465,12 +467,14 @@ export function forecast(s: GameState): Forecast {
   add(inc, allowanceLabel(s), allowance(s));
   add(inc, 'Salary', postSalary(s));
   add(inc, 'What you made on the side', sideEdge(s, 'month'));
+  const co = companyNet(s); add(inc, 'Your firms', co.income);
   add(inc, 'Interest on loans', loanInterest(s));
   const f = upkeepFactor(s);
-  add(up, `Household (${styleName(s)})`, upkeepPerMonth(s) * f);
+  add(up, `Household (${styleName(s)})`, upkeepPerMonth(s) * firmHousehold(s) * f);
   add(up, 'Slaves and freedmen', servantUpkeep(s) * f);
   add(up, 'Property upkeep', s.player.properties.reduce((a, pr) => a + propertyUpkeep(pr), 0) * f);
   add(up, "Children's teachers", schoolingCost(s) * f);
+  add(up, 'Your firms: wages, rent and partners', co.upkeep);
   if (s.player.money < 0) add(up, 'Interest on your debt', -s.player.money * 0.01);
   const net = inc.reduce((a, x) => a + x[1], 0) - up.reduce((a, x) => a + x[1], 0);
   return { income: inc, upkeep: up, net };
@@ -489,7 +493,7 @@ export function propertyTotals(s: GameState): { income: number; upkeep: number; 
 export function economy(s: GameState): MonthReport {
   const lines: string[] = [];
   let income = 0;
-  let upkeep = upkeepPerMonth(s) + servantUpkeep(s);
+  let upkeep = upkeepPerMonth(s) * firmHousehold(s) + servantUpkeep(s);
   const over = Math.max(0, s.player.properties.length - propertyCapacity(s));
   let skim = 0;
   const bailiff = servant(s, 'vilicus');
@@ -541,6 +545,7 @@ export function economy(s: GameState): MonthReport {
   if (s.month === 0) fortuneYearly(s, lines);
   income = Math.round(income);
   upkeep = Math.round(upkeep * upkeepFactor(s));
+  { const c = companyMoney(s, lines); income += Math.round(c.income); upkeep += c.upkeep; } // his firms (engine/societas.ts, R899)
   s.player.money += income - upkeep;
   return { income, upkeep, lines };
 }
@@ -639,6 +644,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
       report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it${told}.`
         : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after${told}.` : `Your creditors have your ${PROPERTY_TYPES[pr.type].name.charAt(0).toLowerCase()}${PROPERTY_TYPES[pr.type].name.slice(1)} sold for ${val.toLocaleString()} denarii${told}.`);
       pc.dignitas -= lost;
+    } else if (p.money < -5000 && firmsOf(s).length) {
+      report.lines.push(firmForDebt(s)!); // (engine/societas.ts, R899)
     } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
       // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.
       p.money = 0;
@@ -769,6 +776,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
   gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
   ranksMonthly(s); // a soldier's own days, and the fights that always come (R892)
+  companyMonthly(s); // his firms: work finished, people, rivals, and what happens there (R899)
   parergonMonthly(s); // what he has in hand on the side (R898)
   professioMonthly(s); // a step of his career, or a calling that his studies have opened (R897)
   negotiaMonthly(s); // what comes to a working man in his calling (R893)

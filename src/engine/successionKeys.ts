@@ -105,7 +105,7 @@ export const HIS_SPREFIXES = ['pro_', 'gra_', 'tab_', 'talk_', 'magnus_', 'res_'
 export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
   repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', certamen: 'his', certPast: 'his', amor: 'system', amorOut: 'system', amorPast: 'system', mos: 'his', focus: 'his', reserve: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
   candidacy: 'his', command: 'his', staffPost: 'his', aide: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', side: 'his', sideDone: 'his', decorations: 'his', deeds: 'his', palus: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
-  works: 'house', opus: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
+  works: 'house', company: 'house', opus: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
   achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',
   style: 'house', journeys: 'house', acquaintances: 'house', actionsLeft: 'house', inRome: 'house',
   // decisions: keyed by the man who took them (decisions.ts lifeKey); bonds: bonds.ts inheritBonds; diplomas, schooling:

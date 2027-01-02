@@ -17,7 +17,7 @@ export const BOY_MONTH = 5;
 export const nPoints = (days: number): string => { const n = points(days); return `${n} point${n === 1 ? '' : 's'}`; };
 /** What is not a day's work (two points) is here, in points. */
 const PRICE: Record<string, number> = Object.fromEntries(([
-  [1, `befriend near_talk near_counsel near_gift near_grant near_peace near_letter go_baths market_day receive_callers legion_tentmates legion_dice tent_serve
+  [1, `firm_seek befriend near_talk near_counsel near_gift near_grant near_peace near_letter go_baths market_day receive_callers legion_tentmates legion_dice tent_serve
     ext_letter ext_gift ext_news ext_commend abroad_letter write_to_rome exs_recall_letter exs_foe_letter call_loan repay_debt call_favour call_in_favour
     sacrifice watch_skies keep_parentalia keep_lupercalia keep_megalesia keep_october keep_saturnalia keep_compitalia speak_faith go_with_them solus_stone
     lib_salutat leave_school puer_sit puer_play father_help child_play child_shrine child_mother child_nurse child_atrium child_bird child_foster child_salutatio`],

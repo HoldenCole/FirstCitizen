@@ -12,7 +12,7 @@ import { byRoutine } from './vocatioState';
 
 export interface Mos { who: string; list: { id: string; arg?: string }[]; /** what it did as this month began */ did?: string[] }
 /** What is done once, or ends something, or is a great matter of a life: a man does it himself or not at all. */
-const ONCE = new Set(`side_begin leave_school sell_familia choose_ambition home_town free_servant lib_redime lib_monumentum enlist_ranks legion_volunteer take_calling enrol_course mala_hide mala_bury
+const ONCE = new Set(`firm_found side_begin leave_school sell_familia choose_ambition home_town free_servant lib_redime lib_monumentum enlist_ranks legion_volunteer take_calling enrol_course mala_hide mala_bury
   tirocinium contubernium borrow great_work raise_temple endow_building proscribe appoint_guard_captain groom_heir purple_bid lay_down_command give_battle campaign_storm campaign_siege campaign_march
   bellum_indicere censor_princeps consul_levy dictator_edict mercator_go institor_send abroad_season pilgrimage exs_recall_letter petition_post seek_staff_post seek_command_senate seek_command_people
   seek_board seek_priesthood join_cult praetura_ask tres_ask seek_prorogation propose_law carry_bill prosecute write_memoirs sell_partes tent_home exul_ask lead_column imperial_tour imperial_forum

@@ -4,14 +4,16 @@
 import type { Tab } from './store';
 
 /** the contents list in its groups: the man, his house, the city and the world, the books */
-export const TAB_GROUPS: readonly (readonly Tab[])[] = [['overview', 'actions', 'decisions', 'career'], ['family', 'estates', 'people'], ['senate', 'republic', 'world', 'gods'], ['chronicle', 'annals', 'help']];
-/** the tabs in order; the first ten answer to 1…9 and 0, the rest to a letter */
+export const TAB_GROUPS: readonly (readonly Tab[])[] = [['overview', 'actions', 'decisions', 'career'], ['family', 'estates', 'business', 'people'], ['senate', 'republic', 'world', 'gods'], ['chronicle', 'annals', 'help']];
+/** the tabs in order */
 export const TAB_ORDER: readonly Tab[] = TAB_GROUPS.flat();
-const LETTERS: Partial<Record<Tab, string>> = { gods: 'g', chronicle: 'c', annals: 'a', help: 'h' };
-export const tabKey = (t: Tab): string => { const i = TAB_ORDER.indexOf(t); return i < 9 ? String(i + 1) : i === 9 ? '0' : (LETTERS[t] ?? '').toUpperCase(); };
+const LETTERS: Partial<Record<Tab, string>> = { business: 'b', gods: 'g', chronicle: 'c', annals: 'a', help: 'h' };
+/** ten of them answer to 1…9 and 0, the rest to a letter */
+const NUMBERED: readonly Tab[] = TAB_ORDER.filter((t) => !LETTERS[t]);
+export const tabKey = (t: Tab): string => { const i = NUMBERED.indexOf(t); return i < 0 ? LETTERS[t]!.toUpperCase() : i === 9 ? '0' : String(i + 1); };
 /** the tab a key opens from the one shown: a number, or [ and ] for the one before and after */
 export function tabForKey(key: string, at: Tab): Tab | undefined {
-  if (/^[0-9]$/.test(key)) return TAB_ORDER[key === '0' ? 9 : Number(key) - 1];
+  if (/^[0-9]$/.test(key)) return NUMBERED[key === '0' ? 9 : Number(key) - 1];
   const named = TAB_ORDER.find((t) => LETTERS[t] === key.toLowerCase());
   if (named) return named;
   const step = key === ']' ? 1 : key === '[' ? -1 : 0;

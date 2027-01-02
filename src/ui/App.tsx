@@ -7,6 +7,7 @@ import { DayWindow, onDay } from './alumnus';
 import { coins } from './coins';
 import { Rail, nextFeast } from './rail';
 import { PageBand } from './pageBand';
+import { Business } from './business';
 import { RingLayer } from './ring';
 import { Continue, EventWindow, Outcome } from './eventWindow';
 import { sceneDate } from '../engine/sceneDate';
@@ -71,7 +72,7 @@ import { plays } from './playing';
 
 /** the contents list as it stands, for the keys and the controller that step through it */
 const pagesNow = (s: GameState): readonly Tab[] => pagesShown(s, store.prefs, [store.tab]);
-const NAMES: Record<Tab, string> = { overview: 'Overview', actions: 'Actions', decisions: 'Decisions', career: 'Career', senate: 'Senate', family: 'Family', estates: 'Estates', people: 'Houses', republic: 'Republic', world: 'World', gods: 'Gods', chronicle: 'Chronicle', annals: 'Annals', help: 'Guide' };
+const NAMES: Record<Tab, string> = { overview: 'Overview', actions: 'Actions', decisions: 'Decisions', career: 'Career', senate: 'Senate', family: 'Family', estates: 'Estates', business: 'Business', people: 'Houses', republic: 'Republic', world: 'World', gods: 'Gods', chronicle: 'Chronicle', annals: 'Annals', help: 'Guide' };
 
 export function App() {
   const st = useStore();
@@ -104,7 +105,7 @@ export function App() {
 
 /** The map, the tree and the chamber are the pages they stand on: no strip over them and nothing at their side. The chronicle
  *  and the annals would find their own lines again at the side. His own page has the hall across all of it, and the column under it. */
-const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'actions', 'chronicle', 'annals']);
+const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate', 'business']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'actions', 'chronicle', 'annals']);
 
 /** What the controller's other buttons do: back, the tabs, the month's end, the menu. */
 function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
@@ -280,6 +281,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'senate' && <Senate s={s} />}
           {st.tab === 'family' && <Family s={s} />}
           {st.tab === 'estates' && <Estates s={s} />}
+          {st.tab === 'business' && <Business s={s} />}
           {st.tab === 'people' && <People s={s} />}
           {st.tab === 'republic' && <Republic s={s} />}
           {st.tab === 'world' && <World s={s} />}

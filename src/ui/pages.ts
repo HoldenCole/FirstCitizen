@@ -8,12 +8,13 @@ import { TAB_GROUPS, TAB_ORDER } from './keys';
 /** the man, the city, his house, and the book that explains the rest */
 export const FIRST: readonly Tab[] = ['overview', 'actions', 'family', 'help'];
 /** the others, one for each month that has gone by, those that he needs first at the head */
-export const BY_MONTH: readonly Tab[] = ['chronicle', 'career', 'estates', 'decisions', 'people', 'senate', 'republic', 'gods', 'world', 'annals'];
+export const BY_MONTH: readonly Tab[] = ['chronicle', 'career', 'estates', 'decisions', 'people', 'senate', 'republic', 'gods', 'world', 'business', 'annals'];
 /** what a page is for, said once at its head, the first time that it is opened */
 export const WHAT_FOR: Partial<Record<Tab, string>> = {
   chronicle: 'What happened to you, month by month.',
   career: 'The offices, one above the other. You stand for them here, once a year.',
   estates: 'Your money: what comes in, what goes out, what you own and what you owe.',
+  business: 'The firms of your house: open them, fill them with your people, choose their work.',
   decisions: 'The big steps of a life. Most of them wait until you can take them.',
   people: 'The other houses, and what each of them thinks of yours.',
   senate: 'What the Senate is talking about, and who stands with whom.',

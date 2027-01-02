@@ -1,3 +1,4 @@
+import { firmInterest } from './societasState';
 // Money as a way of life and a way of power: how the house lives (frugal, fitting, splendid), loans to named
 // senators who then vote with their creditor (and can be ruined by a called loan), the yearly glory of great
 // works in Rome, running the estates (labour, crops, guards, a bailiff who may steal), and the moments that
@@ -97,7 +98,7 @@ export function borrowers(s: GameState): Person[] {
 }
 
 /** Monthly interest: the old loan book and named loans. */
-export const loanInterest = (s: GameState): number => (s.flags.loanBook ?? 0) * 0.004 + loans(s).reduce((a, l) => a + l.amount * loanRate, 0);
+export const loanInterest = (s: GameState): number => firmInterest(s) * ((s.flags.loanBook ?? 0) * 0.004 + loans(s).reduce((a, l) => a + l.amount * loanRate, 0));
 
 /** Interest each month; each January some debtors default (the book) or ask for mercy (named men), and the dead men's heirs settle. */
 export function loansMonthly(s: GameState, lines: string[]): number {

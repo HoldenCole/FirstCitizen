@@ -290,6 +290,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **No more quiet months, and "always" (R895):** an empty month is rare; twelve market scenes and no repeats; windows when an office or a great decision opens; cards on hover; a switch on every action to do it each month.
 - [x] **Schooling that counts, and careers (R897):** courses add to pay, progress and odds; physician, architect, philosopher and man of letters; choose your case each month; thirty-six steps in a career.
 - [x] **Side projects (R898):** twenty-two: books, research, work for a senator, things made; two turning points, a last day, an advantage for life.
+- [x] **Houses of business (R899):** nine kinds of firm on a page of their own; family, friends and strangers to hire and teach; fifteen links between trades; great undertakings for a company of them.
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

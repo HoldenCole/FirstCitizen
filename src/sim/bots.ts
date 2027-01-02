@@ -6,6 +6,8 @@ import '../engine/game';
 import type { GameState } from '../engine/types';
 import { createNewGame } from '../engine/newgame';
 import { endMonth } from '../engine/turn';
+import { full as firmFull, growBar, growCost, growFirm, hire, offersFor, takeBar, takeJob } from '../engine/societas';
+import { firmsOf } from '../engine/societasState';
 import { takeMark } from '../engine/fortuna';
 import { isWard } from '../engine/childState';
 import { playmates } from '../engine/childhood';
@@ -247,6 +249,11 @@ export function botMonth(s: GameState, persona: Persona): void {
   }
   handleEvents(s, persona);
   if (s.gameOver) return;
+  if (persona === 'merchant' && s.stats.monthsPlayed % 3 === 0) for (const f of firmsOf(s)) { // his firms: people, work, a larger house (engine/societas.ts)
+    for (const o of firmFull(f) ? [] : offersFor(s, f)) if (!o.why && !firmFull(f)) hire(s, f, o);
+    if (f.offers.length && !takeBar(s, f)) takeJob(s, f, 0);
+    if (!growBar(s, f) && s.player.money > growCost(f) * 2) growFirm(s, f);
+  }
   endMonth(s, vote);
 }
 
@@ -337,7 +344,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   }
   if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
   if (persona === 'careerist') base.push('spouse_salon', 'plead_case', 'take_work', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
-  if (persona === 'merchant') base.push('spouse_salon', 'side_work', 'side_begin', 'manage_estates', 'banquet', 'patronage', 'plead_case', 'take_work');
+  if (persona === 'merchant') base.push('firm_day', 'firm_found', 'firm_rival', 'spouse_salon', 'side_work', 'side_begin', 'manage_estates', 'banquet', 'patronage', 'plead_case', 'take_work');
   if (persona === 'warlord') base.push('train_arms', 'plead_case', 'take_work', 'speech_rostra', 'study_rhetoric');
   if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
   if (pc.senator && p.money > (persona === 'merchant' ? 400_000 : 2_000_000)) base.unshift('lend_senators');

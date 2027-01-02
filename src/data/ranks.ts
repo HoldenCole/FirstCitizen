@@ -143,7 +143,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
   BENCHES: `go_races`,
-  EVERYONE: `side_begin side_work tent_spend vicus_men enrol_course attend_course rest solus_work contubernium tent_serve tent_learn tent_home`,
+  EVERYONE: `firm_found firm_day firm_seek firm_rival side_begin side_work tent_spend vicus_men enrol_course attend_course rest solus_work contubernium tent_serve tent_learn tent_home`,
   PRIVATE: `exul_day exul_ask tent_ask home_town solus_stone take_calling practise_calling take_work prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
     seek_priesthood mithraeum petition_post post_duty post_skim post_resign abroad_season seek_staff_post staff_duty lead_column hold_assizes

@@ -4,6 +4,7 @@ import { exileBar } from './exsiliumState';
 import { lineOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
 import { sideEdge, sidePay } from './parergonState';
+import { firmBuild, firmTrade } from './societasState';
 import { kinOf, leaveCalling, missingFor, progress, schooling, stepPay, stepMonth } from './professioState';
 import type { GameState, Property } from './types';
 import { tradeLost } from './galliae';
@@ -383,7 +384,7 @@ export function practiseBlocked(s: GameState): string | null {
 /** A teacher's own children learn as if with a tutor (family.ts education). */
 export const teacherBonus = (s: GameState): number => (s.player.calling?.id === 'teacher' && callingRank(s.player.calling.xp) >= 1 ? 1 : 0);
 /** A contractor builds for less (actions.ts endow_building). */
-export const contractorDiscount = (s: GameState): number => ((s.player.calling?.id === 'redemptor' ? 0.04 * callingRank(s.player.calling.xp) : s.player.calling?.id === 'architectus' ? 0.05 * callingRank(s.player.calling.xp) : 0) + (studied(s, 'geometry') ? 0.05 : 0)) + sideEdge(s, 'build');
+export const contractorDiscount = (s: GameState): number => Math.min(0.5, ((s.player.calling?.id === 'redemptor' ? 0.04 * callingRank(s.player.calling.xp) : s.player.calling?.id === 'architectus' ? 0.05 * callingRank(s.player.calling.xp) : 0) + (studied(s, 'geometry') ? 0.05 : 0)) + sideEdge(s, 'build') + firmBuild(s));
 
 // ————— ventures —————
 export const MAX_VENTURES = 3;
@@ -413,6 +414,7 @@ export function ventureOdds(s: GameState, kind: string): number {
   if (kind === 'asia_taxes') p -= s.world.wars.some((w) => /asia|pontus|mithrid/i.test(`${w.name} ${w.province}`)) ? 0.4 : 0;
   if (v.route) p += routeOdds(s, v.route);
   if (piratesOn(s, kind)) p -= PIRATE_ODDS;
+  p += firmTrade(s); // a trading house of his own (engine/societas.ts, R899)
   p += sideEdge(s, 'trade'); // the roads he has mapped (engine/parergon.ts, R898)
   p += ventureEdge(s, kind); // your freedman at the port it sails through (engine/institor.ts, R477)
   return clamp(p, 0.1, 0.95);

@@ -1,3 +1,4 @@
+import { firmVotes } from './societasState';
 import { sideEdge } from './parergonState';
 import { marchYear, pollYear, toPolls } from './romanYear';
 import { exileBar } from './exsiliumState';
@@ -296,6 +297,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.lisVotesYear === c.year && s.flags.lisVotes) parts.push(['The old quarrel of your first years', s.flags.lisVotes]); // engine/lis.ts
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     const run = Math.round(sideEdge(s, 'vote')); if (run) parts.push(['What you learnt on the side', run]); // (engine/parergon.ts, R898)
+    const firm = firmVotes(s); if (firm) parts.push(['The people who live by your firms', firm]); // (engine/societas.ts, R899)
     const ius = iusLiberorumPart(s); if (ius) parts.push(ius);
     const trib = tribusPart(s); if (trib) parts.push(trib);
     parts.push(...patriaParts(s)); // his own town, and what Rome says of it (engine/origo.ts, R870)

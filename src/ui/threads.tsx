@@ -6,6 +6,8 @@ import { monthsFor } from '../data/world';
 import { doorsNow } from '../engine/ianuae';
 import { plotLine } from '../engine/machinae';
 import { opusLine } from './opusGame';
+import { GREAT } from '../data/societas';
+import { companyOf } from '../engine/societasState';
 import { sideName, sideOf, stand } from '../engine/parergon';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
@@ -54,6 +56,7 @@ export function Threads({ s }: { s: GameState }) {
   { const l = lisLine(s); if (l) items.push({ g: 'due', cls: 'bad', ...l }); } // the one long matter of his first years (R703)
   { const x = plotLine(s); if (x) items.push({ g: 'due', cls: x.warn ? 'bad' : undefined, text: x.text, tip: 'Your own plot. One deed a month; strike when you dare.', run: () => { store.plot = true; store.emit(); } }); } // (engine/machinae.ts, R729)
   { const x = opusLine(s); if (x) items.push({ g: 'due', cls: x.warn ? 'bad' : undefined, text: x.text, tip: 'Your great work. Its gangs are paid each month.', run: () => { store.opus = true; store.emit(); } }); } // (engine/opus.ts, R844)
+  { const w = companyOf(s)?.great, g = w && GREAT[w.id]; if (w && g) items.push({ g: 'due', go: 'business', text: `${g.name}: ${Math.max(1, w.end - s.stats.monthsPlayed)} months to go.`, tip: 'What your company has taken on.' }); } // (engine/societas.ts)
   { const w = sideOf(s); if (w) items.push({ g: 'due', go: 'career', text: `On the side: ${sideName(s, w)}. ${stand(w).replace(/^./, (c) => c.toUpperCase())}.`, tip: 'Sit down to it under Actions, twice a month at most.' }); } // (engine/parergon.ts, R898)
   for (const o of doorsNow(s)) items.push({ g: 'due', pid: o.man.id, text: `${o.door.news}: ${o.left === 1 ? 'the last month' : `${o.left} months`}.`, tip: o.why ?? 'Press his name and go to him.' }); // (engine/ianuae.ts)
   for (const h of held(s)) items.push({ g: 'owed', pid: h.who, text: `You hold ${holdName(s, s.people[h.who])}: ${shortName(s.people[h.who])}.`, tip: 'Use it on him, in court or in the Senate. It is spent once.' });

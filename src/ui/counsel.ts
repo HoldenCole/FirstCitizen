@@ -64,8 +64,10 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   say('abroad_letter', 26, 'A friendly king is worth a letter');
   say('attend_course', 60, 'Your course goes on only if you attend it');
   say('take_work', 62, 'There is work waiting, and you can choose which');
+  say('firm_day', 57, 'The customers like to see whose name is over the door');
+  say('firm_found', 41, 'It earns every month, and has room for your whole family');
   say('side_work', 58, 'What you have begun on the side gets on only when you sit down to it');
-  say('side_begin', 42, 'A book, a question, a piece of work for a great man: each leaves you something for life');
+  say('side_begin', 42, 'A book, a question, a piece of work: each leaves something for life');
   say('practise_calling', 40, 'Your calling pays the months you work at it');
   say('contubernium', p.aide ? 0 : isWard(s) ? 50 : 41, isWard(s) ? 'A general will take a boy whom nobody will miss' : 'A post comes sooner to a man whom the army knows');
   say('solus_shine', 86, 'Nobody will ask after you until they have seen you');

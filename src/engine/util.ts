@@ -1,3 +1,4 @@
+import { companyWorth } from './societasState';
 import { imperialNames } from './factionNames';
 import type { Family, GameState, LogEntry, Person, StatKey } from './types';
 import { TRAITS } from '../data/traits';
@@ -157,6 +158,7 @@ export function netWorth(s: GameState): number {
   let w = s.player.money;
   for (const pr of s.player.properties) w += estateValue(pr);
   for (const v of s.player.ventures ?? []) w += v.stake; // money at sea is still yours, at cost
+  w += companyWorth(s); // his firms (engine/societas.ts, R899)
   for (const d of s.player.debts ?? []) w -= d.amount; // and money borrowed never was
   return w;
 }
