@@ -7,6 +7,7 @@ import { createNewGame } from '../src/engine/newgame';
 // empty/undefined/NaN with ctx {}; their real hints carry numbers.
 const CTX_DEPENDENT = [
   'election_eve', // smear hint is '' when no named rival stands (the option is then blocked)
+  'inst_rationes', // c.x, the year's money, and the man himself (c.n)
   'letter', // keyed by c.kind
   'library_offer', // c.cost / c.vols
   'ordination', // c.rank

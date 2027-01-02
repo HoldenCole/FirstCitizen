@@ -178,6 +178,8 @@ const WANTED: ((n: string, sum: string) => string)[] = [
   (n, sum) => `${n} no longer mentions the ${sum} denarii. He asks after your health, in front of people, in a certain voice. Everybody in the portico knows what the voice is about.`,
   (n, sum) => `The freedman of ${n} knows your doorkeeper by name now, and they have been talking about their knees. He is sorry to trouble you. It is about the ${sum} denarii.`,
 ];
+/** A loan may be worked off only by a man who cannot pay even half, and who has been asked before (R893). */
+const mayWorkItOff = (s: GameState, c: Record<string, string | number>): boolean => !!c.sum && s.player.money < due(s, c) / 2 && Number(c.n ?? 0) >= 1;
 const EV: Record<string, EventDef> = {
   friend_in_rome: {
     id: 'friend_in_rome', image: '✉', title: (s, c) => `A Letter from ${shortName(him(s, c))}`,
@@ -271,7 +273,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (s.player.money >= due(s, c) / 2 ? 'You can afford at least half' : null), hidden: (s, c) => s.player.money >= due(s, c) / 2,
         effect: (s, c) => { addOpinion(him(s, c), -5, 'You could not pay what you owed him'); s.flags.officiaAt = s.stats.monthsPlayed; return `${shortName(him(s, c))} looks at your atrium, and believes you. "Next year, then" (his opinion −5)`; } },
       { label: 'Offer to work it off.', hint: (s) => `Only when you cannot pay even half, and he has asked before: a season of his errands, his letters and his tenants, and you are quits. Stress +10, dignitas −2${stat(player(s), 'stewardship') >= 8 ? '; his opinion +5, as you do it well' : ''}`,
-        hidden: (s, c) => !c.sum || s.player.money >= due(s, c) / 2 || Number(c.n ?? 0) < 1,
+        hidden: (s, c) => !mayWorkItOff(s, c), blocked: (s, c) => (mayWorkItOff(s, c) ? null : 'He would rather have the money, and you have it.'),
         effect: (s, c) => { const p = him(s, c), r = repay(s, p.id); delete s.flags.officiaAsked; if (stat(player(s), 'stewardship') >= 8) addOpinion(p, 5, 'You worked off what you owed him, and did it well'); return fx.join('You are up before he is, for a whole season. You find out how many steps there are in his house, and who has been watering the wine. At the end of it he tears the tablet across, and gives you both halves', r, fx.stress(s, 10), fx.dignitas(s, -2)); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you turned him away in his need') },
     ],
