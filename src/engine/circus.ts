@@ -30,6 +30,7 @@
 // scene), circusNoStar (the year he sent a driver away), circusLastName, circusMastersYr, circusChantYr, circusBishop, and
 // circusCaesar_<emperor key> once a reign. Every key but the last two is cleared at succession in family.ts (an heir
 // is not asked about his colour twice by one emperor, and the driver names keep turning over).
+import { tellIndex } from './told';
 import { waits } from './primordiaState';
 import { ritesBanned } from './riteLaw';
 import { imperialNames } from './factionNames';
@@ -260,7 +261,7 @@ export function circusMonthly(s: GameState): void {
     // the crowd's chant and hiss are for a subject: the man in the imperial box hears acclamations of another kind
     const subject = !(imperialNames(s) && s.princepsId === s.playerId);
     if (subject && s.player.popularity >= CHEER_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_cheer', ctx: {} }; } });
-    else if (subject && s.player.popularity <= HISS_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_hiss', ctx: {} }; } });
+    else if (subject && s.player.popularity <= HISS_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_hiss', ctx: { v: tellIndex(s, 'circus_hiss', [0, 1, 2, 3]) } }; } });
   }
   if (col && isChristian(s) && s.year >= 200 && !s.flags.circusBishop) open.push({ w: 3, make: () => { s.flags.circusBishop = s.year; return { eventId: 'circus_bishop', ctx: {} }; } });
   const sc = weightedPick(s, open, (x) => x.w);
@@ -522,7 +523,11 @@ const DEFS: Record<string, EventDef> = {
   circus_hiss: {
     id: 'circus_hiss', image: '📣', title: () => 'The Circus Hisses You',
     valid: (s) => atLeisure(s),
-    text: (s) => `You come into the Circus ${isSenator(s) ? 'along the front of the senators\' seats' : 'by the steps near the starting gates'}, and the benches by the starting gates see you. The hissing starts there and runs along the course after you like a wind through reeds, and somebody throws a fig.`,
+    text: (s, c) => { const way = isSenator(s) ? 'along the front of the senators\' seats' : 'by the steps near the starting gates'; return [
+      `You come into the Circus ${way}, and the benches by the starting gates see you. The hissing starts there and runs along the course after you like a wind through reeds, and somebody throws a fig.`,
+      `You come in ${way}, and it goes quiet. You had been quite pleased with that, for three steps or so. Then it begins at the back, with one man, and by the time you have found your cushion there are forty thousand of them.`,
+      `They have a song about you. You come in ${way}, and the far side of the course gets up and sings it, and the near side hisses in the places where there is a rest. It is not a bad tune.`,
+      `You come in ${way}, and a child points at you, and his father tells him who you are. You do not hear what he says. The child begins to hiss, and then the bench does, and then the Circus.`][Number(c.v ?? 0) % 4]; },
     options: [
       { label: 'Sit it out, and watch the track.',
         hint: () => `Stress ${sgn(HISS_STRESS)}`,

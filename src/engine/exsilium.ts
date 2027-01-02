@@ -64,7 +64,7 @@ export const LETTER_EVERY = 12;
 /** The year off a successful letter gives: the exile must have more than a year to run. */
 const shortenable = (s: GameState): boolean => { const t = exileTerm(s); return t !== undefined && yearsBetween(s.year, t) > 1; };
 /** A year off the exile in hand; the new term. */
-function yearOff(s: GameState): number {
+export function yearOff(s: GameState): number {
   const t = addYears(exileTerm(s)!, -1);
   setExileTerm(s, t);
   return t;

@@ -286,6 +286,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **Boyhood by the month (R891):** one month a turn again, ten action points in each, two outings, 24 undertakings of five goes to work at, 60 new small scenes, and new leaders who come against the king of the street.
 - [x] **Something to do with it (R892):** fights and decisions for a soldier in war and peace, regard, bond and the army's name open requests (asking costs none of it), practice with wooden swords from seven, more for a boy to decide, a mentor and a school fee that do come, and houses that propose a match.
 - [x] **Thirty-two lives (R893):** the freedman abroad writes and can be written to (Estates), a plain man's work and street, five cases for each calling, a prisoner's days, and the scenes that were told too often.
+- [x] **An exile's days (R894):** things to do each month in the town or on the island, what Rome says of him and what he may ask for it, eleven scenes; fewer repeats among the games, the Circus, the bailiff and the freedmen's days.
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

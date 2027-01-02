@@ -3,6 +3,7 @@
 import type { GameState, Person, Servant, ServantRole } from './types';
 import { age, player, stat } from './util';
 import { chance } from './rng';
+import { tellIndex } from './told';
 import { villageSchool } from './house';
 
 export interface RoleDef { name: string; latin: string; desc: string; price: number; effect: (skill: number) => string }
@@ -51,7 +52,7 @@ export const isVestal = (s: GameState, p: Person) => p.vestal !== undefined && p
 export function auditBailiff(s: GameState): void {
   const b = servant(s, 'vilicus');
   if (!b?.thief || (s.flags.skimmed ?? 0) < 500) return;
-  if (chance(s, 0.25 + stat(player(s), 'stewardship') * 0.03) && !s.pending.some((e) => e.eventId === 'bailiff_caught')) s.pending.push({ eventId: 'bailiff_caught', ctx: { id: b.id, sum: s.flags.skimmed ?? 0 } });
+  if (chance(s, 0.25 + stat(player(s), 'stewardship') * 0.03) && !s.pending.some((e) => e.eventId === 'bailiff_caught')) s.pending.push({ eventId: 'bailiff_caught', ctx: { id: b.id, sum: s.flags.skimmed ?? 0, v: tellIndex(s, 'bailiff', [0, 1, 2, 3]) } });
 }
 
 /** The names in use in the house: a freedman keeps his own at the end of his master's, and nobody else is given it. */

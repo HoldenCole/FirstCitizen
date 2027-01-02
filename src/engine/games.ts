@@ -4,6 +4,7 @@
 // which could demand a gladiator's freedom, or weep for Pompey's elephants and curse the man who gave the show.
 // (Gladiators fought at a munus, not at the state's Ludi, so the crowd's demand for mercy belongs to the munus.)
 // The aedile's Ludi and a private munus push one of these hitches (not every time); this module stages it.
+import { tellIndex } from './told';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -68,20 +69,21 @@ export function maybeHitch(s: GameState, kind: 'ludi' | 'munus', paid: number): 
   if (!could.length) return;
   const hitch = pick(s, could);
   s.flags[`hitch_${hitch}`] = s.stats.monthsPlayed;
-  s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid } });
+  s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid, v: tellIndex(s, `hitch_${hitch}`, [0, 1, 2]) } });
 }
 
 const TITLE: Record<Hitch, string> = { flaw: 'A Flaw in the Rite', panthers: 'The Panthers Have Not Come', crowd: 'The Crowd Demands Mercy' };
-const TEXT: Record<Hitch, string> = {
-  flaw: 'On the first morning, as the procession enters the Circus, the flute-player stops for breath in the middle of the prayer. The pontiffs confer. A rite broken is a rite not done: the gods have had nothing. By law and custom the games must be held again, from the beginning (instauratio). The crowd does not object to more games. Your steward does.',
-  panthers: 'The beast hunts were to be the glory of the programme: panthers from Africa. The ship has not come. A dealer at Ostia has animals, at a price that would shame a pirate, and there are senators with friends in Africa who could find you beasts if you asked them.',
-  crowd: 'The last pair of the day: a Thracian the crowd adores, beaten to his knees, his finger raised for mercy. Forty thousand people are on their feet shouting for him to be given the wooden sword (the rudis) and his freedom. His owner, the lanista, is watching you. A freed gladiator is a gladiator you pay for.',
+/** What goes wrong, told another way each time in a life; the first is an old save's (R894). */
+const TEXT: Record<Hitch, string[]> = {
+  flaw: ['On the first morning, as the procession enters the Circus, the flute-player stops for breath in the middle of the prayer. The pontiffs confer. A rite broken is a rite not done: the gods have had nothing. By law and custom the games must be held again, from the beginning (instauratio). The crowd does not object to more games. Your steward does.', 'The images of the gods go by in their wagons, and one of the boys who leads the horses lets go of the rein to scratch his nose. Somebody has seen it. Somebody always does. It means that none of it has happened, and that by law and custom all of it must be held again, from the beginning (instauratio). Your steward sits down on the steps.', 'The old priest has said the wrong month. He says it again, rightly, and much louder, and the pontiffs look at one another. By law and custom the games must be held again, from the beginning (instauratio). Four pastry-sellers near the gate have begun to cheer.'],
+  panthers: ['The beast hunts were to be the glory of the programme: panthers from Africa. The ship has not come. A dealer at Ostia has animals, at a price that would shame a pirate, and there are senators with friends in Africa who could find you beasts if you asked them.', 'You were to have had panthers from Africa. You have a letter about them. They were put aboard in good health, it says, and there was a wind, and the captain wishes it known that he himself is safe. A dealer at Ostia has some, at his own price; and there are senators with friends in Africa, if one cared to ask them.', 'The cages are here. They are lined up behind the theatre with your name on them, and there is nothing in them but straw: the panthers are still in Africa, over a matter of a tax. A dealer at Ostia has heard already, and has put up his price. There are senators with friends in Africa who would only have to write.'],
+  crowd: ['The last pair of the day: a Thracian the crowd adores, beaten to his knees, his finger raised for mercy. Forty thousand people are on their feet shouting for him to be given the wooden sword (the rudis) and his freedom. His owner, the lanista, is watching you. A freed gladiator is a gladiator you pay for.', 'He has lost his shield, and then his sword, and he has gone on for a while with his fists. Now he kneels, and puts up one finger. It begins at the top, among the poor seats, and it comes down to you like a wall of water: let him go! They want the wooden sword for him (the rudis), and his freedom. His owner has taken out a tablet, and is doing a sum. A freed gladiator is a gladiator you pay for.', 'They are both on their knees. They have fought for so long that neither of them can lift his arm, and the referee has put down his stick. Everybody is standing, and they all want the same thing, which is the wooden sword (the rudis) for the older one, whom their fathers used to shout for. His owner does not look pleased, and then he looks at you, and does. A freed gladiator is a gladiator you pay for.'],
 };
 
 const EV: Record<string, EventDef> = {
   games_hitch: {
     id: 'games_hitch', image: '🏟', title: (_s, c) => TITLE[c.hitch as Hitch] ?? TITLE.crowd,
-    text: (_s, c) => TEXT[c.hitch as Hitch] ?? TEXT.crowd,
+    text: (_s, c) => { const t = TEXT[c.hitch as Hitch] ?? TEXT.crowd; return t[Number(c.v ?? 0) % t.length]; },
     options: [
       // —— the flaw in the rite ——
       { label: 'Hold the games again, in full.', hidden: (_s, c) => c.hitch !== 'flaw', blocked: (s, c) => (c.hitch !== 'flaw' ? 'Not this time' : s.player.money < repeatCost(c) ? 'Not enough money' : null),

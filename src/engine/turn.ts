@@ -364,6 +364,7 @@ import { schoolingCost } from './education';
 import { abroadMonthly } from './abroad';
 import { aulaMonthly } from './aula';
 import { exsiliumMonthly } from './exsilium';
+import { exulMonthly } from './exul';
 import { orbisMonthly } from './parvusOrbis';
 import { inimicitiaeMonthly } from './inimicitiae';
 import { moresMonthly } from './mores';
@@ -795,6 +796,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   aulaMonthly(s); // the people of the court he is staying at, and their ends in their years (R492)
   queue.sweep();
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
+  exulMonthly(s); // his days there, and what Rome says of him (R894)
   orbisMonthly(s); // his neighbours there, and the great days as they reach him; a retired man's too (R555)
   promissaMonthly(s); // the farm that the recruit left, and the guardian of a ward (R555)
   inimicitiaeMonthly(s); // the enemy whom his father left him (R555)

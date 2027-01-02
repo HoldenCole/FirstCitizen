@@ -101,6 +101,7 @@ import { Street, streetGoal } from './vicus';
 import { Procul } from './procul';
 import { Plebs } from './plebs';
 import { Cella } from './cella';
+import { Exul } from './exul';
 import { onStreet } from '../engine/vicusState';
 import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
@@ -270,6 +271,7 @@ export function Overview({ s }: { s: GameState }) {
       <Owed s={s} />
       <Plebs s={s} />
       <Cella s={s} />
+      <Exul s={s} />
       {(s.player.soldier || s.player.aide) && <Bouts s={s} />}
       <div class="ov-head">
         <HallFace s={s} />
@@ -452,7 +454,7 @@ export function nextGoals(s: GameState): string[] {
   else if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
     : s.flags.withdrawn ? `You have left Rome of your own will${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)}` : ''}: no office, no Senate, no Forum until you are home.`
-    : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
+    : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. What you can do here, and ask of Rome, is above; your letters for a recall are in the Decisions tab.`);
   const caesar = onThrone(s); // nothing here is advice for a man with an election before him
   // the road leads upward: an office below the highest you have held is not advice (a former aedile does not need the military tribunate)
   const rung = (o: string) => ELECTED_OFFICES.indexOf(o);

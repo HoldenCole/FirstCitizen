@@ -54,7 +54,7 @@ merc:last merc:letterAt merc:letterCaught merc:letterOk merc:months merc:serial 
 merchantLast mig:open:* milvian milvianDone mithrasAt mkt_* mkt_grain monumentAt morbusAt motherNag_* muneraAt murmurAt mutinyQuiet newCitizen nicaea
 novaRoma novercaSeen nundBought nundinaeAt nundinaeL_* nundinaeN nup:d:* nup:e:* nup:from nup:m nup:on:* nup:r:* nup:s:* nuptAt nuptB_* nuptDay oathAt
 oathLoanBack oathLoanSum oathYear oath_* octoberAt octoberKept officiaAt oldFriendAt omenYear open_* open_abroad_audience open_abroad_audience2
-open_fenv_* open_fterms open_lost open_ripa_* open_trialDay open_veto operaeYear oracleAt othoLoan otiumAt parentaliaYear partes partesAt partesYear
+open_fenv_* open_fterms open_lost open_ripa_* open_trialDay open_veto operaeAsked operaeMen operaeWay operaeYear oracleAt othoLoan otiumAt parentaliaYear partes partesAt partesYear
 patronAskAt paxApamea paxDue_* pax_fetiales pd_* peregrinus persecution petitionAt petitionPostAt pignusAt pilgrimAt pleas* plinyAt plotGuard plotSuppressed
 plagueAbroadN pmRaceYear poachAt poetAt poetBook poetSeen poetUntil postEnds_* postSceneAt prefectTrusted prerogFor prodigyAt prodigyOwed promiseAt proscSaleYear protegeAt
 psNamedBy ps_* publicaniAt publicaniFriend publicaniStake puer_* pupilAsked_* pupil_* purpleAlone purpleAt purpleDue purpleGuard purpleL purpleMonths
