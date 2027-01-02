@@ -150,6 +150,16 @@ let uxorNext: ((s: GameState, now: number) => string | { id: string; ctx: Ctx } 
 export const setUxor = (f: NonNullable<typeof uxorNext>): void => { uxorNext = f; };
 /** He has died without a son, and she has gone with the house to whoever takes it. */
 const stillSlaveOf = (s: GameState): boolean => !!kin(s) && !s.sflags.libKinId && !s.sflags.libKinEnd && !s.sflags.libOwner;
+/** The oath, and the price of the one he said was his own, come before the story scenes: with those ahead of it the price
+ *  waited for a year and more, and the girl he had chosen in the first minute was on no page (R900). */
+export function libertusFirst(s: GameState): void {
+  if (!isFreedman(s) || s.pending.length || !free(s) || !patronOf(s)) return;
+  const now = absMonth(s), next = FIRST_YEAR.slice(0, 2).find(([id, at]) => !seen(s, id) && s.stats.monthsPlayed >= at);
+  if (!next || waits(s, next[0]) || (next[0] === 'lib_pretium' && !stillSlave(s))) return;
+  s.flags[next[0]] = now; s.flags.libAt = now; s.pending.push({ eventId: next[0], ctx: {} });
+}
+/** The one of his own who is still a slave, for the page of the house. */
+export const enslaved = (s: GameState): { name: string; is: string; where: string; price: number } | undefined => (stillSlave(s) ? { name: kinName(s), is: KIN[kin(s)!].is, where: kinWhere(s), price: kinPrice(s) } : undefined);
 export function libertusMonthly(s: GameState): void {
   if (!freedHouse(s) || s.pending.length || !free(s)) return;
   const now = absMonth(s), m = s.stats.monthsPlayed, since = now - (s.flags.libAt ?? -1e6);
@@ -534,7 +544,7 @@ ACTIONS.push(
     id: 'lib_redime', name: 'Buy Her Out of Slavery', category: 'self',
     nameNow: (s) => (kin(s) ? `Buy ${kinName(s)}, ${KIN[kin(s)!].is}` : 'Buy Her Out of Slavery'),
     desc: 'One of your own is still a slave in another man\'s house. Pay what is asked, and free her the same day.',
-    visible: (s) => stillSlave(s) && s.player.inRome && seen(s, 'lib_pretium'),
+    visible: (s) => stillSlave(s) && s.player.inRome,
     cost: kinPrice, blocked: (s) => need(s, kinPrice(s)),
     gain: (s) => (kin(s) === 'uxor' ? player(s).spouseId ? 'She is free, and takes a room of her own: you have a wife already.' : 'She is free, and your wife in law; children born from then on are freeborn.' : 'She is free, and lives under your roof.'),
     run: buyKin,
@@ -579,7 +589,7 @@ const clubsShut = (s: GameState): boolean => s.year >= -64 && s.year < -58;
 /** The next thing a freedman can truly do, for the Overview; and, for his son, what is open to him now. */
 export function libertusRung(s: GameState): string | undefined {
   if (!isFreedman(s) || player(s).exiled || s.player.soldier) return undefined;
-  if (stillSlave(s) && seen(s, 'lib_pretium')) return `${kin(s) === 'uxor' && player(s).spouseId ? 'The woman you used to call your wife' : KIN[kin(s)!].short}, ${kinName(s)}, is still a slave ${kinWhere(s)}. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
+  if (stillSlave(s)) return `${kin(s) === 'uxor' && player(s).spouseId ? 'The woman you used to call your wife' : KIN[kin(s)!].short}, ${kinName(s)}, is still a slave ${kinWhere(s)}. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
   if (isLatin(s)) return `You are a Latin, not a citizen: when you die, all you have goes to your patron. The ways to the citizenship are a wife and a child a year old, a term in the watch,${s.year >= 100 ? ' a bakery kept three years,' : ''} or, from the age of thirty, a patron who thinks well enough of you (45) to free you again with the rod.`;
   const boys = sons(s).filter((k) => !s.flags[`freed_${k.id}`]);
   const shut = `No magistracy, no Senate and no legion is open to a man born a slave.${s.flags.equestrian && s.era === 'principate' ? ' But you wear the ring, and Caesar may give a knight\'s post outside the legions to whom he likes.' : ''}`;

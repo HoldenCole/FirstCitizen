@@ -407,7 +407,7 @@ import { deorumFinisMonthly } from './deorumFinis';
 import { holdThroneNews, throneSeen } from './throneNews';
 import { filiusMonthly } from './bellumFilii';
 import { humilesMonthly } from './humiles';
-import { libertusMonthly } from './libertus';
+import { libertusFirst, libertusMonthly } from './libertus';
 import { isFreedman } from './libertusState';
 import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
@@ -727,6 +727,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   creditorsMonthly(s);
   queue.sweep();
   honosMonthly(s); // his first year in office goes on (R716): nothing in any other life
+  libertusFirst(s); // a freedman's oath, and what is asked for his own (R900): nothing in any other life, and no dice
   lisMonthly(s); // its next scene, before the others are chosen (R703): no dice
   courtsEveMonthly(s);
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)

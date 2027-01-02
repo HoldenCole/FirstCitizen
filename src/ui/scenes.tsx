@@ -1,6 +1,8 @@
 // Scenes: the moments that deserve more than a paragraph. The results board on election night, the
 // wax masks of your ancestors in the atrium, and the Senate
 // dividing on a motion. Each is drawn from the game state; none of them changes it.
+import { wasSlave } from '../engine/libertusState';
+import { hasAtrium } from '../engine/house';
 import { useState } from 'preact/hooks';
 import { About } from './common';
 import type { GameState, Person } from '../engine/types';
@@ -70,7 +72,8 @@ export function Atrium({ s }: { s: GameState }) {
       {holders.length === 0 ? (
         houseHasMasks(s)
           ? <p class="small muted">The old masks of your house's ancestors, consuls of past generations, look down from the cupboards of your atrium; they are older than the family tree the game keeps. No one since has added his own. A curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of your house forever after.</p>
-          : <p class="small muted">The cupboards in your atrium are empty. A man who holds a curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of his house forever after. You could be the first {nomen} to have one.</p>
+          : wasSlave(s, s.playerId) ? <p class="small muted">There are no masks in the house of a man who was born a slave, and no office is open to him that would earn one. They are open to a son who is born free.</p>
+          : <p class="small muted">{hasAtrium(s) ? 'The cupboards in your atrium are empty.' : 'There are no masks in your house.'} A man who holds a curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of his house forever after. You could be the first {nomen} to have one.</p>
       ) : (
         <>
           <div class="atrium">

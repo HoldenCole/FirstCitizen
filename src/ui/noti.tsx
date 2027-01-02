@@ -51,7 +51,7 @@ export function About({ s, by, done }: { s: GameState; by: number; done: () => v
           {via ? <span class="vn-place" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placePlate({ spot: d.at as Spot, own: 0, raid: false, me: false, ours: 0 }) }} /> : <Likeness s={s} v={v} r={d.who} w={78} />}
           <div class="vn-what">
             <h4>{via ? SPOT[d.at as Spot] : cap(nameOf(s, v, d.who))}{!via && <span>{whoIs(s, v, d.who)}{personOf(s, v, d.who) && d.who === 'puer' ? `, ${age(s, personOf(s, v, d.who)!)}` : ''}</span>}</h4>
-            {a.r ? <p class="vn-came" role="status">{a.r}{a.f?.length ? <span class="vn-got">{a.f.map((f) => <i key={f}>{cap(f)}</i>)}</span> : null}</p>
+            {a.r ? <p class="vn-came" role="status">{a.r}{a.f?.length ? <span class="vn-got">{a.f.map((f) => <i key={f} class={/[−-]\d/.test(f) === /stress/.test(f) ? 'up' : 'down'}>{cap(f)}</i>)}</span> : null}</p>
               : <><p>{fill(s, v, d.text)}</p><div class="vn-ways">{d.ways.map((w, i) => {
                 const p = fx.withPush(by * PUSH, () => waysOdds(s, w)), why = wayShut(s, w), tip = why ?? (p === undefined ? cap(worth(s, v, d.who, w.g)) : `If it goes well: ${worth(s, v, d.who, w.g)}. If not: ${worth(s, v, d.who, w.bg)}.`);
                 return <button key={i} aria-disabled={!!why} data-tip={tip} onClick={() => { if (why) return; if (answerDay(s, a.id, i, by)) { if (p !== undefined) done(); play('choose'); store.commit(); } }}>{fill(s, v, w.say)}{p !== undefined && <b class={oddsClass(p)}>{pct(p)}</b>}</button>; })}</div></>}

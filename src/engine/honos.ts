@@ -297,6 +297,11 @@ export function honosMonthly(s: GameState): void {
     log(s, `${t.F} is ${s.people[h.foe]?.alive ? 'in exile' : 'dead'}, and your quarrel with him is over.`, 'event');
     Object.assign(h, { phase: 'over', end: 'pax', mark: 'gone', left: 0 }); keepHonos(s, h); return;
   }
+  if (h.phase !== 'count' && player(s).exiled) { // nobody is sued at Rome who may not stand in it (R900)
+    if (s.player.trial?.prosecutorId === h.foe && s.player.trial.charge === 'civil') s.player.trial = undefined;
+    log(s, `${t.F} lets the suit against you drop: there is nobody in Rome to answer it.`, 'event');
+    Object.assign(h, { phase: 'over', end: 'pax', mark: 'gone', left: 0 }); keepHonos(s, h); return;
+  }
   h.left = h.phase === 'count' ? ERRANDS : 1; h.tried = []; h.held = []; h.last = '';
   if (h.phase === 'count') {
     if (!h.bill) { keepHonos(s, h); return; }

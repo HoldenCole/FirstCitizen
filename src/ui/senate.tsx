@@ -173,7 +173,7 @@ export function Senate({ s }: { s: GameState }) {
                       <span class="name">{ARGUMENTS[a].name}</span>
                       <span class="desc">{eraFactionWords(s, ARGUMENTS[a].desc)}</span>
                       {a === 'invective' && stance === 'against' && m.proposerId !== s.playerId && bonded(s, m.proposerId) && <span class="desc" style={{ color: 'var(--bad, #b44)' }}>He is bound to you: savaging him breaks faith (his house −15, dignitas −4, your other bound men −5).</span>}
-                      <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)} to persuade</span><span class="tag">1 action</span></span>
+                      <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)} to persuade</span><span class="tag">2 points</span></span>
                       {blocked && <span class="why">{blocked}</span>}
                     </button>
                   );
@@ -223,7 +223,7 @@ export function Senate({ s }: { s: GameState }) {
                     say('speech', r.ok ? 'You Talked Until Sunset' : 'They Did Not Let You Finish', r.text);
                     store.commit();
                   }} data-tip="No vote can be taken after dark: hold the floor until then. Success depends on oratory and seniority.">
-                    Talk until sunset · {pct(filibusterChance(s))} · 1 action
+                    Talk until sunset · {pct(filibusterChance(s))} · 2 points
                   </button>
                 )}
                 {canVeto(s) && m.proposerId !== s.playerId && (

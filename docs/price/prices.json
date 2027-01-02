@@ -1099,5 +1099,45 @@
    "too_dear": 33
   },
   "same_buyers_gave_it": 18.0
+ },
+ {
+  "build": "2 Jan",
+  "title": "the version of 2 January",
+  "what": "Battles a new player can win, a boyhood that is played, points to save up, careers and schooling, side projects, and houses of business",
+  "before": "31 Dec",
+  "casual": {
+   "pay": 17,
+   "buy_at_10": 78,
+   "buy_at_15": 58,
+   "buy_at_20": 32,
+   "refund": 12,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 20,
+   "too_dear": 28
+  },
+  "rpg": {
+   "pay": 24,
+   "buy_at_10": 93,
+   "buy_at_15": 84,
+   "buy_at_20": 66,
+   "refund": 6,
+   "too_cheap": 9,
+   "bargain": 17,
+   "dear": 27,
+   "too_dear": 36
+  },
+  "history": {
+   "pay": 19,
+   "buy_at_10": 82,
+   "buy_at_15": 64,
+   "buy_at_20": 40,
+   "refund": 10,
+   "too_cheap": 7,
+   "bargain": 13,
+   "dear": 24,
+   "too_dear": 32
+  },
+  "same_buyers_gave_it": 17.333333333333332
  }
 ]

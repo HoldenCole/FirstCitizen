@@ -4,12 +4,17 @@ import { onThrone } from '../engine/whoNow';
 import { marchYear, pollYear } from '../engine/romanYear';
 import { addYears } from '../engine/util';
 import { noMatch, wasSlave } from '../engine/libertusState';
+import { enslaved } from '../engine/libertus';
+import { hasAtrium } from '../engine/house';
+import { ACTIONS, actionBlocked } from '../engine/actions';
+import { runAction } from './panels';
 import { dowryBack } from '../engine/family';
 import { treeRole } from './treeWords';
 import { Atrium, ForumView } from './scenes';
 import { RoadLink, TheYoung, viaNow } from './via';
 import { AmorCard } from './amor';
 import { betroth } from '../engine/amor';
+import { betrothed } from '../engine/amorState';
 import { theYoung, yoursToRaise } from '../engine/via';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
@@ -56,6 +61,17 @@ import { beyondLine } from './mapTemper';
 import { shownRuler } from '../engine/throneNews';
 import { heirAuctoritas, isPrinceps, prefect, reigningPrinceps, successionChance } from '../engine/court';
 
+/** The one he said was his own, while she is another man's slave (R900): what she costs, and the day he pays it. */
+function StillSlave({ s }: { s: GameState }) {
+  const k = enslaved(s), buy = ACTIONS.find((a) => a.id === 'lib_redime')!;
+  if (!k) return null;
+  const why = s.pending.length ? 'Something is waiting for you.' : s.player.actionsLeft < 1 ? 'It takes 2 action points.' : actionBlocked(s, buy);
+  return (
+    <><Section title="Still a slave" latin="Serva" />
+      <p><b>{k.name}</b>, {k.is}, is a slave {k.where}. They ask {coins(k.price)} denarii for her, and you have {coins(s.player.money)}.{' '}
+        {buy.visible?.(s) ? <button class="linkish" disabled={!!why} onClick={() => runAction(s, buy)}>Buy her, and free her</button> : null}{why && <span class="muted"> {why}</span>}</p></>
+  );
+}
 function useAction(s: GameState): [boolean, () => void] {
   const ok = s.player.actionsLeft >= 1 && !s.pending.length;
   return [ok, () => { s.player.actionsLeft--; }];
@@ -145,16 +161,17 @@ export function Family({ s }: { s: GameState }) {
               {heirCandidates(s).map((p) => <option value={p.id} key={p.id}>{fullName(p)} ({age(s, p)})</option>)}
             </select></>
           )}
-          <button class="btn small" disabled={!canAct} onClick={() => setAdopting(true)} data-tip="Romans adopted adult heirs from allied houses. Costs 1 action.">Adopt an heir…</button>
+          <button class="btn small" disabled={!canAct} onClick={() => setAdopting(true)} data-tip="Romans adopted adult heirs from allied houses. It takes 2 action points.">Adopt an heir…</button>
         </div>
       </div>
       {!pc.spouseId && age(s, pc) >= WED_AGE && (
-        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct || !!noMatchNow} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">{noMatchNow ?? 'You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.'}</div><AmorCard s={s} /></div>
+        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct || !!noMatchNow} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">{(betrothed(s) ? '' : noMatchNow) ?? 'You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.'}</div><AmorCard s={s} /></div>
       )}
       {!pc.spouseId && age(s, pc) < WED_AGE && (
         <p class="small muted">Nobody will talk to you about a wife yet. The houses begin to listen when you are {WED_AGE}, in {yearLabel(addYears(s.year, WED_AGE - age(s, pc)))}.</p>
       )}
       </div>
+      <StillSlave s={s} />
       {theYoung(s).some((p) => age(s, p) <= 40) && <><Section title="The young of the house" latin="Liberi" /><TheYoung s={s} /></>}
       <Section title="The living" latin="Familia" />
       <div class="people-grid">
@@ -291,7 +308,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
   return (
     <Modal onClose={onClose} wide>
       <h2>A Match for {fullName(who)}</h2>
-      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also has a circle of her own, where politics are talked. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${coins(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
+      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also has a circle of her own, where politics are talked. Proposing takes 2 action points.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${coins(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
       {(all || matches.length <= 6) && matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
       {matches.length === 0 && <p class="muted">{matchBar(s, forId) ?? (wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.')}</p>}
       <div class="matches">
@@ -590,7 +607,7 @@ function Household({ s }: { s: GameState }) {
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
       <About>Skilled slaves and freedmen run a great house. <PageLink t="Buy them, or free the loyal ones (Actions: Self)." /> A freedman takes your name and stays in your service.</About>
-      {staff.length === 0 ? onThrone(s) ? <p class="small">The palace has several hundred servants, who were here before you, and none of them is yours. A man of your own choosing can still be bought.</p> : <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
+      {staff.length === 0 ? onThrone(s) ? <p class="small">The palace has several hundred servants, who were here before you, and none of them is yours. A man of your own choosing can still be bought.</p> : !hasAtrium(s) ? <p class="small">You have no servants: there is not room for them where you live.</p> : <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (
             <tr key={x.id}>

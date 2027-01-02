@@ -34,7 +34,7 @@ export function CourtLink({ s, p }: { s: GameState; p: Person }) {
   if (a) return a.id === p.id ? <button class="linkish via-in" onClick={open}>{betrothed(s) ? 'Your betrothed' : 'You are courting her'}</button> : null;
   if (!mayCallOn(s, p)) return null;
   const why = callBar(s, p);
-  return <button class="linkish via-in" disabled={!!why} title={why ?? undefined} onClick={() => { const t = callFirst(s, p); if (amorOf(s)) { store.after('A Reason to Call', t); open(); } else store.toast(t, true); store.commit(); }}>Call on her, and court her (1 action)</button>;
+  return <button class="linkish via-in" disabled={!!why} title={why ?? undefined} onClick={() => { const t = callFirst(s, p); if (amorOf(s)) { store.after('A Reason to Call', t); open(); } else store.toast(t, true); store.commit(); }}>Call on her, and court her (2 points)</button>;
 }
 
 export function AmorWindow({ s }: { s: GameState }) {
@@ -70,7 +70,7 @@ function Looking({ s, said, run }: { s: GameState; said: string; run: Run }) {
             <button class="btn primary" onClick={() => run(speakTo(s, p.id))}>Speak to her</button>
           </div>); })}</div>}
         {!bar && <section class="who-part"><h3>{out && all.length ? 'Go somewhere else' : 'Where will you go?'}</h3>
-          <ul class="via-list">{placesNow(s).map((x) => <li key={x.key}><p><b>{x.name}.</b><span>{x.line}{x.why ? ` ${x.why}` : ''}</span></p><button class="linkish" disabled={!!x.why} onClick={() => run(goOut(s, x.key))}>Go (1 action)</button></li>)}</ul>
+          <ul class="via-list">{placesNow(s).map((x) => <li key={x.key}><p><b>{x.name}.</b><span>{x.line}{x.why ? ` ${x.why}` : ''}</span></p><button class="linkish" disabled={!!x.why} onClick={() => run(goOut(s, x.key))}>Go (2 points)</button></li>)}</ul>
         </section>}
       </div>
     </Modal>
@@ -101,20 +101,20 @@ function Courting({ s, w, said, run }: { s: GameState; w: Person; said: string; 
           <Table s={s} run={run} />
           {!yes && <section class="who-part"><h3>Her {fa}</h3>
             <ul class="via-list">
-              <li><p><b>Sit with him.</b><span>His yes +{SITS.ok}%, or −{-SITS.bad}% if it goes badly. Oratory helps.{sitBar(s) ? ` ${sitBar(s)}` : ''}</span></p><button class="linkish" disabled={!!sitBar(s)} onClick={() => run(sitWith(s))}>Go (1 action) <b class={oddsClass(sitOdds(s))}>{pct(sitOdds(s))}</b></button></li>
+              <li><p><b>Sit with him.</b><span>His yes +{SITS.ok}%, or −{-SITS.bad}% if it goes badly. Oratory helps.{sitBar(s) ? ` ${sitBar(s)}` : ''}</span></p><button class="linkish" disabled={!!sitBar(s)} onClick={() => run(sitWith(s))}>Go (2 points) <b class={oddsClass(sitOdds(s))}>{pct(sitOdds(s))}</b></button></li>
               {!turnBar(s)?.startsWith('You have done') && <li><p><b>Do him a good turn.</b><span>His yes +{SITS.turn}%.{turnBar(s) ? ` ${turnBar(s)}` : ''}</span></p><button class="linkish" disabled={!!turnBar(s)} onClick={() => run(goodTurn(s))}>{SITS.influence} influence</button></li>}
               {!lessBar(s)?.startsWith('You have done') && <li><p><b>Ask for a smaller dowry.</b><span>His yes +{SITS.less}%.{lessBar(s) ? ` ${lessBar(s)}` : ''}</span></p><button class="linkish" disabled={!!lessBar(s)} onClick={() => run(takeLess(s))}>{m?.dowry ? `−${coins(Math.round(m.dowry * SITS.share))}` : 'Do so'}</button></li>}
             </ul></section>}
           {!yes && a.riv && <section class="who-part"><h3>Another man</h3>
             <p>{him ? <button class="linkish via-man" onClick={() => { store.closeRoad(); store.showPage(him.id); }}>{shortName(him)}</button> : <b>{a.riv.name}</b>}{a.riv.what ? `, ${a.riv.what},` : ''} {rivalWord(a.riv.n)}. His suit stands at <b class={a.riv.n >= 70 ? 'bad' : ''}>{Math.round(a.riv.n)}</b> of 100, and rises every month. At 100 she is given to him{a.w >= 70 && !a.riv.not ? ', unless she will not have it: once, she will hold out for you' : ''}.{a.riv.fault !== undefined ? ` ${FAULT_OF(a.riv.fault)}.` : ''}</p>
             <ul class="via-list">
-              {a.riv.fault === undefined && <li><p><b>Find out about him.</b><span>His suit {signed(RIVAL_DOES.look)}. If nobody will talk, he hears that you asked. Intrigue helps.{lookBar(s) ? ` ${lookBar(s)}` : ''}</span></p><button class="linkish" disabled={!!lookBar(s)} onClick={() => run(lookInto(s))}>Ask about (1 action) <b class={oddsClass(lookOdds(s))}>{pct(lookOdds(s))}</b></button></li>}
-              {!a.riv.faced && <li><p><b>Tell him to his face.</b><span>He gives it up, or he does not: then her feeling −4, his suit +6{him ? ', his opinion of you −12' : ''}. You can do it once.{faceBar(s) ? ` ${faceBar(s)}` : ''}</span></p><button class="linkish" disabled={!!faceBar(s)} onClick={() => run(faceHim(s))}>Go (1 action) <b class={oddsClass(faceOdds(s))}>{pct(faceOdds(s))}</b></button></li>}
+              {a.riv.fault === undefined && <li><p><b>Find out about him.</b><span>His suit {signed(RIVAL_DOES.look)}. If nobody will talk, he hears that you asked. Intrigue helps.{lookBar(s) ? ` ${lookBar(s)}` : ''}</span></p><button class="linkish" disabled={!!lookBar(s)} onClick={() => run(lookInto(s))}>Ask about (2 points) <b class={oddsClass(lookOdds(s))}>{pct(lookOdds(s))}</b></button></li>}
+              {!a.riv.faced && <li><p><b>Tell him to his face.</b><span>He gives it up, or he does not: then her feeling −4, his suit +6{him ? ', his opinion of you −12' : ''}. You can do it once.{faceBar(s) ? ` ${faceBar(s)}` : ''}</span></p><button class="linkish" disabled={!!faceBar(s)} onClick={() => run(faceHim(s))}>Go (2 points) <b class={oddsClass(faceOdds(s))}>{pct(faceOdds(s))}</b></button></li>}
               {!a.riv.spoke && <li><p><b>Let her speak.</b><span>She tells her {fa} what she thinks of him: his suit {signed(RIVAL_DOES.spoke)}.{herWordBar(s) ? ` ${herWordBar(s)}` : ''}</span></p><button class="linkish" disabled={!!herWordBar(s)} onClick={() => run(herWord(s))}>Ask her to</button></li>}
             </ul></section>}
           {odds && <section class="who-part"><h3>Ask for her</h3>
             <ul class="amor-sum">{odds.parts.map(([t, n], i) => <li key={t}><span>{cap(t)}</span><b class={i === 0 ? '' : n >= 0 ? 'good' : 'bad'}>{i === 0 ? pct(n) : `${signed(Math.round(n * 100))}%`}</b></li>)}</ul>
-            <p class="amor-ask"><button class="btn primary" disabled={!!bar} onClick={() => run(askForHer(s).text)}>Ask her {fa} (1 action), {pct(odds.p)}</button>{bar && <span class="muted">{bar}</span>}</p>
+            <p class="amor-ask"><button class="btn primary" disabled={!!bar} onClick={() => run(askForHer(s).text)}>Ask her {fa} (2 points), {pct(odds.p)}</button>{bar && <span class="muted">{bar}</span>}</p>
             <p class="small muted">A yes is a ring now, and a wedding in some months. After a no you can ask again in three.</p>
           </section>}
           <section class="who-part"><h3>{yes ? 'Your word' : 'Somebody else'}</h3>
@@ -146,7 +146,7 @@ function Table({ s, run }: { s: GameState; run: Run }) {
       <h3>See her, write to her, bring her something</h3>
       <p class="small muted">Some subjects she loves, one she cannot bear, and you find out which by trying. The same thing is worth less each time. A month without a word from you costs {betrothed(s) ? 1 : 3}.</p>
       <table class="amor-table">
-        <thead><tr><th>Subject</th><th>Call on her<i>{see ?? '1 action'}</i></th><th>Write<i>{note ?? (away ? 'every month' : 'every second month')}</i></th><th>Bring her<i>{gift ?? 'every third month'}</i></th></tr></thead>
+        <thead><tr><th>Subject</th><th>Call on her<i>{see ?? '2 points'}</i></th><th>Write<i>{note ?? (away ? 'every month' : 'every second month')}</i></th><th>Bring her<i>{gift ?? 'every third month'}</i></th></tr></thead>
         <tbody>{TOPIC_KEYS.map((k) => { const known = isKnown(s, k), t = TOPICS[k]; return (
           <tr key={k}><th>{t.name}</th>
             <td><button class="linkish" disabled={!!see} aria-label={`Talk: ${t.name}`} onClick={() => run(visit(s, k))}>Talk {worth(known, talkWorth(s, k))}</button></td>
@@ -154,7 +154,7 @@ function Table({ s, run }: { s: GameState; run: Run }) {
             <td>{left.includes(k) ? <button class="linkish" disabled={!!giftBar(s, k)} aria-label={`Give ${t.gift}`} onClick={() => run(giveHer(s, k))}>{cap(t.gift)}, {coins(giftPrice(s, k))}&nbsp;{worth(known, giftWorth(s, k))}</button> : <span class="muted">Given</span>}</td>
           </tr>); })}</tbody>
       </table>
-      {!betrothed(s) && <ul class="via-list"><li><p><b>Meet her at the garden wall.</b><span>Her feeling +{WALL.w}. If you are found: her {giverWord(s, herOf(s)!)}'s yes {signed(WALL.h)}%, dignitas −1. Intrigue helps.{wall ? ` ${wall}` : ''}</span></p><button class="linkish" disabled={!!wall} onClick={() => run(atTheWall(s))}>Go (1 action) <b class={oddsClass(wallOdds(s))}>{pct(wallOdds(s))}</b></button></li></ul>}
+      {!betrothed(s) && <ul class="via-list"><li><p><b>Meet her at the garden wall.</b><span>Her feeling +{WALL.w}. If you are found: her {giverWord(s, herOf(s)!)}'s yes {signed(WALL.h)}%, dignitas −1. Intrigue helps.{wall ? ` ${wall}` : ''}</span></p><button class="linkish" disabled={!!wall} onClick={() => run(atTheWall(s))}>Go (2 points) <b class={oddsClass(wallOdds(s))}>{pct(wallOdds(s))}</b></button></li></ul>}
     </section>
   );
 }
