@@ -19,8 +19,8 @@ export const payerOf = (s: GameState): Person | undefined => { const p = s.peopl
 
 /** Whether his lessons cost him nothing: whoever has him in his house sees to some, and the man who asked who he was to more. */
 export function schoolPaid(s: GameState, course: string): boolean {
+  if (payerOf(s) && ['letters', 'grammar', 'rhetoric'].includes(course)) return true; // for any boy who was noticed (R892, engine/puer.ts)
   if (!orphan(s)) return false;
-  if (payerOf(s) && ['letters', 'grammar', 'rhetoric'].includes(course)) return true;
   if (!orphanBoy(s)) return false;
   const t = tookOf(s);
   return course === 'letters' ? t !== 'street' : course === 'grammar' && t === 'friend' && !!s.people[s.sflags.guardian ?? '']?.alive;

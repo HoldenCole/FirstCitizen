@@ -33,8 +33,8 @@ export function apOf(s: GameState, a: Pick<ActionDef, 'id' | 'ap'>): number {
   const n = PRICE[a.id] ?? (a.ap ?? 1) * PER, c = roadCheaper(s, a.id); return c === 'free' ? 0 : Math.max(1, n - (c ? 1 : 0)) / PER;
 }
 export const noPoints = (s: GameState, days: number): string => `Not enough action points: it takes ${points(days)}, and you have ${points(s.player.actionsLeft)}.`;
-/** What the new month brings on top of what was kept. */
-export const monthGives = (s: GameState, lost: number): number => onStreet(s) ? BOY_MONTH : Math.max(lost >= 3 ? 0 : 1, Math.min(s.player.stress > 90 ? 2 : 9, MONTH - lost + (s.difficulty === 'easy' ? 1 : 0)));
+/** What the new month brings on top of what was kept; the boys run errands for their king, a point a month for each part of the city that he has taken (R892). */
+export const monthGives = (s: GameState, lost: number): number => onStreet(s) ? BOY_MONTH + onStreet(s)!.crowns.length / 2 : Math.max(lost >= 3 ? 0 : 1, Math.min(s.player.stress > 90 ? 2 : 9, MONTH - lost + (s.difficulty === 'easy' ? 1 : 0)));
 /** What he has after it: a month's share stops at what can be kept, and takes nothing from him who was given more. */
 export const saved = (had: number, gives: number): number => Math.max(had, Math.min(BANK, had + gives));
 /** What of it would be lost if the month ended now: there is no room for it. */

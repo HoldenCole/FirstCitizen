@@ -109,6 +109,9 @@ import { vatesMonthly } from './vates';
 import { origoMonthly } from './origo';
 import { solusMonthly } from './solus';
 import { tabMonthly } from './tabernaculum';
+import { ranksMonthly } from './castra';
+import { proci } from './proci';
+import { boyDecides } from './puer';
 import { gradusMonthly } from './gradus'; // after the other files that add to a boy's list
 import { decisionsMonthly } from './decisions';
 import { moreDecisionsMonthly } from './decisionsMore';
@@ -753,8 +756,11 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   legesMonthly(s); // the emperors' laws on religion (R862)
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
   gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
+  ranksMonthly(s); // a soldier's own days, and the fights that always come (R892)
   tabMonthly(s); // a young man in a general's tent (R876): nothing for anybody else
   alumnusMonthly(s); // the people who bring him up (R889): a wing, a house, and what they are to him as a man
+  boyDecides(s); // the days on which a boy has to decide something, and the man who pays for his school (R892)
+  proci(s); // the houses that ask for him (R892)
   solusMonthly(s); // the life that began with nobody (R875): nothing for anybody else
   origoMonthly(s); // the town he was born in, and what his father left him (R870)
   vatesMonthly(s); // what a seer told him, come true or not (R861)

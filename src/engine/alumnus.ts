@@ -211,7 +211,7 @@ export function wingsFor(s: GameState): WingKind[] {
   const st = player(s).stats, all = (Object.keys(WINGS) as WingKind[]).filter((k) => (k === 'church' ? faithful(s) : k !== 'gods' || (!faithful(s) && !ritesBanned(s))));
   return all.sort((a, b) => st[WINGS[b].k] - st[WINGS[a].k] || lot(s.seed, a) - lot(s.seed, b)).slice(0, 2);
 }
-function scene(id: string, image: string, get: (s: GameState, c: Ctx) => Scene | undefined, who: (s: GameState, c: Ctx) => Person | undefined, then: (s: GameState, k: string, ok: boolean, c: Ctx) => string | void): void {
+export function scene(id: string, image: string, get: (s: GameState, c: Ctx) => Scene | undefined, who: (s: GameState, c: Ctx) => Person | undefined, then: (s: GameState, k: string, ok: boolean, c: Ctx) => string | void): void {
   const full = (s: GameState, c: Ctx): Scene | undefined => { const x = get(s, c); return x && { ...x, beat: { text: x.beat.text, opts: x.beat.opts.map((o: HomePick) => ({ ...o, also: [o.also, o.up ? `${NAMES[o.up]} +1` : ''].filter(Boolean).join(', ') || undefined })) } }; };
   EVENTS[id] = told({ id, image, title: (s, c) => full(s, c)?.title ?? '' }, { beat: (s, c) => full(s, c)?.beat, who, acts: 1, most: 4, then: (s, c, i, x, out, ok) => {
     const up = full(s, c)?.beat.opts[i]?.up, plus = up && ok ? fx.improve(s, up) : '', more = then(s, x.k ?? '', ok, c);
@@ -326,10 +326,12 @@ export function alumnusMonthly(s: GameState): void {
   sync(s); const a = alOf(s)!;
   if (a.b.t && a.pays === 'self') { if (s.player.money >= WAGE) s.player.money -= WAGE; else { log(s, `${a.b.t.n} has not been paid, and does not come.`, 'family'); leaveTutor(s); } }
   if (a.pays === 'him' && a.b.t && !a.b.g) a.pays = orphanBoy(s) ? 'work' : 'self';
+  // a boy whom people talk of is taken up sooner, and nothing else may stand in the way of it (R892)
+  const best = Math.max(...Object.values(player(s).stats)), early = among(s) && !a.b.w && (a.not === undefined || at >= a.not) && s.stats.monthsPlayed >= 3 + lot(s.seed, 'wing') % 4 && me(s) >= (orphanBoy(s) ? 8 : best >= 6 ? 8 : 9);
+  if (quiet && early) { const [x, y] = wingsFor(s); a.last = at; s.flags.solAt = at; s.pending.push({ eventId: 'al_ala', ctx: y ? { a: x, b: y } : { a: x } }); return; }
   if (!quiet || !among(s) || (a.last !== undefined && at - a.last < 4) || (s.flags.solAt !== undefined && at - s.flags.solAt < 2)) return;
   const say = (eventId: string, ctx: Ctx = {}): void => { a.last = at; s.flags.solAt = at; s.pending.push({ eventId, ctx }); }, n = s.stats.monthsPlayed, near = houseNear(s);
   if (near && near.at >= 1 && me(s) >= 8 && n >= 8 && (a.notHouse === undefined || at >= a.notHouse)) { const st = player(s).stats, h = payerOf(s) ?? asker(s, (Object.keys(NAMES) as StatKey[]).sort((x, y) => st[y] - st[x])[0]); if (h) { say('al_domus', { pid: h.id }); return; } }
-  if (!a.b.w && (a.not === undefined || at >= a.not) && me(s) >= (orphanBoy(s) ? 8 : 10) && n >= 3 + lot(s.seed, 'wing') % 4) { const [x, y] = wingsFor(s); say('al_ala', y ? { a: x, b: y } : { a: x }); return; }
   const d = doubted(s), heir = heirSlot(s);
   if (d && d.b >= STEPS[0] && at - a.doubt!.at >= 4) { say('al_verum', {}); return; }
   // not in every life: one boy in three is jealous enough, and never one who has been won over by then

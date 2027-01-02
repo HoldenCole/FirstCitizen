@@ -52,14 +52,17 @@ export function noteDeeds(s: GameState, add: Partial<Deeds>): string {
 // —— what fighting teaches (engine/usus.ts, R885) ——
 export const grown = (s: GameState): number => stepAt(pointsOf(s.player.deeds?.fights ?? 0, s.player.deeds?.won ?? 0, growthOf(s)));
 /** What it adds to the chance of anything that he does in a fight. */
-export const edge = (s: GameState): number => grown(s) * PER.odds;
+export const edge = (s: GameState): number => grown(s) * PER.odds + rungOf(s) * RUNG + (s.player.soldier && s.flags.casCover ? COVER : 0);
+/** What each man whom he has beaten with the wooden sword is worth in a real fight (engine/palus.ts), and his tent's word that they will keep by him (engine/castra.ts, R892). */
+export const RUNG = 0.01, COVER = 0.1;
+export const rungOf = (s: GameState): number => s.player.palus?.n ?? 0;
 /** What is left of the enemy's false signs for him, and what he knows at sight. */
 export const clearer = (s: GameState): number => clearOf(grown(s));
 export const knowsTraps = (s: GameState): boolean => grown(s) >= KNOWS_TRAPS;
 export const seesFar = (s: GameState): boolean => grown(s) >= SEES_FAR;
 /** One fight more, and how it went. The words say only what is new: a step, and what it gives. */
 export function noteFight(s: GameState, won: boolean): string {
-  const d = (s.player.deeds ??= { kills: 0, saved: 0 }); d.fights = (d.fights ?? 0) + 1; if (won) d.won = (d.won ?? 0) + 1;
+  const d = (s.player.deeds ??= { kills: 0, saved: 0 }); delete s.flags.casCover; d.fights = (d.fights ?? 0) + 1; if (won) d.won = (d.won ?? 0) + 1;
   const n = grown(s), up = n - (d.taught ?? 0); if (up <= 0) return '';
   d.taught = n; return `War has made you ${nameOf(n)}: ${[fx.improve(s, 'martial', up), worthOf(n)].filter(Boolean).join(', ')}.`;
 }

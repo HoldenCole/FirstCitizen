@@ -721,6 +721,8 @@ export interface PlayerState {
   decorations?: string[];
   /** whom he killed and whom he brought out, with his own hands (engine/manus.ts) */
   deeds?: import('./manus').Deeds;
+  /** the men whom he has beaten with a wooden sword, and the bout that is being fought (engine/palus.ts, R892) */
+  palus?: import('./palus').Palus;
   soldier?: Soldier;
   lastStudy: Partial<Record<StatKey, number>>;
   /** decisions taken: id (and `personId:id`) → absolute month (engine/decisions.ts) */

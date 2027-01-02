@@ -69,6 +69,9 @@ export function enlist(s: GameState, province: string): Soldier {
   s.player.soldier = sol;
   noteJourney(s, province, 'ranks'); // the map of a life (engine/iterVitae.ts, R463)
   for (let i = 0; i < 3; i++) sol.comrades.push(makeComrade(s));
+  // the boys who ran the street with him put their names down too (R892)
+  const old = (s.sflags.vicusMen ?? '').split('|').filter(Boolean);
+  if (old.length && s.year - sol.enlistedYear < 1) { sol.bond += 12; log(s, `${old.slice(0, 2).join(' and ')}, who ran the street with you, ${old.length > 1 ? 'have put their names' : 'has put his name'} down as well. The bond of your tent +12.`, 'war'); }
   s.player.inRome = false;
   return sol;
 }

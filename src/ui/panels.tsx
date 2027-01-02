@@ -36,6 +36,10 @@ import { Threads } from './threads';
 import { Certamen, Wish } from './certamen';
 import { HonosCount } from './honos';
 import { TentBoard } from './papilio';
+import { Bouts } from './palus';
+import { play } from './sound';
+import { Owed } from './castra';
+import { startBout } from '../engine/palus';
 import { Answer } from './answer';
 import { Hall, HallFace, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
@@ -260,6 +264,8 @@ export function Overview({ s }: { s: GameState }) {
       <RoadBox s={s} />
       <Certamen s={s} />
       <TentBoard s={s} />
+      <Owed s={s} />
+      {(s.player.soldier || s.player.aide) && <Bouts s={s} />}
       <div class="ov-head">
         <HallFace s={s} />
         <div class="ov-who">
@@ -519,6 +525,7 @@ const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }, push = 0) {
   // a candidate's one great speech from the Rostra is given, bench by bench, unless he wants it settled (ui/oratio.tsx)
   if (a.id === 'speech_rostra' && plays('speech') && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= apOf(s, a); store.commit(); return; }
+  if (a.id === 'palus_bout' && startBout(s)) { play('choose'); store.commit(); return; } // ...and so are the wooden swords (ui/palus.tsx)
   if (a.id === 'go_races' && toCircus(s)) return; // the races are played (ui/circusGame.tsx)
   const before = s.player.actionsLeft;
   let text = performAction(s, a.id, arg, push);

@@ -93,6 +93,7 @@ const APART_ASKED = 4;
 export function foregone(s: GameState, pe: PendingEvent | undefined = s.pending[0]): boolean {
   if (!pe) return false;
   if (pe.eventId === 'battle_crisis') return !!pe.ctx.sure;
+  if (pe.ctx.mine) return false; // one that he asked for, or that he has waited for long enough (engine/castra.ts, R892)
   const k = battleKind(s, pe);
   if (!k || GREAT.has(k) || (pe.ctx.hw && pe.ctx.ch) || (pe.eventId === 'staff_battle' && dayFor(s, pe.ctx))) return false;
   return !pugnaNow(s) && absMonth(s) - (s.flags.pugnaAt ?? -1e9) < (s.player.soldier?.tent && s.flags.fightDetail ? APART_ASKED : APART);

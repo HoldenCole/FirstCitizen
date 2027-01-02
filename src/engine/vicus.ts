@@ -9,7 +9,7 @@ import { courseBlocked, studied } from './education';
 import { performAction } from './actions';
 import * as fx from './effects';
 import { newLudus } from './ludi';
-import { BOY_MONTH, points, saved } from './puncta';
+import { monthGives, points, saved } from './puncta';
 import { dealWorks } from './incepta';
 import { dealDays, partings } from './noti';
 import { passTime, passBlocked } from './passtime';
@@ -108,7 +108,7 @@ function crown(s: GameState, v: Vicus): string {
   const r = region(v); v.own = v.own.map(() => 1);
   if (v.rival) { delete v.rival; return `${v.foe.n} is done with, and you are still ${r.crown}. ${fx.popularity(s, 2)}.`; }
   v.crowns.push(v.region);
-  return `You are ${r.crown}. ${prizeOf(s, r.prize)}.`;
+  return `You are ${r.crown}. ${prizeOf(s, r.prize)}. From now on it brings you ${DUES} denarii a month, and 1 point more to spend.`;
 }
 export function closeGame(s: GameState): void { const v = s.vicus; if (!v?.game) return; if (v.game.over) settleGame(s); delete v.game; }
 /** They may have it: nobody goes down there. */
@@ -165,11 +165,14 @@ export function passMonth(s: GameState): MonthPassed {
   if (v.raid !== undefined) letThem(s);
   closeGame(s); const was = sums(s), kept = s.player.actionsLeft, line = s.player.reserve; delete s.player.reserve;
   s.player.actionsLeft = DAYS; toSchool(s); ASIDE.got = 0; out.months = passTime(s, 1).months;
-  s.player.actionsLeft = saved(kept, out.months ? BOY_MONTH : 0) + ASIDE.got; delete ASIDE.got; if (line !== undefined) s.player.reserve = line;
+  s.player.actionsLeft = saved(kept, out.months ? monthGives(s, 0) : 0) + ASIDE.got; delete ASIDE.got; if (line !== undefined) s.player.reserve = line;
   if (!out.months || s.gameOver || !onStreet(s)) return out;
+  if (v.crowns.length) s.player.money += DUES * v.crowns.length; // what the little ones bring to their king (R892)
   out.got = came(was, sums(s)); foeMoves(s, v); dealDays(s); dealWorks(s); return out;
 }
 
+/** What comes in for the king of a street, each month, for each part of the city. */
+export const DUES = 5;
 /** He is a man: what the street leaves him. Told once, and then it is over. */
 export function streetEnds(s: GameState): string | undefined {
   const v = s.vicus; if (!v || (v.who === s.playerId && isWard(s))) return undefined;
@@ -180,6 +183,7 @@ export function streetEnds(s: GameState): string | undefined {
   if (crowns) parts.push(`The quarter still calls you ${REGIONS[Math.max(...v.crowns)].crown}: ${fx.popularity(s, 3 * crowns)}; ${fx.dignitas(s, crowns)}.`);
   const f = s.people[v.foe.id ?? '']; if (f?.alive && v.region === 2) { const beat = v.crowns.includes(2); addOpinion(f, beat ? -8 : 4, beat ? 'You beat him before all the boys of Rome' : 'He beat you before all the boys of Rome'); parts.push(`${v.foe.n} ${beat ? 'has not forgotten it' : 'remembers you kindly: he won'}.`); }
   if (v.noti) parts.push(...partings(s, v.noti));
+  if (v.band.length && v.won) { s.sflags.vicusMen = v.band.map((m) => m.n).join('|'); s.flags.vicusCrowns = crowns; parts.push('They are still yours: you can call on them whenever you are in Rome (Actions: The Boys of Your Street), and if you go for a soldier they go with you.'); }
   s.sflags.vicusWas = `${v.won}:${v.lost}:${v.crowns.join('')}`; delete s.vicus; delete s.flags.vicusAt;
   const t = `${v.won} won and ${v.lost} lost. ${parts.join(' ')}`; log(s, `The streets are behind you: ${t}`, 'family'); return t;
 }

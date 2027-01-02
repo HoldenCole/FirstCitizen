@@ -19,6 +19,7 @@ import { coins } from './coins';
 import { About, Known, risky, Trying } from './noti';
 import { Works } from './incepta';
 import { Folk } from './alumnus';
+import { Bouts } from './palus';
 import { Modal, oddsClass, pct } from './common';
 import { Facts } from './factList';
 import { readResult } from './facts';
@@ -73,6 +74,7 @@ export function Street({ s }: { s: GameState }) {
       {most > 0 && risky(s) && <Trying by={by} most={most} set={setPush} />}
       <About s={s} by={by} done={tried} />
       <Works s={s} by={by} done={tried} />
+      <Bouts s={s} />
       <Folk s={s} />
       <Known s={s} />
       <div class="vc-low">

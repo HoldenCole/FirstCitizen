@@ -18,14 +18,15 @@ import { BRONZE_FROM, fortAge, FULL_TERM, served } from './castellumState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat, yearLabel, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { tentMonthly } from './papilio'; // his seven, and the man in the next tent (R725)
 import { governorOf } from './provstate';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
-import { tell, tellMore, told } from './told';
+import { tell, tellIndex, tellMore, told } from './told';
 import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
+import { RAIDS } from '../data/castra';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
 import { aimMet, renownOf, talkOf, type Ordo } from './ordo';
@@ -111,6 +112,8 @@ export function legionPosting(s: GameState, except?: string): string {
   return s.sflags.garrison ?? 'hispania_citerior';
 }
 
+/** What his officers must think of him before he is given the next rank. */
+export const regardFor = (s: GameState, sol: Soldier): number => (s.flags.peregrinus && sol.rank + 1 >= 3 ? 60 : sol.rank + 1 >= 3 ? 50 : 35);
 export function promotionBlock(s: GameState): string | null {
   const sol = s.player.soldier;
   if (!sol || sol.rank >= 5) return `You hold the highest rank in the ${unitWord(sol)}.`;
@@ -120,7 +123,7 @@ export function promotionBlock(s: GameState): string | null {
   const alien = !!s.flags.peregrinus && sol.rank + 1 >= 3;
   const camp = CAMPAIGNS_FOR[sol.rank + 1] + (alien ? 1 : 0);
   if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}`;
-  const reg = alien ? 60 : sol.rank + 1 >= 3 ? 50 : 35;
+  const reg = regardFor(s, sol);
   if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}`;
   if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4)';
   return null;
@@ -152,7 +155,9 @@ export function soldierMonthly(s: GameState): void {
     s.pending.push({ eventId: 'soldier_promotion', ctx: {} });
   }
   if (s.month === 11) {
-    if (s.flags.soldierWarYear === s.year) sol.campaigns++;
+    // a year at a quiet post counts too, if he was twice in a fight there (R892): he could not be promoted at all without a war
+    if (s.flags.soldierWarYear === s.year || (s.flags.casRaids ?? 0) >= (yearsBetween(sol.enlistedYear, s.year) > 5 ? 1 : 2)) sol.campaigns++;
+    delete s.flags.casRaids;
     // asked once, and then every third year until his time is up: it used to be asked every December (R586)
     if ((sol.campaigns >= 6 || sol.rank === 5) && !(sol.province === 'italia' && s.year < -210 && s.world.wars.some((w) => w.hist === 'hannibal')) /* nobody was sent home with Hannibal in Italy (R846) */ && !pending('soldier_discharge') && !pending('cst_roll') && !decreeHolds(s) && s.year - (s.flags.cst_stay ?? -1e6) >= STAY_YEARS && !(fortAge(s) && sol.rank < 3 && served(s) >= FULL_TERM - 1)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
   }
@@ -276,7 +281,11 @@ export function fightScene(c: Record<string, string | number>): string {
 }
 /** A small engagement in words this life has not had: the choice is made when it is queued (`say`), and read here. */
 export const skirmishSay = (s: GameState, scene: number): number => tellMore(s, `fight${scene}`, SKIRMISHES[scene] ?? []);
-export const skirmishText = (c: Record<string, string | number>): string => { const n = Number(c.scene ?? 0); return told(SKIRMISH_SCENES[n] ?? SKIRMISH_SCENES[0], SKIRMISHES[n] ?? [], c.say); };
+export const skirmishText = (c: Record<string, string | number>): string => { if (c.raid !== undefined) return RAIDS[Number(c.raid)] ?? RAIDS[0]; const n = Number(c.scene ?? 0); return told(SKIRMISH_SCENES[n] ?? SKIRMISH_SCENES[0], SKIRMISHES[n] ?? [], c.say); };
+/** A fight at a post where there is no war (R892): robbers, pirates, a village that has had enough. */
+export const raidCtx = (s: GameState): Record<string, string | number> => ({ scene: 0, mine: 1, raid: Math.max(0, tellIndex(s, 'raids', RAIDS.map((_x, i) => i))) });
+/** …and one in a war, with a scene of its own. */
+export const SKIRMISH_OF = (s: GameState, war: { id: string }): Record<string, string | number> => { const scene = randInt(s, 0, SKIRMISH_SCENES.length - 1); return { war: war.id, scene, say: skirmishSay(s, scene) }; };
 export function isWall(c: Record<string, string | number>): boolean {
   if (c.hw && c.ch) return !!HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.wall;
   return WALL_SCENES.has(Number(c.scene ?? -1));
@@ -761,18 +770,19 @@ ACTIONS.push(
     gain: () => VOLUNTEER_GAIN,
     blocked: (s) => {
       const sol = s.player.soldier!;
-      { const w = atWar(s, sol); if (!w || !enemyHere(s, w)) return 'There is no enemy here.'; }
       if (player(s).health < 40) return 'You are too badly wounded.';
       if (winter(s.month)) return 'The legion is in winter quarters.';
-      if (absMonth(s) - sol.lastFight < 4) return 'You fought recently. Wait for the next chance.';
+      if (absMonth(s) - sol.lastFight < 2) return 'You fought recently. Wait for the next chance.';
       return null;
     },
     run: (s) => {
       const sol = s.player.soldier!;
-      const war = atWar(s, sol)!;
+      const war = atWar(s, sol);
       sol.regard = clamp(sol.regard + 2, 0, 100);
+      // where there is no war there are robbers, and a man may ask to be sent after them (engine/castra.ts, R892)
+      if (!war || !enemyHere(s, war)) { s.pending.push({ eventId: 'soldier_fight', ctx: raidCtx(s) }); return `${sol.rank >= 3 ? 'You put your own century down for it' : 'The centurion writes your name down'}. Officers' regard +2. There is no war here, but there are people who live by robbing the road, and you are sent to find them.`; }
       const scene = randInt(s, 0, SKIRMISH_SCENES.length - 1);
-      const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
+      const ctx = { war: war.id, scene, say: skirmishSay(s, scene), mine: 1 };
       // a danger he asked for is his to fight, whatever he has set for the small fights that come by themselves
       s.pending.push({ eventId: 'soldier_fight', ctx });
       return `${sol.rank >= 3 ? 'You put your own century down for it' : 'The centurion writes your name down'}. Officers' regard +2. You will be in the thick of it.`;

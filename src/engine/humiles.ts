@@ -27,7 +27,8 @@ import { frontierOf, POST_BY_ID, POSTS, postOdds, takePost } from './imperial';
 import { giveName, noEnlisting } from './soldierState';
 import { callingBlocked, callingRank } from './commerce';
 import { CALLINGS } from '../data/trades';
-import { PROVINCES } from '../data/world';
+import { isRomanIn, PROVINCES } from '../data/world';
+import { imperialNames } from './factionNames';
 import { addOpinion, aOrAn, age, player, sgn, shortName } from './util';
 import * as fx from './effects';
 import { waits } from './primordiaState';
@@ -147,8 +148,8 @@ const EV: Record<string, EventDef> = {
         effect: (s) => { s.flags.humDebt = 1; return fx.join('He writes your name down and asks you to spell it', takePost(s, messengerId(s))); } },
       { label: 'Ask for a place in the watch.', hidden: (s) => s.year < 6, blocked: (s) => placeBlocked(s, watchId(s)), hint: (s) => `${placeHint(watchId(s))}; you will owe him for it`,
         effect: (s) => { s.flags.humDebt = 1; return fx.join('"Can you climb?" he says. You say that you can climb', takePost(s, watchId(s))); } },
-      { label: 'Ask for a letter to the legions.', blocked: noEnlisting, hint: (s) => `You enlist and march for ${PROVINCES[frontierOf(s)]?.name ?? frontierOf(s)}; your officers' regard +${HUM.letterRegard}`,
-        effect: (s) => { const line = giveName(s, frontierOf(s)); s.player.soldier!.regard += HUM.letterRegard; return fx.join(line, `A letter with a good seal goes with you: your officers' regard +${HUM.letterRegard}`); } },
+      { label: 'Ask for a letter to the legions.', blocked: noEnlisting, hint: (s) => `You enlist and march for ${PROVINCES[sentTo(s)]?.name ?? sentTo(s)}; your officers' regard +${HUM.letterRegard}`,
+        effect: (s) => { const line = giveName(s, sentTo(s)); s.player.soldier!.regard += HUM.letterRegard; return fx.join(line, `A letter with a good seal goes with you: your officers' regard +${HUM.letterRegard}`); } },
       { label: 'Ask for the price of a stall.', blocked: (s) => (s.player.calling && callingRank(s.player.calling.xp) > 1 ? 'You are past needing a stall.' : null), hint: () => `+${HUM.stall} denarii, enough to begin in a trade (Actions, Take Up a Calling); you will owe him for it`,
         effect: (s) => { s.flags.humDebt = 1; return fx.join('He counts it out of his own purse and has you sign for it. "I shall not ask for the money," he says', fx.money(s, HUM.stall)); } },
       { label: 'Help them get the mule out, and ask for nothing.', hint: () => `Dignitas ${sgn(HUM.noDebt)}; you owe him nothing`,
@@ -224,13 +225,20 @@ const EV: Record<string, EventDef> = {
 };
 Object.assign(EVENTS, EV);
 
+/** Recruits go where there is a war, if there is one on Roman ground, and to the frontier if there is none (R892). */
+const sentTo = (s: GameState): string => s.world.wars.filter((w) => PROVINCES[w.province] && isRomanIn(PROVINCES[w.province], s.year)).sort((a, b) => Number(!!b.hist) - Number(!!a.hist))[0]?.province ?? (imperialNames(s) ? frontierOf(s) : QUIET.find((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)) ?? 'italia');
+/** Where the Republic kept its legions in a year without a war. */
+const QUIET = ['hispania_citerior', 'macedonia', 'sicilia'];
+/** A man of no rank may give his name in any age: under the Republic it could only be done at the outbreak of a great war (R892). */
+const mayGive = (s: GameState): boolean => streetMan(s) || (!imperialNames(s) && !player(s).senator && !s.flags.equestrian && s.families[s.playerFamilyId].prestige < 25);
 ACTIONS.push({
   id: 'enlist_ranks', name: 'Give Your Name to the Legions', category: 'self',
   desc: 'The recruiting officer\'s table is in the Campus Martius. Twenty years and more under the standards, regular pay, and a road up through the ranks for a man with no other. You leave Rome at once, and any calling lapses.',
-  visible: (s) => streetMan(s) && s.player.inRome && age(s, player(s)) >= 17 && age(s, player(s)) <= 35 && !s.player.soldier && !s.flags.veteran,
+  descNow: (s) => (imperialNames(s) ? 'The recruiting officer\'s table is in the Campus Martius. Twenty years and more under the standards, regular pay, and a road up through the ranks for a man with no other. You leave Rome at once, and any calling lapses.' : 'The names are taken on the Capitol, tribe by tribe. You serve for as long as they need you, sixteen campaigns at the most, for pay and a share of what is taken, and there is a road up through the ranks. You leave Rome at once, and any calling lapses.'),
+  visible: (s) => mayGive(s) && s.player.inRome && age(s, player(s)) >= 17 && age(s, player(s)) <= 35 && !s.player.soldier && !s.flags.veteran,
   blocked: noEnlisting,
-  gain: (s) => `You march for ${PROVINCES[frontierOf(s)]?.name ?? frontierOf(s)} as ${s.flags.peregrinus ? 'an auxiliary' : 'a legionary'}.`,
-  run: (s) => giveName(s, frontierOf(s)),
+  gain: (s) => `You march for ${PROVINCES[sentTo(s)]?.name ?? sentTo(s)}${s.world.wars.find((w) => w.province === sentTo(s)) ? `, to the war with ${s.world.wars.find((w) => w.province === sentTo(s))!.name},` : ''} as ${s.flags.peregrinus ? 'an auxiliary' : 'a legionary'}.`,
+  run: (s) => giveName(s, sentTo(s)),
 });
 
 /** The next step a man of the street can truly take, for the Overview: a place he may ask for now, the ranks, a trade, or

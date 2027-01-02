@@ -48,6 +48,8 @@ import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { atPlot, PlotWindow } from './plotGame';
 import { atOpus, OpusWindow } from './opusGame';
+import { atPalus } from '../engine/palus';
+import { PalusWindow } from './palus';
 import { atStreet, LudusWindow, monthOn, monthWord, useStreet } from './vicus';
 import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
@@ -159,8 +161,8 @@ function GameScreen({ s }: { s: GameState }) {
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
   const opus = !races && !spoken && !staged && !field && !plot && !st.lastResult && atOpus(s); // his great work (ui/opusGame.tsx)
-  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), dies = !races && !spoken && !staged && !field && !ludus && !st.lastResult && onDay(s), boyMonth = monthWord(s); // a game of his boyhood (ui/vicus.tsx)
-  useStreet(s, !!s.pending.length || !!st.lastResult || ludus || dies);
+  const ludus = !races && !spoken && !staged && !field && !st.lastResult && atStreet(s), dies = !races && !spoken && !staged && !field && !ludus && !st.lastResult && onDay(s), wood = !races && !spoken && !staged && !field && !ludus && !dies && !st.lastResult && !!atPalus(s), boyMonth = monthWord(s); // a game of his boyhood (ui/vicus.tsx)
+  useStreet(s, !!s.pending.length || !!st.lastResult || ludus || dies || wood);
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
@@ -293,6 +295,7 @@ function GameScreen({ s }: { s: GameState }) {
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {opus && <OpusWindow s={s} />}
       {ludus && <LudusWindow s={s} />}
+      {wood && <PalusWindow s={s} />}
       {dies && <DayWindow s={s} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
       {talk && !told && <OratioWindow s={s} />}

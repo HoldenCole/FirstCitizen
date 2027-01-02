@@ -118,7 +118,7 @@ export function goOut(s: GameState, key: AmorPlace): string {
   s.player.amorOut = { at: now(s), went: [...went, key], place: key, who: who.map((m) => m.person.id) };
   return who.length ? say(PLACES[key].go, words(s, player(s))) : NOBODY;
 }
-function begin(s: GameState, m: Match, met: string): Amor {
+export function begin(s: GameState, m: Match, met: string): Amor {
   const p = m.person, pc = player(s);
   if (amorOf(s)) { const kept = amorOf(s)!.w >= 45, t = letGo(s); if (kept) log(s, t, 'family'); }
   s.player.amorPast = (s.player.amorPast ?? []).filter((x) => x !== p.id);
