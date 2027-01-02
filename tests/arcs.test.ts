@@ -231,7 +231,7 @@ it('Hannibal in Italy: the scenes follow the war as it went, and Paullus dies at
 });
 
 it('a man who rides with the legions in 216 is on the field at Cannae', () => {
-  for (const seed of [1, 2]) {
+  for (const seed of [1, 4, 5]) { // (in 2 and 3 he gets down beside Paullus the horseman, and is killed before the field's own scene)
     const { s, seen } = playHannibal(seed, 2);
     const at = s.sflags.hwc_hannibal_cannae;
     if (at) expect(seen).toContain(at === 'lost' ? 'han_field' : 'han_field_won');

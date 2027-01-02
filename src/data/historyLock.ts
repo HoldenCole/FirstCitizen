@@ -217,7 +217,7 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Gaius|Aurelius|Cotta', of: -75, dies: -74, month: 11, how: ', of an old wound, the day before his triumph', at: [] }, // Asconius 14 C
   // ——— the last years of the Republic ———
   { name: 'Lucius|Caecilius|Metellus', of: -68, dies: -68, month: 1, how: ', in the first weeks of his consulship' }, // Dio 36.4.1
-  { name: 'Publius|Cornelius|Lentulus Sura', of: -71, dies: -63, month: 11, how: ', strangled in the Tullianum as Catiline\'s man' }, // Sallust, Catiline 55
+  { name: 'Publius|Cornelius|Lentulus Sura', of: -71, dies: -63, month: 11, how: ', the first of Catiline\'s men to be put to death' }, // Sallust, Catiline 55 (the five in the Tullianum have a line of their own: engine/catilineDays.ts, arcCatiline.ts)
   { name: 'Quintus|Caecilius|Metellus Pius', of: -80, dies: -63, month: 6, how: ', chief priest of Rome' }, // Dio 37.37.1
   { name: 'Quintus|Marcius|Rex', of: -68, dies: -61, how: '' }, // Cicero, To Atticus 1.16.10
   { name: 'Quintus|Lutatius|Catulus', of: -78, dies: -60, month: 1, how: '' }, // Cicero, To Atticus 1.20.3

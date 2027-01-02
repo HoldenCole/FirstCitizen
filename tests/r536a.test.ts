@@ -133,8 +133,9 @@ describe('after the Ides (6, 7)', () => {
     resolveEvent(s, 2);
     figure(s, 'antony')!.alive = false;
     expect(ARCS.ides.stages[3].absent(s)).toBe('');
+    const from = s.log.length; // (a guest-friend of Alexandria may stand in the first lines of the book)
     toAlexandria(s);
-    expect(said(s, /Philippi|Actium|Alexandria/)).toBe(false);
+    expect(s.log.slice(from).some((l) => /Philippi|Actium|Alexandria/.test(l.text))).toBe(false);
     const t = ides(9).s;
     figure(t, 'caesar')!.alive = false;
     crownMe(t);

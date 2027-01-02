@@ -6,7 +6,7 @@ import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { cannotCall, canvassOf, close, openContio, REACH, share, sitDown, stale } from '../src/engine/oratio';
 import { assemble, carried, COLD, heatAfter, hisCrowd, HOT, lookCrowd, riotAt, sayings, sumOf, THEMES, unheard, utter } from '../src/engine/turba';
-import { foremost, rivalsNear } from '../src/engine/comitia';
+import { foremost, openDay, rivalsNear } from '../src/engine/comitia';
 import { petitio } from '../src/engine/comitiaState';
 import { sampleGame } from '../src/engine/samples';
 import { benchName, benchSaid } from '../src/engine/oratioNames';
@@ -98,8 +98,8 @@ describe('the man against you', () => {
     let seen = 0;
     for (let i = 1; i <= 6; i++) {
       const s = sampleGame('poll', i)!; delete s.player.candidacy!.contio; delete s.player.candidacy!.rival; const o = openContio(s); if (!o) continue;
-      const g = petitio(s)!, d = g.day!; expect(s.player.candidacy!.face).toBe(o.foe); expect(d.ids).toContain(o.foe); expect(foremost(s).map((r) => r.id)).toContain(o.foe);
-      delete s.oratio; for (const n of [3, 4, 7]) expect(rivalsNear(s, d, n)).toContain(d.ids.indexOf(o.foe)); seen++;
+      const g = petitio(s)!; delete s.oratio; delete g.day; expect(openDay(s)).toBe(true); const d = g.day!; /* the speech comes first, and the day after it */ expect(s.player.candidacy!.face).toBe(o.foe); expect(d.ids).toContain(o.foe); expect(foremost(s).map((r) => r.id)).toContain(o.foe);
+      for (const n of [3, 4, 7]) expect(rivalsNear(s, d, n)).toContain(d.ids.indexOf(o.foe)); seen++;
     }
     expect(seen).toBeGreaterThan(3);
   });

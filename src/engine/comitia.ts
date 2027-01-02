@@ -192,7 +192,8 @@ export function openDay(s: GameState): boolean {
   const seats = seatsFor(s, office, addYears(year, 1));
   let men = [...new Map(npcCandidates(s, office, year).map((p) => [p.id, p])).values()].filter((p) => p.id !== pc.id).map((p) => ({ id: p.id, b: candidateScore(s, p, office).total, pri: histSeat(s, p, office, year) ? 1 : 0 })).sort((a, b) => b.b - a.b);
   // the college's own rules pass a man over: here he does not come to the poll
-  const kept: string[] = [], free = men.filter((m) => m.pri || !collegeBarred(s, office, year, m.id, kept) && kept.push(m.id));
+  // (of two of one name it is the man he has been told is against him who comes, R906)
+  const foe = against(s), kept: string[] = men.some((m) => m.id === foe) ? [foe] : [], free = men.filter((m) => m.pri || m.id === foe || !collegeBarred(s, office, year, m.id, kept) && kept.push(m.id));
   if (free.length >= seats) men = free;
   // history's men are ahead of the ordinary ones; between them all the field is as strong as it was (elections.ts runElection)
   const mate = office === 'consul' ? consulsOut(s, [pc.id, ...men.slice(0, 1).map((m) => m.id)]).find((id) => id !== pc.id) : undefined;

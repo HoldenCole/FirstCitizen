@@ -62,7 +62,7 @@ describe('R489: the decree finds the men of Cannae at home', () => {
 
   it('staying at home: the fathers look away, or the censors strike him from his tribe', () => {
     for (const [n, ok] of [[40, true], [-20, false]] as const) {
-      const s = game(-214, 5);
+      const s = game(-214, 5, 6); // (the check is 95% or 5%: a seed in which neither long chance comes up)
       s.flags.cannHome = 1;
       stats(s, n);
       cannensesMonthly(s);

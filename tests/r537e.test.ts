@@ -27,7 +27,7 @@ const F: Facts = { he: 'X', his: 'Xii', mine: 'Vibii', office: 'praetor', war: '
 
 describe('a call is a conversation', () => {
   it('goes on for a second turn in the same window, and tells its numbers at the end', () => {
-    const s = game(), p = ordinary(s)[0];
+    const s = game('catiline', 4), p = ordinary(s)[0]; // (many a call is one question long; this one has two)
     performAction(s, 'befriend', p.id);
     expect(s.pending.map((e) => e.eventId)).toEqual(['sermo']);
     const ev = EVENTS.sermo, first = ev.text(s, s.pending[0].ctx), said = optionLabel(s, ev.options[0], s.pending[0].ctx);

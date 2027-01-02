@@ -15,7 +15,7 @@
 import type { GameState, Person } from './types';
 import { isCaptive } from './captiveState';
 import { rand } from './rng';
-import { player, shortName } from './util';
+import { player, shortName, whoseName } from './util';
 import { staffWord } from './station';
 import { provinceNameIn } from '../data/world';
 import { atSeat } from '../data/powers';
@@ -151,11 +151,11 @@ export function quitService(s: GameState): string {
   if (p.command) { out.push(`you lay down your command in ${prov(p.command.province)}`); p.command = undefined; }
   if (p.staffPost) {
     const sp = p.staffPost, gov = s.people[sp.governorId];
-    out.push(`you leave ${gov ? `${shortName(gov)}'s staff` : 'the governor\'s staff'} in ${prov(sp.province)}, where you served as ${staffWord(s, sp.role)}`);
+    out.push(`you leave ${gov ? `${whoseName(shortName(gov))} staff` : 'the governor\'s staff'} in ${prov(sp.province)}, where you served as ${staffWord(s, sp.role)}`);
     delete p.staffPost;
     delete s.flags.staffExtortionAsked;
   }
-  if (p.aide) { const g = s.people[p.aide.general]; out.push(`you leave ${g ? `${shortName(g)}'s tent` : 'the general\'s tent'} in ${prov(p.aide.province)}`); delete p.aide; }
+  if (p.aide) { const g = s.people[p.aide.general]; out.push(`you leave ${g ? `${whoseName(shortName(g))} tent` : 'the general\'s tent'} in ${prov(p.aide.province)}`); delete p.aide; }
   // the army a military tribune chose (engine/season.ts): no year's credit with its general for a man who left it
   delete s.sflags.tribuneWith;
   delete s.sflags.tribuneProv;

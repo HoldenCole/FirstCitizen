@@ -390,6 +390,12 @@ function eligibleFame(s: GameState): Person[] {
   return ids.map((id) => s.people[id]).filter(Boolean);
 }
 
+/** The man he has been told is against him is on the ballot, and in the projection of it, whoever else is left out (R906). */
+function foeFirst(s: GameState, men: Person[], office: string, year: number): void {
+  const c = s.player.candidacy; if (c?.office !== office || c.year !== year) return;
+  const id = c.rival && !c.rival.withdrawn ? c.rival.id : c.face, at = men.findIndex((p) => p.id === id);
+  if (at > 0) men.unshift(...men.splice(at, 1));
+}
 export function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office, addYears(year, 1));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
@@ -409,6 +415,7 @@ export function npcCandidates(s: GameState, office: string, year: number, opts: 
   }
   // the same order the projected field uses (projectRace), so the men in the projection are the men on the ballot
   eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
+  foeFirst(s, eligible, office, year);
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
   const out: Person[] = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : office === 'censor' ? censorsOf(s, year).filter((p) => !p.hist) : magMen(s, office, addYears(year, 1)).filter((p) => !p.hist))].filter(
@@ -516,6 +523,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
     const younger = eligible.filter((p) => ageInYear(p, addYears(year, 1)) <= LAST_AGE);
     if (younger.length >= wanted || anyNewMan) eligible = younger;
   }
+  foeFirst(s, eligible, office, year);
   const ids = [...fame, ...eligible].slice(0, wanted).map((p) => p.id);
   const rows = ids.map((id) => {
     const p = s.people[id];

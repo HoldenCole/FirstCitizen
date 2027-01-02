@@ -98,6 +98,10 @@ describe('the old calendar, before 153 BC', () => {
     s.year = -154; s.month = 4;
     // (as the game stands in May 154: its consuls in office since March)
     s.flags.seatedYear = -154;
+    // (the consuls of 218 are men whose deaths history dates, and would be past a hundred: two others sit in their chairs)
+    for (const id of s.magistrates.consul) delete s.people[id].currentOffice;
+    s.magistrates.consul = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.hist && !p.currentOffice && p.id !== s.playerId && !s.families[p.familyId].isPlayer && !s.sflags[`fastiMan_${p.id}`]).slice(0, 2).map((p) => p.id);
+    for (const id of s.magistrates.consul) Object.assign(s.people[id], { birthYear: -198, health: 90, currentOffice: 'consul' });
     const was = consuls(s), old = [...s.magistrates.consul];
     for (let i = 0; i < 7; i++) { s.gameOver = undefined as never; month(s); if (s.month === 7) expect(s.electedNext.consul?.length).toBe(2); }
     expect([s.year, s.month]).toEqual([-154, 11]);

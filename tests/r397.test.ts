@@ -30,11 +30,11 @@ function governor(year: number): { s: GameState; power: string } {
 
 describe('Round 397: the king next door', () => {
   it('a governor beside a client king gets his plea once a command, and never in Rome', () => {
-    const { s, power } = governor(-51);
+    const { s } = governor(-51);
     let n = 0;
     for (let i = 0; i < 600 && !s.pending.length; i++) { s.month = i % 12; protectorMonthly(s); n++; }
     const p = s.pending.find((x) => x.eventId === 'protector_plea');
-    expect(p?.ctx.power, `after ${n} months`).toBe(power);
+    expect(POWER_DEFS[String(p?.ctx.power)]?.borders, `after ${n} months`).toContain(s.player.command!.province); // one of the kings beside him: the Jews' or Egypt's
     s.pending = [];
     for (let i = 0; i < 600; i++) protectorMonthly(s);
     expect(s.pending.length).toBe(0); // once a command

@@ -153,6 +153,7 @@ describe('Round 405: the king next door is no free win', () => {
       f.you = 0;
       s.player.command!.loyalty = 60;
       delete s.sflags.protCharge;
+      player(s).dignitas = 100; // (a man with none has none to lose)
       const dig = player(s).dignitas;
       const out = EVENTS.protector_plea.options[0].effect(s, ctx);
       if (f.you === PROTECT.winYou) {
