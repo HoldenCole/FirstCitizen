@@ -5,6 +5,7 @@
 // ask for a post, and at 100 he is asked what it shall be: military tribune years before the vote would have him, or a place
 // in the ranks above men twice his age, or a letter home. The words are data/tabernaculum.ts; the state, tabernaculumState.ts.
 import { ABC, ACIES, ADVENT, CAPTIVUS, CHARTA, CROWNED, CUIUS, DIES, DUTIES, EPISTULA, EQUUS, FINIS, GONE, HANDS, HARENA, LOCUS, MORE_DAYS, MUNUS, NAME_IS, PETITOR, SELLA, TENT_AGE, TENTMATES, TESSERA, TOGA, type Duty, type TentPick, type TentScene } from '../data/tabernaculum';
+import { STEP_AT, type RoleId } from '../data/officium';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { ACTIONS, notInRome, study, studyOdds } from './actions';
@@ -20,6 +21,7 @@ import { isFreedman } from './libertusState';
 import { edge, noteDeeds, noteFight } from './manus';
 import type { Way } from './papilio';
 import { crossingHint } from './praedones';
+import { doneIn, staffOf, stepIn } from './officiumState';
 import { joinStaff, staffChance } from './provinces';
 import { npcGovernors } from './provstate';
 import { isChristian } from './religionState';
@@ -43,7 +45,7 @@ const reads = (s: GameState): boolean => studied(s, 'letters');
 export const mateOf = (s: GameState): string => { const l = TENTMATES.filter((n) => n !== player(s).nomen); return l[lot(s.seed, 'tentmate') % l.length]; };
 
 /** What the army says of him goes up or down, and the line that says so. */
-function name(s: GameState, n: number): string {
+export function name(s: GameState, n: number): string {
   const was = armyName(s); s.flags.tab_name = clamp(was + n, 0, 100);
   const d = armyName(s) - was;
   return d ? `your name in the army ${d < 0 ? '−' : '+'}${Math.abs(d)} (${armyName(s)} of 100)` : `your name in the army ${armyName(s)} of 100`;
@@ -116,7 +118,8 @@ scene('tab_toga', '👦', () => TOGA, (s) => {
 }, isWard);
 scene('tab_munus', '🗝', (s) => MUNUS(reads(s)), (s, k) => {
   s.flags.tab_charge = Number(k?.slice(1) ?? 1);
-  const d = DUTIES.find((x) => x.charge === s.flags.tab_charge);
+  const d = DUTIES.find((x) => x.charge === s.flags.tab_charge), of = s.player.officium;
+  if (d && of) { const r = d.id as RoleId; if (stepIn(s, of.role) < 1) of.role = r; s.flags[`tab_rl_${r}`] = Math.max(1, stepIn(s, r)); s.flags[`tab_rn_${r}`] = Math.max(STEP_AT[1], doneIn(s, r)); } // it is his place on the staff as well (R908)
   return `${d?.name ?? 'It'}: that is yours now, for ${NAME_IS.pay} denarii a month, and you do it the better for it (odds +${Math.round(NAME_IS.perCharge * 4.5)}%).`;
 });
 
@@ -219,7 +222,7 @@ const wait = (s: GameState, k: string, n: number): string | undefined => { const
 export const SPENDS: readonly Spend[] = [
   { id: 'turma', need: 25, name: 'Thirty horsemen, for a week', gives: (s) => `you find out what is over the hills${tentWar(s) ? ', for the war +3' : ''}: dignitas +3, 40 to 90 denarii, his opinion +4; if it goes badly health −10`, p: (s) => can(s)('martial', 6), why: (s) => (me(s) < TENT_AGE.scouts ? `Not before you are ${TENT_AGE.scouts}` : player(s).health < 40 ? 'You are not well enough' : wait(s, 'tab_turma', 4)),
     run: (s, ok) => {
-      s.flags.tab_turma = absMonth(s); const g = hisGeneral(s), f = noteFight(s, ok), w = s.world.wars.find((x) => x.province === s.player.aide!.province);
+      s.flags.tab_turma = absMonth(s); const g = hisGeneral(s), f = noteFight(s, ok), w = s.world.wars.find((x) => x.province === staffOf(s)!.prov);
       if (!ok) return fx.join('They are thirty very experienced men, and you had wanted to go by the valley. So had somebody else', fx.health(s, -10), f);
       if (g) addOpinion(g, 4); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 3);
       return fx.join('On the second day they stop calling you "the young gentleman". On the fifth you come round a hill, and there is a mule train there, and nobody had been expecting anybody', fx.money(s, 40 + lot(s.seed, `turma${absMonth(s)}`) % 51), fx.dignitas(s, 3), 'his opinion +4', w ? 'the war +3' : '', f); } },
@@ -229,18 +232,18 @@ export const SPENDS: readonly Spend[] = [
     run: (s) => { s.flags.tab_gift = absMonth(s); return fx.join('The quartermaster counts it out on a drumhead shield, and looks at you over it, and puts on one more', fx.money(s, 60 + lot(s.seed, `gift${absMonth(s)}`) % 81)); } },
   { id: 'doctor', need: 30, name: 'A month with the one-armed tribune', gives: () => 'he teaches the two best of them every year: martial or stewardship +1', why: (s) => wait(s, 'tab_doctor', 12),
     run: (s) => { s.flags.tab_doctor = absMonth(s); const st = player(s).stats; return fx.join('He has you lay out a battle with beans, and then he moves one bean', fx.improve(s, st.martial <= st.stewardship ? 'martial' : 'stewardship')); } },
-  { id: 'next', need: 35, name: 'Ask for a word with another general', gives: () => 'you are moved to where there is a war', shown: (s) => !tentWar(s) && generals(s).some(([p]) => atWar(s, p) && p !== s.player.aide!.province),
+  { id: 'next', need: 35, name: 'Ask for a word with another general', gives: () => 'you are moved to where there is a war', shown: (s) => !!s.player.aide && !tentWar(s) && generals(s).some(([p]) => atWar(s, p) && p !== s.player.aide!.province),
     run: (s) => { const [p, g] = generals(s).find(([x]) => atWar(s, x) && x !== s.player.aide!.province)!; s.player.aide = { general: g.id, province: p, since: absMonth(s) }; noteJourney(s, p, 'staff', aideWord(s)); noteServed(s, g.id); log(s, `You go over to the tent of ${shortName(g)}, in ${provName(s, p)}.`, 'war'); return `${shortName(g)} reads the letter, and then he reads you. "You will find it noisier here," says he. You are in ${provName(s, p)}`; } },
 ];
 /** What he may ask for with it now, for his page and for the picker. */
 export function tentOwed(s: GameState): Way[] {
-  if (!s.player.aide) return [];
+  if (!staffOf(s)) return [];
   return SPENDS.filter((x) => x.shown?.(s) ?? true).map((x) => ({ id: x.id, name: x.name, p: x.p?.(s) ?? 1, gives: x.gives(s), cost: '', why: armyName(s) < x.need ? `The army must know your name at ${x.need}: it is at ${armyName(s)}` : x.why?.(s) }));
 }
 ACTIONS.push({
   id: 'tent_spend', name: 'Use Your Name', category: 'camp', desc: 'The army knows your name. That is worth something, if you ask.',
   descNow: (s) => `The army has your name at ${armyName(s)} of 100. That opens doors: thirty horsemen, a letter to Rome, a share of what was won. Asking takes nothing from it.`,
-  visible: (s) => !!s.player.aide, blocked: (s) => (tentOwed(s).some((w) => !w.why) ? null : 'There is nothing that you could ask for now.'),
+  visible: (s) => !!staffOf(s), blocked: (s) => (tentOwed(s).some((w) => !w.why) ? null : 'There is nothing that you could ask for now.'),
   arg: { kind: 'route', label: 'What will you ask for?', options: (s) => tentOwed(s).map((w) => ({ value: w.id, label: w.name, detail: `${w.p < 1 ? `${Math.round(w.p * 100)}%: ` : ''}${upper(w.gives)}`, disabled: w.why })) },
   run: (s, id) => { const x = SPENDS.find((q) => q.id === id) ?? SPENDS[1]; return x.run(s, x.p ? fx.roll(s, x.p(s)) : true).replace(/([^.!?"])$/, '$1.'); },
 });

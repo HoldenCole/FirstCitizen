@@ -55,8 +55,8 @@ describe('a boy with nobody', () => {
   });
   it('is taken into a great house when he is known for something, lives there, and can take its name', () => {
     let took = 0, named = 0;
-    for (let seed = 1; seed <= 5; seed++) {
-      const s = orphan(seed * 17, seed % 2 ? 'street' : 'house'); player(s).birthYear = s.year - 9; s.flags.solSeen = 60; const seen: string[] = [];
+    for (let seed = 1; seed <= 30 && took < 4; seed++) { // it is in one life of three (R909)
+      const s = orphan(seed * 17, seed % 2 ? 'street' : 'house'); player(s).birthYear = s.year - 9; s.flags.solSeen = 60; if (!A.houseMay(s)) continue; const seen: string[] = [];
       for (let m = 0; m < 30 && !housed(s) && !s.gameOver; m++) { answer(s, (id) => { seen.push(id); return 0; }); endMonth(s, 'abstain'); }
       if (!housed(s)) continue; took++; expect(seen).toContain('al_domus'); A.sync(s);
       const h = guardianOf(s)!; expect(A.bondOf(s, 'g')).toMatchObject({ id: h.id, k: 'house' }); expect(payerOf(s)?.id).toBe(h.id); for (const c of ['letters', 'grammar', 'rhetoric']) expect(schoolPaid(s, c)).toBe(true); expect(A.houseNear(s)).toBeUndefined();

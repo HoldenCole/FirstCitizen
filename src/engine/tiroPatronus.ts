@@ -31,7 +31,7 @@ import { magnusOf, memToken, openLine, remember, seenOf, speech } from './magnus
 import { tellMore, told } from './told';
 import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
-import { freshlyDead, addOpinion, addRelation, age, fullName, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
+import { freshlyDead, addOpinion, addRelation, age, fullName, hasHeld, log, player, servedUnder, sgn, shortName, stat, yearLabel } from './util';
 import { factionName, imperialNames } from './factionNames';
 import { isWard } from './childState';
 import { togaNew } from './station';
@@ -126,7 +126,7 @@ export function candidates(s: GameState, had: readonly string[] = []): Person[] 
     && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor') && p.id !== s.princepsId && p.id !== s.sflags.pretender && inRomeNow(s, p) && !stateEnemy(s, p)
     && age(s, p) < 78 && p.opinion > -10 && (s.families[p.familyId]?.relation ?? 0) > -20 && p.familyId !== s.sflags.nemesis);
   const score = (p: Person) => (p.faction === pc.faction ? 30 : 0) + (s.families[p.familyId]?.relation ?? 0) * 0.5 + p.opinion * 0.5
-    + (hasHeld(p, 'consul') ? 10 : 0) + (s.families[p.familyId]?.alliance ? 15 : 0) + p.dignitas / 50 + (p.id === s.sflags.prodigyPatron ? 40 : 0);
+    + (hasHeld(p, 'consul') ? 10 : 0) + (s.families[p.familyId]?.alliance ? 15 : 0) + p.dignitas / 50 + (p.id === s.sflags.prodigyPatron ? 40 : 0) + (servedUnder(s, p.id) ? 40 : 0);
   const sorted = ok.filter((p) => !had.includes(p.id) || followedOf(s)[p.id]).sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
   // the man you have followed most is offered first; a save from before the months were counted by name offers the one who
   // thinks best of you

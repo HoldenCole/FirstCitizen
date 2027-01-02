@@ -700,6 +700,8 @@ export interface PlayerState {
   staffPost?: StaffPost;
   /** a young man in a general's tent, who is no officer yet (engine/tabernaculum.ts, R876) */
   aide?: Aide;
+  /** his place on the staff, and what he does in it (engine/officium.ts, R908) */
+  officium?: import('./officiumState').Officium;
   /** an appointment from the Princeps (see engine/imperial.ts) */
   post?: { id: string; since: number; until: number; merit: number; province?: string; /** he has been told that his record is full */ praised?: boolean };
   postsHeld?: string[];
@@ -1002,6 +1004,8 @@ export interface GameState {
   vicus?: import('./vicusState').Vicus;
   /** the people who bring him up, and how near they are to him (engine/alumnus.ts, R889) */
   alumnus?: import('./alumnusState').Alumnus;
+  /** the general whom he served under, now that he is home (engine/dux.ts, R907) */
+  dux?: import('./officiumState').Dux;
   /** the road he has chosen, and what draws him (engine/vocatio.ts, R888) */
   voc?: import('./vocatioState').Vocation;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */

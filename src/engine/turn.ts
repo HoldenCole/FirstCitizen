@@ -110,6 +110,8 @@ import { conversioMonthly } from './conversio';
 import { vatesMonthly } from './vates';
 import { origoMonthly } from './origo';
 import { solusMonthly } from './solus';
+import { duxMonthly } from './dux';
+import { officiumMonthly } from './officium';
 import { tabMonthly } from './tabernaculum';
 import { ranksMonthly } from './castra';
 import { proci } from './proci';
@@ -784,6 +786,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   negotiaMonthly(s); // what comes to a working man in his calling (R893)
   plebsMonthly(s); // a plain man's street (R893)
   tabMonthly(s); // a young man in a general's tent (R876): nothing for anybody else
+  officiumMonthly(s); // his place on a staff, and the general's trouble of the month (R908)
+  duxMonthly(s); // the general whom he served under, at home (R907)
   alumnusMonthly(s); // the people who bring him up (R889): a wing, a house, and what they are to him as a man
   boyDecides(s); // the days on which a boy has to decide something, and the man who pays for his school (R892)
   proci(s); // the houses that ask for him (R892)

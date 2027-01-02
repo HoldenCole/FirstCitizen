@@ -39,6 +39,7 @@
 html[data-still] .pp * { transition: none; }
 /* what he can ask for with it (R892, ui/castra.tsx), and the wooden swords (ui/palus.tsx) */
 .ow { border-bottom: 1px solid var(--line); padding: 0 0 14px; margin: 0 0 22px; max-width: 900px; } .ow h3, .ow h4, .ow p { margin: 0; } .ow h3 { font-size: 1.35rem; } .ow h4 { font-size: 1.05rem; margin-top: 12px; }
+.ow-man { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 0 16px; margin: 8px 0 4px; align-items: start; } .ow-man > :only-child { grid-column: 1 / -1; }
 .ow-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; } .ow-two > :only-child { grid-column: 1 / -1; } .ow .ow-said { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--rubric); }
 .pr-man p { max-width: 70ch; }
 .palus { margin: 16px 0; } .palus h3 { margin: 0 0 4px; padding: 0; border: 0; font: 400 1.3rem/1.2 var(--head); } .palus p { margin: 0 0 8px; max-width: 70ch; } .palus .btn em { font-style: normal; margin-left: 8px; opacity: .75; } .palus-why { margin-left: 12px; color: var(--ink-2); }

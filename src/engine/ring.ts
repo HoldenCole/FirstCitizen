@@ -8,6 +8,7 @@ import { apOf } from './puncta';
 import { ruinBar, ruinHim } from './certamen';
 import { certamenOf } from './certamenState';
 import { doorOf, goIn } from './ianuae';
+import { duxOf, staffOf } from './officiumState';
 import type { GameState, Person } from './types';
 import { ACTIONS, CONTEST, actionBlocked, actionDesc, actionName, actionShown, type ActionArgSpec, type ActionDef } from './actions';
 import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionVisible, MOVED_ACTIONS, type DecisionDef } from './decisions';
@@ -66,7 +67,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['courts', 'plead_case prosecute prepare_case hold_court praetor_quaestio praetor_edict board_freedom sordes voluntary_exile apprentice_advocate tirocinium_fori child_forum'],
   ['rostra', 'speech_rostra rouse_plebs seek_command_people rally_cause fund_cause donative lib_magister transitio agnomen statue recitatio'],
   ['market', 'market_day finance_venture take_calling practise_calling take_work buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
-  ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy tent_serve tent_learn tent_ask tent_home enlist_ranks keep_october child_campus transvectio child_troy'],
+  ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy tent_serve tent_learn tent_ask tent_home enlist_ranks tent_work tent_knot tent_role keep_october child_campus transvectio child_troy'],
   ['baths', 'go_baths cultivate_informants baiae'],
   ['circus', 'go_races private_games aedile_games keep_megalesia puer_games funeral_games'],
   ['subura', 'board_watch board_streets aedile_works keep_compitalia child_mischief puer_out mala_hide mistress'],
@@ -76,7 +77,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['school', 'enrol_course attend_course leave_school philosophy child_greek_tutor'],
   ['palace', 'court_salutatio petition_post appoint_prefect appoint_guard_captain groom_heir puer_council puer_camp puer_sit strenae child_page latus_clavus state_cult religious_edict lex_sacra ask_lex divine_life'],
   ['rival', 'treat_rival counter_rival feud_dirt feud_reconcile feud_terms vengeance_vow'],
-  ['door', 'senex_iudex receive_callers patronage befriend tirocinium child_salutatio sportula lib_salutat father_help'],
+  ['door', 'senex_iudex receive_callers patronage befriend dux_visit dux_ask tirocinium child_salutatio sportula lib_salutat father_help'],
   ['couch', 'banquet spouse_salon near_talk near_gift near_counsel near_grant near_promise near_peace senex_docet child_bird birthday saturnalia keep_saturnalia sacred_feast call_on_kin child_mother child_play family_council'],
   ['desk', 'firm_found firm_day firm_seek firm_rival side_begin side_work senex_ordinat senex_tradit write_memoirs ext_letter ext_news ext_gift ext_commend ext_debt ext_secret abroad_letter near_letter exul_day exul_ask exs_recall_letter exs_foe_letter household_style commendatio make_will commentarii emancipate child_new_guardian beg_recall'],
   ['books', 'study_rhetoric study_philosophy child_library'],
@@ -92,7 +93,7 @@ const KIND: Record<string, HomeSpot | CitySpot> = { self: 'self', trade: 'market
 const FAR: [FarSpot, string][] = [
   ['men', 'tent_learn legion_tentmates legion_dice legion_train drill donative levy_auxiliaries rex_auxilia winter_quarters paint_sign sell_leave signa_savings burial_club child_play'],
   ['ground', 'legion_drill train_arms serve_legions give_battle lead_column campaign_march campaign_siege campaign_storm campaign_forage ride_frontier cross_rubicon purple_bid'],
-  ['staff', 'tent_serve tent_ask govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_volunteer legion_leave crack_legion attend_course enrol_course leave_school'],
+  ['staff', 'tent_serve tent_ask tent_work tent_knot tent_role govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_volunteer legion_leave crack_legion attend_course enrol_course leave_school'],
   ['altar', 'take_auspices vow_temple mithraeum'],
   ['gate', 'tent_home'],
   ['self', 'rest study_rhetoric study_philosophy legion_letters'],
@@ -197,6 +198,7 @@ function forHim(s: GameState, p: Person): string[] {
   if (p.id === currentHeir(s)?.id) out.push('groom_heir', 'hand_over');
   if (p.id === s.princepsId) out.push('court_salutatio', 'petition_post', 'latus_clavus', 'strenae');
   if (p.id === s.player.staffPost?.governorId) out.push('staff_duty');
+  if (p.id === duxOf(s)?.id && !staffOf(s)) out.push('dux_visit', 'dux_ask'); // the general whom he served under (R907)
   if (p.id === nemesisHead(s)?.id) out.push('feud_reconcile', 'feud_terms');
   const riv = rivals(s).find((r) => r.famId === p.familyId);
   if (riv && s.families[p.familyId]?.headId === p.id) out.push('treat_rival');

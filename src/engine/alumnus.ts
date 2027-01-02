@@ -37,7 +37,7 @@ export const DAY = 1, MEET = 0.5, ASK = 0.5;
 export const dayCost = (s: GameState, k: Slot): number => DAY + (k === 't' && alOf(s)?.pays === 'work' ? 0.5 : 0);
 export const WAGE = 10;
 /** What a great house looks for in a boy whom it does not owe anything. */
-export const NOTED = { seen: 50, wing: 50, skill: 10 };
+export const NOTED = { seen: 50, wing: 50, skill: 10 }, HOUSE_LAST = 12;
 /** How hard it is to please them: it grows with him. */
 const TASTE = 0.18, BOLD = 0.17;
 const known = (s: GameState): boolean => isWard(s) && !onThrone(s) && !s.gameOver && player(s).alive && !player(s).exiled;
@@ -230,9 +230,11 @@ scene('al_ala', '🏛', (s, c) => {
   const w = WINGS[k as WingKind]; a.b.w = { n: wingName(s, k as WingKind), k: k as WingKind, b: 15, step: 0 }; leanTo(s, w.road, 2); log(s, `${a.b.w.n} takes you under his wing.`, 'family');
 });
 
+/** Not in every life (R909): one boy in three, and while he is young enough for it to matter. Nobody takes in a boy who is nearly a man, or one who has been in a general's tent. */
+export const houseMay = (s: GameState): boolean => lot(s.seed, 'domus') % 3 === 0 && me(s) <= HOUSE_LAST && s.flags.tab_since === undefined;
 /** How near he is to being asked into a great house: the best of the three ways there. */
 export function houseNear(s: GameState): { at: number; says: string } | undefined {
-  const a = alOf(s); if (!a || !orphanBoy(s) || a.home !== undefined) return undefined;
+  const a = alOf(s); if (!a || !orphanBoy(s) || a.home !== undefined || !houseMay(s)) return undefined;
   const st = player(s).stats, top = (Object.keys(NAMES) as StatKey[]).sort((x, y) => st[y] - st[x])[0], seen = Math.min(100, s.flags.solSeen ?? 0), wing = a.b.w?.b ?? 0;
   const ways: [number, string][] = [[seen / NOTED.seen, `be noticed (${seen} of ${NOTED.seen})`], [st[top] / NOTED.skill, `be very good at something (${NAMES[top]} ${Math.floor(st[top])} of ${NOTED.skill})`], ...(a.b.w ? [[wing / NOTED.wing, `be dear to ${a.b.w.n} (${wing} of ${NOTED.wing})`] as [number, string]] : [])];
   ways.sort((x, y) => y[0] - x[0]); return { at: ways[0][0], says: ways.map((w) => w[1]).join(', or ') };

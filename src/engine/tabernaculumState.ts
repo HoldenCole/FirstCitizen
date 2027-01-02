@@ -3,13 +3,15 @@
 // him (s.player.staffPost is theirs). No events and no dice here.
 import type { Aide, GameState, Person } from './types';
 import { provinceNameIn } from '../data/world';
+import { staffOf } from './officiumState';
 import { shortName } from './util';
 
 export const aideOf = (s: GameState): Aide | undefined => s.player.aide;
-export const hisGeneral = (s: GameState): Person | undefined => (s.player.aide ? s.people[s.player.aide.general] : undefined);
+/** Whom he serves, in the tent or as an officer. */
+export const hisGeneral = (s: GameState): Person | undefined => staffOf(s)?.g;
 /** What the army says of him, from 0 to 100. He keeps it from one general to the next. */
 export const armyName = (s: GameState): number => Math.max(0, Math.min(100, s.flags.tab_name ?? 0));
-export const tentWar = (s: GameState): boolean => s.world.wars.some((w) => w.province === s.player.aide?.province);
+export const tentWar = (s: GameState): boolean => s.world.wars.some((w) => w.province === staffOf(s)?.prov);
 /** "aide to Marcus Fulvius", or for a boy "the general's boy". */
 export const aideWord = (s: GameState, boy = s.sflags.ward === s.playerId): string => { const g = hisGeneral(s); return boy ? (g ? `the boy in ${shortName(g)}${shortName(g).endsWith('s') ? '\'' : '\'s'} tent` : 'the general\'s boy') : g ? `aide to ${shortName(g)}` : 'a general\'s aide'; };
 /** The small thing that he has been given to look after, 1 to 4 (data/tabernaculum.ts DUTIES), while he is in a tent. */

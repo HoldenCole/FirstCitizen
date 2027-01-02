@@ -40,6 +40,7 @@ import { TentBoard } from './papilio';
 import { Bouts } from './palus';
 import { play } from './sound';
 import { Owed } from './castra';
+import { OldGeneral, Place } from './officium';
 import { startBout } from '../engine/palus';
 import { Answer } from './answer';
 import { Hall, HallFace, RoundHim } from './hall';
@@ -273,7 +274,9 @@ export function Overview({ s }: { s: GameState }) {
       <RoadBox s={s} />
       <Certamen s={s} />
       <TentBoard s={s} />
+      <Place s={s} />
       <Owed s={s} />
+      <OldGeneral s={s} />
       <Plebs s={s} />
       <Cella s={s} />
       <Exul s={s} />

@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import { performAction } from '../engine/actions';
 import { owed } from '../engine/castra';
+import { staffOf } from '../engine/officiumState';
 import type { Way } from '../engine/papilio';
 import { promotionBlock, rankIn } from '../engine/soldier';
 import { tentOwed } from '../engine/tabernaculum';
@@ -16,7 +17,7 @@ import { store } from './store';
 
 export function Owed({ s }: { s: GameState }) {
   const [said, setSaid] = useState(''), sol = s.player.soldier, key = `${s.playerId}:${sol ? 'r' : 't'}`, full = s.player.actionsLeft < 1 ? 'No time left this month' : s.pending.length ? 'Something is waiting for you' : undefined;
-  if (!sol && !s.player.aide) return null;
+  if (!sol && !staffOf(s)) return null;
   const shut = (l: Way[]): Way[] => l.map((w) => ({ ...w, why: w.why ?? full })), go = (act: string) => (w: Way) => { const t = performAction(s, act, w.id); play('choose'); setSaid(t); store.commit(); };
   const r = readResult(said), block = sol && sol.rank < 5 ? promotionBlock(s) : undefined;
   return <section key={key} class="ow" aria-label="What you can ask for"><h3>{sol ? 'What you can ask for' : 'What your name is worth'}</h3>
