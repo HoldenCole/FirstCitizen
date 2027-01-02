@@ -127,6 +127,7 @@ describe('his accounts', () => {
     // the October accounts are paid, and his total kept
     const u = setup(-120, 9);
     place(u, 1, 'ephesus', 24);
+    u.flags[ik(1, 'shown')] = 1; // not his first: those are a scene (R893)
     const money = u.player.money;
     institorMonthly(u);
     expect(u.player.money).toBeGreaterThan(money);

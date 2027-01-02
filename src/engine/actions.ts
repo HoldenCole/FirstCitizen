@@ -376,7 +376,7 @@ export const ACTIONS: ActionDef[] = [
     id: 'practise_calling', name: 'Work at Your Calling', category: 'trade', desc: 'A month given wholly to your trade or profession: four times the usual experience, and extra pay.',
     visible: (s) => !!s.player.calling,
     blocked: practiseBlocked,
-    run: (s) => practiseCalling(s),
+    run: (s) => { const t = practiseCalling(s); WORK.case?.(s); return t; },
   },
   {
     id: 'finance_venture', name: 'Finance a Venture', category: 'trade', desc: 'Stake money on a cargo or a contract and wait for it to come home. Ships do not sail in winter.',
@@ -898,7 +898,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return exileBar(s);
   // A prisoner's months are his captor's: the choices of a captivity (escape, word home, the captor's service) come in
   // its own scenes (engine/captivitas.ts), and nothing on this list is his to do (R480).
-  if (s.sflags.capt && s.sflags.captId === s.playerId) return `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}, held in ${s.sflags.captAt ?? 'his camp'}.`;
+  if (s.sflags.capt && s.sflags.captId === s.playerId && a.id !== 'capt_day') return `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}, held in ${s.sflags.captAt ?? 'his camp'}.`;
   if (isWard(s) && !(boyPrinceps(s) ? PUER_ACTIONS : CHILD_ACTIONS).has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   if (isWard(s)) {
     const a0 = age(s, player(s));
@@ -913,6 +913,8 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   return a.blocked?.(s) ?? (s.player.actionsLeft < apOf(s, a) ? noPoints(s, apOf(s, a)) : null);
 }
 
+/** Filled by engine/negotia.ts: a month given to his calling may bring him a case. */
+export const WORK: { case?: (s: GameState) => void } = {};
 /** Filled by engine/certamen.ts, which reads this table and so cannot be read by it. */
 export const CONTEST: { deed?: (s: GameState, id: string) => string } = {};
 /** The odds with so much more put into it, if that helps at all. */

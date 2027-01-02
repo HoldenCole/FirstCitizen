@@ -2,6 +2,7 @@
 // end. Here is the running of it; the scenes are in engine/race.ts and the picture in ui/raceArt.ts.
 // How likely your colour is to win is one figure that moves from step to step, and what you see follows from it. It moves
 // evenly up and down, so a bet kept to the end wins as often as the odds it was made at.
+import { tellIndex } from './told';
 import type { GameState } from './types';
 import { chance, pick, randInt } from './rng';
 import { LOST_HOW } from '../data/toldTexts';
@@ -28,16 +29,18 @@ function run(s: GameState, was: string, mine: number, p: number, out: number): s
 /** A step of a fair game: up or down by the same amount. */
 export function step(s: GameState, p: number): number { const d = Math.min(p, 1 - p) * 0.55; return chance(s, 0.5) ? p + d : p - d; }
 
+/** Each step has six tellings, and none comes again until all have been heard (R893). */
+const SIX = [0, 1, 2, 3, 4, 5];
 /** The chariots are off. The first scene is put in the queue; the money is paid at the finish. */
 export function startRace(s: GameState, b: Bet): void {
   const p = step(s, b.p);
-  s.pending.unshift({ eventId: 'race_laps', ctx: { p: Math.round(p * 1000), mine: b.mine, who: b.who, stake: b.stake, gain: b.gain, names: b.names.join('|'), out: -1, order: run(s, '0123', b.mine, p, -1), say: randInt(s, 0, 2) } });
+  s.pending.unshift({ eventId: 'race_laps', ctx: { p: Math.round(p * 1000), mine: b.mine, who: b.who, stake: b.stake, gain: b.gain, names: b.names.join('|'), out: -1, order: run(s, '0123', b.mine, p, -1), say: tellIndex(s, 'race_laps', SIX) } });
 }
 /** On to the last turn: one of the others may be wrecked on the way. */
 export function nextLap(s: GameState, c: Ctx): void {
   const p = step(s, Number(c.p) / 1000), mine = Number(c.mine), others = String(c.order).split('').map(Number).filter((x) => x !== mine);
   const out = chance(s, 0.55) ? pick(s, others) : -1;
-  s.pending.unshift({ eventId: 'race_turn', ctx: { ...c, p: Math.round(p * 1000), out, order: run(s, String(c.order), mine, p, out), say: randInt(s, 0, 2) } });
+  s.pending.unshift({ eventId: 'race_turn', ctx: { ...c, p: Math.round(p * 1000), out, order: run(s, String(c.order), mine, p, out), say: tellIndex(s, 'race_turn', SIX) } });
 }
 /** The finish. */
 export function finish(s: GameState, c: Ctx): void {

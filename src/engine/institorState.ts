@@ -10,7 +10,8 @@
 //     month of his last letter), :earned, :wed (year), :sonBorn (year), :held (1 while a king holds him in a war),
 //     :bellum (1 once that war's scene is queued), :doomed (1 while a disaster's scene waits), :dead (1 while his heir's
 //     scene waits), :chanceAt, :fellowAt, :freeAt, :nowifeAt (absolute months: his letters mention these for a few
-//     years), :gift, :oldAt, :wasHeld (the year he was let go)
+//     years), :wrote (absolute month you last wrote to him), :keep (1 while the profit stays in the business), :last and
+//     :lastAt (what the last October brought, and its year), :shown (1 once his first accounts have been a scene), :gift, :oldAt, :wasHeld (the year he was let go)
 //   flags inst:cl:<disaster> (the year it fell due, once; whoever was there), inst:seen:<disaster> (the month its war's
 //     chapter was first seen fought, for a lag)
 //   sflags inst:past: the men the house had abroad who are gone, "city|name|from|to|fate" joined by ';' (the last 12),
@@ -52,6 +53,15 @@ export const INST = {
   heldDeath: 0.05,
   /** a letter with nothing new in it is skipped this often (he writes when there is something to say) */
   quietSkip: 0.5,
+  /** his first letter always comes this many months after he sails, and no silence is longer than this (R893) */
+  firstWord: 2,
+  silence: 13,
+  /** a letter of yours: the months between two, and what it does for his regard */
+  wait: 4,
+  kind: 4,
+  /** money put into the business: the share of the city's stake each time, and the most he can use, in stakes */
+  more: 0.5,
+  most: 3,
 } as const;
 
 export const SLOTS = [1, 2] as const;

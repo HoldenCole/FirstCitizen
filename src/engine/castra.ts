@@ -59,9 +59,9 @@ const SHARE = [0.2, 0.55, 1], RAID_REGARD = [0, 4, 10];
 function raidBeat(s: GameState, c: Ctx): { text: string; opts: Pick[] } | undefined {
   const sol = s.player.soldier; if (!sol) return undefined;
   const step = Number(c.step ?? 0), t = TARGETS[Number(c.t ?? 0)] ?? TARGETS[0], say = (x: string): string => put(s, c, x);
-  if (step === 0) return { text: say(RAID_WHERE(!!warOf(s, sol))), opts: TARGETS.map((x, i) => ({ say: x.say, then: say(x.then), also: `if both halves of the night go well, ${x.loot} denarii and renown +${x.renown}; if only one does, about half of it${x.hard ? `; the odds are ${x.hard > 1 ? 'a good deal ' : ''}harder` : ''}`, k: String(i) })) };
+  if (step === 0) return { text: say(RAID_WHERE(!!warOf(s, sol), Number(c.w ?? 0))), opts: TARGETS.map((x, i) => ({ say: x.say, then: say(x.then), also: `if both halves of the night go well, ${x.loot} denarii and renown +${x.renown}; if only one does, about half of it${x.hard ? `; the odds are ${x.hard > 1 ? 'a good deal ' : ''}harder` : ''}`, k: String(i) })) };
   if (step === 1) { const r = RAID_IN[Number(c.v ?? 0) % RAID_IN.length]; return { text: say(r.text), opts: r.opts.map((o) => ({ say: say(o.say), p: odds(s, o.k, 5 + t.hard), then: say(o.then), bad: say(o.bad), also: `half the night is won (${NAMES[o.k]})`, alsoBad: 'you must do it the hard way, health −4', bg: { health: -4 } })) }; }
-  return { text: say(RAID_OUT(Number(c.sc) > 0)), opts: RAID_HOME.map((o) => ({ say: o.say, p: odds(s, o.k, 6 + t.hard), then: o.then, bad: o.bad, also: `you bring it home (${NAMES[o.k]})`, alsoBad: 'you lose much of it, health −6', bg: { health: -6 } })) };
+  return { text: say(RAID_OUT(Number(c.sc) > 0, Number(c.o ?? 0))), opts: RAID_HOME.map((o) => ({ say: o.say, p: odds(s, o.k, 6 + t.hard), then: o.then, bad: o.bad, also: `you bring it home (${NAMES[o.k]})`, alsoBad: 'you lose much of it, health −6', bg: { health: -6 } })) };
 }
 EVENTS.cas_raid = told({ id: 'cas_raid', image: '🗡', title: (_s, c) => RAID_TITLE[Number(c.step ?? 0)] ?? RAID_TITLE[0], valid: (s) => !!s.player.soldier }, {
   beat: raidBeat, acts: 1,
@@ -114,7 +114,7 @@ const tribuneOdds = (sol: Soldier): number => clamp(0.35 + (sol.renown - TRIBUNE
 export const BUYS: readonly Buy[] = [
   { id: 'raid', of: 'regard', need: 45, name: 'Lead a raid of your own', gives: () => `twenty men, and you choose where: up to ${TARGETS[2].loot} denarii and renown +${TARGETS[2].renown}`,
     why: (s) => (player(s).health < 40 ? 'You are too badly wounded' : !summer(s.month) ? 'Not in the winter' : again(s, 'casRaid', 4)),
-    run: (s) => { s.flags.casRaid = absMonth(s); s.pending.push({ eventId: 'cas_raid', ctx: { step: 0, m: mateNow(s), v: lot(s.seed, `raid${absMonth(s)}`) % RAID_IN.length } }); return 'You ask him. He looks at you, and sends for the man with the map'; } },
+    run: (s) => { s.flags.casRaid = absMonth(s); s.pending.push({ eventId: 'cas_raid', ctx: { step: 0, m: mateNow(s), v: tellIndex(s, 'raid_in', RAID_IN.map((_x, i) => i)), w: tellIndex(s, 'raid_where', s.flags.casRaided ? [1, 2, 3] : [0]), o: tellIndex(s, 'raid_out', [0, 4, 8, 1, 5, 6, 2, 3, 7]) } }); s.flags.casRaided = 1; return 'You ask him. He looks at you, and sends for the man with the map'; } },
   { id: 'roll', of: 'regard', need: 60, name: 'Be moved up the roll', gives: (s, sol) => `counts as one campaign more, and seniority is what a rank waits for: ${sol.campaigns} now${promotionBlock(s) ? `. Next rank: ${promotionBlock(s)!.replace(/^./, (c) => c.toLowerCase())}` : ''}`,
     shown: (_s, sol) => sol.rank < 5, why: (s) => again(s, 'casRoll', 12),
     run: (s, sol) => { s.flags.casRoll = absMonth(s); sol.campaigns++; return `The clerk scratches out a line, and writes you in above it, between two men with grey hair. Campaigns ${sol.campaigns}`; } },

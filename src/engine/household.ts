@@ -21,6 +21,7 @@ import { bonds } from './bonds';
 import { PROVINCES } from '../data/world';
 import { startAthens } from './athens';
 import { abroadShut } from './education';
+import { tellIndex } from './told';
 import * as fx from './effects';
 
 const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
@@ -43,7 +44,7 @@ export function householdMonthly(s: GameState): void {
   const stew = servant(s, 'dispensator');
   if (stew && stew.loyalty < 40 && chance(s, 0.04) && !s.pending.some((e) => e.eventId === 'steward_theft')) s.pending.push({ eventId: 'steward_theft', ctx: { id: stew.id } });
   const rich = household(s).find((x) => x.freed && x.skill >= 6);
-  if (rich && chance(s, 0.015)) s.pending.push({ eventId: 'freedman_fortune', ctx: { id: rich.id } });
+  if (rich && chance(s, 0.015) && absMonth(s) - (s.flags.fortuneAt ?? -1e9) >= 36) { s.flags.fortuneAt = absMonth(s); s.pending.push({ eventId: 'freedman_fortune', ctx: { id: rich.id, t: tellIndex(s, 'fortune', [0, 1, 2, 3, 4]) } }); }
   const slave = household(s).find((x) => !x.freed && x.loyalty < 30);
   if (slave && chance(s, 0.03)) s.pending.push({ eventId: 'slave_runs', ctx: { id: slave.id } });
   // the Pontifex Maximus takes a Vestal by lot, from the daughters of good houses
@@ -128,6 +129,14 @@ function goes(s: GameState, p: Person, k: 'forum' | 'castra', m: Person | undefi
   const set = p.via?.k === k ? '' : chooseRoad(s, p, k), t = follow(s, p, m?.id, true);
   return `${p.praenomen} follows ${m ? shortName(m) : 'him'} ${where}. ${t}${set ? ` ${set}` : ''}`;
 }
+/** How a freedman's luck is told, each way once before any comes again (R893). */
+const FORTUNES: ((n: string) => string)[] = [
+  (n) => `${n}, whom you freed, has done well: a share in a grain ship, a bakery on the Aventine, a warehouse at Ostia. By law and custom he owes you respect and service, and he has come to pay it.`,
+  (n) => `${n} comes to your door in a litter. He gets down from it round the corner, so that you shall not see, but the boy has seen. He has brought you something, he says, and it is only what is right.`,
+  (n) => `There is a house going up on the Caelian, with a fish-pond. It is ${n}'s. He used to carry your lantern. He has come this morning to ask whether you would like to see the fish, and he has a purse with him that he does not know how to mention.`,
+  (n) => `${n} has buried a wife, and married a better one, and bought out his partner. He tells you all of it standing up, although you have asked him twice to sit. Then he puts a bag on the table and looks at the ceiling.`,
+  (n) => `You hear of ${n} from other people now: who owes him money, and who would like to. But on the first of the year he is in your hall with the rest of them, in the same old cloak, and this time there is something under it.`,
+];
 const EV: Record<string, EventDef> = {
   vestal_lot: {
     id: 'vestal_lot', image: '🔥', title: () => 'The Lot of Vesta',
@@ -180,7 +189,7 @@ const EV: Record<string, EventDef> = {
   freedman_fortune: {
     id: 'freedman_fortune', image: '💰', title: () => 'Your Freedman Prospers',
     valid: (s, c) => !!sv(s, c),
-    text: (s, c) => `${sv(s, c)!.name}, whom you freed, has done well: a share in a grain ship, a bakery on the Aventine, a warehouse at Ostia. By law and custom he owes you respect and service, and he has come to pay it.`,
+    text: (s, c) => FORTUNES[Number(c.t ?? 0) % FORTUNES.length](sv(s, c)!.name),
     options: [
       { label: 'Accept his gift graciously.', hint: (s, c) => `+${(1500 + (sv(s, c)?.skill ?? 0) * 400).toLocaleString()} denarii; clients +3`, effect: (s, c) => fx.join(fx.money(s, 1500 + sv(s, c)!.skill * 400), fx.clients(s, 3)) },
       { label: 'Ask him to invest it in your name instead.', hint: (s, c) => `A risk: 66% it doubles (+${((1500 + (sv(s, c)?.skill ?? 0) * 400) * 2).toLocaleString()} denarii); otherwise nothing`, effect: (s, c) => (chance(s, 0.66) ? fx.money(s, (1500 + sv(s, c)!.skill * 400) * 2) : 'The ship goes down off Sardinia. Nothing comes of it.') },

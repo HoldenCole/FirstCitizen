@@ -52,7 +52,7 @@ describe('R480: consultant 36\'s small defects', () => {
     expect(routSeat(s, warIn('asia'))).toBe('staff');
   });
 
-  it('a prisoner has nothing on his list: every action says whose prisoner he is (K3)', () => {
+  it('a prisoner has his own days and nothing else (R893): every other action says whose prisoner he is (K3)', () => {
     const s = game('hannibal', -216, 3, 'miles');
     s.month = 8;
     takeCaptive(s, 'hannibal', 'ranks', 'cannae');
@@ -60,7 +60,7 @@ describe('R480: consultant 36\'s small defects', () => {
     s.player.actionsLeft = 3;
     s.player.money = 100000;
     const open = ACTIONS.filter((a) => actionShown(s, a) && !actionBlocked(s, a)).map((a) => a.id);
-    expect(open).toEqual([]);
+    expect(open).toEqual(['capt_day']);
     const rest = ACTIONS.find((a) => a.id === 'rest')!;
     expect(actionBlocked(s, rest)).toBe('You are a prisoner of Hannibal, held in the Carthaginian camp.');
   });

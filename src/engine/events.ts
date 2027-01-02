@@ -1471,7 +1471,7 @@ export function earlierLives(s: GameState, id: string): number {
   return n <= 0 ? 1 : n === 1 ? 0.35 : 0.2;
 }
 /** The old scenes that came round and round: where chance has its own events, each comes once in a life, and seldom (R726). */
-const GIVEN_WAY: ReadonlySet<string> = new Set(['omen', 'philosopher', 'fever', 'poet', 'dinner_invitation', 'veterans', 'cotidie']);
+const GIVEN_WAY: ReadonlySet<string> = new Set(['omen', 'philosopher', 'fever', 'dinner_invitation', 'veterans', 'cotidie']);
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s), who = whoNow(s);
   const eligible = Object.values(EVENTS).filter((e) => {

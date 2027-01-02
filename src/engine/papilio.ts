@@ -203,7 +203,7 @@ export function withMan(s: GameState, i: number, way: string): void {
   const wins = () => { if (plan) plan.off = 1; if (!quietNow(t)) m.side = 1; };
   sol.bond = clamp(sol.bond + 2, 0, 100);
   if (way === 'want') {
-    const k = m.want!, paid = k === 'watch' ? fx.stress(s, 4) : k === 'coin' ? fx.money(s, -6) : k === 'word' ? regard(s, -2) : k === 'wine' ? fx.join(fx.money(s, -3), fx.health(s, -1)) : '';
+    const k = m.want!, paid = k === 'watch' ? fx.stress(s, 4) : k === 'coin' ? fx.money(s, -6) : k === 'word' ? fx.stress(s, 1) : k === 'wine' ? fx.join(fx.money(s, -3), fx.health(s, -1)) : '';
     m.k = clamp(m.k + 16, 0, 100); delete m.want; wins();
     say(t, true, `${N} will not forget it: trust ${Math.round(m.k)}`, k === 'letter' ? learn(s, t, 'learning', growthChance(s, 'learning') / 2) : '', paid);
   } else {

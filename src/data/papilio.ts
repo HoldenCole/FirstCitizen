@@ -95,6 +95,6 @@ export const WANTS: Record<string, { name: string; cost: string }> = {
   watch: { name: 'Take his watch', cost: 'stress +4' },
   coin: { name: 'Lend him six denarii', cost: '6 denarii, which you will not see again' },
   letter: { name: 'Write home for him', cost: 'needs Learning 4' },
-  word: { name: 'Get him off a charge', cost: 'the centurion\'s regard −2' },
+  word: { name: 'Get him off a charge', cost: 'stress +1' },
   wine: { name: 'Drink with him', cost: '3 denarii; health −1' },
 };

@@ -199,7 +199,7 @@ const sgn = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
 
 // —— the state (s.sflags.capt*, s.flags.capt*: a captive's life is his own, and his heir's house is free) ——
 const SFLAGS = ['capt', 'captAt', 'captSeat', 'captId', 'captWho'];
-const FLAGS = ['captFrom', 'captNext', 'captPrice', 'captTries', 'captSold', 'captServed', 'captPeril', 'captFriend', 'captSoldNews', 'captCannae'];
+const FLAGS = ['captFrom', 'captNext', 'captPrice', 'captTries', 'captSold', 'captServed', 'captPeril', 'captFriend', 'captSoldNews', 'captCannae', 'captEdge', 'captTryAt', 'captD_guard', 'captD_tongue', 'captD_strength', 'captD_others', 'captD_price', 'captN_guard', 'captN_tongue', 'captN_strength', 'captN_others', 'captN_price'];
 /** The man is a captive now: his captor's war (its data/histwars.ts id, or '-' for any other). */
 export const captive = (s: GameState): boolean => !!s.sflags.capt && s.sflags.captId === s.playerId;
 export function clearCapt(s: GameState): void {
@@ -373,7 +373,7 @@ export const friendOdds = (s: GameState, x: Exterus): number => clamp(CAPT.frien
 /** His chance of escape: the better of his martial and his intrigue, against the place and how closely he is watched. */
 export function escapeOdds(s: GameState): number {
   const d = captorOf(s.sflags.capt).escape + Math.min(CAPT.escapeWatchMax, (s.flags.captTries ?? 0) * CAPT.escapeWatch);
-  return Math.max(fx.checkChance(s, 'martial', d), fx.checkChance(s, 'intrigue', d));
+  return clamp(Math.max(fx.checkChance(s, 'martial', d), fx.checkChance(s, 'intrigue', d)) + (s.flags.captEdge ?? 0) / 100, 0.05, 0.95); // …and what he has made ready (engine/cella.ts)
 }
 /** What a man who served his captor will hear in the Forum when he comes home, for the hints. */
 const servedNote = (s: GameState): string => (s.flags.captServed ? `; at Rome, dignitas ${sgn(CAPT.servedHomeDig)} for the master you served` : '');

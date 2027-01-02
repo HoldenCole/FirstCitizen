@@ -104,7 +104,7 @@ export function faithMonthly(s: GameState): void {
     const kinds = isWard(s) ? ['boy'] : [...(sonAtHome ? ['physician'] : []), 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', ...(s.player.inRome ? ['neighbour'] : [])];
     s.pending.push({ eventId: 'meet_christian', ctx: { kind: pick(s, kinds) } });
   }
-  if (s.flags.catechumen && !isChristian(s) && s.month === 2 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
+  if (s.flags.catechumen && !isChristian(s) && s.month === 2 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism') && absMonth(s) - (s.flags.easterWait ?? -1e9) >= 60) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
 
   if (!isChristian(s)) return;
   // the Christian year: Easter in April (asked before the calendar turns)
@@ -220,10 +220,10 @@ const FAITH_EVENTS: Record<string, EventDef> = {
   easter_baptism: {
     id: 'easter_baptism', image: '💧', title: () => 'The Easter Vigil',
     valid: (s) => !isChristian(s) && !!s.flags.catechumen,
-    text: (s) => `The night before Easter. ${s.year >= 325 ? 'Since Lent you have' : 'These last days you have'} fasted, been examined, exorcised, and taught the Creed and the Our Father. Now, in the dark, the bishop blesses the water. You will renounce Satan and all his works, go down naked into the font, be anointed with chrism, put on a white robe, and for the first time stay for the whole Mass and receive the Body of Christ.${christianStatus(s) === 0 ? '\n\nThe Church is being hunted. To be baptised now is to put your life in danger.' : christianStatus(s) === 1 ? '\n\nIt is still illegal. Your name will be in the church\'s book.' : ''}`,
+    text: (s) => s.flags.easterWait !== undefined ? `It is the night before Easter again. You have stood at the back of it for years now, and gone out with the other hearers when the doors were shut. The bishop has more grey in his beard. He stops in front of you, with his hand wet, and does not say anything. The water is there, and the white robe, and it is the same robe; they have kept it for you.${christianStatus(s) === 0 ? '\n\nThe Church is being hunted. To be baptised now may be to die.' : ''}` : `The night before Easter. ${s.year >= 325 ? 'Since Lent you have' : 'These last days you have'} fasted, been examined, exorcised, and taught the Creed and the Our Father. Now, in the dark, the bishop blesses the water. You will renounce Satan and all his works, go down naked into the font, be anointed with chrism, put on a white robe, and for the first time stay for the whole Mass and receive the Body of Christ.${christianStatus(s) === 0 ? '\n\nThe Church is being hunted. To be baptised now is to put your life in danger.' : christianStatus(s) === 1 ? '\n\nIt is still illegal. Your name will be in the church\'s book.' : ''}`,
     options: [
       { label: 'Go down into the water.', hint: (s) => `You become a Christian: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress −25, clients +8, the Christians\' regard +20`, effect: (s) => { const left = baptise(s); return fx.join('You come up out of the water into the light of the Easter candles, and the congregation sings', left, fx.stress(s, -25), fx.clients(s, 8), favour(s, 20)); } },
-      { label: 'Ask to wait until you are older, as many do.', hint: () => 'You stay a catechumen (the emperor Constantine was baptised on his deathbed)', effect: () => 'The bishop sighs and blesses you.' },
+      { label: 'Ask to wait until you are older, as many do.', hint: () => 'You stay a catechumen (the emperor Constantine was baptised on his deathbed)', effect: (s) => { s.flags.easterWait = absMonth(s); return 'The bishop sighs and blesses you. He will not ask again for some years.'; } },
       { label: 'Turn back.', hint: () => 'You are no longer a catechumen', effect: (s) => { delete s.flags.catechumen; return 'You leave before the vigil.'; } },
     ],
   },

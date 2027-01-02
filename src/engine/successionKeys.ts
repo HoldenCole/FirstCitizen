@@ -18,6 +18,7 @@ export const HIS_FLAGS = [
   'pugnaAt', // when he last fought on the field (pugna.ts, R719)
   'classisWon', // how his last sea battle ended, for its window (imperial.ts, R732)
   'feudPeace', // the month in which he ended a feud (houses.ts, R715d)
+  'captEdge', 'captTryAt', 'easterWait', 'fortuneAt', 'officiaAsked', // what he had made ready in captivity, the font he put off, a loan asked back (R893)
   'greetAt', 'occasionAt', // whom he greeted and the chance he took this month (occasio.ts, R720)
   'caniAt', 'iraSalon', 'vernaNursed', // the family after fifty, and what his wife has against him (R711)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
@@ -95,7 +96,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['cas', 'pur_', 'pro_', 'gra_', 'tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_'];
+export const HIS_PREFIXES = ['cas', 'pur_', 'pro_', 'gra_', 'tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_', 'neg_', 'plb_', 'captD_', 'captN_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['pro_', 'gra_', 'tab_', 'talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
 

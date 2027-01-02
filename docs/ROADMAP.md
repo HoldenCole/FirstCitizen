@@ -285,6 +285,7 @@ Christianity as a choice, a policy and a danger at every rank.
 - [x] **The people who bring you up (R889):** days played with a guardian, a teacher, a mentor and boys of other houses, whose tastes are found out by trying; an orphan taken under a wing, and into a great house, with its name at the toga.
 - [x] **Boyhood by the month (R891):** one month a turn again, ten action points in each, two outings, 24 undertakings of five goes to work at, 60 new small scenes, and new leaders who come against the king of the street.
 - [x] **Something to do with it (R892):** fights and decisions for a soldier in war and peace, regard, bond and the army's name open requests (asking costs none of it), practice with wooden swords from seven, more for a boy to decide, a mentor and a school fee that do come, and houses that propose a match.
+- [x] **Thirty-two lives (R893):** the freedman abroad writes and can be written to (Estates), a plain man's work and street, five cases for each calling, a prisoner's days, and the scenes that were told too often.
 - [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans

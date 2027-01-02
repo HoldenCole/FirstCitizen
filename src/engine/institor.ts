@@ -249,6 +249,50 @@ ACTIONS.push({
   run: (s, arg) => sendMan(s, arg),
 });
 
+// —— your letters to him (R893) ——
+// A freedman was sent, and his master never heard of him again: he wrote when the dice let him, and the money went by in a
+// line. Now he can be written to, from the Estates page, and the page says where he is and when he last wrote.
+/** What you may tell him, for the page and the picker. */
+export function tellWays(s: GameState, m: Man): { id: string; name: string; p: number; gives: string; cost: string; why?: string }[] {
+  const shut = m.dead || m.doomed ? 'There is news of him on its way' : m.held ? 'He is held: nothing reaches him' : undefined;
+  const lately = INST.wait - (now(s) - (s.flags[ik(m.n, 'wrote')] ?? -1e9)), more = Math.min(room(m), round500(m.city.stake * INST.more)), keep = !!s.flags[ik(m.n, 'keep')];
+  const bigger = Math.round(goodYear(s, m) * (m.stake + more) / m.stake);
+  return [
+    { id: `${m.n}:write`, name: `Write to ${m.short}`, p: 1, gives: `his answer, with the news of ${m.city.name}; his regard +${INST.kind}`, cost: '', why: shut ?? (lately > 0 ? `Your last letter is on its way: ${lately === 1 ? 'next month' : `in ${lately} months`}` : undefined) },
+    { id: `${m.n}:more`, name: 'Send him more money', p: 1, gives: more > 0 ? `his stake +${den(more)}: a good year then brings about ${den(bigger)}, where it brings ${den(goodYear(s, m))} now` : '', cost: more > 0 ? `it costs ${den(more)}` : '', why: shut ?? (more <= 0 ? 'He has as much as that city can use' : s.player.money < more ? `Costs ${den(more)}` : undefined) },
+    { id: `${m.n}:keep`, name: keep ? 'Have the profit sent home again' : 'Leave the profit in the business', p: 1, gives: keep ? 'the money comes to you each October' : 'his stake grows each October, and the years with it', cost: '', why: shut ?? (!keep && room(m) <= 0 ? 'He has as much as that city can use' : undefined) },
+    { id: `${m.n}:home`, name: 'Call him home', p: 1, gives: `+${den(Math.round(m.stake * INST.windUp))} (the stake, less the cost of winding up); clients +1`, cost: '', why: shut },
+  ];
+}
+/** How long since he last wrote, and what he has sent: what the page says of him. */
+export function wordOf(s: GameState, m: Man): { years: number; quiet: number; last?: number; lastAt?: number; earned: number; stake: number; keep: boolean; good: number; odds: number } {
+  const f = (k: string) => s.flags[ik(m.n, k)];
+  return { years: yearsThere(s, m), quiet: now(s) - Math.max(f('letter') ?? m.since, f('lastAt') === undefined ? m.since : f('lastAt')! * 12 + 9), last: f('last'), lastAt: f('lastAt'), earned: f('earned') ?? 0, stake: m.stake, keep: !!f('keep'), good: goodYear(s, m), odds: yearOdds(s, m) };
+}
+/** His answer to a letter of yours: news that he has not told, if there is any. */
+function answerOf(s: GameState, m: Man): string {
+  queueLetter(s, m, 'news');
+  const c = s.pending.pop()?.ctx as Ctx;
+  return `Your letter goes with the next ${dry(m.city) ? 'caravan' : 'ship'}, and his answer comes back with the same master. "${newsLine(s, m, c)}"`;
+}
+ACTIONS.push({
+  id: 'institor_tell', name: 'Write to Your Man Abroad', category: 'trade',
+  desc: 'Your freedman abroad is as near as the next ship. Write to him for his news, send him more money, leave the profit in his business, or call him home.',
+  descNow: (s) => { const m = allMen(s)[0]; if (!m) return 'You have no man abroad.'; const w = wordOf(s, m); return `${m.name} is at ${m.city.name}. He last wrote ${w.quiet < 1 ? 'this month' : `${monthsWord(w.quiet)} ago`}. Write to him for his news, send him more money, leave the profit in his business, or call him home.`; },
+  visible: (s) => allMen(s).length > 0,
+  blocked: (s) => (allMen(s).some((m) => tellWays(s, m).some((w) => !w.why)) ? null : 'Nothing that you write would reach him now.'),
+  arg: { kind: 'route', label: 'What will you tell him?', options: (s) => allMen(s).flatMap((m) => tellWays(s, m).map((w) => ({ value: w.id, label: allMen(s).length > 1 ? `${w.name} (${m.city.name})` : w.name, detail: `${w.why ? `${w.why}. ` : ''}${cap(w.gives)}`, disabled: w.why }))) },
+  run: (s, arg) => {
+    const men = allMen(s), [n, what] = String(arg ?? `${men[0]?.n}:write`).split(':'), m = men.find((x) => x.n === Number(n)) ?? men[0];
+    if (!m) return 'You have no man abroad.';
+    if (what === 'more') { const more = Math.min(room(m), round500(m.city.stake * INST.more)); s.flags[ik(m.n, 'stake')] = m.stake + more; return fx.join(`A strongbox goes out to ${m.city.name} under your seal. ${m.short} sends a receipt for it, with the number written out in words`, fx.money(s, -more), `his stake is ${den(m.stake + more)} now`, regard(s, m, 2)); }
+    if (what === 'keep') { if (s.flags[ik(m.n, 'keep')]) { delete s.flags[ik(m.n, 'keep')]; return `You write to ${m.city.name}: send it home. From next October the year's profit comes to you.`; } s.flags[ik(m.n, 'keep')] = 1; return `You write to ${m.city.name}: put it to work. From next October the profit stays in the business, and his stake grows by it.`; }
+    if (what === 'home') { const back = Math.round(m.stake * INST.windUp); endMan(s, m, 'home'); return fx.join(`He sells the stock, gives up the lease, and comes up your street some weeks later, browner than he went, with a present for everybody in the house. He has still got your seal`, fx.money(s, back), fx.clients(s, 1)); }
+    s.flags[ik(m.n, 'wrote')] = now(s);
+    return fx.join(answerOf(s, m), regard(s, m, INST.kind));
+  },
+});
+
 // —— the freedman writes first (R505) ——
 // R477's man abroad waited behind a menu that no life opened (consultant review 37, proposal 7). Now the chance comes to
 // the house: a freedman who asks to be sent; a shipowner of Puteoli with room in his station abroad; a guest-friend with
@@ -689,6 +733,14 @@ const hold = (s: GameState, m: Man): void => { s.flags[ik(m.n, 'held')] = 1; };
 // —— the year's accounts, his old age and his death ——
 const BAD = ['a ship lost at sea with half the stock', 'a debtor who ran off owing more than the year\'s profit', 'prices that fell the week before the fleet came in', 'a fire in the warehouse by the harbour'];
 const BAD_DRY = ['a caravan robbed on the road with half the stock', 'a debtor who ran off owing more than the year\'s profit', 'prices that fell the week before the caravans came in', 'a fire in the warehouse by the market'];
+/** What more of your money he could use at his city. */
+const room = (m: Man): number => Math.max(0, m.city.stake * INST.most - m.stake);
+/** Money put into his business, as much as it can use: what was put in. */
+function putIn(s: GameState, m: Man, amt: number): number {
+  const put = Math.min(room(m), amt);
+  s.flags[ik(m.n, 'stake')] = m.stake + put;
+  return put;
+}
 function accounts(s: GameState, m: Man): void {
   if (m.held) {
     if (chance(s, INST.heldDeath)) dies(s, m, 'held');
@@ -700,7 +752,11 @@ function accounts(s: GameState, m: Man): void {
   const good = rand(s) < yearOdds(s, m);
   const amt = good ? Math.round(full * (0.85 + rand(s) * 0.3)) : Math.round(full * INST.badYear);
   s.flags[ik(m.n, 'earned')] = (s.flags[ik(m.n, 'earned')] ?? 0) + amt;
-  log(s, good
+  s.flags[ik(m.n, 'last')] = amt; s.flags[ik(m.n, 'lastAt')] = s.year;
+  // the first accounts are a scene: what is to be done with the money, this year and after (R893)
+  if (!s.flags[ik(m.n, 'shown')]) { s.flags[ik(m.n, 'shown')] = 1; s.pending.push({ eventId: 'inst_rationes', ctx: { n: m.n, id: m.id, x: amt, good: good ? 1 : 0 } }); return; } // …and he is alive to ask it
+  if (s.flags[ik(m.n, 'keep')] && room(m) > 0) { const put = putIn(s, m, amt); log(s, `${m.name} writes up the year at ${m.city.name}: ${den(amt)} of profit${put < amt ? `, of which ${den(put)}` : ''} stays in the business, as you told him${put < amt ? `; the rest comes home: ${fx.money(s, amt - put)}` : ''}. His stake is ${den(s.flags[ik(m.n, 'stake')] ?? m.stake)} now.`, good ? 'good' : 'info'); }
+  else log(s, good
     ? `${m.name} sends the year's accounts from ${m.city.name}: ${fx.money(s, amt)}${t.why.length ? `, less than in peace (${t.why.join(', ')})` : ''}.`
     : `A bad year at ${m.city.name}: ${pick(s, dry(m.city) ? BAD_DRY : BAD)}. ${m.short} sends what is left: ${fx.money(s, amt)}.`, good ? 'good' : 'info');
   const a = ageOf(s, m);
@@ -764,7 +820,11 @@ export function institorMonthly(s: GameState): void {
     warWatch(s, m);
     if (s.month === INST.accounts) accounts(s, m);
     const live = manIn(s, n);
-    if (!live || live.dead || live.held || crowded(s)) continue;
+    if (!live || live.dead || live.held || s.pending.some((p) => p.eventId.startsWith('inst_'))) continue;
+    // his first letter always comes, and he is never silent for much more than a year, whatever else is going on (R893)
+    const quiet = now(s) - (s.flags[ik(n, 'letter')] ?? live.since), unheard = (s.flags[ik(n, 'letter')] ?? live.since) <= live.since && live.gen === 1;
+    if (unheard ? quiet >= INST.firstWord : quiet >= Math.max(INST.silence, sceneNums(s, 'agents').gap + 2)) { queueLetter(s, live, unheard ? 'news' : letterKind(s, live)); continue; }
+    if (crowded(s)) continue;
     const often = sceneNums(s, 'agents'); // the player's setting (engine/sceneRules.ts)
     if (now(s) - (s.flags[ik(n, 'letter')] ?? live.since) < often.gap || !chance(s, often.chance)) continue;
     const kind = letterKind(s, live);
@@ -805,6 +865,22 @@ const windOf = (m: Man | undefined): number => Math.round(stakeOf(m) * INST.wind
 const cityName = (c: Ctx): string => EMPORIUM_BY_ID[String(c?.city)]?.name ?? 'his city';
 
 const EV: Record<string, EventDef> = {
+  inst_rationes: {
+    id: 'inst_rationes', image: '🧾', title: (s, c) => { const m = manOf(s, c); return m ? `The First Money from ${m.city.name}` : 'The First Money from Abroad'; },
+    valid: (s, c) => !!manOf(s, c),
+    text: (s, c) => {
+      const m = manOf(s, c); if (!m) return 'The accounts have come.';
+      return `The last ${dry(m.city) ? 'caravan' : 'ship'} of the year brings a box with your seal on it, and ${m.short}'s accounts on top. He has put down everything, even the lamp oil. ${Number(c.good) ? `When it is all counted there are ${den(Number(c.x))} for you.` : `It has been a bad year, and he says so in the first line. There are ${den(Number(c.x))} for you.`}\n\n"Shall I send it every October," he asks at the bottom, "or would you have me put it to work?"`;
+    },
+    options: [
+      { label: 'Send it home, this year and every year.', hint: (_s, c) => `+${den(Number(c.x))} now, and the year's profit each October. You can change it on your Estates page.`,
+        effect: (s, c) => fx.join('You write "home", and sign it. The box goes under your bed', fx.money(s, Number(c.x))) },
+      { label: 'Leave it in the business.', hint: (s, c) => { const m = manOf(s, c); return m ? `His stake grows by ${den(Math.min(room(m), Number(c.x)))} to ${den(m.stake + Math.min(room(m), Number(c.x)))}, and a good year brings more. So each October, until you say otherwise on your Estates page.` : ''; },
+        effect: (s, c) => { const m = manOf(s, c); if (!m) return ''; const put = putIn(s, m, Number(c.x)); s.flags[ik(m.n, 'keep')] = 1; return fx.join(`The box goes back as it came. ${m.short} has the money in ${m.city.goods[0]} before the week is out`, put < Number(c.x) ? fx.money(s, Number(c.x) - put) : '', `his stake +${den(put)}`, regard(s, m, 2)); } },
+      { label: 'Send it home, less a tenth for him.', hint: (_s, c) => `+${den(Math.round(Number(c.x) * 0.9))} now, and the year's profit each October. His regard +10: a man who is well thought of has better years.`,
+        effect: (s, c) => { const m = manOf(s, c); if (!m) return ''; return fx.join('He writes back that he has bought a chair. He had been sitting on a jar', fx.money(s, Math.round(Number(c.x) * 0.9)), regard(s, m, 10)); } },
+    ],
+  },
   inst_letter: {
     id: 'inst_letter', image: '✉', title: titleOf,
     valid: (s, c) => !!manOf(s, c),

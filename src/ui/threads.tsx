@@ -1,3 +1,6 @@
+import { allMen } from '../engine/institorState';
+import { wordOf } from '../engine/institor';
+import { coins } from './coins';
 import { held, holdName } from '../engine/indicia';
 import { monthsFor } from '../data/world';
 import { doorsNow } from '../engine/ianuae';
@@ -89,6 +92,7 @@ export function Threads({ s }: { s: GameState }) {
   if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${provinceNameIn(s.sflags.patronOf, s.year)}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });
   if (s.flags.seaLoanDue !== undefined) { const m = Math.max(0, s.flags.seaLoanDue - s.stats.monthsPlayed); items.push({g: 'owed', text: `A sea loan of yours is at sea: ${(s.flags.seaLoanSingle === 1 ? SEA_SINGLE : SEA_RETURN).toLocaleString()} denarii due in ${m} month${m === 1 ? '' : 's'}${s.flags.seaStorm === 1 ? ', if the ships survived the storm' : ''}.`, cls: 'good' }); }
   if (s.flags.caesarLoan) { const m = Math.max(0, (s.flags.caesarLoanDue ?? 0) - absMonth(s)); items.push({g: 'owe', text: `You owe ${s.flags.caesarLoan.toLocaleString()} denarii to Caesar's bank, due in ${m} month${m === 1 ? '' : 's'}.`, cls: 'bad', tip: 'Collected to the coin on the day: from your strongbox, or else your pledged estates at half their price.' }); }
+  for (const m of allMen(s)) { const w = wordOf(s, m); items.push({ g: 'owed', go: 'estates', text: `${m.name}, your man at ${m.city.name}: ${m.held ? 'held there in the war' : w.quiet < 1 ? 'he wrote this month' : `he last wrote ${w.quiet === 1 ? 'a month' : `${w.quiet} months`} ago`}${w.lastAt !== undefined ? `; last October ${w.keep ? 'made' : 'brought'} ${coins(w.last ?? 0)}` : ''}.`, tip: 'Your Estates page has his accounts, and you can write to him from there.' }); }
   if (s.flags.oathLoanBack !== undefined) items.push({g: 'owed', text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
   const r = aemulus(s);
   if (r) items.push({pid: r.id,  text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });

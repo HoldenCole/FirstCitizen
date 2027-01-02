@@ -98,6 +98,9 @@ import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
 import { Street, streetGoal } from './vicus';
+import { Procul } from './procul';
+import { Plebs } from './plebs';
+import { Cella } from './cella';
 import { onStreet } from '../engine/vicusState';
 import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
@@ -265,6 +268,8 @@ export function Overview({ s }: { s: GameState }) {
       <Certamen s={s} />
       <TentBoard s={s} />
       <Owed s={s} />
+      <Plebs s={s} />
+      <Cella s={s} />
       {(s.player.soldier || s.player.aide) && <Bouts s={s} />}
       <div class="ov-head">
         <HallFace s={s} />
@@ -483,7 +488,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(s.senate.motion.route === 'senate' ? `The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.` : `"${s.senate.motion.title}" goes to the people at the end of the month. The Senate page says how the tribes stand.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !currentHeir(s) && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
-  if (p.soldier || p.aide) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
+  if (isCaptive(s) || p.soldier || p.aide) { /* the legion is your school, and a prison is none */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
   else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ladder(s).floor ? ', which men seek at about ' + quaestorAge(s) : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
@@ -498,6 +503,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions: Propose a Law).');
   if (s.era === 'crisis' && p.command?.legions) out.push('The Republic is in crisis, and you have legions... ');
   if (!isWard(s) && !caesar) out.unshift(...purseLines(s));
+  if (isCaptive(s)) return ['You are a prisoner. Somebody at home may pay for you; until then, what you make ready each month adds to the odds of getting out yourself.'];
   if (!out.length) out.push(s.princepsId === s.playerId ? 'Rome is quiet. Keep the legions paid, the grain coming and your heir known to both.' : 'Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
   return out.slice(0, 6);
 }
@@ -969,6 +975,7 @@ export function Estates({ s }: { s: GameState }) {
           <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}{marketCauses(s).length ? ` — ${marketCauses(s).join(', ')}` : ''}</p>
         </div>
       </div>
+      <Procul s={s} />
       <div class="card">
         <div class="spread"><h3>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>See them on the map</button>}</div>
         {p.properties.length === 0 && <p class="muted small">You own no property.</p>}

@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { chance, rand } from './rng';
-import { addOpinion, addRelation, age, log, onTheMarch, player, shortName, wearsPurple } from './util';
+import { addOpinion, addRelation, age, log, onTheMarch, player, shortName, stat, wearsPurple } from './util';
 import { dirtW, hold, holdName } from './indicia';
 import { doorsNow } from './ianuae';
 import { inRomeNow } from './presence';
@@ -135,7 +135,8 @@ export function officiaMonthly(s: GameState): void {
   else if (m && pc.senator && s.player.inRome && m.proposerId !== s.playerId && !s.sflags.officiaPledge && chance(s, 0.6)) kind = 'officium_vote';
   else if (sonOf(s, p) && chance(s, 0.6)) kind = 'officium_son';
   s.flags.officiaAt = now;
-  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '', sum: kind === 'officium_loan' ? due.sum ?? 0 : 0 } });
+  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '', sum: kind === 'officium_loan' ? due.sum ?? 0 : 0, n: kind === 'officium_loan' && due.sum ? s.flags.officiaAsked ?? 0 : 0 } });
+  if (kind === 'officium_loan' && due.sum) s.flags.officiaAsked = (s.flags.officiaAsked ?? 0) + 1;
 }
 
 const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breach(s, String(c.pid), how) || `${shortName(him(s, c))} says nothing, and does not ask again`;
@@ -169,6 +170,14 @@ function freshLetter(s: GameState): number {
   return v;
 }
 
+/** How a loan without interest is asked for, the first time and the times after it (R893). */
+const WANTED: ((n: string, sum: string) => string)[] = [
+  (n, sum) => `${n} sends his freedman with a polite note: the ${sum} denarii he lent you without interest are wanted back. It has been a bad year for him.`,
+  (n, sum) => `It is the same freedman, and a shorter note. ${n} had understood that it would be this year. There are ${sum} denarii, and he has underlined the number.`,
+  (n, sum) => `There is no note this time. ${n} has come himself, and has sat down, and is looking at your furniture as if he were adding it up. "${sum}," he says at last.`,
+  (n, sum) => `${n} no longer mentions the ${sum} denarii. He asks after your health, in front of people, in a certain voice. Everybody in the portico knows what the voice is about.`,
+  (n, sum) => `The freedman of ${n} knows your doorkeeper by name now, and they have been talking about their knees. He is sorry to trouble you. It is about the ${sum} denarii.`,
+];
 const EV: Record<string, EventDef> = {
   friend_in_rome: {
     id: 'friend_in_rome', image: '✉', title: (s, c) => `A Letter from ${shortName(him(s, c))}`,
@@ -250,7 +259,7 @@ const EV: Record<string, EventDef> = {
   officium_loan: {
     id: 'officium_loan', image: '💰', title: (s, c) => `${shortName(him(s, c))} Needs Money`,
     valid: (s, c) => !!him(s, c)?.alive,
-    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, ${hasSon(s, him(s, c)) ? 'a son' : 'a friend'}'s debts. He would not ask a stranger. He asks you, because of ${deed(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
+    text: (s, c) => c.sum ? WANTED[Math.min(Number(c.n ?? 0), WANTED.length - 1)](shortName(him(s, c)), due(s, c).toLocaleString()) : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, ${hasSon(s, him(s, c)) ? 'a son' : 'a friend'}'s debts. He would not ask a stranger. He asks you, because of ${deed(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
     options: [
       { label: 'Give it, and do not speak of repayment.', labelFn: (_s, c) => (c.sum ? 'Repay him in full, with your thanks.' : 'Give it, and do not speak of repayment.'), hint: (s, c) => (c.sum ? `−${due(s, c).toLocaleString()} denarii; the loan is repaid, and the debt with it (his opinion +5)` : `−${due(s, c).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`),
         blocked: (s, c) => (s.player.money < due(s, c) ? 'You do not have it' : null),
@@ -261,6 +270,9 @@ const EV: Record<string, EventDef> = {
       { label: 'Tell him plainly that you cannot, and ask for time.', hint: () => 'Only when you cannot pay even half: no breach; the debt stands and he will ask again in a year (his opinion −5)',
         blocked: (s, c) => (s.player.money >= due(s, c) / 2 ? 'You can afford at least half' : null), hidden: (s, c) => s.player.money >= due(s, c) / 2,
         effect: (s, c) => { addOpinion(him(s, c), -5, 'You could not pay what you owed him'); s.flags.officiaAt = s.stats.monthsPlayed; return `${shortName(him(s, c))} looks at your atrium, and believes you. "Next year, then" (his opinion −5)`; } },
+      { label: 'Offer to work it off.', hint: (s) => `Only when you cannot pay even half, and he has asked before: a season of his errands, his letters and his tenants, and you are quits. Stress +10, dignitas −2${stat(player(s), 'stewardship') >= 8 ? '; his opinion +5, as you do it well' : ''}`,
+        hidden: (s, c) => !c.sum || s.player.money >= due(s, c) / 2 || Number(c.n ?? 0) < 1,
+        effect: (s, c) => { const p = him(s, c), r = repay(s, p.id); delete s.flags.officiaAsked; if (stat(player(s), 'stewardship') >= 8) addOpinion(p, 5, 'You worked off what you owed him, and did it well'); return fx.join('You are up before he is, for a whole season. You find out how many steps there are in his house, and who has been watering the wine. At the end of it he tears the tablet across, and gives you both halves', r, fx.stress(s, 10), fx.dignitas(s, -2)); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you turned him away in his need') },
     ],
   },

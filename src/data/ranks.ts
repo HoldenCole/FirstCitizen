@@ -133,7 +133,7 @@ export const ACTION_ROLES = {
   PRINCE: 'caesar ward',
 } as const;
 export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
-  GROWN: `leave_school study_rhetoric train_arms study_philosophy manage_estates cultivate_informants spouse_salon propose_law carry_bill govern extort
+  GROWN: `capt_day leave_school study_rhetoric train_arms study_philosophy manage_estates cultivate_informants spouse_salon propose_law carry_bill govern extort
     drill give_battle ext_letter ext_gift ext_news ext_commend ext_debt ext_secret sacrifice consult_haruspex watch_skies
     pontifical_ruling sibylline_oracle sacred_feast take_auspices paint_sign vow_temple join_cult abroad_letter provincial_works
     campaign_march campaign_forage campaign_siege campaign_storm winter_quarters levy_auxiliaries consul_agenda consul_levy censor_lectio
@@ -143,7 +143,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
   BENCHES: `go_races`,
-  EVERYONE: `enrol_course attend_course rest solus_work contubernium tent_serve tent_learn tent_home`,
+  EVERYONE: `tent_spend vicus_men enrol_course attend_course rest solus_work contubernium tent_serve tent_learn tent_home`,
   PRIVATE: `tent_ask home_town solus_stone take_calling practise_calling prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
     seek_priesthood mithraeum petition_post post_duty post_skim post_resign abroad_season seek_staff_post staff_duty lead_column hold_assizes
@@ -151,13 +151,13 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     seek_command_people lend_to_senator call_loan receive_callers keep_lupercalia borrow repay_debt call_favour court_legacy
     call_in_favour ask_favour market_day petition_religion petition_citizenship father_help vestal_intercede counter_rival seek_board
     praetura_ask tres_ask board_mint board_watch board_freedom board_streets exs_recall_letter exs_foe_letter lib_redime lib_salutat lib_monumentum
-    lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
-  TOWN: `senex_docet senex_iudex senex_sententia finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
+    lib_magister lib_sevir enlist_ranks institor_send institor_tell mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
+  TOWN: `plebs_day plebs_ask senex_docet senex_iudex senex_sententia finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
     mala_bread mala_hide mala_bury mala_child church_defensor plead_church`,
   CIVIL: `banquet endow_building great_work household_style found_titulus`,
   CAESAR: `donative flatter_senate imperial_grain proscribe appoint_prefect appoint_guard_captain groom_heir commend_candidate imperial_forum
     imperial_tour`,
-  CAMP: `legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,
+  CAMP: `camp_ask legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,
   BOY: `child_play child_forum child_campus child_mischief child_foster child_shrine child_accounts child_mother child_library child_nurse
     child_atrium child_salutatio child_bird solus_shine`,
   PRINCE: `puer_council puer_games puer_camp puer_sit puer_play puer_out`,
