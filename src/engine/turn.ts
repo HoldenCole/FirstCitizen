@@ -414,6 +414,8 @@ import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
 import { negotiaMonthly } from './negotia';
 import { professioMonthly } from './professio';
+import { parergonMonthly } from './parergon';
+import { sideEdge } from './parergonState';
 import { plebsMonthly } from './plebs';
 import { mercatorMonthly } from './mercator';
 import { lisBegin, lisMonthly, lisYields } from './lis';
@@ -462,6 +464,7 @@ export function forecast(s: GameState): Forecast {
   if (s.player.soldier) add(inc, 'Army pay', SOLDIER_RANKS[s.player.soldier.rank].pay);
   add(inc, allowanceLabel(s), allowance(s));
   add(inc, 'Salary', postSalary(s));
+  add(inc, 'What you made on the side', sideEdge(s, 'month'));
   add(inc, 'Interest on loans', loanInterest(s));
   const f = upkeepFactor(s);
   add(up, `Household (${styleName(s)})`, upkeepPerMonth(s) * f);
@@ -523,6 +526,7 @@ export function economy(s: GameState): MonthReport {
   income += allowance(s);
   // an imperial post's salary
   income += postSalary(s);
+  income += sideEdge(s, 'month'); // a crane, a vineyard of his own planting (engine/parergon.ts, R898)
   // a trade or profession, and cargoes coming home
   income += callingMonthly(s, lines);
   // the children's teachers (engine/education.ts)
@@ -765,6 +769,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
   gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
   ranksMonthly(s); // a soldier's own days, and the fights that always come (R892)
+  parergonMonthly(s); // what he has in hand on the side (R898)
   professioMonthly(s); // a step of his career, or a calling that his studies have opened (R897)
   negotiaMonthly(s); // what comes to a working man in his calling (R893)
   plebsMonthly(s); // a plain man's street (R893)

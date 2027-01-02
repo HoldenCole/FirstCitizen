@@ -285,3 +285,9 @@ How it is done: a start may have a `boyhood` (`data/scenarios.ts`), the year, wo
 - The advocate, the jurist and the four choose their work each month from three that wait ("Take a Case"), each with its odds, what his studies add and what the next course would; now and then a great case, once in a life.
 - Thirty-six steps in a career, offered as windows when rank and schooling allow (patron of a town, a seat on the praetor's council, Caesar's seal, Caesar's physician, a public chair). Each has two answers that last. The Estates page lists what he holds and what the rest ask.
 - An heir in his father's calling does not read his father's scenes again for 25 years; a second son comes of age in other words.
+
+**Side projects (R898).** "Let's introduce side projects where people can work on side projects, such as writing a book or working for somebody or doing some kind of research" (the user, 2 January 2027).
+- Twenty-two of them (`data/parerga.ts`, rules in `engine/parergon.ts`): six books, six questions, six pieces of work for a senator whom the game names, four things made by hand. A boy of twelve may begin some of them.
+- One at a time, two sittings a month at most (or "always"), three to eight months. Two turning points on the way, each with three answers that make the work better, worse, quicker or slower; the odds of the last day are always on the page (Career: On the Side).
+- On the last day he says what becomes of it: let the city read it, give it, sell it, keep it, take pay or be owed a service. Each leaves an advantage for life, in trials, speeches, ventures, land, health, elections, building or the pay of a calling.
+- Now and then a senator asks for work to be done, once in four years at most.

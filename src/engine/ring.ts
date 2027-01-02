@@ -78,7 +78,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['rival', 'treat_rival counter_rival feud_dirt feud_reconcile feud_terms vengeance_vow'],
   ['door', 'senex_iudex receive_callers patronage befriend tirocinium child_salutatio sportula lib_salutat father_help'],
   ['couch', 'banquet spouse_salon near_talk near_gift near_counsel near_grant near_promise near_peace senex_docet child_bird birthday saturnalia keep_saturnalia sacred_feast call_on_kin child_mother child_play family_council'],
-  ['desk', 'senex_ordinat senex_tradit write_memoirs ext_letter ext_news ext_gift ext_commend ext_debt ext_secret abroad_letter near_letter exul_day exul_ask exs_recall_letter exs_foe_letter household_style commendatio make_will commentarii emancipate child_new_guardian beg_recall'],
+  ['desk', 'side_begin side_work senex_ordinat senex_tradit write_memoirs ext_letter ext_news ext_gift ext_commend ext_debt ext_secret abroad_letter near_letter exul_day exul_ask exs_recall_letter exs_foe_letter household_style commendatio make_will commentarii emancipate child_new_guardian beg_recall'],
   ['books', 'study_rhetoric study_philosophy child_library'],
   ['chest', 'manage_estates estate_orders lend_to_senator call_loan borrow repay_debt court_legacy free_servant child_accounts mala_bury give_to_poor'],
   ['altar', 'child_shrine keep_parentalia parentalia sick_vow juno_lucina saints_for_child restore_rite'],

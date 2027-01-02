@@ -737,6 +737,8 @@ export interface PlayerState {
   household?: Servant[];
   /** your trade or profession (engine/commerce.ts) */
   calling?: Calling;
+  /** what he has in hand on the side, and what he has finished (engine/parergon.ts, R898) */
+  side?: import('./parergonState').SideWork; sideDone?: import('./parergonState').SideDone[];
   /** Boyhood friends (person ids) made while a ward: see engine/childhood.ts. */
   friends?: string[];
   ventures?: Venture[];

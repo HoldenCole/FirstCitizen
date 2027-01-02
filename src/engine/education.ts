@@ -1,6 +1,7 @@
 // The education ladder (data/schools.ts): enrol in a course, attend it month by month, and keep what it
 // teaches for good. The effects of finished courses are read by the systems they touch (speeches, trials,
 // battles, estates, health, the priestly colleges) through the small helpers at the bottom.
+import { sideEdge, sideHealth } from './parergonState';
 import { exileBar } from './exsiliumState';
 import type { GameState, Person, StatKey } from './types';
 import { idesCame } from './timeline';
@@ -190,19 +191,19 @@ function finish(s: GameState, c: CourseDef): string {
 
 // ————— what the courses do —————
 /** Senate speeches (senate.ts speechChance). */
-export const speechBonus = (s: GameState): number => (studied(s, 'rhetoric') ? 0.03 : 0) + (studied(s, 'philosophy_academy') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.03 : 0) + (studied(s, 'actio') ? 0.02 : 0) + viaPerk(s, 'forum');
+export const speechBonus = (s: GameState): number => (studied(s, 'rhetoric') ? 0.03 : 0) + (studied(s, 'philosophy_academy') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.03 : 0) + (studied(s, 'actio') ? 0.02 : 0) + viaPerk(s, 'forum') + sideEdge(s, 'speech');
 /** Trials (courts.ts trialChance), before the curve. */
-export const trialBonus = (s: GameState): number => (studied(s, 'law') ? 0.08 : 0) + (studied(s, 'rhodes') ? 0.05 : 0) + (studied(s, 'edict') ? 0.04 : 0) + (studied(s, 'actio') ? 0.04 : 0) + viaPerk(s, 'ius');
+export const trialBonus = (s: GameState): number => (studied(s, 'law') ? 0.08 : 0) + (studied(s, 'rhodes') ? 0.05 : 0) + (studied(s, 'edict') ? 0.04 : 0) + (studied(s, 'actio') ? 0.04 : 0) + viaPerk(s, 'ius') + sideEdge(s, 'trial');
 /** A case pleaded for somebody else (actions.ts plead_case): until R897 what he had studied did nothing for him there. */
-export const pleaBonus = (s: GameState): number => (studied(s, 'law') ? 0.05 : 0) + (studied(s, 'rhetoric') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.04 : 0) + (studied(s, 'actio') ? 0.04 : 0);
+export const pleaBonus = (s: GameState): number => (studied(s, 'law') ? 0.05 : 0) + (studied(s, 'rhetoric') ? 0.04 : 0) + (studied(s, 'rhodes') ? 0.04 : 0) + (studied(s, 'actio') ? 0.04 : 0) + sideEdge(s, 'trial');
 /** Battles (military.ts battleOdds). */
-export const battleBonus = (s: GameState): number => (studied(s, 'war') ? 0.04 : 0) + viaPerk(s, 'castra');
+export const battleBonus = (s: GameState): number => (studied(s, 'war') ? 0.04 : 0) + viaPerk(s, 'castra') + sideEdge(s, 'battle');
 /** Properties a man can manage (turn.ts propertyCapacity). */
 export const eduCapacity = (s: GameState): number => (studied(s, 'philosophy_lyceum') ? 1 : 0) + (studied(s, 'agronomy') ? 1 : 0);
 /** Rural income (commerce.ts propertyFactor). */
-export const estateBonus = (s: GameState): number => (studied(s, 'agronomy') ? 1.05 : 1) + viaPerk(s, 'res', 'domina');
+export const estateBonus = (s: GameState): number => (studied(s, 'agronomy') ? 1.05 : 1) + viaPerk(s, 'res', 'domina') + sideEdge(s, 'land');
 /** Illness in the house (family.ts mortality). */
-export const illnessFactor = (s: GameState): number => (studied(s, 'medicine') ? 0.8 : 1) * (studied(s, 'surgery') ? 0.9 : 1) * (s.player.calling?.id === 'medicus' ? 1 - 0.05 * (CALLING_XP.filter((x) => s.player.calling!.xp >= x).length) : 1);
+export const illnessFactor = (s: GameState): number => (studied(s, 'medicine') ? 0.8 : 1) * (studied(s, 'surgery') ? 0.9 : 1) * (s.player.calling?.id === 'medicus' ? 1 - 0.05 * (CALLING_XP.filter((x) => s.player.calling!.xp >= x).length) : 1) * sideHealth(s);
 /** The priestly colleges (religion.ts priestOdds). */
 export const priestBonus = (s: GameState): number => (studied(s, 'sacred_law') ? 0.1 : 0) + viaPerk(s, 'sacra', 'cura');
 /** How fast stress rises (effects.ts stress). */

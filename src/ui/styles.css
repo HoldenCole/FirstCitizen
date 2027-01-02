@@ -1872,3 +1872,6 @@ html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
 .nav button.nav-more { margin-top: 14px; color: var(--ink-2); font-style: italic; }
 .first-look { margin: 14px 0 4px; font-size: 1.06rem; font-style: italic; color: var(--ink-2); }
 @media (max-width: 720px) { .nav button.nav-more { margin-top: 0; } .first-look { margin: 10px 0 2px; } }
+/* what he has finished on the side (R898): plain lines */
+.side-done { margin: 6px 0 0; padding-left: 16px; }
+.side-done li { margin: 2px 0; }

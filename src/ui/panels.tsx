@@ -70,6 +70,7 @@ import { monthsFor, PROPERTY_TYPES, propertyWords } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { ahead } from '../engine/professio';
+import { SideCard } from './side';
 import { schoolLine } from '../engine/professioState';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { emperorNames } from '../engine/historyLock';
@@ -797,6 +798,7 @@ export function Career({ s }: { s: GameState }) {
           </>
         )}
       </div>
+      <SideCard s={s} />
       <ImperialService s={s} />
       <CourtPanel s={s} />
       {s.player.board && BOARD_BY_ID[s.player.board.id] && (
