@@ -77,10 +77,10 @@ describe('a plain man', () => {
 describe('a calling', () => {
   it('has five cases each, and a month given to it brings one, never two months running', () => {
     for (const [id, list] of Object.entries(CASES)) {
-      expect(list).toHaveLength(5);
+      expect(list.length).toBeGreaterThanOrEqual(5);
       const s = game(); s.player.calling = { id, xp: 20, since: s.year } as never; const got: string[] = [];
       for (let m = 0; m < 14; m++) { ready(s); performAction(s, 'practise_calling'); const e = s.pending.find((p) => p.eventId.startsWith('neg_')); if (e) { got.push(e.eventId); expect(m % BETWEEN).toBe(0); } s.month++; if (s.month > 11) { s.month = 0; s.year++; } }
-      if (got.length) expect(new Set(got).size).toBe(5);
+      if (got.length) expect(new Set(got).size).toBe(Math.min(list.length, Math.ceil(14 / BETWEEN)));
     }
   });
 });

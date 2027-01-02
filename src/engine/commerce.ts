@@ -3,6 +3,7 @@
 import { exileBar } from './exsiliumState';
 import { lineOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
+import { kinOf, leaveCalling, missingFor, progress, schooling, stepPay, stepMonth } from './professioState';
 import type { GameState, Property } from './types';
 import { tradeLost } from './galliae';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
@@ -230,6 +231,7 @@ export function callingBlocked(s: GameState, id: string): string | null {
   if (stat(pc, c.stat) < min) return `Needs ${c.stat} ${min}.`;
   if ((id === 'scriba' || id === 'teacher' || id === 'jurist') && !studied(s, 'letters')) return 'You must be able to read (Letters).';
   if (id === 'teacher' && !studied(s, 'grammar')) return 'You must have studied Grammar.';
+  const unlearnt = missingFor(s, id); if (unlearnt) return unlearnt;
   if (c.minRank && rankOf(s, pc) < c.minRank) return 'Needs equestrian rank (a fortune of 100,000 denarii).';
   if (c.capital && s.player.money < c.capital) return `Needs ${fmtMoney(c.capital)} denarii to set up.`;
   if (id === 'agricola' && !s.player.properties.some((p) => PROPERTY_TYPES[p.type].rural)) return 'You need a farm, grove, vineyard or estate.';
@@ -256,7 +258,8 @@ export function callingPay(s: GameState): number {
   const mode = practising(s);
   if (mode === 'idle') return 0;
   const base = c.pay[callingRank(cl.xp)] * (0.5 + stat(player(s), c.stat) / 30);
-  return Math.round(base * (mode === 'agent' ? 0.4 : 1));
+  // what he has studied, and the places that his career has brought him (engine/professioState.ts, R897)
+  return Math.round(base * (1 + schooling(s, cl.id)) * (1 + stepPay(s)) * (mode === 'agent' ? 0.4 : 1) + (mode === 'self' ? stepMonth(s) : 0));
 }
 
 export function takeCalling(s: GameState, id: string): string {
@@ -265,6 +268,7 @@ export function takeCalling(s: GameState, id: string): string {
     if (!old) return 'You have no calling to give up.';
     const c = CALLINGS[old.id];
     delete s.player.calling;
+    leaveCalling(s);
     const back = c.capital ? Math.round(c.capital * 0.8) : 0;
     return `You give up your life as ${aOrAn(c.name.toLowerCase())}.${back ? ` You sell the business: ${fx.money(s, back)}.` : ''}`;
   }
@@ -275,9 +279,12 @@ export function takeCalling(s: GameState, id: string): string {
   let text = '';
   if (old?.capital) text += ` You sell your old business: ${fx.money(s, Math.round(old.capital * 0.8))}.`;
   if (c.capital) text += ` Setting up: ${fx.money(s, -c.capital)}.`;
-  s.player.calling = { id, xp: 0, since: s.year };
+  const kept = old && kinOf(old.id, id) ? Math.floor(s.player.calling!.xp / 2) : 0;
+  if (kept) text += ` Half of what you learnt as ${aOrAn(old!.name.toLowerCase())} goes with you: experience ${kept}.`;
+  leaveCalling(s);
+  s.player.calling = { id, xp: kept, since: s.year };
   log(s, `You take up a new calling: ${c.name.toLowerCase()} (${c.latin}).`, 'info');
-  return `You become ${rankPhrase(c.ranks[0])}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} denarii a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
+  return `You become ${rankPhrase(c.ranks[callingRank(kept)])}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} denarii a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
 }
 
 /** A month at your calling: experience, pay, and what the trade brings besides. Returns the pay. */
@@ -289,7 +296,7 @@ export function callingMonthly(s: GameState, lines: string[]): number {
   const mode = practising(s);
   const rank = callingRank(cl.xp);
   if (mode === 'self') {
-    cl.xp += 1 + stat(pc, c.stat) / 6;
+    cl.xp += (1 + stat(pc, c.stat) / 6) * (1 + progress(s, c.id));
     const now = callingRank(cl.xp);
     if (now > rank) {
       log(s, `Your reputation as ${aOrAn(c.name.toLowerCase())} grows: you are now ${rankPhrase(c.ranks[now])} (rank ${now + 1} of 5).`, 'good');
@@ -312,6 +319,8 @@ export function callingMonthly(s: GameState, lines: string[]): number {
     s.player.clients += rank - 1;
     lines.push(`Your opinions on the law are sought: +${2 * (rank - 1)} dignitas, +${rank - 1} ${rank === 2 ? 'client' : 'clients'}.`);
   }
+  if (c.id === 'scriptor' && mode === 'self' && s.month === 0 && rank >= 2) { pc.dignitas += 2 * (rank - 1); lines.push(`Your books are read: +${2 * (rank - 1)} dignitas.`); }
+  if (c.id === 'philosophus' && mode === 'self' && rank >= 2) { s.player.stress = Math.max(0, s.player.stress - 2); if (s.month === 0) { pc.dignitas += rank - 1; lines.push(`You are spoken of as a philosopher: +${rank - 1} dignitas.`); } }
   if (c.id === 'scriba' && mode === 'self' && s.month === 0 && rank >= 2) s.player.influence += 1;
   if (c.id === 'argentarius' && chance(s, 0.03)) {
     const loss = Math.round(c.pay[rank] * (1 + rand(s) * 2));
@@ -327,7 +336,7 @@ export function practiseCalling(s: GameState): string {
   const cl = s.player.calling!;
   const c = CALLINGS[cl.id];
   const before = callingRank(cl.xp);
-  const gain = 4 + stat(player(s), c.stat) / 3;
+  const gain = (4 + stat(player(s), c.stat) / 3) * (1 + progress(s, c.id));
   cl.xp += gain;
   const after = callingRank(cl.xp);
   const extra = Math.round(Math.max(callingPay(s), c.pay[0] === 0 ? 0 : 30));
@@ -341,6 +350,10 @@ export function practiseCalling(s: GameState): string {
     negotiator: ['You buy cheap at Puteoli and sell dear in Rome.', 'You are offered a bargain in Spanish oil, and smell it, and walk on.', 'You sell the same bale of cloth twice in one morning, and make it right with both of them by evening.', 'A cargo of wool from Tarentum turns a fair profit.', 'You beat down a ship\'s captain on the price of his oil, and sell it on the same day.'],
     argentarius: ['A stranger tries to pass you a clipped coin, and leaves with a bent one.', 'You run three auctions and change a mountain of foreign coin.', 'A senator needs a loan before the elections; you name your rate.', 'You settle a bill of exchange for a merchant bound for Alexandria.'],
     redemptor: ['The mortar will not set, and you have it all out and do it again before anyone comes to look.', 'You win the contract to repair a stretch of the Via Appia, at the lowest bid.', 'Your gangs finish a warehouse at Ostia a week early.', 'You bid for the upkeep of a temple roof and win it.'],
+    medicus: ['You see forty people in the month, and thirty-six of them would have got better anyhow.', 'You grind, and boil, and label. You label everything twice.', 'You sit up with a child, and are paid in eggs.', 'A bad month for coughs, and so a good one for you.', 'You go out to a villa, and treat the master, and the cook, and a goose.'],
+    architectus: ['You stand in a trench for a good part of the month, and the trench is right.', 'You draw it eleven times, and the client likes the first.', 'The lime is bad. You send it back, and the next lot is worse, and you send that back.', 'You argue with a plumber, and the plumber is right.', 'You pace out a square in the rain with two men and a rope.'],
+    philosophus: ['You talk about courage to six young men, and a dog gets in, and there is a practical part.', 'You write a letter to a friend upon old age. He writes back that he is forty.', 'You spend the month on one page of a dead man, and it is a good page.', 'You are asked to three dinners, and go to two, and speak at one.', 'You give up wine for a month, to see. You see.'],
+    scriptor: ['You write two tombstones, a cup and the end of a speech.', 'You read nine books to write a page.', 'The bookseller has sold six. He had thought that it would be five.', 'You write every morning until the sixth hour, and throw away the afternoons.', 'You find out what colour the old consul\'s horse was. It takes the whole month.'],
     publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
   // each line once before any comes again, however often in one month (engine/casusState.ts)
@@ -369,7 +382,7 @@ export function practiseBlocked(s: GameState): string | null {
 /** A teacher's own children learn as if with a tutor (family.ts education). */
 export const teacherBonus = (s: GameState): number => (s.player.calling?.id === 'teacher' && callingRank(s.player.calling.xp) >= 1 ? 1 : 0);
 /** A contractor builds for less (actions.ts endow_building). */
-export const contractorDiscount = (s: GameState): number => (s.player.calling?.id === 'redemptor' ? 0.04 * callingRank(s.player.calling.xp) : 0);
+export const contractorDiscount = (s: GameState): number => (s.player.calling?.id === 'redemptor' ? 0.04 * callingRank(s.player.calling.xp) : s.player.calling?.id === 'architectus' ? 0.05 * callingRank(s.player.calling.xp) : 0) + (studied(s, 'geometry') ? 0.05 : 0);
 
 // ————— ventures —————
 export const MAX_VENTURES = 3;

@@ -28,6 +28,9 @@ export interface CallingDef {
   capital?: number;
   /** least rank (engine/util.ts rankOf) to take it up */
   minRank?: number;
+  /** opened by study: a course that must be finished first (any one of them, if `anyOf`) (R897) */
+  needs?: string[];
+  anyOf?: boolean;
   /** what it does besides the pay, for the UI */
   perk: string;
 }
@@ -89,6 +92,31 @@ export const CALLINGS: Record<string, CallingDef> = {
     desc: 'Take a share in a company that buys the right to collect a province\'s taxes, then collects rather more. Equestrian business, and very good business.',
     pay: [0, 400, 900, 1800, 3200], ranks: ['Partner', 'Senior partner', 'Director', 'Company magister', 'Prince of the publicani'],
     perk: 'Large returns that grow with the company. The provinces hate you: corruption rises a little each year.',
+  },
+  // the callings that a course opens (R897; the sources are in data/professio.ts)
+  medicus: {
+    id: 'medicus', name: 'Physician', latin: 'Medicus', stat: 'learning', minStat: 7, senatorial: false, personal: true, variance: 0.35, needs: ['medicine'],
+    desc: 'Fevers, broken bones and rich men who cannot sleep. Romans say that it is a trade for Greeks, and send for you at night.',
+    pay: [50, 160, 360, 700, 1300], ranks: ['Surgeon\'s assistant', 'Doctor of the quarter', 'Physician', 'Renowned physician', 'Physician to the great'],
+    perk: 'You choose your patients each month. Each rank makes illness in your own house 5% rarer.',
+  },
+  architectus: {
+    id: 'architectus', name: 'Architect', latin: 'Architectus', stat: 'learning', minStat: 7, senatorial: false, personal: true, variance: 0.4, needs: ['geometry'],
+    desc: 'Houses, roofs, bridges and water. You draw it, you measure it, and you stand under it when the props come out.',
+    pay: [50, 170, 380, 750, 1400], ranks: ['Draughtsman', 'Master of works', 'Architect', 'Renowned architect', 'Architect to the great'],
+    perk: 'You choose your commissions each month. Buildings that you endow cost 5% less for each rank.',
+  },
+  philosophus: {
+    id: 'philosophus', name: 'Philosopher', latin: 'Philosophus', stat: 'learning', minStat: 9, senatorial: true, personal: true, variance: 0.3, needs: ['philosophy_stoa', 'philosophy_garden', 'philosophy_academy', 'philosophy_lyceum'], anyOf: true,
+    desc: 'Teach the young, dispute with the clever and sit at the tables of the rich. It is paid in dinners at first, and in salaries later.',
+    pay: [30, 90, 220, 450, 800], ranks: ['Student in a cloak', 'Teacher in the portico', 'Philosopher', 'Head of a circle', 'Founder of a school'],
+    perk: 'You choose whom to teach and whom to dispute with each month. From the third rank, stress −2 a month and +1 dignitas a year for each rank above the second.',
+  },
+  scriptor: {
+    id: 'scriptor', name: 'Man of Letters', latin: 'Scriptor', stat: 'learning', minStat: 8, senatorial: true, personal: true, variance: 0.45, needs: ['rhetoric'],
+    desc: 'Histories, verses, tombstones and speeches for other men. Little money in it, except from those who wish to be in it.',
+    pay: [20, 70, 180, 380, 700], ranks: ['Writer of epitaphs', 'Author', 'Man of letters', 'Celebrated author', 'Author whom schoolboys learn'],
+    perk: 'You choose what to write each month. From the third rank, +2 dignitas a year for each rank above the second.',
   },
 };
 

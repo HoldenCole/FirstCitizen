@@ -48,12 +48,12 @@ export const COURSES: Record<string, CourseDef> = {
   rhetoric: {
     id: 'rhetoric', name: 'Rhetoric', latin: 'Rhetor', tier: 2, needs: ['grammar'], months: 12, fee: 120,
     desc: 'Declamation: speeches for and against, on cases real and absurd. "Should the Spartans retreat from Thermopylae?"',
-    gains: { oratory: 1 }, perk: 'Speeches in the Senate are 3% likelier to move the House.',
+    gains: { oratory: 1 }, perk: 'Speeches in the Senate are 3% likelier to move the House, and the cases you plead go 4% better.',
   },
   law: {
     id: 'law', name: 'The Civil Law', latin: 'Ius civile', tier: 3, needs: ['grammar'], months: 14, fee: 80,
     desc: 'Sit at the feet of a great jurist as he gives his opinions at dawn, and learn the Twelve Tables by heart.',
-    gains: { learning: 1, intrigue: 1 }, perk: 'Your trials go 8% better, and the jurist\'s calling needs only learning 6.',
+    gains: { learning: 1, intrigue: 1 }, perk: 'Your own trials go 8% better and the cases you plead for others 5%, and the jurist\'s calling needs only learning 6.',
   },
   philosophy_stoa: {
     id: 'philosophy_stoa', name: 'The Stoa', latin: 'Stoici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
@@ -85,7 +85,7 @@ export const COURSES: Record<string, CourseDef> = {
   rhodes: {
     id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes', from: -120, to: 200,
     desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. Young Romans who mean to be heard come home from here.',
-    gains: { oratory: 1 }, perk: 'Your trials go 5% better, and speeches 3% likelier to persuade.',
+    gains: { oratory: 1 }, perk: 'Your own trials go 5% better, the cases you plead for others 4%, and speeches are 3% likelier to persuade.',
   },
   war: {
     id: 'war', name: 'The Art of War', latin: 'Res militaris', tier: 3, needs: ['letters'], months: 10, fee: 60,
@@ -96,6 +96,27 @@ export const COURSES: Record<string, CourseDef> = {
     id: 'agronomy', name: 'Agronomy and Accounts', latin: 'Res rustica', tier: 3, needs: ['letters'], months: 8, fee: 40,
     desc: 'Cato\'s handbook and the twenty-eight books of Mago the Carthaginian: soils, vines, olives, slaves and ledgers.',
     gains: { stewardship: 2 }, perk: 'You can manage one more property, and your estates earn 5% more.',
+  },
+  // R897: what comes after the law, after rhetoric and after medicine, and the measuring that an architect begins with (data/professio.ts)
+  edict: {
+    id: 'edict', name: 'The Praetor\'s Edict', latin: 'Edictum praetoris', tier: 3, needs: ['law'], months: 10, fee: 120,
+    desc: 'The rules by which the courts are really run, line by line, with a teacher who asks "and if he does not pay?" The old law is what men learn by heart. This is what they live by.',
+    gains: { learning: 1 }, perk: 'Your trials go 4% better. An advocate and a jurist need it for the best work there is.',
+  },
+  actio: {
+    id: 'actio', name: 'Voice and Delivery', latin: 'Actio', tier: 3, needs: ['rhetoric'], months: 6, fee: 150,
+    desc: 'Half a year with an actor: how to breathe, where to stand, what the left hand is for. Ask what matters most in speaking, said one great orator, and the answer is delivery; and the second thing, and the third.',
+    gains: { oratory: 1 }, perk: 'Cases that you plead go 4% better, and speeches in the Senate 2%.',
+  },
+  geometry: {
+    id: 'geometry', name: 'Measuring and Building', latin: 'Geometria', tier: 3, needs: ['letters'], months: 10, fee: 70,
+    desc: 'The line, the square and the groma; lime, sand and stone; how much a beam will carry, and how one knows before it is up.',
+    gains: { learning: 1, stewardship: 1 }, perk: 'Opens the calling of architect, and buildings that you endow cost 5% less.',
+  },
+  surgery: {
+    id: 'surgery', name: 'Surgery', latin: 'Chirurgia', tier: 3, needs: ['medicine'], months: 8, fee: 110,
+    desc: 'Setting, stitching and cutting, beside a man who learnt it in the army. The books say that a surgeon should be young, with a steady hand, and not be moved by the noise.',
+    gains: { learning: 1 }, perk: 'Illness and wounds trouble your house a tenth less, and a physician does far better with it.',
   },
   medicine: {
     id: 'medicine', name: 'Medicine', latin: 'Medicina', tier: 3, needs: ['grammar'], months: 12, fee: 90,

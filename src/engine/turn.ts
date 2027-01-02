@@ -413,6 +413,7 @@ import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
 import { negotiaMonthly } from './negotia';
+import { professioMonthly } from './professio';
 import { plebsMonthly } from './plebs';
 import { mercatorMonthly } from './mercator';
 import { lisBegin, lisMonthly, lisYields } from './lis';
@@ -764,6 +765,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   conversioMonthly(s); // who of his own is baptised, and who is taken (R863)
   gradusMonthly(s); // what a young man's years have opened to him, and what an old man's son does for him (R877)
   ranksMonthly(s); // a soldier's own days, and the fights that always come (R892)
+  professioMonthly(s); // a step of his career, or a calling that his studies have opened (R897)
   negotiaMonthly(s); // what comes to a working man in his calling (R893)
   plebsMonthly(s); // a plain man's street (R893)
   tabMonthly(s); // a young man in a general's tent (R876): nothing for anybody else

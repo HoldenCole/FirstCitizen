@@ -21,7 +21,7 @@ const PRICE: Record<string, number> = Object.fromEntries(([
     ext_letter ext_gift ext_news ext_commend abroad_letter write_to_rome exs_recall_letter exs_foe_letter call_loan repay_debt call_favour call_in_favour
     sacrifice watch_skies keep_parentalia keep_lupercalia keep_megalesia keep_october keep_saturnalia keep_compitalia speak_faith go_with_them solus_stone
     lib_salutat leave_school puer_sit puer_play father_help child_play child_shrine child_mother child_nurse child_atrium child_bird child_foster child_salutatio`],
-  [3, `plead_case speech_rostra banquet tirocinium contubernium cultivate_informants finance_venture carry_bill seek_priesthood petition_post seek_staff_post
+  [3, `take_work plead_case speech_rostra banquet tirocinium contubernium cultivate_informants finance_venture carry_bill seek_priesthood petition_post seek_staff_post
     seek_board great_work raise_temple campaign_siege campaign_storm aedile_games consul_levy religious_edict court_legacy senex_sententia tent_ask`],
   [4, `prosecute private_games endow_building propose_law give_battle seek_command_senate seek_command_people bellum_indicere proscribe imperial_forum
     pilgrimage write_memoirs mercator_go found_titulus dictator_edict`],

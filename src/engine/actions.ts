@@ -14,7 +14,8 @@ import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
 import { orphanBoy } from './solusState';
-import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, nothingToEnrolIn, enrol, feeOf, restFactor } from './education';
+import { pleaBonus, abroadNote, attend, attendBlocked, callBonus, courseBlocked, nothingToEnrolIn, enrol, feeOf, restFactor } from './education';
+import { bearsOn, schoolLine } from './professioState';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
@@ -123,8 +124,10 @@ const forPoint = (s: GameState, k: StatKey, what: string): string => (mastered(s
  *  large purses that can be charged against you). */
 const thanksFor = (s: GameState): string => (s.year < -204 ? 'a grateful gift of' : s.year < 47 ? 'small presents, too small for the Cincian law to notice, worth' : 'a lawful fee of');
 const feeWord = (s: GameState): string => (s.year < -204 ? 'a gift' : s.year < 47 ? 'small presents' : 'a fee');
+/** A case pleaded for another man: his voice, and what he has studied (R897). */
+export const pleaOdds = (s: GameState): number => clamp(fx.checkChance(s, 'oratory', 8) + pleaBonus(s), 0.05, 0.95);
 /** The courts take more name than they give when he loses as often as he wins. */
-export const courtsCost = (s: GameState): boolean => fx.checkChance(s, 'oratory', 8) <= ((s.flags[`pleas${s.year}`] ?? 0) < 3 ? 0.5 : 0.75);
+export const courtsCost = (s: GameState): boolean => pleaOdds(s) <= ((s.flags[`pleas${s.year}`] ?? 0) < 3 ? 0.5 : 0.75);
 
 /** For `blocked`: training that could teach a master nothing is closed, so it cannot waste his actions. */
 export const masteredBlock = (s: GameState, k: StatKey): string | null =>
@@ -341,7 +344,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
         value: c.id,
         label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months ${feeOf(s, c) ? `at ${fmtMoney(c.fee)}/mo` : 'that cost you nothing'}${c.abroad ? `, in ${c.abroad}` : ''}`,
-        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${c.abroad ? ` ${abroadNote(c)}${studentSeaLine(s, c.abroad)}` : ''}`,
+        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${bearsOn(s, c.id)}${c.abroad ? ` ${abroadNote(c)}${studentSeaLine(s, c.abroad)}` : ''}`,
         disabled: courseBlocked(s, c.id) ?? undefined,
       })),
     },
@@ -355,7 +358,7 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => attend(s),
   },
   {
-    id: 'take_calling', name: 'Take Up a Calling', category: 'trade', desc: 'A trade or profession to practise month by month: the courts, the law, the Treasury\'s books, a school, a ship, a bank, the state\'s contracts.',
+    id: 'take_calling', name: 'Take Up a Calling', category: 'trade', desc: 'A trade or profession to practise month by month: the courts, the law, the Treasury\'s books, a school, a ship, a bank, the state\'s contracts. Study opens others, a physician\'s, an architect\'s, a philosopher\'s and a writer\'s, and what you have studied adds to the pay of them all.',
     blocked: (s) => (isPrinceps(s) ? 'You are Princeps: Caesar follows no trade.' : player(s).exiled ? exileBar(s) : s.player.soldier ? 'You are serving in the ranks.' : null),
     arg: {
       kind: 'route', label: 'Which calling?',
@@ -363,10 +366,10 @@ export const ACTIONS: ActionDef[] = [
         const opts = Object.values(CALLINGS).map((c) => ({
           value: c.id,
           label: `${c.name} (${c.latin}) — ${c.pay[4] ? `${fmtMoney(c.pay[0] || c.pay[1])}–${fmtMoney(c.pay[4])}/mo` : '+5% per rank on rural land'}${c.capital ? `; set-up ${fmtMoney(c.capital)} denarii` : ''}`,
-          detail: `${rung(s, 'calling', c).desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}`,
+          detail: `${rung(s, 'calling', c).desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}${schoolLine(s, c.id)}`,
           disabled: callingBlocked(s, c.id) ?? undefined,
         }));
-        if (s.player.calling) opts.push({ value: 'none', label: `Give up your calling (${CALLINGS[s.player.calling.id].name})`, detail: 'Experience is lost.', disabled: undefined });
+        if (s.player.calling) opts.push({ value: 'none', label: `Give up your calling (${CALLINGS[s.player.calling.id].name})`, detail: 'Experience is lost, and the places that came with it.', disabled: undefined });
         return opts;
       },
     },
@@ -541,12 +544,13 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
+    id: 'plead_case', name: 'Plead a Case', category: 'law', visible: (s) => s.player.calling?.id !== 'advocate', // an advocate has his own list to choose from (engine/professio.ts, R897)
+    desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
     gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and ${feeWord(s)} of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))} denarii. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, ${s.year >= 47 ? 'a smaller fee' : 'smaller presents'}. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null) ?? notBroughtYet(s, 'court'),
-    odds: (s) => fx.checkChance(s, 'oratory', 8),
+    odds: pleaOdds,
     run: (s) => {
-      const p = fx.checkChance(s, 'oratory', 8);
+      const p = pleaOdds(s);
       const key = `pleas${s.year}`;
       const n = (s.flags[key] = (s.flags[key] ?? 0) + 1);
       if (rand(s) < p) {

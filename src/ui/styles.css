@@ -1503,6 +1503,12 @@ html[data-theme="dark"] .worldmap .map-frame > svg, html[data-theme="dark"] .pm-
 html[data-theme="dark"] .worldmap .map-power { fill: color-mix(in srgb, var(--pc, #857868) 52%, #000) !important; }
 html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 
+/* the steps of a calling on the Estates page (R897): plain lines, what he holds in full ink, what is far off in grey */
+.career { margin-top: 8px; }
+.career ul { margin: 4px 0 0; padding-left: 16px; }
+.career li { margin: 2px 0; }
+.career-held { font-weight: 600; }
+.career-far { color: var(--ink-2); }
 @media (max-width: 1620px) {
   .estate-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .career-top { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }

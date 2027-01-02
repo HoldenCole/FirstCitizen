@@ -27,6 +27,7 @@ export interface Pick {
   alsoBad?: string;
   /** …and what else comes of it if it goes well (or in any case, where there is no risk) */
   also?: string;
+  /** why he cannot choose it, though he sees it: what he has not studied (R897) */ shut?: string;
   /** what is remembered of it by the thread (default: its place) */
   k?: string;
 }
@@ -103,7 +104,7 @@ export function told(def: Omit<EventDef, 'text' | 'options'>, t: Told): EventDef
     hint: (s, c) => { const x = at(s, c, i); return x ? hintFor(x, !t.acts && !s.flags.talkShown, t.who?.(s, c)) : ''; },
     details: (s, c) => { const x = at(s, c, i); return x ? hintFor(x, false, t.who?.(s, c)) : ''; },
     hidden: (s, c) => !at(s, c, i),
-    blocked: (s, c) => { const x = at(s, c, i); return !x ? 'There is no such choice now.' : costOf(x) > Math.max(0, s.player.money) ? `You need ${costOf(x).toLocaleString('en-US')} ${costOf(x) === 1 ? 'denarius' : 'denarii'}.` : null; },
+    blocked: (s, c) => { const x = at(s, c, i); return !x ? 'There is no such choice now.' : x.shut ? x.shut : costOf(x) > Math.max(0, s.player.money) ? `You need ${costOf(x).toLocaleString('en-US')} ${costOf(x) === 1 ? 'denarius' : 'denarii'}.` : null; },
     effect: (s, c) => {
       const x = at(s, c, i)!;
       let went = true;

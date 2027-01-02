@@ -278,3 +278,10 @@ A boy of the Hannibal start can now begin in 227 BC, at seven, with nine years t
 - **The war opens in April**, with its own words, eight months before its first battle.
 
 How it is done: a start may have a `boyhood` (`data/scenarios.ts`), the year, words and world of a boy who begins before it; the game keeps `flags.boyhood`, and `begunIn(s)` says when it began. `tests/early879.test.ts`.
+
+**Schooling that counts, and careers (R897).** "You can have a good career and then the education doesn't make a difference … we need new and some "higher level" careers" (the user, 2 January 2027).
+- Every course adds to the pay of the callings it bears on, and half as much to how fast a man rises (`SCHOOLED` in `data/professio.ts`). Nothing that was open is shut. Measured over twelve years: an advocate or a jurist with his studies earns two to three times what one without them does. A case pleaded by a man of another trade goes better for law, rhetoric, delivery and Rhodes.
+- Four new courses (the praetor's edict, voice and delivery, measuring and building, surgery) and four callings that only study opens: physician, architect, philosopher, man of letters. A man who goes over to a neighbouring trade keeps half of what he knows.
+- The advocate, the jurist and the four choose their work each month from three that wait ("Take a Case"), each with its odds, what his studies add and what the next course would; now and then a great case, once in a life.
+- Thirty-six steps in a career, offered as windows when rank and schooling allow (patron of a town, a seat on the praetor's council, Caesar's seal, Caesar's physician, a public chair). Each has two answers that last. The Estates page lists what he holds and what the rest ask.
+- An heir in his father's calling does not read his father's scenes again for 25 years; a second son comes of age in other words.

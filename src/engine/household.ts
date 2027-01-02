@@ -78,6 +78,7 @@ export function householdMonthly(s: GameState): void {
     if (age(s, son) >= 16 && age(s, son) <= 17 && s.month === 1 && !s.flags[`toga_${son.id}`] && !s.flags[`coa_${son.id}`]) {
       s.flags[`toga_${son.id}`] = 1;
       // a father abroad hears of it by letter: someone else led the boy down to the Forum, and the letter says who
+      s.flags.workN_toga = (s.flags.workN_toga ?? 0) + 1;
       s.pending.push({ eventId: 'son_toga', ctx: s.player.inRome ? { id: son.id } : { id: son.id, away: farFrom(s), by: standIn(s, son) } });
     }
   }
@@ -238,6 +239,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!kin(s, c)?.alive,
     text: (s, c) => (c.away
       ? `A letter from Rome finds you ${String(c.away)}. At the Liberalia this March ${fullName(kin(s, c))} is to put on the plain white toga of a man, and since you cannot be there, ${String(c.by)} will lead him down to the Forum in your place, with your clients, and enrol him in his tribe. Then his real education begins. A Roman learns by following a great man for a year, and the choice of the man is still yours: you send it home by the next courier.`
+      : (s.flags.workN_toga ?? 0) > 1 ? `${kin(s, c)?.praenomen ?? 'Your son'} has been waiting for this since he saw it done before him. On the day of the Liberalia he comes down in his own white toga, a little too long, and you walk beside him to the Forum with your clients, and see his name put on the list of his tribe. Somebody must teach him now what no schoolmaster can, and it is for you to say who.` // the house has seen the day before: not in the same words (R897)
       : `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`),
     options: [
       { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, ${advocateTitle(s, m)} (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },

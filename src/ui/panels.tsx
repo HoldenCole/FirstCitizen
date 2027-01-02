@@ -69,6 +69,8 @@ import { ELECTED_OFFICES, FOREIGN_RANK, OFFICES, RANKS, type RankDef } from '../
 import { monthsFor, PROPERTY_TYPES, propertyWords } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
+import { ahead } from '../engine/professio';
+import { schoolLine } from '../engine/professioState';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { emperorNames } from '../engine/historyLock';
 import { isCaptive } from '../engine/captiveState';
@@ -971,7 +973,10 @@ export function Estates({ s }: { s: GameState }) {
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
               <Bar value={crank >= 4 ? 100 : ((cl.xp - CALLING_XP[crank]) / (CALLING_XP[crank + 1] - CALLING_XP[crank])) * 100} />
               <p class="small muted">{crank < 4 ? `${Math.floor(cl.xp)}/${CALLING_XP[crank + 1]} experience to become ${rankPhrase(cdef.ranks[crank + 1])}.` : 'The top of your trade.'} {cdef.perk}</p>
+              <p class="small">{schoolLine(s, cl.id).trim()}</p>
               <p class="small">{mode === 'self' ? `You practise it yourself: ~${coins(callingPay(s))}/month.` : mode === 'agent' ? `A freedman runs it for you at 40%: ~${coins(callingPay(s))}/month, and you gain no experience.` : 'Nobody can do this work for you: while you are away it pays nothing.'}</p>
+              {ahead(s).length ? <div class="career"><b class="small">Your career</b>
+                <ul class="small">{ahead(s).map((x) => <li key={x.id} class={x.held ? 'career-held' : x.why ? 'career-far' : undefined}>{x.name}: {x.held ? <span>yours{x.keep ? `. ${x.keep}` : ''}</span> : x.why ? `needs ${x.why}` : 'will be offered to you'}.</li>)}</ul></div> : null}
             </div>
           )}
         </div>

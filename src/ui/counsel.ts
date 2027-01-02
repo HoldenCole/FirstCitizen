@@ -63,6 +63,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   say('near_letter', 27, 'A letter home is always welcome');
   say('abroad_letter', 26, 'A friendly king is worth a letter');
   say('attend_course', 60, 'Your course goes on only if you attend it');
+  say('take_work', 62, 'There is work waiting, and you can choose which');
   say('practise_calling', 40, 'Your calling pays the months you work at it');
   say('contubernium', p.aide ? 0 : isWard(s) ? 50 : 41, isWard(s) ? 'A general will take a boy whom nobody will miss' : 'A post comes sooner to a man whom the army knows');
   say('solus_shine', 86, 'Nobody will ask after you until they have seen you');

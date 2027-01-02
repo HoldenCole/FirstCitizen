@@ -65,7 +65,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['curia', 'senex_sententia propose_law consul_agenda carry_bill ask_favour call_in_favour call_favour endorsement flatter_senate commend_candidate praetura_ask tres_ask seek_staff_post seek_command_senate seek_board bellum_indicere amicitia_renew censor_lectio censor_princeps dictator_edict proscribe petition_religion intercalate triumvirate found_colony dictator_perpetuo restore_republic pater_patriae divide_empire new_capital sponsor_new_man leaving_oath otium return_negotium grant_citizenship son_on_staff'],
   ['courts', 'plead_case prosecute prepare_case hold_court praetor_quaestio praetor_edict board_freedom sordes voluntary_exile apprentice_advocate tirocinium_fori child_forum'],
   ['rostra', 'speech_rostra rouse_plebs seek_command_people rally_cause fund_cause donative lib_magister transitio agnomen statue recitatio'],
-  ['market', 'market_day finance_venture take_calling practise_calling buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
+  ['market', 'market_day finance_venture take_calling practise_calling take_work buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
   ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy tent_serve tent_learn tent_ask tent_home enlist_ranks keep_october child_campus transvectio child_troy'],
   ['baths', 'go_baths cultivate_informants baiae'],
   ['circus', 'go_races private_games aedile_games keep_megalesia puer_games funeral_games'],
@@ -126,7 +126,7 @@ export const inCity = (p: Spot): p is CitySpot => CITY.has(p);
 
 /** Where a deed is done as things stand: every one has a place, and the place is there to be clicked. */
 export function spotOf(s: GameState, d: { id: string; kind: string }, house: House, far = isFar(s)): Spot {
-  const at = PLACE.get(d.id) ?? KIND[d.kind] ?? 'self';
+  const at = d.id === 'take_work' && /^(advocate|jurist)$/.test(s.player.calling?.id ?? '') ? 'courts' : PLACE.get(d.id) ?? KIND[d.kind] ?? 'self';
   if (far) return FAR_PLACE.get(d.id) ?? (d.kind === 'camp' ? 'men' : d.kind === 'command' ? 'ground' : d.kind === 'religion' ? 'altar' : FAR_OF[at] ?? 'gate');
   if (at === 'palace' && !imperialNames(s)) return 'curia';
   if (at === 'rival' && !nemesis(s) && !rivals(s).length) return 'market';

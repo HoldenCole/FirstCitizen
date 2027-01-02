@@ -99,7 +99,7 @@ export const CASES: Record<string, readonly { from?: number; to?: number }[]> = 
 const inList = (s: GameState, ev: string): number => (CASES[ev] ?? []).filter((x) => (x.from === undefined || s.year >= x.from) && (x.to === undefined || s.year <= x.to)).length;
 const SCENE: Record<string, string> = { plead_case: 'casus_causa', patronage: 'casus_cliens', speech_rostra: 'casus_contio', practise_calling: 'casus_opus' };
 /** The callings of the pen; the others buy, sell and build. */
-const DESK = new Set(['jurist', 'scriba', 'teacher']);
+const DESK = new Set(['jurist', 'scriba', 'teacher', 'medicus', 'architectus', 'philosophus', 'scriptor']);
 /** An action has been taken: the second time in a month it may bring a man with a face. */
 export function noteRepeat(s: GameState, id: string): void {
   let ev = SCENE[id];

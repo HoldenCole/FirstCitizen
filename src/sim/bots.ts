@@ -322,7 +322,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   // schooling: a course at a time, in the order a man of this kind would choose
   if (p.schooling) base.push('attend_course');
   else if (p.money > 5_000 && age(s, pc) < 45 && (s.stats.monthsPlayed % 6) === 3) {
-    const want = (persona === 'warlord' ? ['letters', 'war', 'grammar', 'rhetoric'] : persona === 'merchant' ? ['letters', 'agronomy', 'grammar', 'philosophy_lyceum'] : ['letters', 'grammar', 'rhetoric', 'rhodes', 'law', 'philosophy_academy'])
+    const want = (persona === 'warlord' ? ['letters', 'war', 'grammar', 'rhetoric'] : persona === 'merchant' ? ['letters', 'agronomy', 'grammar', 'philosophy_lyceum'] : ['letters', 'grammar', 'rhetoric', 'rhodes', 'law', 'actio', 'philosophy_academy'])
       .find((c) => !courseBlocked(s, c));
     if (want) base.push(`enrol_course:${want}`);
   }
@@ -336,9 +336,9 @@ function planFor(s: GameState, persona: Persona): string[] {
     base.push('practise_calling');
   }
   if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
-  if (persona === 'careerist') base.push('spouse_salon', 'plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
-  if (persona === 'merchant') base.push('spouse_salon', 'manage_estates', 'banquet', 'patronage', 'plead_case');
-  if (persona === 'warlord') base.push('train_arms', 'plead_case', 'speech_rostra', 'study_rhetoric');
+  if (persona === 'careerist') base.push('spouse_salon', 'plead_case', 'take_work', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
+  if (persona === 'merchant') base.push('spouse_salon', 'manage_estates', 'banquet', 'patronage', 'plead_case', 'take_work');
+  if (persona === 'warlord') base.push('train_arms', 'plead_case', 'take_work', 'speech_rostra', 'study_rhetoric');
   if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
   if (pc.senator && p.money > (persona === 'merchant' ? 400_000 : 2_000_000)) base.unshift('lend_senators');
   base.push('practise_calling', 'study_philosophy', 'rest');

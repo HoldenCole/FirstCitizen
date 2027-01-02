@@ -8,7 +8,7 @@ stagesOn boyhood solStone viaAt homeRegard patriaGone patriaPatron patriaVisit p
 creedSaid cultRenewed houseChurch oldGods_* solGiven taken_*
 cannaeBenches feudPeace bondSeen_amicitia westLost_* malaBuried fin_* westAt westOut_* westLost_britannia westLost_africa succN reditusBack_* hg_tra_departure hg_salva
 occ_* vernaAt vernaOld_*
-schoolScene_s* boyRead boyReadNot boyFamous boyPrize boyWays boyTables wardFeud talkShown heresAt heresN battlesBefore
+workT_* workN_* workN_toga schoolScene_s* boyRead boyReadNot boyFamous boyPrize boyWays boyTables wardFeud talkShown heresAt heresN battlesBefore
 freed_* libAt libPlot libTomb
 fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin
 day_*

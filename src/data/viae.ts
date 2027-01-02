@@ -18,17 +18,17 @@ export interface ViaDef {
 }
 const pc = (x: number): string => `${Math.round(x * 100)}%`;
 export const VIAE: Record<ViaKey, ViaDef> = {
-  forum: { k: 'forum', f: false, name: 'The Forum', latin: 'Forum', line: 'To plead, to speak, to be voted for.', main: 'oratory', second: 'intrigue', courses: ['rhodes'],
+  forum: { k: 'forum', f: false, name: 'The Forum', latin: 'Forum', line: 'To plead, to speak, to be voted for.', main: 'oratory', second: 'intrigue', courses: ['rhodes', 'actio'],
     steps: ['Listens at the edge of the crowd', 'Has spoken in court, and been heard', 'Men send for him before a trial', 'One of the voices of Rome'], gives: (p) => `your speeches in the Senate succeed ${pc(p)} oftener`, master: 'a busy advocate with a very loud voice' },
   castra: { k: 'castra', f: false, name: 'The legions', latin: 'Castra', line: 'To ride, to command, to come home with something to show.', main: 'martial', second: 'stewardship', courses: ['war'],
     steps: ['Fights with a wooden sword', 'Has slept in a tent, in the rain', 'The centurions know his name', 'A man whom soldiers follow'], gives: (p) => `your battles are won ${pc(p)} oftener`, master: 'a centurion with twenty years behind him' },
-  ius: { k: 'ius', f: false, name: 'The law', latin: 'Ius', line: 'To be the one who knows, when everybody else is guessing.', main: 'learning', second: 'oratory', courses: ['law'],
+  ius: { k: 'ius', f: false, name: 'The law', latin: 'Ius', line: 'To be the one who knows, when everybody else is guessing.', main: 'learning', second: 'oratory', courses: ['law', 'edict'],
     steps: ['Learns the Twelve Tables by heart', 'Can draw up a will that holds', 'Judges ask what he thinks', 'His answers are quoted'], gives: (p) => `your trials go well ${pc(p)} oftener`, master: 'an old notary who has never lost a contract' },
   res: { k: 'res', f: false, name: 'Land and business', latin: 'Res', line: 'To make the money that the others spend.', main: 'stewardship', second: 'intrigue', courses: ['agronomy'],
     steps: ['Counts the jars', 'Can read a bailiff\'s face', 'Farms do better when he has been there', 'Nobody has cheated him for years'], gives: (p) => `your country estates bring in ${pc(p)} more`, master: 'the bailiff of a very large estate' },
   sacra: { k: 'sacra', f: false, name: 'The gods', latin: 'Sacra', line: 'To know what is owed to heaven, and see that it is paid.', main: 'learning', second: 'stewardship', courses: ['sacred_law'],
     steps: ['Carries the incense box', 'Knows the long prayer without the book', 'The colleges have their eye on him', 'Asked for when the signs are bad'], gives: (p) => `the priestly colleges choose you ${pc(p)} oftener`, master: 'an old priest with a small temple and a leaking roof' },
-  studia: { k: 'studia', f: false, name: 'Learning', latin: 'Studia', line: 'Books, the stars, the body, and why.', main: 'learning', second: 'oratory', courses: ['philosophy_academy', 'medicine'],
+  studia: { k: 'studia', f: false, name: 'Learning', latin: 'Studia', line: 'Books, the stars, the body, and why.', main: 'learning', second: 'oratory', courses: ['philosophy_academy', 'medicine', 'surgery', 'geometry'],
     steps: ['Reads in the bath', 'Corrects his teachers', 'Greeks write to him', 'He will be read when the house has fallen down'], gives: (p) => `stress rises ${pc(p)} more slowly`, master: 'a Greek who keeps a school over a fuller\'s shop' },
   docta: { k: 'docta', f: true, name: 'Learning', latin: 'Docta puella', line: 'Books, verses, music, and people who can talk about them.', main: 'learning', second: 'oratory', courses: ['rhetoric', 'medicine'],
     steps: ['Reads what the boys are set', 'Finishes other people\'s quotations', 'People come to hear her talk', 'Her letters are copied and passed round'], gives: (p) => `stress rises ${pc(p)} more slowly`, master: 'a freedwoman who reads Greek aloud to great houses' },
