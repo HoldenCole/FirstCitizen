@@ -370,7 +370,7 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button data-first onClick={onClose}><b>Return to Rome</b></button>
         {go('saves', 'Saved games', 'keep this life, open another, carry one elsewhere')}
         {go('settings', 'Settings', 'the look, the size of the letters, sound, notes and windows')}
-        {go('keys', 'Keys and controller', 'what each key and button does')}
+        {!matchMedia('(pointer: coarse) and (hover: none)').matches && go('keys', 'Keys and controller', 'what each key and button does')}{/* a phone has neither */}
         <button onClick={() => { store.setTab('help'); onClose(); }}><b>Guide</b><span>how the game is played</span></button>
         <button onClick={() => { startTutorial(); onClose(); }}><b>Tour</b><span>the guided first month again</span></button>
         {go('lexicon', 'Lexicon', 'the Roman words')}

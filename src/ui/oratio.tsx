@@ -78,7 +78,7 @@ function settle(s: GameState): void {
 
 /** The sheet for the room there is. */
 export function usePhone(): boolean {
-  const see = () => typeof innerWidth === 'number' && innerWidth <= 720;
+  const see = () => typeof innerWidth === 'number' && (innerWidth <= 720 || innerHeight <= 520); // held sideways too: there the picture has the left half of the screen (ui/phone.css)
   const [p, set] = useState(see);
   useEffect(() => { const f = () => set(see()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   return p;

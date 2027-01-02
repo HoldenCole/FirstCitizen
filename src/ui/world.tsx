@@ -524,7 +524,7 @@ export function World({ s }: { s: GameState }) {
         <div>
           <div class="card">
             <h3>The peoples beyond the frontier</h3>
-            <p class="small muted">Rome's neighbours first{hearsay ? ', the peoples Rome knows only by hearsay last' : ''}. Click a people to read of them.</p>
+            <p class="small muted">Rome's neighbours first{hearsay ? ', the peoples Rome knows only by hearsay last' : ''}. Press a people to read of them.</p>
             <div class="world-list">
               {list.map((d) => {
                 const f = foreignView(s, d.id)!;

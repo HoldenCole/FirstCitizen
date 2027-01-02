@@ -30,6 +30,7 @@ import './ui/opus.css';
 import './ui/vicus.css';
 import './ui/conquest.css';
 import './ui/conquestBattles.css';
+import './ui/phone.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 

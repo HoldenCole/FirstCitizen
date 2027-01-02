@@ -1165,13 +1165,14 @@ export function WhatHappened({ s }: { s: GameState }) {
 }
 
 export function Chronicle({ s }: { s: GameState }) {
-  const [filter, setFilter] = useState<string>('story');
+  const [filter, setFilter] = useState<string>('story'), [upTo, setUpTo] = useState(80); // a long life is a hundred screens of it on a phone: some at a time (R905)
   // the month-by-month results of routine actions ("Study Rhetoric: ...") are hidden unless asked for
   const actionNames = new Set(ACTIONS.flatMap((x) => [x.name, actionName(s, x)]));
   const routine = (l: (typeof s.log)[number]) => l.kind === 'info' && actionNames.has(l.text.split(':')[0]);
   const entries = [...byDate(s.log)].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
   // a word is underlined only the first time it appears on the page
   const seen = new Set<string>();
+  const items = chronicleItems(entries.slice(0, 1200)).slice(0, 400);
   return (
     <div>
       <Section title="Chronicle" latin="Acta" right={
@@ -1182,7 +1183,8 @@ export function Chronicle({ s }: { s: GameState }) {
       <p class="small muted">The house's day-book, month by month. The years it remembers are kept in the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('annals'); }}>Annals</a>.</p>
       <div class="card">
         {/* a run of the same notice (an action's monthly results, a plague year's deaths) folds into one line */}
-        {chronicleItems(entries.slice(0, 1200)).slice(0, 400).map((it) => <LogItem it={it} seen={seen} key={it.key} />)}
+        {items.slice(0, upTo).map((it) => <LogItem it={it} seen={seen} key={it.key} />)}
+        {items.length > upTo && <p><button class="btn" onClick={() => setUpTo(upTo + 120)}>Show what came before</button></p>}
       </div>
     </div>
   );

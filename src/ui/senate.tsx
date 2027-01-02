@@ -154,7 +154,7 @@ export function Senate({ s }: { s: GameState }) {
               </div>
               {plays('senate') && (() => {
                 const why = cannotRise(s) ?? (s.player.actionsLeft < 1 ? 'Not enough action points: it takes 2.' : s.pending.length ? 'Resolve the pending event first.' : null);
-                return <p class="row"><button class="btn primary" disabled={!!why} onClick={() => { if (!openCuria(s, stance)) return; s.player.actionsLeft--; store.vote = stance; store.commit(); }}>{stance === 'for' ? 'Rise and speak for it' : 'Rise and speak against it'}</button><span class="small muted">{why ?? '1 action'}</span></p>;
+                return <p class="row"><button class="btn primary" disabled={!!why} onClick={() => { if (!openCuria(s, stance)) return; s.player.actionsLeft--; store.vote = stance; store.commit(); }}>{stance === 'for' ? 'Rise and speak for it' : 'Rise and speak against it'}</button><span class="small muted">{why ?? '2 points'}</span></p>;
               })()}
               <details open={!plays('senate')}>
                 <summary class="small">Settle it quickly, with one argument</summary>
@@ -181,7 +181,7 @@ export function Senate({ s }: { s: GameState }) {
               </div>
               </details>
               <h3 style={{ marginTop: 12 }}>Work the benches</h3>
-              <div class="row">
+              <div class="row lobby">
                 {FACTIONS.map((f) => (
                   <button class="btn small" key={f} disabled={s.player.influence < LOBBY_COST || !canAttend} onClick={() => { store.toast(lobby(s, f, stance)); store.commit(); }}
                     data-tip={`Spend ${LOBBY_COST} Influence calling in favours. Effect grows with Intrigue (${stat(pc, 'intrigue')}) and standing with the faction.`}>

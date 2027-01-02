@@ -4,5 +4,7 @@ import { store } from './store';
 const NAMED = /\b(Actions|Decisions): [A-Z][^).;]*/;
 export function PageLink({ t }: { t: string }) {
   const m = NAMED.exec(t); if (!m) return <>{t}</>;
-  return <>{t.slice(0, m.index)}<button class="linkish" onClick={() => store.setTab(m[1] === 'Actions' ? 'actions' : 'decisions')}>{m[0]}</button><PageLink t={t.slice(m.index + m[0].length)} /></>;
+  // a bracket before the words goes into the button with them: a button is one box, and the bracket would be left alone at the end of the line (R905)
+  const open = t[m.index - 1] === '(' ? 1 : 0;
+  return <>{t.slice(0, m.index - open)}<button class="linkish" onClick={() => store.setTab(m[1] === 'Actions' ? 'actions' : 'decisions')}>{open ? '(' : ''}{m[0]}</button><PageLink t={t.slice(m.index + m[0].length)} /></>;
 }

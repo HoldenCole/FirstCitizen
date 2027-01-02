@@ -70,14 +70,14 @@ export const REDEUNT: readonly Rediens[] = [
     ] }) },
   { id: 'pue_v_foe2', who: 'foe', ages: [28, 6], after: 'pue_v_foe1', image: '🔥', place: 'street', beat: (o) => (['hired', 'named'].includes(o.did('pue_v_foe1') ?? '') ? foeFriend(o) : foeEnemy(o)) },
 
-  { id: 'pue_v_pal1', who: 'pal', ages: [20, 4], image: '🥖', place: 'doorstep', beat: (o) => ({
+  { id: 'pue_v_pal1', who: 'pal', ages: [20, 4], image: '🍞', place: 'doorstep', beat: (o) => ({
     text: `It is ${o.n}, who ran with you. He has washed, and he has somebody else's belt on.\n\n"I have found a shop," he says. "It is really a cupboard, with a door. But it is on the corner, and there are four roads." He shows you the four roads, with his arms. "I want two hundred for the first year. I have asked everybody, and now I am asking you, and I ought to have asked you first."`,
     opts: [
       { say: 'Lend him 200 denarii.', then: 'You make no tablet of it. He says that you should, and you say no, and he goes away walking backwards. By the evening there is a cheese in the window of the cupboard. Only the one. He has put a lamp behind it.', g: { money: -200, popularity: 1 }, k: 'lent', note: '60% that he does well by it, and pays you back in some years' },
       { say: 'Find him a place in somebody\'s house instead.', then: 'You ask a man who owes you something, and now he does not. It is a door to keep, with a room behind it, and two tunics a year. "It is safe," says your friend. He says it several times.', g: { influence: -1, clients: 1 }, k: 'placed', note: 'he will not forget it' },
       { say: 'Say that you have not got it.', then: '"No, of course," he says at once. "Of course. I only thought." He is looking at your belt. He gives the other one back to whoever it belongs to, and you do not see him after that.', g: { stress: 3 }, k: 'no', note: 'nor will he forget that' },
     ] }) },
-  { id: 'pue_v_pal2', who: 'pal', ages: [28, 6], after: 'pue_v_pal1', image: '🥖', place: 'street', beat: palDone },
+  { id: 'pue_v_pal2', who: 'pal', ages: [28, 6], after: 'pue_v_pal1', image: '🍞', place: 'street', beat: palDone },
 
   { id: 'pue_v_girl1', who: 'girl', ages: [20, 5], image: '🍲', place: 'tavern', beat: (o) => ({
     text: `${o.n} from the next stair has the cook-shop now. She took it over with the debts and the cat. She puts a bowl in front of you before you have sat down.\n\n"He has doubled the rent," she says. "He doesn't want the rent. He wants me out, so that his brother can have it. I've got until the end of the month." She throws a fig at you, without looking. She never used to miss either.`,

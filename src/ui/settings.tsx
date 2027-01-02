@@ -81,7 +81,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.marks ? 1 : 0} opts={[{ v: 0, label: 'Green and red' }, { v: 1, label: 'Blue and orange' }]} onPick={(v) => set({ marks: v === 1 })} /></td>
           </tr>
           {canFill() && <tr>
-            <th>Full screen<div class="small muted">The key F does the same.</div></th>
+            <th>Full screen<div class="small muted set-key">The key F does the same.</div></th>
             <td><Seg value={full ? 1 : 0} opts={[{ v: 1, label: 'Full screen' }, { v: 0, label: 'Window' }]} onPick={(v) => { if ((v === 1) !== full) void toggleFull(); }} /></td>
           </tr>}
           {castReady && <tr>
