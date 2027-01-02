@@ -337,7 +337,7 @@ ACTIONS.push(
   {
     id: 'choose_patron', name: 'Choose a Patron', category: 'religion',
     // one text for every age it is shown in (from 218 BC): the patrons themselves, gods or saints, come from patronsFor
-    desc: 'A heavenly patron to whom your house looks first: a shrine in the atrium, a feast day kept, prayers before every venture.',
+    desc: 'A heavenly patron to whom your house looks first: a shrine in the house, a feast day kept, prayers before every venture.',
     visible: (s) => !s.gameOver,
     blocked: (s) => (!isChristian(s) && ritesShut(s) ? RITES_SHUT : absMonth(s) - (rel(s).patronAt ?? -1e6) < 60 ? 'You chose a patron less than five years ago.' : null),
     arg: { kind: 'route', label: 'Which patron?', options: (s) => patronsFor(s).map((p) => ({ value: p.id, label: `${p.name}${patron(s) === p.id ? ' (yours)' : ''}`, detail: `${p.desc} Effect: ${p.effect}.`, disabled: patron(s) === p.id ? 'Already yours' : undefined })) },

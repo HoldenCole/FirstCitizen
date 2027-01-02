@@ -22,14 +22,14 @@ import { whoNow } from './whoNow';
 type State = NonNullable<GameState['fortuna']>;
 /** the part of each file's sets that a life draws, the months between two that turn a life, and how many it may have */
 const SHARE = 1 / 3, GREAT_GAP = 60, GREATS = 2;
-/** The chance of a month by how long no window has opened: a month after one, two months, three. The fourth is certain. */
-const DRY = [0, 0.65, 0.9, 1, 1];
+/** The chance of a month by how long no window has opened: a month after one, and from the second on it is certain (R895). */
+const DRY = [0, 0.85, 1, 1, 1];
 /** and of its coming beside another window, once it has kept away for so many months */
-const BESIDE = 0.7, AWAY = 2;
+const BESIDE = 0.2, AWAY = 2;
 /** Every life leans to its own part of the common things, so that two are not alike: the others come seldom in it. */
 const LEANS = 0.35, SELDOM = 0.04;
 /** all the small chances that are open, added up: under this (in hundredths) the month's chance is less */
-const FULL = 14;
+const FULL = 1.5;
 
 /** days that suffer nothing beside them */
 const GREAT_DAY = /^(polling_|election_|hg_|clades_|staff_battle|succession|day_court|race_|cat_|gr_|honos|birth|nuptiae|exile)/;
@@ -42,6 +42,12 @@ function drawSets(s: GameState, old: ReadonlySet<string>): string[] {
     const at = (x: string): number => ofLife(s, file, x) + (old.has(`set:${x}`) ? 2 : 0) + Math.min(1, (s.heard?.[`fs:${x}`] ?? 0) * 0.5);
     return all.sort((a, b) => at(a) - at(b)).slice(0, n);
   });
+}
+/** A long life uses up what it drew: when little is left that could come, one more set is opened to him, of those that he has met least (R895). */
+function openMore(s: GameState, st: State): void {
+  const role = whoNow(s).role, all = Object.values(FILES).flat().filter((f) => f.set && !st.sets.includes(f.set) && !SEQUELS.has(f.id) && fits(s, f, role));
+  const at = (x: string): number => ofLife(s, 'more', x) + (st.old?.includes(`set:${x}`) ? 2 : 0) + Math.min(1, (s.heard?.[`fs:${x}`] ?? 0) * 0.5);
+  const next = setsOf(all).sort((a, b) => at(a) - at(b))[0]; if (next) st.sets.push(next);
 }
 function begin(s: GameState, old: string[]): State {
   const sets = drawSets(s, new Set(old));
@@ -71,7 +77,7 @@ const inGrief = (s: GameState): boolean => HIST_WARS.some((w) => w.chapters.some
 /** What happens on his own step, or in his own kitchen, waits while he lies in a tent: a dog growled at the shutters of a camp. */
 const AT_HOME = new Set(['doorstep', 'kitchen', 'garden', 'loom', 'library', 'cloakroom', 'chamber', 'dinner', 'hall', 'curia', 'circus']), away = (s: GameState): boolean => !s.player.inRome && (atWar(s) || !!s.player.staffPost);
 const OF_THE_CAMP = new Set([...FILES.soldier, ...FILES.ripa].map((f) => f.id));
-const OF_THE_ROAD = new Set([...FILES.dux, ...FILES.province, ...FILES.viator].map((f) => f.id)), IN_WAR = 0.15, WAR_DRY = 0.4;
+const OF_THE_ROAD = new Set([...FILES.dux, ...FILES.province, ...FILES.viator].map((f) => f.id)), IN_WAR = 0.15, WAR_DRY = 0.8;
 /** The second half of a story: it speaks of a statue, a lender, an ape or a cub as of one that he knows, and waits until the first half has come (R837). */
 export const SEQUELS: ReadonlySet<string> = new Set('sr_offer sl_price sl_read sl_hand st_nose st_beard st_melt ms_man mi_crack mi_top mi_rent mn_ledger mn_heir dn_dinner dw_boy dw_cub dw_man dg_win dl_cousin dl_parrot du_known du_men us_again us_bet ur_boat ur_after ur_grain up_read up_moves up_good up_fame uh_thief uh_race uk_king uk_find uk_sick uw_first uw_second uw_third ursa_bread ursa_dance ursa_pole ursa_night fur_servant fur_dream simia_ring simia_dinner simia_lesson simia_roof barbarus_duel barbarus_mother'.split(' ').map((x) => `fo_${x}`));
 /** Two that tell the same thing: whoever has had the one is spared the other ("You are not him" came two months running, R846). */
@@ -125,9 +131,11 @@ export function fortunaMonthly(s: GameState): void {
   const none = m - Math.max(st.win ?? st.from, st.at ?? st.from);
   const dry = (none ? DRY[Math.min(4, none)] : BESIDE) * (atWar(s) ? WAR_DRY : 1) * (none >= 4 ? 1 : ruleScale(s, 'chance')), throwIt = lot(s, 'fors');
   if (!passing && throwIt >= dry) return;
-  let open = openNow(s); if (passing) open = open.filter(([f]) => f.great);
+  let open = openNow(s);
+  if (!passing && none && open.reduce((a, [, p]) => a + p, 0) < 2 * FULL) { openMore(s, st); open = openNow(s); }
+  if (passing) open = open.filter(([f]) => f.great);
   const all = open.reduce((a, [, p]) => a + p, 0);
-  if (throwIt >= (passing ? all / 100 : dry * (none >= 4 ? 1 : Math.min(1, all / FULL)))) return;
+  if (throwIt >= (passing ? all / 100 : dry * (none >= 1 ? 1 : Math.min(1, all / FULL)))) return;
   let left = open;
   for (let k = 0; k < 12 && left.length; k++) {
     let x = lot(s, 'which', k) * left.reduce((a, [, p]) => a + p, 0); const [f] = left.find(([, p]) => (x -= p) < 0) ?? left[left.length - 1], c = castFor(s, f);

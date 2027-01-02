@@ -122,6 +122,11 @@ export const STAFF_FIELD: Line[] = [
   'HE gives battle against WAR and puts you in command of MINE.',
   'HE has them where he wants them, or they have him: the council of war was divided about it. You are given MINE and a tablet with six words on it. The enemy is already forming up: WAR.',
   'The armies have looked at each other for nine days. On the tenth HE sends for you before it is light. "You will have MINE," he says. "I shall not be able to see you from where I stand." Across the valley the enemy is drawn up: WAR.',
+  'It has rained all night, and the bowstrings are wet on both sides. HE wants it over before they dry. He points with his stick at MINE, and then at you. The enemy has seen it too, and is coming down the hill: WAR.',
+  'HE had meant to wait for the other legion. The water-carriers began it, at the stream, and then everybody ran to help. There is no council. "Take MINE," he shouts to you over the noise, "and do what you can." On the other bank is WAR.',
+  'The guide has gone, and the mist goes after him. They are a good deal nearer than anyone had said. HE looks along the line once, and gives you MINE, because you are the one who is standing there. In front of you is WAR.',
+  'HE has dreamed of his father, and will fight today. Nobody at the table says what he thinks. You have MINE, next to the river, where the ground is soft. They are singing over there, the whole line of them: WAR.',
+  'The man who was to have MINE was sick in the night. HE sends you his cloak, so that the men will know where to look. It is too long for you. The trumpets have begun, ours and then theirs. It is WAR.',
 ];
 export const STAFF_SIEGE: Line[] = [
   'The siege has gone on so long that the camp has streets. HE wants the outer wall today, and has given you MINE. The ram has been at the same corner since midnight. When it goes in, a second wall is standing behind the first, new, and the defenders are on the top of it.\n\nThe front ranks have stopped in the gap between the two, and it is happening in front of you.',

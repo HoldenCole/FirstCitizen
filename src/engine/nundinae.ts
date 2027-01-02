@@ -8,11 +8,12 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { isWard } from './childState';
 import { age, player } from './util';
-import { ofYear, tell, tellIndex, told, type Line } from './told';
+import { ofYear, tell, tellIndex, told, untold, type Line } from './told';
 import { BOUGHT, GOSSIP, JUDGED, MARKET_MORE, RODE_OUT } from '../data/toldTexts';
 import * as fx from './effects';
 import { SCENE_NUMBERS, sceneLevel, sceneNums } from './sceneRules';
 import { dayInstead } from './cotidieState';
+import { marketScene, marketStroll } from './mercatus';
 
 export const EVERY = 4; // months between the market days that bring you something, while they are new
 /** The first few market days come unbidden to show what the day is; after that you go down to the market when you
@@ -43,17 +44,23 @@ export function nundinaeMonthly(s: GameState): void {
   queueMarket(s);
 }
 
-/** The next market day's scene (its kinds come round in turn, and their texts after them). */
-function queueMarket(s: GameState): void {
+/** The next market day's scene: every second one is a thing that happens once in a life (mercatus.ts), and between them the old
+ *  kinds come round in turn, each in words that he has not had. False: he has had it all, and no window opens (R895). */
+function queueMarket(s: GameState): boolean {
   const n = s.flags.nundinaeN ?? 0;
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;
-  const next = KINDS[n % KINDS.length], kind = next === 'farms' && !s.player.properties.some((p) => LAND.test(p.type)) ? 'petition' : next; // a man without land has no bailiff
+  const fresh = (k: string): boolean => untold(s, `market_${k}`, ofYear(s, market(k))).length > 0, land = s.player.properties.some((p) => LAND.test(p.type));
+  const own = n > SHOWN && n % 2 ? marketScene(s) : ''; if (own) { s.pending.push({ eventId: own, ctx: {} }); return true; }
+  const next = KINDS[n % KINDS.length], first = next === 'farms' && !land ? 'petition' : next; // a man without land has no bailiff
   const day = dayInstead(s, 'market'); // the market as this age had it (data/dailyLife.ts)
-  if (day) { s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, day } }); return; }
+  if (day) { s.pending.push({ eventId: 'nundinae', ctx: { kind: first, v: n, day } }); return true; }
+  const kind = fresh(first) ? first : KINDS.find((k) => (k !== 'farms' || land) && fresh(k));
+  if (!kind) { const last = marketScene(s); if (last) s.pending.push({ eventId: last, ctx: {} }); return !!last; }
   // the words of the day: one this life has not had, among those that belong to the age
   const t = tellIndex(s, `market_${kind}`, ofYear(s, market(kind)));
   s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, t } });
+  return true;
 }
 
 ACTIONS.push({
@@ -65,7 +72,7 @@ ACTIONS.push({
     return s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < ACT_GAP ? 'You were at the market last month; nothing much will have changed.' : null;
   },
   gain: () => 'A petition, a rumour, a dealer or news from the farms',
-  run: (s) => { queueMarket(s); return 'You go down into the Forum with the market crowd.'; },
+  run: (s) => (queueMarket(s) ? 'You go down into the Forum with the market crowd.' : marketStroll(s)),
 });
 
 const TEXT: Record<string, string[]> = {

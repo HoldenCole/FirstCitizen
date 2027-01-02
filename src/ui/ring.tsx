@@ -1,6 +1,7 @@
 // The ring of deeds: a person or a place is pressed, and round him stand the few things that can be done with him now, each
 // with its cost and its odds. Pressed, it is done there: his face answers, a line of a dozen words stands under it, and what
 // changed goes up to its place in the bar. Which deeds they are is said in one place (engine/ring.ts).
+import { Always } from './mos';
 import { MOST_PUSH, nPoints, points } from '../engine/puncta';
 import { pushedOdds } from '../engine/actions';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -187,7 +188,7 @@ function Ring({ s }: { s: GameState }) {
           const [label, note = ''] = c ? c.label.split(/ [—–] (.*)/) : [''];
           const show = () => { if (!armed && !told) setHint(shortened(say, 24)); };
           return (
-            <button class={`ring-do ${sure ? 'sure' : ''}`} key={d ? d.id : c!.value} onClick={() => (d ? press(d) : choose(c!))} onMouseEnter={show} onFocus={() => { if (lastBy() !== 'pointer') show(); }}>
+            <button class={`ring-do ${sure ? 'sure' : ''}`} key={d ? d.id : c!.value} onClick={() => (d ? press(d) : choose(c!))} data-card={d ? (d.kind === 'act' ? `act:${d.id}` : d.kind === 'dec' ? `dec:${d.id}` : undefined) : undefined} onMouseEnter={show} onFocus={() => { if (lastBy() !== 'pointer') show(); }}>
               {c?.who && s.people[c.who] && facesShown() && <span class="ring-small" aria-hidden="true"><Face p={s.people[c.who]} s={s} w={38} close /></span>}
               <span class="ring-name">{sure ? 'Yes, do it' : d ? d.name : label}</span>
               {d ? <Terms cost={d.cost} influence={d.influence} ap={d.kind === 'dec' ? undefined : d.ap + pushOf(d)} odds={(pushOf(d) && better(d)) || d.odds} /> : <><Terms cost={c!.cost ?? 0} odds={(deed && push && better(deed, c!.value)) || c!.odds} />{(note || (c!.odds === undefined && c!.detail)) && <span class="ring-terms">{note || shortened(c!.detail, 9)}</span>}</>}
@@ -199,6 +200,7 @@ function Ring({ s }: { s: GameState }) {
       </div>
       {(closed || (bare && !spent)) && lateNow.length > 0 && <ul class="ring-late">{(closed ? lateNow : lateNow.slice(0, 3)).map((x) => <li key={'kind' in x ? x.id : x.value}>{'kind' in x ? x.name : x.label}<span>{x.why}</span></li>)}</ul>}
       <div class="ring-foot">
+        {told && store.deed && <Always s={s} id={store.deed.id} arg={store.deed.arg} plain />}
         <span class="ring-left">{canPush ? <button class="linkish" aria-pressed={push > 0} onClick={() => setPush(push >= mostPush ? 0 : push + 1)}>{push >= mostPush ? `Take the ${points(push)} extra points out` : push ? `${points(push)} extra points in it. Put 2 more` : 'Put 2 more points into it'}</button> : deed ? '' : `You have ${nPoints(left)}`}</span>
         {deed && <button class="linkish" onClick={() => goBack.current()}>Back</button>}
         {!deed && spent && <button class="linkish ring-end" onClick={() => { close(); store.onEnd?.(); }}>End the month</button>}

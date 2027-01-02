@@ -9,7 +9,6 @@ import { ARCS } from '../engine/arcs';
 import { castOf } from '../engine/cast';
 import { presentIn } from '../engine/present';
 import { hintLine } from '../engine/effects';
-import { hintWords } from './hintWords';
 import { EVENTS, optionLabel, resolveEvent, talkGoesOn } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { traitMark } from '../engine/nature';
@@ -233,7 +232,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           // what the other will think of an answer is heard when it is given; it stands on hover, or in the line for a reader who asked for figures
           const figures = store.prefs.effects === 'figures' && !isSolemn(pe!.eventId), raw = why ? '' : (figures && full) || (o.hint?.(s, pe!.ctx) ?? ''), print = (t: string) => rulerWords(s, eraFactionWords(s, hintLine(t)));
           return (
-            <button class="btn opt" disabled={!!why} key={i} data-tip={full && !figures && full !== raw ? hintWords(print(full)) : undefined} onClick={() => choose(i)}>
+            <button class="btn opt" disabled={!!why} key={i} data-card={why ? undefined : `opt:${i}`} onClick={() => choose(i)}>
               <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe!.ctx)}<NatureMark s={s} id={pe!.eventId} i={i} ctx={pe!.ctx} /></span></span>
               {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={atLimit(readChoice(print(raw), figures ? 'figures' : 'words', optionLabel(s, o, pe!.ctx)), s.player.influence >= influenceCap(s))} /> : null}
             </button>

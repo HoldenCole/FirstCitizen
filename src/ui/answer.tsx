@@ -1,5 +1,6 @@
 // What came of a thing you did, on the page where you did it: a small picture of the place, what happened, and the figures,
 // which go up to their own places in the bar at the head of the window.
+import { Always } from './mos';
 import { coins } from './coins';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
@@ -95,6 +96,7 @@ export function Answer({ s, d }: { s: GameState; d: Deed }) {
         {rest.map((p, i) => <p key={i}><Lexed text={p} year={s.year} seen={seen} marked /></p>)}
         {o.facts.length > 0 && <Facts facts={o.facts} />}
         {brief !== o.prose && brief.length < o.prose.trim().length && <button class="linkish" onClick={() => setWhole(d)}>All of it</button>}
+        <p class="act-always"><Always s={s} id={d.id} arg={d.arg} plain /></p>
       </div>
     </div>
   );

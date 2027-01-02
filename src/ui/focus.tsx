@@ -31,7 +31,7 @@ function passAndReport(s: GameState, months: number) {
   const lines = [
     store.prefs.longTellings ? sum.told : resultLine(sum.told, 34, false),
     `${sum.told && sum.months >= months ? '' : sum.months < months ? `That is ${sum.months} of the ${months} months. ` : `${sum.months} month${sum.months === 1 ? '' : 's'}. `}${parts.length ? `${cap(parts.map(([k, n, x]) => `${k} ${x ? (n > 0 ? '+' : '−') + x : signed(n)}`).join(', '))}.` : ''}`,
-    sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year.` : '',
+    sum.opened && !s.ianua ? `You may stand for ${OFFICES[sum.opened].name} this year.` : '',
     s.gameOver || (sum.opened && !ev) ? '' : ev && sum.waited && s.pending.length === sum.waited ? `Waiting for you: ${title}.` : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? s.playerId !== head.id ? `The clock stops: ${shortName(head)} is dead, and the house is yours.` : s.player.trial ? 'The clock stops: you have a trial to prepare.' : s.player.candidacy ? 'The clock stops: there is an election to fight.' : 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);
   store.report('The time passes', lines.join('\n\n'));

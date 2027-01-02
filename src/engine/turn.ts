@@ -43,6 +43,8 @@ import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { onStreet } from './vicusState';
 import { EVENTS, heldScenesMonthly, pickRandomEvent, setAside } from './events';
 import { runFocus } from './focus';
+import { mosMonthly } from './mos';
+import { ianuaMonthly } from './ianua';
 import { immuneFromTrial, absMonth, dropDeadTrial } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
@@ -551,7 +553,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   bringBrides(s); // a young man has somebody to ask for (engine/sponsae.ts, R728)
   keepPace(s); // few windows, and nothing twice (engine/quies.ts, R717): only where the page asks for it
   runHabits(s); // what he always answers alike is answered for him (engine/habits.ts)
+  ianuaMonthly(s); // a door opens to him: an office, a command, a great decision (engine/ianua.ts, R895)
   fortunaMonthly(s); // and what chance brings, where nothing else is before him (engine/fortuna.ts, R726)
+  mosMonthly(s); // and what he always does, he does (engine/mos.ts, R895)
   // the steward's sums add up: the routine's gains and costs, and whatever else came in or went out as the month turned
   // (interest, instalments, a ship home), stand on one side or the other, so that income less upkeep is what the purse shows
   const other = s.player.money - purse - (report.routine ?? 0) - (report.income - report.upkeep);

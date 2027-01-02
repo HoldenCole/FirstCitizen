@@ -7,7 +7,7 @@ import { Answer } from './answer';
 import { deedMonth, store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
 import { firstSentence } from './logFold';
-import { decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
+import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
 
 const KINDS = [['all', 'All'], ['state', 'The state'], ['career', 'Career'], ['family', 'Family'], ['religion', 'Religion'], ['life', 'Daily life']] as const;
 type Kind = (typeof KINDS)[number][0];
@@ -72,7 +72,7 @@ function DecisionRow({ s, d, other, active, onOpen }: { s: GameState; d: Decisio
   // what is open says in a line what it is; what is not, the first thing it waits for
   const why = open ? firstSentence(decisionDesc(s, d)) : other ? '' : reqs.find((r) => !r.ok)?.label ?? decisionBlocked(s, d) ?? '';
   return (
-    <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
+    <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} data-card={other ? undefined : `dec:${d.id}`} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
       <span class="dname">{decisionName(s, d)}</span>
       <span class="dwhy">{why}</span>
       <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? [c.money ? `${coins(c.money)} den.` : '', c.influence ? `${c.influence} influence` : '', odds !== undefined && odds >= 0 ? pct(odds) : ''].filter(Boolean).join(', ') : reqs.length > 1 ? `${met} of ${reqs.length} met` : ''}</span>
@@ -94,6 +94,11 @@ export function Decisions({ s }: { s: GameState }) {
     const seen = s.player.decisionsSeen ?? [];
     if (open.some((id) => !seen.includes(id))) { s.player.decisionsSeen = [...new Set([...seen, ...open])]; store.commit(); }
   }, [open.join(',')]);
+  // the window that told of it may lead straight to it (engine/ianua.ts)
+  useEffect(() => {
+    const id = store.goTo?.tab === 'decisions' ? store.goTo.id : ''; if (!id) return; store.goTo = undefined;
+    requestAnimationFrame(() => { const d = DECISIONS.find((x) => x.id === id), el = document.querySelector<HTMLElement>(`[data-card="dec:${id}"]`); if (d && el) { el.scrollIntoView({ block: 'center' }); setSel({ d, el, other: false }); } });
+  }, [store.goTo]);
   const toggle = (d: DecisionDef, el: HTMLElement, other = false) => setSel(sel?.d.id === d.id ? null : { d, el, other });
   const decide = (d: DecisionDef) => { setSel(null); if (d.arg) setPicking(d); else run(s, d); };
   return (

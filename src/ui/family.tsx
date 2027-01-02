@@ -485,8 +485,9 @@ export function Help({ s }: { s: GameState }) {
         <p>Raise your house to glory across generations. Climb the <b>cursus honorum</b> — military tribune, quaestor, aedile, praetor, consul, censor — shape Rome with laws, win wars and triumphs, and perhaps{caesars ? ', one day,' : ', when the Republic falls,'} become its <b>First Citizen</b>. Your <b>legacy score</b> measures the glory of your house.</p>
         <h3>Each month</h3>
         <ul>
-          <li>You have <b>{s.difficulty === 'easy' ? 4 : 3} actions</b> (no more than 2 while your stress is above 90, and fewer after a month lost to illness or a journey). Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
-          <li>Events will interrupt you with choices. Options show their odds and costs.</li>
+          <li>You have <b>{s.difficulty === 'easy' ? 8 : 6} action points</b> (no more than 4 while your stress is above 90, and fewer after a month lost to illness or a journey). Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
+          <li>Every action has an <b>always</b> switch beside it. With it on, the thing is done each month by itself, whenever it is open and you have the points for it. What you always do is listed at the top of the Actions page, with a way to stop it.</li>
+          <li>Events will interrupt you with choices. Options show their odds and costs. Rest the pointer on any action, decision, office or answer to see what it does and what its odds rest on; on a phone, hold your finger on it.</li>
           <li>Press <b>End Month</b> to move time forward. Income arrives, the Senate votes, and the world moves on.</li>
         </ul>
         <h3>What the pages are for</h3>

@@ -13,6 +13,7 @@ import { player, STAT_NAMES, STAT_KEYS, stat } from '../engine/util';
 import { steady } from '../engine/intima';
 import { Face, facesShown } from './common';
 import { play } from './sound';
+import { Always } from './mos';
 import { store } from './store';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -30,10 +31,11 @@ const EAGLE = 'M20 60V21M13 21h14M12 26h16l-2 8H14zM20 8c-2-4-8-5-13-3 2 5 7 8 1
 const PRINT = 'M3 1c2 0 3 3 3 6S5 12 3.5 12 1 10 1 7s0-6 2-6zM2 14h3v2.5a1.5 1.5 0 0 1-3 0z';
 function Steps({ n }: { n: number }) { return <svg class="pp-steps" viewBox={`0 0 ${n * 9} 19`} style={{ width: `${n * 9}px` }} aria-hidden="true">{Array.from({ length: n }, (_x, i) => <path key={i} d={PRINT} transform={`translate(${i * 9} ${i % 2 ? 0 : 1.5})`} />)}</svg>; }
 
-export function Ways({ list, run }: { list: Way[]; run: (w: Way) => void }) {
-  return <div class="pp-ways">{list.map((w) => <button key={w.id} class="pp-way" disabled={!!w.why} onClick={() => run(w)}>
+/** `of`: the action that these are the choices of, where a man may always do one of them (ui/mos.tsx, R895) */
+export function Ways({ list, run, of }: { list: Way[]; run: (w: Way) => void; of?: string }) {
+  return <div class="pp-ways">{list.map((w) => { const b = <button key={w.id} class="pp-way" disabled={!!w.why} onClick={() => run(w)}>
     <b>{w.name}{w.n ? <Steps n={w.n} /> : null}</b><span class="pp-p">{w.why ? '' : w.p >= 1 ? 'certain' : pct(w.p)}</span>
-    <span class="pp-cost">{w.why ? <i>{w.why}</i> : <>{cap([w.stat && STAT_NAMES[w.stat], w.gives].filter(Boolean).join('; '))}{(w.stat || w.gives) && w.cost ? '. ' : ''}{w.cost && <em>{cap(w.cost)}</em>}</>}</span></button>)}</div>;
+    <span class="pp-cost">{w.why ? <i>{w.why}</i> : <>{cap([w.stat && STAT_NAMES[w.stat], w.gives].filter(Boolean).join('; '))}{(w.stat || w.gives) && w.cost ? '. ' : ''}{w.cost && <em>{cap(w.cost)}</em>}</>}</span></button>; return of ? <div class="pp-line" key={w.id}>{b}<Always s={store.game!} id={of} arg={w.id} plain /></div> : b; })}</div>;
 }
 /** The parts of the next point, for the skills he is at work on. */
 function Skills({ s, t }: { s: GameState; t: Tent }) {

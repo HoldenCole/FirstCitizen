@@ -210,6 +210,6 @@ describe('R513: R500\'s hooks for raids and brigands', () => {
     const src = fs.readFileSync('src/engine/foreign.ts', 'utf8');
     expect(src).toMatch(/const severity = f\.might >= 70 && !imperial \? 3/);
     const prov = fs.readFileSync('src/engine/provinces.ts', 'utf8');
-    expect(prov).toMatch(/underEmperors\(s\) \? \['prov_notable'\]/);
+    expect(prov).toMatch(/underEmperors\(s\) \? \[\] : \['prov_bandits'\]/);
   });
 });

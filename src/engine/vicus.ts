@@ -2,6 +2,7 @@
 // month at most and takes one in a game (engine/ludi.ts), and the other boy comes for his. Whoever holds four may go to where the other
 // lives, and is king of it; then there is a bigger one. Time goes by month by month (R891), with ten action points in each, and he
 // says how he spends his days besides. What he won there goes with him when he puts on the toga.
+import { runMos } from './mos';
 import { ASIDE, byRoutine } from './vocatioState';
 import { BOYS, GIFTS, LEADERS, REGIONS, TO_DEN, type Gift, type Prize } from '../data/vicus';
 import { friendsOf, isWard } from './childState';
@@ -168,7 +169,7 @@ export function passMonth(s: GameState): MonthPassed {
   s.player.actionsLeft = saved(kept, out.months ? monthGives(s, 0) : 0) + ASIDE.got; delete ASIDE.got; if (line !== undefined) s.player.reserve = line;
   if (!out.months || s.gameOver || !onStreet(s)) return out;
   if (v.crowns.length) s.player.money += DUES * v.crowns.length; // what the little ones bring to their king (R892)
-  out.got = came(was, sums(s)); foeMoves(s, v); dealDays(s); dealWorks(s); return out;
+  out.got = came(was, sums(s)); foeMoves(s, v); dealDays(s); dealWorks(s); runMos(s); return out;
 }
 
 /** What comes in for the king of a street, each month, for each part of the city. */

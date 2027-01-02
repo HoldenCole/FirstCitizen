@@ -19,6 +19,6 @@ export function Exul({ s }: { s: GameState }) {
   return <section class="ow" aria-label="Your exile"><h3>In exile, {exulAt(s)}</h3>
     <p>Rome speaks of you: <b>{fama(s)}</b> of 100. The more it does, the more you may ask of it. Asking takes nothing from it.</p>
     {said && <p class="ow-said" role="status">{r.prose} <Facts facts={r.facts} /></p>}
-    <div class="ow-two"><div><h4>This month, here</h4><Ways list={shut(exileWays(s))} run={go('exul_day')} /></div><div><h4>What you can ask of Rome</h4><Ways list={shut(exileAsks(s))} run={go('exul_ask')} /></div></div>
+    <div class="ow-two"><div><h4>This month, here</h4><Ways of="exul_day" list={shut(exileWays(s))} run={go('exul_day')} /></div><div><h4>What you can ask of Rome</h4><Ways list={shut(exileAsks(s))} run={go('exul_ask')} /></div></div>
   </section>;
 }

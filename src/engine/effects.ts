@@ -98,9 +98,12 @@ export function removeTrait(s: GameState, t: string): string {
 let more = 0;
 export const pushed = (): number => more;
 export function withPush<T>(p: number, f: () => T): T { const was = more; more = p; try { return f(); } finally { more = was; } }
+/** Who asks what a chance rests on hears every check that is made (ui/cards.ts, R895). */
+export const WATCH: { on?: [StatKey, number][] } = {};
 export function checkChance(s: GameState, k: StatKey, difficulty: number): number {
-  const v = stat(player(s), k);
-  return clamp(0.5 + (v - difficulty) * 0.045 + stageEdge(s) + more, 0.05, 0.95);
+  const v = stat(player(s), k), p = clamp(0.5 + (v - difficulty) * 0.045 + stageEdge(s) + more, 0.05, 0.95);
+  WATCH.on?.push([k, p]);
+  return p;
 }
 
 export function roll(s: GameState, p: number): boolean {

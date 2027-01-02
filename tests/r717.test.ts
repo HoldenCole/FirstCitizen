@@ -19,12 +19,13 @@ describe('what a player reads', () => {
   const quiet: number[] = [];
   for (const l of [LIVES[0], LIVES[1], LIVES[4], LIVES[5]]) it(`${l.name}: few windows, short, and none twice`, () => {
     const r = readLife(l, 10, (s, pe, full) => shortText(s, pe, full), (s) => setQuiet(s, true)), m = measure(r);
-    expect(m.windows).toBeLessThanOrEqual(9);
-    expect(m.words).toBeLessThanOrEqual(700);
+    // the player's word (R895): a month in which nothing comes is a dull one. About one window a month, and still short; fewer than that only where nothing is waiting
+    expect(m.windows).toBeLessThanOrEqual(13);
+    expect(m.words).toBeLessThanOrEqual(900); console.log('METER', l.name, m.windows, m.words, m.median, m.quiet);
     expect(m.median).toBeLessThanOrEqual(50);
     expect(again(r)).toEqual([]);
-    quiet.push(m.quiet); expect(m.quiet).toBeGreaterThanOrEqual(42); // the whole of a month without one, as often as not: held for the four together, for one life of ten years is one throw of the dice
-    if (quiet.length === 4) expect(quiet.reduce((x, y) => x + y) / 4).toBeGreaterThanOrEqual(48);
+    quiet.push(m.quiet); expect(m.quiet).toBeLessThanOrEqual(45);
+    if (quiet.length === 4) expect(quiet.reduce((x, y) => x + y) / 4).toBeLessThanOrEqual(35);
     expect(r.seen.filter((x) => words(x.text) > 62).length).toBeLessThanOrEqual(r.seen.length * 0.05);
     // no half of a quotation, nothing empty, no gap left by a name
     for (const x of r.seen) { expect(x.text, x.id).not.toMatch(/undefined|\$\d/); expect((x.text.match(/"/g) ?? []).length % 2, `${x.id}: ${x.text}`).toBe(0); expect(words(x.text), x.id).toBeGreaterThan(4); }

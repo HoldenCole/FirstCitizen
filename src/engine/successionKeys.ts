@@ -66,7 +66,7 @@ export const HIS_FLAGS = [
   'quotedNext', 'quotedN', 'quotedOff',
 ];
 /** His own, by string flag. */
-export const HIS_SFLAGS = [
+export const HIS_SFLAGS = ['goTo', 
   'vicusMen', // (puer.ts, R892)
   'vicusWas', // what he won and lost in the streets as a boy (vicus.ts, R886)
   'alNomen', // the name he was born with, if a great house gave him its own (alumnus.ts, R889)
@@ -96,14 +96,14 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['cas', 'exd_', 'pur_', 'pro_', 'gra_', 'tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_', 'neg_', 'plb_', 'captD_', 'captN_'];
+export const HIS_PREFIXES = ['cas', 'exd_', 'mkt_', 'pur_', 'pro_', 'gra_', 'tab_', 'solIn_', 'solLine_', 'ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_', 'loved_', 'vates_', 'epi_', 'creed_', 'neg_', 'plb_', 'captD_', 'captN_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['pro_', 'gra_', 'tab_', 'talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_', 'vita_'];
 
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
 export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
-  repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', certamen: 'his', certPast: 'his', amor: 'system', amorOut: 'system', amorPast: 'system', focus: 'his', reserve: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
+  repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', certamen: 'his', certPast: 'his', amor: 'system', amorOut: 'system', amorPast: 'system', mos: 'his', focus: 'his', reserve: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
   candidacy: 'his', command: 'his', staffPost: 'his', aide: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', deeds: 'his', palus: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
   works: 'house', opus: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
   achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',

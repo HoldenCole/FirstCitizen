@@ -34,7 +34,7 @@ import { rulerMid } from './abroad';
 import { noteJourney } from './iterVitae';
 import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-import { tellIndex, told } from './told';
+import { tellIndex, told, untold } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
 import { LATE_CASES } from '../data/casesLate';
 import { chiefOf, staffDay } from './staffDay';
@@ -130,6 +130,15 @@ export function staffBattle(s: GameState, war: War, ctx: Record<string, string |
   s.pending.push({ eventId: 'staff_battle', ...(at ? { at } : {}), ctx: { ...ctx, war: war.id, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } });
 }
 
+/** The rich man of the city, his silver, and his lawsuit: each telling once in a life. */
+const NOTABLES = [
+  'The richest man of CITY invites you to dinner, and afterwards his steward brings in a silver service "as a token of friendship". He has a lawsuit pending before you.',
+  'A widow from CITY has been left forty ships, and a nephew who wants them. You are to judge between them in four days. Tonight a chest comes from her to your door, full of silver plate, and a dinner with it, still hot.',
+  'Two brothers in CITY are at law over their father\'s olive presses. The elder asks you to dine with him. There is a place laid for you, and on it, where the bread should be, a silver dish with nine others under it.',
+  'The man who farms the baths at CITY is accused of watering the oil. He gives a dinner for you, and talks of everything else. When you call for your litter there is a case of silver in it, and the bearers are looking at the sky.',
+  'In CITY a mill has burned down, and the owner says that his neighbour did it. It is the neighbour who has you to dinner. He says nothing about mills. He only wonders, over the fruit, if a man who is so far from home has any plate of his own.',
+  'The chief priest of the temple at CITY has a boundary in dispute, and a good cook. After the meal he shows you the treasury, and takes down from the shelf a silver service that the god, he says, has never once used.',
+];
 export function provincesMonthly(s: GameState): void {
   for (const def of Object.values(PROVINCES)) {
     if (!isRomanIn(def, s.year) || def.theatre) continue;
@@ -244,9 +253,13 @@ function governingMonthly(s: GameState, cmd: Command): void {
   // in the West after 407 the dinners with silver and the good harvests are over: engine/gubernator.ts tells what there is (R709)
   if (!lateWest(s, cmd.province) && s.era !== 'civil_war' && !s.pending.some((e) => e.eventId.startsWith('prov_')) && chance(s, 0.07)) {
     // under the emperors the brigands on the roads are engine/tumultus.ts's local incident (R500), not told twice here
-    const opts = underEmperors(s) ? ['prov_notable'] : ['prov_notable', 'prov_bandits'];
+    // the rich man with a lawsuit comes as often as there is a new way to tell it, and not again in this life (R895)
+    const rich = NOTABLES.map((_t, i) => i), opts = [...(untold(s, 'provNotable', rich).length ? ['prov_notable'] : []), ...(underEmperors(s) ? [] : ['prov_bandits'])];
     if (ps.prosperity < 40) opts.push('prov_famine');
-    s.pending.push({ eventId: pick(s, opts), ctx: { province: cmd.province, city: city(s, cmd.province) } });
+    if (opts.length) {
+      const eventId = pick(s, opts);
+      s.pending.push({ eventId, ctx: { province: cmd.province, city: city(s, cmd.province), ...(eventId === 'prov_notable' ? { v: tellIndex(s, 'provNotable', rich) } : {}) } });
+    }
   }
 }
 
@@ -1113,7 +1126,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   prov_notable: {
     id: 'prov_notable', image: '🏺', title: (_s, c) => `A Gift from ${c.city}`,
-    text: (_s, c) => `The richest man of ${c.city} invites you to dinner, and afterwards his steward brings in a silver service "as a token of friendship". He has a lawsuit pending before you.`,
+    text: (_s, c) => (NOTABLES[Number(c.v ?? 0)] ?? NOTABLES[0]).replace('CITY', String(c.city)),
     valid: (s) => !!cmdOf(s),
     options: [
       { label: 'Accept the gift. And the friendship.', hint: () => '+25,000; extortion (repetundae) risk +5; the province\'s regard +2', effect: (s) => { s.player.repetundaeRisk += 5; return fx.join(fx.money(s, 25_000), paren(repOf(s, 2))); } },

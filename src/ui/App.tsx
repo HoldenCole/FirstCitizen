@@ -1,3 +1,5 @@
+import { AlwaysPicker } from './mos';
+import { mosDid } from '../engine/mos';
 import { BANK, monthGives, nPoints, points, wouldLose } from '../engine/puncta';
 import './vocatio.css';
 import './alumnus.css';
@@ -93,6 +95,7 @@ export function App() {
     <>
       {g ? <GameScreen s={g} key={st.gameNo} /> : <TitleScreen key={st.gameNo} />}
       <AskWindow />
+      {st.game && st.always && <AlwaysPicker s={st.game} />}
       <TooltipLayer />
       <Notes />
     </>
@@ -182,7 +185,7 @@ function GameScreen({ s }: { s: GameState }) {
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
     const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
-    if (!s.gameOver && !quiet) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
+    if (!s.gameOver && !quiet) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? [...news.map(toldLine), ...(mosDid(s).length ? [`As always: ${mosDid(s).join(', ')}.`] : [])] : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
     // (and then once, not every month of a lean year: it lay over the right side of the page, R728)
     const short = rep.income < rep.upkeep, newly = short && !lean.current; lean.current = short;

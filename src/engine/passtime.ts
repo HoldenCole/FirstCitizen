@@ -1,6 +1,7 @@
 // Passing quiet years: let months go by on your focus, with no chance events. Anything that comes
 // anyway (a birth, a death, an election, a war, a crisis of the age) stops the clock, to be answered.
 // You abstain in the Senate while the months pass.
+import { ianuaMonthly } from './ianua';
 import type { GameState } from './types';
 import { endMonth } from './turn';
 import { absMonth } from './courts';
@@ -110,6 +111,7 @@ export function passTime(s: GameState, months: number): PassSummary {
   }
   delete s.player.quietUntil;
   if (s.quies) delete s.quies.passing;
+  if (!s.gameOver && s.playerId === firstId) { ianuaMonthly(s); if (!sum.stoppedBy && /^ian_/.test(s.pending[0]?.eventId ?? '')) sum.stoppedBy = s.pending[0].eventId; } // what opened while he looked away is told him now (R895)
   if (s.gameOver || s.playerId !== firstId) held = [];
   held = held.filter((h) => EVENTS[h.eventId]?.valid?.(s, h.ctx) !== false && !s.pending.some((p) => p.eventId === h.eventId));
   if (held.length) { s.pending = [...s.pending, ...held]; sum.waited = held.length; if (!sum.stoppedBy && sum.months < months) sum.stoppedBy = held[0].eventId; }

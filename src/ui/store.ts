@@ -9,6 +9,7 @@ import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
 import { beginFortuna } from '../engine/fortuna';
+import { beginIanua } from '../engine/ianua';
 import { setQuiet } from '../engine/quies';
 import { tentBegin } from '../engine/papilio';
 import { keepBlood } from './looks';
@@ -152,7 +153,7 @@ export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs
 export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; /** it tells of another tab (tellOvertaken) */ tab?: true; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
 /** What an action came to, and the row it was taken from: its list, and its place there. */
-export interface Deed { id: string; /** the person it was done to */ who?: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
+export interface Deed { id: string; /** the choice that was made in it */ arg?: string; /** the person it was done to */ who?: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
 /** the figures that stand in the bar at the head of the window */
 export type Figures = Partial<Record<'money' | 'dignitas' | 'influence' | 'popularity' | 'health' | 'stress', number>>;
 const figuresOf = (s: GameState): Figures => { const p = s.player, pc = s.people?.[s.playerId]; return !p || !pc ? {} : { money: p.money, dignitas: pc.dignitas, influence: p.influence, popularity: Math.round(p.popularity), health: Math.round(pc.health), stress: Math.round(p.stress) }; };
@@ -189,6 +190,10 @@ class Store {
   /** a battle that is over, until it is read (ui/fieldGame.tsx) */
   fieldEnd?: import('./fieldGame').FieldEnd;
   /** The ring of deeds that is open (ui/ring.tsx): round a person or a place, and where on the screen. */
+  /** the action whose kept choice is being asked for (ui/mos.tsx) */
+  always?: string;
+  /** an action or a decision to open on the page that has just been gone to (R895) */
+  goTo?: { tab: string; id: string };
   ring?: { who?: string; spot?: Spot; x: number; y: number; /** pressed already, on the page of the person */ start?: Doing };
   /** how those he dealt with this month took it: a mark stands over them till it is out */
   marks: Record<string, { good: boolean; mk: string }> = {};
@@ -231,7 +236,8 @@ class Store {
     // a move his life has given him is told of once, on the day he has it (engine/artes.ts)
     if (this.game?.plays && !this.sample && !this.game.gameOver) for (const a of newArtes(this.game)) this.toast(`A new move: ${a.name}, ${whereOf(a)}`, true);
     if (this.game) { tentBegin(this.game); this.scheduleSave(); } // a man in the ranks has a tent (engine/papilio.ts)
-    this.emit();
+    const go = this.game?.sflags.goTo;
+    if (go) { delete this.game!.sflags.goTo; const [tab, id] = go.split(':'); this.goTo = id ? { tab, id } : undefined; this.setTab(tab as Tab); } else this.emit();
   }
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private scheduleSave() {
@@ -290,7 +296,7 @@ class Store {
     if (this.question?.tab) this.question = undefined;
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
     if (g) { setQuiet(g, this.prefs.fewWindows); tentBegin(g); }
-    if (g && !sample) beginFortuna(g);
+    if (g && !sample) { beginFortuna(g); beginIanua(g); }
     this.game = g; this.turned = undefined; this.monthGot = {}; this.newMate = undefined;
     this.gameNo++;
     this.tab = 'overview';

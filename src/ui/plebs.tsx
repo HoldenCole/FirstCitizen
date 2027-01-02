@@ -19,6 +19,6 @@ export function Plebs({ s }: { s: GameState }) {
   return <section class="ow" aria-label="Your street"><h3>Your street</h3>
     <p>The street has your name at <b>{streetName(s)}</b> of 100. The better it knows you, the better you are paid, and the more you may ask. Asking takes nothing from it.{near && ` One more good day, and you will be better at it: ${near}.`}</p>
     {said && <p class="ow-said" role="status">{r.prose} <Facts facts={r.facts} /></p>}
-    <div class="ow-two"><div><h4>Work this month</h4><Ways list={shut(dayWays(s))} run={go('plebs_day')} /></div><div><h4>What you can ask for</h4><Ways list={shut(askWays(s))} run={go('plebs_ask')} /></div></div>
+    <div class="ow-two"><div><h4>Work this month</h4><Ways of="plebs_day" list={shut(dayWays(s))} run={go('plebs_day')} /></div><div><h4>What you can ask for</h4><Ways list={shut(askWays(s))} run={go('plebs_ask')} /></div></div>
   </section>;
 }

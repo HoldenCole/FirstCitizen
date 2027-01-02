@@ -53,7 +53,7 @@ import { inStages, laterOn, stagesLeft } from '../engine/gradusState';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
 import { Fragment, type ComponentChildren } from 'preact';
-import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { type Tab, deedMonth, store } from './store';
@@ -97,6 +97,7 @@ import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
+import { Always, AlwaysList } from './mos';
 import { Street, streetGoal } from './vicus';
 import { Procul } from './procul';
 import { Plebs } from './plebs';
@@ -544,7 +545,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { lis
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
   const late = s.pending.some((e) => EVENTS[e.eventId]?.goesOn), title = actionName(s, a);
   if (a.id === 'near_talk' && s.pending[0]?.eventId === 'sessio') { store.commit(); return; } // the scene tells it, and what it was worth, at its end
-  if (from) store.answerIn({ id: a.id, title, text, ...(arg && s.people[arg] ? { who: arg } : {}), ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
+  if (from) store.answerIn({ id: a.id, title, text, ...(arg !== undefined ? { arg } : {}), ...(arg && s.people[arg] ? { who: arg } : {}), ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
   store.commit();
 }
 
@@ -599,6 +600,7 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: (pus
       {why && <p class="small bad">✗ {why}</p>}
       {!why && ways.length > 0 && <div class="act-push" role="group" aria-label="How much you put into it">{[a.odds!(s) ?? 0, ...ways].map((p, i) => <button key={i} aria-pressed={push === i} class={push === i ? 'on' : ''} onClick={() => setPush(i)}>{nPoints(ap + i)}: {pct(p)}</button>)}</div>}
       <div class="decision-foot">
+        <Always s={s} id={a.id} plain />
         {cost > 0 && <span class="tag gold">{coins(cost)} den.</span>}
         {odds !== undefined && !why && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
         <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={() => onAct(push)}>{a.arg && !(a.id === 'go_races' && s.plays) ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
@@ -617,15 +619,16 @@ const atOnce = (s: GameState, a: ActionDef): { arg?: string; who?: string } | un
 };
 function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: ActionDef; why?: string; fresh?: boolean; best?: boolean; sel: boolean; pick: (el: HTMLElement) => void }) {
   const shut = uiBlocked(s, a), cost = a.cost?.(s) ?? 0, odds = shut ? undefined : a.odds?.(s), once = atOnce(s, a);
-  return (
-    <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={once ? undefined : sel} data-tip={once ? `${actionDesc(s, a)}${a.gain?.(s) ? ` ${a.gain(s)}.` : ''}` : undefined} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
+  return (<div class="act-line">
+    <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={once ? undefined : sel} data-card={`act:${a.id}`} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
       <span class="act-name">{actionName(s, a)}{once?.who ? `: ${once.who}` : ''}{fresh && <i class="act-new">new</i>}</span>
       {why && <span class="act-why">{why}</span>}
       <span class="act-cost">{cost > 0 ? <>{coins(cost)}<i>{coins(cost) === '1\u2060' ? ' solidus' : ' den.'}</i></> : ''}</span>
       <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
       <Takes days={apOf(s, a)} />
     </button>
-  );
+    <Always s={s} id={a.id} />
+  </div>);
 }
 
 /** A list of rows with the answer to the last action in it: under its row, which keeps its place in the list; where the action is
@@ -663,7 +666,7 @@ export function Actions({ s }: { s: GameState }) {
   const spent = s.player.actionsLeft < 0.5;
   const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
   /** One press plays with the nearest of them; this is for the others (R887). */
-  const other = (a: ActionDef) => atOnce(s, a)?.who ? <button class="linkish act-else" onClick={(e) => { pushing.current = 0; const row = e.currentTarget.previousElementSibling, l = e.currentTarget.closest<HTMLElement>('.act-list'); from.current = { list: l?.dataset.list ?? a.category, at: Math.max(0, [...(l?.querySelectorAll('.act-row') ?? [])].indexOf(row!)) }; setPicking(a); }}>With somebody else</button> : null;
+  const other = (a: ActionDef) => atOnce(s, a)?.who ? <button class="linkish act-else" onClick={(e) => { pushing.current = 0; const row = e.currentTarget.previousElementSibling?.querySelector('.act-row') ?? null, l = e.currentTarget.closest<HTMLElement>('.act-list'); from.current = { list: l?.dataset.list ?? a.category, at: Math.max(0, [...(l?.querySelectorAll('.act-row') ?? [])].indexOf(row!)) }; setPicking(a); }}>With somebody else</button> : null;
   const act = (a: ActionDef, el = sel?.el, push = 0) => {
     setSel(null); pushing.current = push; const once = atOnce(s, a);
     from.current = { list: el?.closest<HTMLElement>('.act-list')?.dataset.list ?? a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
@@ -671,6 +674,12 @@ export function Actions({ s }: { s: GameState }) {
   };
   const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s), foundTold = store.deed?.list === 'found' && store.deed.mk === deedMonth(s);
   const pick = (a: ActionDef) => (el: HTMLElement) => atOnce(s, a) || (isWard(s) && a.arg && !uiBlocked(s, a)) ? act(a, el) : setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
+  // the window that told of it may lead straight to it (engine/ianua.ts, R895)
+  useEffect(() => {
+    const a = store.goTo?.tab === 'actions' ? ACTIONS.find((x) => x.id === store.goTo!.id) : undefined; if (!a) return; store.goTo = undefined;
+    setListed(true); setOpened((o) => (o.includes(a.category) ? o : [...o, a.category]));
+    requestAnimationFrame(() => requestAnimationFrame(() => { const all = document.querySelectorAll<HTMLElement>(`.act-row[data-id="${a.id}"]`), el = all[all.length - 1]; if (el) { el.scrollIntoView({ block: 'center' }); setSel({ a, el }); } }));
+  }, [store.goTo]);
   const fold = (id: string) => { const next = opened.includes(id) ? opened.filter((x) => x !== id) : [...opened, id]; setOpened(next); keepOpen(next); setSel(null); };
   // up and down go through the list and its headings, whatever stands between them
   const step = (e: KeyboardEvent) => {
@@ -686,6 +695,7 @@ export function Actions({ s }: { s: GameState }) {
       <City s={s} />
       <div class="ov-under"><div>
       <FocusBar s={s} />
+      <AlwaysList s={s} />
       <ProvincePanel s={s} />
       <button class="act-head" aria-expanded={listed} onClick={() => { setListed(!listed); keepList(!listed); setSel(null); }}><span class="act-sign" aria-hidden="true" /><span class="act-cat">Everything as a list</span><span class="act-count">{nPoints(s.player.actionsLeft)}</span></button>
       {listed && <>
@@ -779,7 +789,7 @@ export function Career({ s }: { s: GameState }) {
           <>
             <p>{nextLine}</p>
             {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
-            {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
+            {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} data-card={`off:${o}`} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
             {onward.filter((o) => o !== 'censor' && projectedWinChance(s, o) < 0.25).map((o) => [o, whyBehind(s, o)]).filter(([, y]) => y).map(([o, y]) => <p class="small" key={o}><b>{OFFICES[o].name}.</b> {y}</p>)}
             {back.length > 0 && <p class="small muted">Behind you, but still open: {back.map((o, i) => <span key={o}>{i ? ', ' : ''}<button class="linkish" onClick={() => stand(o)}>{OFFICES[o].name}, {pct(winChance(s, o))}</button></span>)}.</p>}
           </>
@@ -839,7 +849,7 @@ export function Career({ s }: { s: GameState }) {
                   <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : electedTo(s) === o ? <span class="tag gold">Elected</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : electedTo(s) ? <span class="muted">—</span> : el.ok ? (declareClosed(s) ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
-                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => stand(o)}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
+                    <button class="btn small primary" data-card={`off:${o}`} onClick={() => stand(o)}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
                   )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => stand(o)}>Stand</button>}</td>
                 </tr>
               );
